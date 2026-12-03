@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | ninguna en curso: T2 abre la suya desde `main` |
-| **Fase / tarea** | T1 cerrada (PR #1, fusión confirmada por la persona el 2026-12-03). Sigue T2: DDD del repo |
-| **Último punto estable** | la fusión del PR #1 en `main` |
-| **Siguiente paso** | T2: DDD del repo (`grilling` + `domain-modeling`; recomendado Opus, esfuerzo alto), en una rama `agent/T2-ddd` desde `main` |
+| **Rama** | `agent/T2-ddd` (desde `main` en 84db11e) |
+| **Fase / tarea** | T2: DDD del repo (`grilling` + `domain-modeling`, Opus alto). Presupuesto de compactaciones: 1 (0 usadas) |
+| **Último punto estable** | 84db11e, fusión del PR #1 en `main` |
+| **Siguiente paso** | Esperar las respuestas a la ronda 1 (Q-1 a Q-13 en `docs/questions.md`), apuntarlas con `questions.py answer` y escribir el glosario y los ADR que salgan |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
