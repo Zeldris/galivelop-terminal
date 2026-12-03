@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T2-ddd` (desde `main` en 84db11e) |
-| **Fase / tarea** | T2: DDD del repo (`grilling` + `domain-modeling`, Opus alto). Presupuesto de compactaciones: 1 (0 usadas) |
-| **Último punto estable** | 84db11e, fusión del PR #1 en `main` |
-| **Siguiente paso** | Rondas 1-4 respondidas (Q-1 a Q-33). Hecho: glosario, ADR 0001-0005, `docs/roadmap.md` (versiones 0.0 a 1.0, declarado en `roadmapFiles` y `plan`) y `languages.code` = `es`. La persona dio el diseño por cerrado («sí, cierra T2»). Revisión de fase 1 hecha en sesión (diff trivial: solo `.claude/gw.json`, sin hallazgos). Retro (`docs/records/retro-2026-12-03-ddd.md`) aprobada entera: P1 y P2 aplicadas (reglas del proyecto en `AGENTS.md`, nota en `.claude/gw/gw-opt-tokens.md`), P3-P5 para el flujo. T2 marcada hecha en el roadmap. Falta: `reviewed.sh`, PR de `agent/T2-ddd` a `main` y fusión solo con confirmación de la persona y CI en verde. Después, T3 (`docs/marca.md`) en `agent/T3-marca` desde `main` |
+| **Rama** | `agent/T3-marca` (desde `main` en 370dd50) |
+| **Fase / tarea** | T3: `docs/marca.md` (ver su fila con `roadmap.py show T3`). Sin empezar |
+| **Último punto estable** | 370dd50, fusión del PR #2 (T2, DDD) en `main` con confirmación de la persona y CI en verde |
+| **Siguiente paso** | Empezar T3 tras un `/clear`: `gw-selector` (diseño de marca: Opus alto), leer la marca canónica del Portal con un subagente (informe de 350 palabras como mucho) y las decisiones de T2 en `GLOSSARY.md` («Colores») y `docs/questions.md`; escribir `docs/marca.md` |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
