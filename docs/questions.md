@@ -380,3 +380,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sonnet medium: las tres fases y el PR a main son trabajo de proceso; la revisión de código va a un subagente limpio
 - Answer: Sonnet medium
 - Answered: 2026-12-03
+
+## Q-43
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-04
+- Question: Retro del cierre de la 0.0.0 (P1-P3, F1): ¿qué se aplica?
+- Recommendation: Aprobar todo
+- Answer: aprobar todo
+- Answered: 2026-12-04
+
+## Q-44
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Tag v0.0.0 sobre la fusión en main, aunque 0.0 no se publique?
+- Recommendation: Sí
+- Answer: sí, tag v0.0.0
+- Answered: 2026-12-04
