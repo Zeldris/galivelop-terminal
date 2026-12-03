@@ -119,3 +119,94 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: la columna EQUIPO pasa a MÁQUINA, igual que MACHINE en inglés
 - Answer: ok
 - Answered: 2026-12-03
+
+## Q-14
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Qué es una «terminal» para el instalador?
+- Recommendation: Sí: el mod se instala una vez por usuario en Claude Code; el instalador detecta los emuladores de terminal y aplica el tema Galivelop en los que marques
+
+## Q-15
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿El instalador es una app de escritorio Tauri?
+- Recommendation: Sí: aplicación de escritorio con Tauri v2 (Rust + React), como Instalador-WMF-Tarkor
+
+## Q-16
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Linux y Windows en la v1?
+- Recommendation: Sí: Linux y Windows en la v1; macOS después
+
+## Q-17
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Cómo instala y actualiza el instalador el mod?
+- Recommendation: Sí: el instalador instala y actualiza el mod con la CLI de Claude Code desde el marketplace de GitHub y muestra la versión instalada frente a la última publicada
+
+## Q-18
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Repo partido en mod/, installer/ y themes/? (revisa Q-12)
+- Recommendation: Sí: repo con mod/, installer/ y themes/; el marketplace apunta a ./mod y Q-12 queda como ADR de ese reparto
+
+## Q-19
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Nombre y monograma de producto?
+- Recommendation: Sí: Galivelop Terminal como nombre, GVTerm como corto y GT como monograma
+
+## Q-20
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Paleta: familia Galivelop con excepciones de estado?
+- Recommendation: Sí: familia del Portal más un acento propio; verde y ámbar de estado como excepción de terminal, siempre con icono
+
+## Q-21
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Acento propio de GVTerm?
+- Recommendation: Sí: índigo (#6C5CE7, hondo #5341c9) para títulos y modelo
+
+## Q-22
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Dónde vive la marca del repo?
+- Recommendation: Sí: docs/marca.md corta, que remite al Portal; la ficha en galivelop-image-generator se hace desde ese repo
+
+## Q-23
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Una sola Tabla de trabajo en segundo plano?
+- Recommendation: Sí: la Tabla de subagentes pasa a Tabla de trabajo en segundo plano, con subagentes, shells, monitores, workflows y programados
+
+## Q-24
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿La Línea de estado dice qué se espera?
+- Recommendation: Sí: la Línea de estado dice qué se espera (permiso, pregunta, trabajo en segundo plano, límite) cuando la sesión no trabaja
+
+## Q-25
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Registro propio de shells y monitores, con desconocido?
+- Recommendation: Sí: registro propio a partir de llamadas a herramientas y notificaciones; lo que no se sabe sale como desconocido, nunca inventado
+
+## Q-26
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Columna FLUJO en el Panel?
+- Recommendation: Sí: columna FLUJO solo si el repo tiene el flujo: siguiente paso, preguntas abiertas, compactaciones frente a presupuesto, revisión pendiente y modos, leídos de archivos sin lanzar scripts
