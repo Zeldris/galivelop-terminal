@@ -1,0 +1,11 @@
+{
+  "name": "gvterm",
+  "version": "0.3.0",
+  "description": "GVTerm (Galivelop Terminal): status table, colored tool rows and highlighted questions for Claude Code, in Spanish or English",
+  "license": "MIT",
+  "author": {
+    "name": "Galivelop"
+  },
+  "repository": "https://github.com/Zeldris/galivelop-terminal",
+  "homepage": "https://github.com/Zeldris/galivelop-terminal#readme"
+}
