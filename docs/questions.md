@@ -299,3 +299,102 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: semver como galivelop-evaluator: en 0.x lo que rompe sube la menor; CHANGELOG.md por versión, rama version/X.Y.0 con un solo PR a main y tag vX.Y.Z
 - Answer: ok
 - Answered: 2026-12-03
+
+## Q-34
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Tono del acento en texto? El índigo vivo #6C5CE7 da 3,7:1 sobre el oscuro de la familia, por debajo del 4,5:1 que pide el Portal
+- Recommendation: Sí: tres tonos: vivo #6C5CE7 en barras y puntos; texto sobre oscuro, índigo claro #8f82ee (5,7:1); texto sobre claro, hondo #5341c9 (6,9:1)
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-35
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Rojo de Estado? El Portal no tiene rojo: su peligro es magenta #a3135f (2,4:1 sobre oscuro)
+- Recommendation: Sí: el peligro de la familia, magenta (#a3135f sobre claro, #e0559a sobre oscuro, 5,1:1); el glosario cambia «rojo» por «magenta» en Estado y Nivel; las únicas excepciones siguen siendo verde y ámbar
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-36
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Nombre y valores de los colores de Estado? El glosario dice «amarillo», Q-20 y el roadmap «ámbar»
+- Recommendation: Sí: «ámbar» en todo (el glosario cambia «amarillo»); ámbar #e0a526 / hondo #8a5a00, distinto del acento de Runtime (#E3A008); verde #3fb27f / hondo #2e7d57; celeste, el de la familia (#1aa6df / hondo #0072a8)
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-37
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Oscuro o claro? El Portal pone el claro por defecto y cuida el oscuro
+- Recommendation: Sí: los dos se cuidan; el Tema de terminal sale en oscuro por defecto (fondo #0d171e, tinta #e6eef3) y trae el claro; el Instalador (Tauri) sigue al Portal: claro por defecto
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-38
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Movimiento? El Portal prohíbe el movimiento automático
+- Recommendation: Sí: GVTerm no anima nada (ni spinners ni parpadeo); «en marcha» es ● celeste fijo; el spinner propio de Claude Code no se toca
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-39
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Voz de GVTerm? El Portal no fija trato ni prohibidos; solo «en llano, sin prometer lo que no existe»
+- Recommendation: Sí: tuteo; frases cortas; en llano y sin prometer lo que no existe (regla del Portal); sin exclamaciones ni emojis, solo los iconos de Estado ✓ ● ◌ ✗; términos del glosario, en inglés con su texto de pantalla; cifras con su unidad
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-40
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Tipografía? La familia usa Big Shoulders Display, Literata y JetBrains Mono; la terminal no elige fuente
+- Recommendation: Sí: en la terminal, JetBrains Mono (la de datos de la familia), recomendada por el Tema sin imponerla; Big Shoulders Display y Literata solo en el Instalador, el README y la web
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-41
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Fusiono el PR #3 (agent/T3-marca → version/0.0.0)?
+- Recommendation: Sí: el CI está en verde sobre c8a12e1 y es un PR a version/0.0.0, no a main
+- Answer: sí, fusionar el PR #3
+- Answered: 2026-12-03
+
+## Q-42
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: Tras fusionar, 0.0 queda completa y toca ir a main (gw-opt-tokens, retro, reviewed.sh, PR version/0.0.0 → main). ¿Con qué modelo de sesión?
+- Recommendation: Sonnet medium: las tres fases y el PR a main son trabajo de proceso; la revisión de código va a un subagente limpio
+- Answer: Sonnet medium
+- Answered: 2026-12-03
+
+## Q-43
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-04
+- Question: Retro del cierre de la 0.0.0 (P1-P3, F1): ¿qué se aplica?
+- Recommendation: Aprobar todo
+- Answer: aprobar todo
+- Answered: 2026-12-04
+
+## Q-44
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Tag v0.0.0 sobre la fusión en main, aunque 0.0 no se publique?
+- Recommendation: Sí
+- Answer: sí, tag v0.0.0
+- Answered: 2026-12-04

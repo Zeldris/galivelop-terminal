@@ -11,6 +11,9 @@ las crea una vez; desde entonces son del proyecto.
   compactación.
 - `gw-orchestrate-dealer`: el trabajo de más de un paso, repartido a subagentes de contexto limpio.
 
+- Preguntas de una tarea: `python3 .claude/gw/scripts/questions.py list --all --refs T<n>`, en vez de leer o filtrar
+  `docs/questions.md` entero (T3: 7 lecturas, 57k arrastrados; retro de la 0.0.0, P2).
+
 ## Costes conocidos
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->

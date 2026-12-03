@@ -98,10 +98,11 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 
 ### Colores
 
-- **Estado**: un color con su icono que dice cómo está algo: verde ✓ bien o terminado, celeste ● en marcha, amarillo ◌
-  atención (en cola, en espera o pendiente de la persona), rojo ✗ fallo o peligro.
-- **Nivel**: un color sin icono que dice lo cerca que está una cifra de su límite (verde, amarillo, rojo); el amarillo
+- **Estado**: un color con su icono que dice cómo está algo: verde ✓ bien o terminado, celeste ● en marcha, ámbar ◌
+  atención (en cola, en espera o pendiente de la persona), magenta ✗ fallo o peligro. Sin rojo: el peligro de la
+  familia es magenta. Valores en [`docs/marca.md`](docs/marca.md).
+- **Nivel**: un color sin icono que dice lo cerca que está una cifra de su límite (verde, ámbar, magenta); el ámbar
   es atención, igual que en el Estado.
-- **Atención**: lo que la persona debe mirar pronto sin que sea un fallo; siempre en amarillo.
+- **Atención**: lo que la persona debe mirar pronto sin que sea un fallo; siempre en ámbar.
 - **Acento**: el color propio de Galivelop Terminal dentro de la familia Galivelop, índigo; marca títulos y modelo.
 - Los colores que no son Estado ni Nivel (títulos, modelo, datos, etiquetas y Etiquetas de herramienta) no significan nada.
