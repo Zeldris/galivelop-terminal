@@ -32,9 +32,10 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 
 ### Producto
 
-- **Galivelop Terminal**: el producto: el Mod, el Instalador y los Temas de terminal; su monograma es GT.
-- **GVTerm**: el nombre corto de Galivelop Terminal, el que llevan sus órdenes (`/gvterm`) y su paquete.
-  _Evitar_: GVT, la terminal.
+- **Galivelop Terminal**: el producto: el Mod, el Instalador y los Temas de terminal; su monograma es GVT.
+- **GVTerm**: el nombre corto de Galivelop Terminal, el que llevan sus órdenes (`/gvterm`) y su paquete; GVT es solo
+  el monograma.
+  _Evitar_: la terminal.
 - **Instalador**: la aplicación de escritorio que instala y actualiza el Mod y aplica un Tema de terminal en los
   Emuladores de terminal que marque la persona.
   _Evitar_: setup, asistente.
