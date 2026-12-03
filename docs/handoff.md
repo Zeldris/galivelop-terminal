@@ -11,7 +11,7 @@
 | **Rama** | `agent/T4-partir-repo` (desde `main` en 7dfa275); entra por PR en `version/0.1.0` (creada desde `main`, subida) |
 | **Fase / tarea** | T4 hecha: repo partido en `mod/`, `installer/` y `themes/`; `scripts/check_changelog.py` en el check; Q-45 aplicada. Revisadas las dos partes (dos leves, en pendientes). Presupuesto de compactaciones: 1 (llevamos 0) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | PR de `agent/T4-partir-repo` a `version/0.1.0` (pendiente de confirmación de la persona). Después, T5 en su rama |
+| **Siguiente paso** | Fusionar el PR #6 (`agent/T4-partir-repo` → `version/0.1.0`) con el CI en verde y la confirmación de la persona. Después, T5 en su rama |
 | **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
 
 ## Para la próxima publicación
