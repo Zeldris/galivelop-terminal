@@ -6,6 +6,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 
 - El repo se parte en `mod/`, `installer/` y `themes/`; el check falla si a una rama `version/X.Y.0`, o a su PR a
   `main`, le falta su entrada en este archivo (T4).
+- Temas de terminal Galivelop, oscuro (por defecto) y claro, para Konsole, Kitty, Alacritty, Ghostty, GNOME
+  Terminal y Windows Terminal, generados desde una sola paleta; sin probar aún en pantalla (T5).
 
 ## 0.0.0 — Diseño (no se publica)
 

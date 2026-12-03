@@ -1,0 +1,23 @@
+{
+  "name": "Galivelop Light",
+  "background": "#fbfcfd",
+  "foreground": "#13212b",
+  "cursorColor": "#6c5ce7",
+  "selectionBackground": "#b9cbd6",
+  "black": "#13212b",
+  "red": "#a3135f",
+  "green": "#2e7d57",
+  "yellow": "#8a5a00",
+  "blue": "#5341c9",
+  "purple": "#a3135f",
+  "cyan": "#0072a8",
+  "white": "#5d7a6a",
+  "brightBlack": "#5d7a6a",
+  "brightRed": "#a3135f",
+  "brightGreen": "#2e7d57",
+  "brightYellow": "#8a5a00",
+  "brightBlue": "#5341c9",
+  "brightPurple": "#a3135f",
+  "brightCyan": "#0072a8",
+  "brightWhite": "#5d7a6a"
+}

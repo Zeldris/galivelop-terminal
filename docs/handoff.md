@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T5-temas`, desde `origin/version/0.1.0` (PR #6 ya fusionado) |
-| **Fase / tarea** | T5 en curso: Q-46 a Q-48 respondidas y apuntadas en `docs/marca.md`; falta generar los temas. Presupuesto de compactaciones: 1 (llevamos 0) |
+| **Fase / tarea** | T5 hecha: temas en `themes/`, generados por `scripts/build_themes.py`; falta su revisión y el PR. Presupuesto de compactaciones: 1 (llevamos 0) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Generador de los 6 temas en `themes/` desde una sola paleta, con tests (`gw-worker`). Solo Konsole se puede probar aquí; el resto queda para T13 |
+| **Siguiente paso** | Revisión de T5 y PR a `version/0.1.0`. Los temas no se han visto en ningún emulador: queda para T13 |
 | **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
 
 ## Para la próxima publicación
@@ -20,14 +20,15 @@
 - T2: DDD del repo: glosario, ADR 0001-0005 y `docs/roadmap.md` (de la 0.0 a la 1.0, MVP), en `agent/T2-ddd`.
 - T3: `docs/marca.md`, la marca de Galivelop Terminal; 0.0.0 queda completa (`CHANGELOG.md`).
 - T4: repo partido en `mod/`, `installer/` y `themes/`, y check del `CHANGELOG.md`.
+- T5: Temas de terminal en `themes/`, oscuro y claro, para los 6 emuladores.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
-2. 2026-12-04 — 0.0.0 en `main` (PR #4 y #5) y tag `v0.0.0`.
-3. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
-4. 2026-12-03 — T2: DDD del repo (glosario, ADR 0001-0005, roadmap).
-5. 2026-12-03 — T1: instalado Galivelop-workflow v0.10.1 (`pr` a `main`, sin firmas de agentes, ids `T<n>`); revisado, retro aplicada, PR #1.
+1. 2026-12-04 — T5: generador y Temas de terminal en `themes/`, con tests.
+2. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
+3. 2026-12-04 — 0.0.0 en `main` (PR #4 y #5) y tag `v0.0.0`.
+4. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
+5. 2026-12-03 — T2: DDD del repo (glosario, ADR 0001-0005, roadmap).
 
 ## Pendiente
 

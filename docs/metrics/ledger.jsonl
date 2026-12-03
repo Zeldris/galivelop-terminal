@@ -103,3 +103,4 @@
 {"agent":"main","branch":"agent/T4-partir-repo","cacheRead":421291,"cacheWrite":39929,"date":"2026-12-03","input":22,"model":"claude-sonnet-5-5","output":6008,"recorded":"2026-12-03T23:28:15Z","refs":["T4"],"session":"51b3f383"}
 {"agent":"main","branch":"agent/T4-partir-repo","cacheRead":175897,"cacheWrite":2048,"date":"2026-12-03","input":8,"model":"claude-sonnet-5-5","output":1373,"recorded":"2026-12-03T23:30:02Z","refs":["T4"],"session":"51b3f383"}
 {"agent":"main","branch":"agent/T5-temas","cacheRead":358305,"cacheWrite":52120,"date":"2026-12-03","input":18,"model":"claude-sonnet-5-5","output":6003,"recorded":"2026-12-03T23:32:02Z","refs":["T5"],"session":"a1987ce4"}
+{"agent":"main","branch":"agent/T5-temas","cacheRead":287062,"cacheWrite":6862,"date":"2026-12-03","input":10,"model":"claude-sonnet-5-5","output":4361,"recorded":"2026-12-03T23:33:20Z","refs":["T5"],"session":"a1987ce4"}

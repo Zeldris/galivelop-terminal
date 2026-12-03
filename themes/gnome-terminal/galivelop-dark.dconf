@@ -1,0 +1,14 @@
+# Galivelop Dark. Generado por scripts/build_themes.py: no lo edites a mano.
+[/]
+visible-name='Galivelop Dark'
+use-theme-colors=false
+background-color='#0d171e'
+foreground-color='#e6eef3'
+bold-color-same-as-fg=true
+cursor-colors-set=true
+cursor-background-color='#6c5ce7'
+cursor-foreground-color='#0d171e'
+highlight-colors-set=true
+highlight-background-color='#2b3d49'
+highlight-foreground-color='#e6eef3'
+palette=['#2b3d49', '#e0559a', '#3fb27f', '#e0a526', '#8f82ee', '#e0559a', '#1aa6df', '#e6eef3', '#8fb09e', '#e0559a', '#3fb27f', '#e0a526', '#8f82ee', '#e0559a', '#1aa6df', '#e6eef3']
