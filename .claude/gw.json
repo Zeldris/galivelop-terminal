@@ -73,7 +73,8 @@
   "ciInstall": ["npm install -g @anthropic-ai/claude-code@2.1.336"],
   "check": [
     "claude plugin validate .",
-    "claude plugin test ."
+    "claude plugin test .",
+    "python3 .claude/gw/scripts/ci-local.py --validate"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,
@@ -504,7 +505,9 @@
   ],
   "wholeReadPaths": [],
   "readPointers": {},
-  "wholeReadDenyPaths": {},
+  "wholeReadDenyPaths": {
+    ".claude/gw.json": "python3 .claude/gw/scripts/config.py get <key>"
+  },
   "otherRepoReadWarn": true,
   "wholeReadRepeatOnly": true,
   "wholeReadStaleDays": 7,

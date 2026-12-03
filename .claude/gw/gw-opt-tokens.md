@@ -14,6 +14,9 @@ las crea una vez; desde entonces son del proyecto.
 ## Costes conocidos
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
+- `.claude/gw.json` entero (~6k tokens): denegado por `wholeReadDenyPaths`; se lee con `config.py get <clave>`.
+- `gw-reviewer` + `/code-review` revisan dos veces el mismo diff hasta que el flujo lo arregle (F1 de la retro
+  del 2026-12-03).
 
 ## Ajustes en vigor
 
@@ -22,3 +25,5 @@ las crea una vez; desde entonces son del proyecto.
 ## Referencias medidas
 
 <!-- Cifras medidas con las que comparar: fecha, sesión, contexto medio, llamadas, total. -->
+- 2026-12-03, revisión de T1: principal 14 llamadas, contexto medio 75k, 1,05 M; subagentes 51 llamadas, 2,86 M;
+  total 3,91 M de entrada.

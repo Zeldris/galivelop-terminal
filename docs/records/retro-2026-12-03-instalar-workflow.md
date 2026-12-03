@@ -1,6 +1,6 @@
 # Retro: T1, instalar Galivelop-workflow v0.10.1
 
-**Estado:** pendiente
+**Estado:** aprobada y aplicada (P1, P2, P3); F1–F4 decididas: se quedan en este archivo para `gw-harvest`.
 
 ## Gasto medido
 

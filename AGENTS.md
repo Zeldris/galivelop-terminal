@@ -50,7 +50,8 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 
 ## Comprobar
 
-- **El check del proyecto:** `claude plugin validate .`, `claude plugin test .`. `.githooks/pre-push` lo corre sobre el commit que se sube a `main` o que
+- **El check del proyecto:** `claude plugin validate .`, `claude plugin test .`,
+  `python3 .claude/gw/scripts/ci-local.py --validate`. `.githooks/pre-push` lo corre sobre el commit que se sube a `main` o que
   cambia el entorno; a otra rama, solo los tests relacionados (`branchCheck`). El CI (`.github/workflows/check.yml`) lo corre
   entero en cada pull request y, salvo con `ciOnPush: false`, en cada push fuera de `main`.
 - **Antes de subir a `main`, pásalo con `bash .claude/gw/scripts/check.sh`**: corre el check y, si sale en verde,
