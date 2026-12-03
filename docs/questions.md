@@ -122,91 +122,145 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-14
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Qué es una «terminal» para el instalador?
 - Recommendation: Sí: el mod se instala una vez por usuario en Claude Code; el instalador detecta los emuladores de terminal y aplica el tema Galivelop en los que marques
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-15
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿El instalador es una app de escritorio Tauri?
 - Recommendation: Sí: aplicación de escritorio con Tauri v2 (Rust + React), como Instalador-WMF-Tarkor
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-16
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Linux y Windows en la v1?
 - Recommendation: Sí: Linux y Windows en la v1; macOS después
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-17
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Cómo instala y actualiza el instalador el mod?
 - Recommendation: Sí: el instalador instala y actualiza el mod con la CLI de Claude Code desde el marketplace de GitHub y muestra la versión instalada frente a la última publicada
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-18
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Repo partido en mod/, installer/ y themes/? (revisa Q-12)
 - Recommendation: Sí: repo con mod/, installer/ y themes/; el marketplace apunta a ./mod y Q-12 queda como ADR de ese reparto
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-19
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Nombre y monograma de producto?
 - Recommendation: Sí: Galivelop Terminal como nombre, GVTerm como corto y GT como monograma
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-20
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Paleta: familia Galivelop con excepciones de estado?
 - Recommendation: Sí: familia del Portal más un acento propio; verde y ámbar de estado como excepción de terminal, siempre con icono
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-21
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Acento propio de GVTerm?
 - Recommendation: Sí: índigo (#6C5CE7, hondo #5341c9) para títulos y modelo
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-22
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Dónde vive la marca del repo?
 - Recommendation: Sí: docs/marca.md corta, que remite al Portal; la ficha en galivelop-image-generator se hace desde ese repo
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-23
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Una sola Tabla de trabajo en segundo plano?
 - Recommendation: Sí: la Tabla de subagentes pasa a Tabla de trabajo en segundo plano, con subagentes, shells, monitores, workflows y programados
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-24
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿La Línea de estado dice qué se espera?
 - Recommendation: Sí: la Línea de estado dice qué se espera (permiso, pregunta, trabajo en segundo plano, límite) cuando la sesión no trabaja
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-25
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Registro propio de shells y monitores, con desconocido?
 - Recommendation: Sí: registro propio a partir de llamadas a herramientas y notificaciones; lo que no se sabe sale como desconocido, nunca inventado
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-26
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Columna FLUJO en el Panel?
 - Recommendation: Sí: columna FLUJO solo si el repo tiene el flujo: siguiente paso, preguntas abiertas, compactaciones frente a presupuesto, revisión pendiente y modos, leídos de archivos sin lanzar scripts
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-27
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Versiones y tareas del roadmap?
+- Recommendation: Sí: 0.4.0 Instalador (T1, T2, T3 marca, T4 reparto del repo, T5 temas, T6 núcleo del Instalador, T7 interfaz del Instalador); 0.5.0 Lenguaje y marca en el mod (T8 ronda 1 en código, T9 paleta Galivelop); 0.6.0 Saber qué se espera (T10 Tabla de trabajo en segundo plano, T11 Espera en la Línea de estado, T12 Columna FLUJO)
+
+## Q-28
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Regla de versiones del roadmap?
+- Recommendation: Sí: semver desde la 0.3.0 actual; cada bloque sube el menor y los arreglos el parche; roadmap solo en castellano
+
+## Q-29
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Emuladores con Tema de terminal en la v1?
+- Recommendation: Sí: Konsole, Kitty, Alacritty, Ghostty y GNOME Terminal en Linux, y Windows Terminal en Windows
+
+## Q-30
+- Refs: T2
+- Status: open
+- Asked: 2026-12-03
+- Question: ¿Sección Ideas en el roadmap?
+- Recommendation: Sí: sección Ideas al final del roadmap, sin versión ni id, para las mejoras que vayan saliendo

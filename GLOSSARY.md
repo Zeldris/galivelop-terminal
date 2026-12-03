@@ -32,8 +32,17 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 
 ### Producto
 
-- **GVTerm**: el mod de Galivelop para Claude Code (Galivelop Terminal).
+- **Galivelop Terminal**: el producto: el Mod, el Instalador y los Temas de terminal; su monograma es GT.
+- **GVTerm**: el nombre corto de Galivelop Terminal, el que llevan sus órdenes (`/gvterm`) y su paquete.
   _Evitar_: GVT, la terminal.
+- **Instalador**: la aplicación de escritorio que instala y actualiza el Mod y aplica un Tema de terminal en los
+  Emuladores de terminal que marque la persona.
+  _Evitar_: setup, asistente.
+- **Emulador de terminal**: el programa en que corre Claude Code en modo texto (Konsole, Kitty, Windows Terminal…); es
+  lo que el Instalador llama «terminal».
+  _Evitar_: superficie (es de Claude Code), consola.
+- **Tema de terminal**: los colores Galivelop para un Emulador de terminal concreto; el Mod no los puede cambiar, solo
+  el Instalador.
 - **Mod**: código que corre dentro de una sesión de Claude Code y cambia su interfaz; GVTerm es uno.
   _Evitar_: extensión, plugin (para el producto).
 - **Plugin**: el paquete en que se distribuye el mod y que instalan las órdenes `claude plugin`; solo se usa al hablar
@@ -43,10 +52,13 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 
 - **Línea de estado** (status line): la línea bajo el prompt con el resumen de la sesión.
   _Evitar_: pie, barra.
-- **Panel**: la vista que abre `/gvterm`, con cuatro columnas, SESIÓN, USO, LÍMITES y MÁQUINA (SESSION, USAGE, LIMITS,
-  MACHINE), y debajo la Tabla de subagentes.
+- **Panel**: la vista que abre `/gvterm`, con las columnas SESIÓN, USO, LÍMITES, MÁQUINA y, si el repo usa el flujo,
+  FLUJO (SESSION, USAGE, LIMITS, MACHINE, WORKFLOW), y debajo la Tabla de trabajo en segundo plano.
   _Evitar_: pane.
-- **Tabla de subagentes** (subagents): la tabla del Panel con una fila por subagente.
+- **Tabla de trabajo en segundo plano**: la tabla del Panel con una fila por cada Trabajo en segundo plano.
+  _Evitar_: tabla de subagentes (era su nombre cuando solo listaba subagentes).
+- **Columna FLUJO**: la del Panel con el estado de Galivelop-workflow en el repo: siguiente paso, preguntas abiertas,
+  compactaciones frente a su presupuesto, revisión pendiente y modos.
 - **Etiqueta de herramienta**: la marca de color delante de cada herramienta que usa el agente, con su tipo (leer,
   editar, shell, agente, web, skill, mcp, otra).
 - **Recuadro**: el marco que destaca lo que pide una respuesta de la persona; es **de confirmación** (un permiso) o
@@ -56,8 +68,14 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 
 ### Lo que se muestra
 
-- **Sesión**: la conversación de Claude Code en la que corre el mod; está **trabajando** (working) o **lista** (ready).
-- **Subagente**: un agente que lanza la sesión; está **en cola** (queued), **en espera** (waiting), **trabajando**
+- **Sesión**: la conversación de Claude Code en la que corre el mod; está **trabajando** (working), **en espera**
+  de algo (waiting) o **lista** (ready) si no espera nada.
+- **Espera**: lo que impide a la Sesión seguir sin la persona o sin otro trabajo: un permiso, una pregunta, Trabajo en
+  segundo plano o un Límite de uso.
+- **Trabajo en segundo plano**: lo que la sesión lanzó y sigue corriendo sin ella: un subagente, un shell, un monitor,
+  un workflow o una tarea programada (cron, despertar). Lo que GVTerm no sabe de él sale como **desconocido**.
+  _Evitar_: tarea (es la del flujo), job, proceso.
+- **Subagente**: un agente que lanza la sesión, un tipo de Trabajo en segundo plano; está **en cola** (queued), **en espera** (waiting), **trabajando**
   (working), **terminado** (done), **falló** (failed) o **detenido** (stopped).
   _Evitar_: agente (es el tipo de su etiqueta de herramienta), tarea.
 - **Tarea en curso**: la tarea del flujo en la que se trabaja, nombrada por su id (letras y número, como `T2`).
@@ -84,4 +102,5 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Nivel**: un color sin icono que dice lo cerca que está una cifra de su límite (verde, amarillo, rojo); el amarillo
   es atención, igual que en el Estado.
 - **Atención**: lo que la persona debe mirar pronto sin que sea un fallo; siempre en amarillo.
+- **Acento**: el color propio de Galivelop Terminal dentro de la familia Galivelop, índigo; marca títulos y modelo.
 - Los colores que no son Estado ni Nivel (títulos, modelo, datos, etiquetas y Etiquetas de herramienta) no significan nada.

@@ -11,7 +11,7 @@
 | **Rama** | `agent/T2-ddd` (desde `main` en 84db11e) |
 | **Fase / tarea** | T2: DDD del repo (`grilling` + `domain-modeling`, Opus alto). Presupuesto de compactaciones: 1 (0 usadas) |
 | **Último punto estable** | 84db11e, fusión del PR #1 en `main` |
-| **Siguiente paso** | Ronda 1 respondida (todo ok): glosario escrito y `languages.code` = `es`. La persona amplió el alcance (instalador que detecta terminales e instala y actualiza el mod, marca Galivelop propia en `docs/marca.md`, trabajo en segundo plano de los agentes, encaje con el flujo) y pidió versionar todo en un `docs/roadmap.md` al cerrar el DDD. Ronda 2 (Q-14 a Q-26) guardada en `docs/questions.md`, a la espera de respuesta. Falta: ADR, glosario de lo nuevo, `docs/marca.md` y la hoja de ruta |
+| **Siguiente paso** | Ronda 1 respondida (todo ok): glosario escrito y `languages.code` = `es`. La persona amplió el alcance (instalador que detecta terminales e instala y actualiza el mod, marca Galivelop propia en `docs/marca.md`, trabajo en segundo plano de los agentes, encaje con el flujo) y pidió versionar todo en un `docs/roadmap.md` al cerrar el DDD. Ronda 2 respondida (todo ok): glosario ampliado y ADR 0001-0004 en `docs/adr/`. Ronda 3 (Q-27 a Q-30, versiones del roadmap) guardada, a la espera de respuesta. Falta: `docs/roadmap.md` con `roadmapFiles`, y cerrar T2 (la marca es T3) |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
