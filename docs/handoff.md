@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.1.0` (T4 entra por el PR #6); la siguiente tarea sale de ella en su propia rama |
-| **Fase / tarea** | T4 hecha: repo partido en `mod/`, `installer/` y `themes/`; `scripts/check_changelog.py` en el check; Q-45 aplicada. Revisadas las dos partes (dos leves, en pendientes). Presupuesto de compactaciones: 1 (llevamos 0) |
+| **Rama** | `agent/T5-temas`, desde `origin/version/0.1.0` (PR #6 ya fusionado) |
+| **Fase / tarea** | T5 en curso: temas de terminal. Esperando Q-46 a Q-48 (colores ANSI, brillantes, neutros, cursor y selección). Presupuesto de compactaciones: 1 (llevamos 0) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | T5 en su rama `agent/T5-…`, creada desde `origin/version/0.1.0`. Si el PR #6 sigue abierto, fusionarlo antes (confirmado por la persona el 2026-12-04) |
+| **Siguiente paso** | Con las respuestas: apuntar el reparto en `docs/marca.md` y repartir a un `gw-worker` el generador de los 6 temas en `themes/` desde una sola paleta, con tests. Solo Konsole se puede probar aquí; el resto queda para T13 |
 | **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
 
 ## Para la próxima publicación
