@@ -11,7 +11,7 @@
 | **Rama** | `agent/T4-partir-repo` (desde `main` en 7dfa275); entra por PR en `version/0.1.0` (creada desde `main`, subida) |
 | **Fase / tarea** | T4 en curso: (A) hecha, repo partido en `mod/`, `installer/` y `themes/`; queda (B) check del `CHANGELOG.md` en `version/X.Y.0` (retro 0.0.0, P1). Presupuesto de compactaciones: 1 (llevamos 0) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Revisar el diff de (A), copiar `mod/` a `~/.claude/mods/gvterm` y repartir (B) a `gw-worker` |
+| **Siguiente paso** | (A) subida en 0212231 y copiada a `~/.claude/mods/gvterm`; revisión de su diff y (B) en un worktree (`agent/T4-changelog-check`), en curso; fusionar, y PR de `agent/T4-partir-repo` a `version/0.1.0` tras las fases previas |
 | **Check** | `claude plugin validate .`, `claude plugin validate mod`, `claude plugin test mod`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
