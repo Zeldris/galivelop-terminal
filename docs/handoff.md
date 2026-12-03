@@ -10,8 +10,8 @@
 |---|---|
 | **Rama** | `agent/T3-marca` (desde `main` en 370dd50) |
 | **Fase / tarea** | T3 hecha: `docs/marca.md` escrita con las recomendaciones de Q-34–Q-40 (aceptadas todas); `GLOSSARY.md` «Colores» pasa a ámbar y magenta (sin rojo); T8 dice «en ámbar». El README sigue describiendo el mod actual (amarillo y rojo) hasta T9. Monograma: GVT (glosario y roadmap), no el GT de Q-19. Presupuesto de compactaciones: 1 (llevamos 0) |
-| **Último punto estable** | este commit (T3 hecha), en `agent/T3-marca` |
-| **Siguiente paso** | Flujo de ramas (persona, 2026-12-03; en la «Regla de versiones» del roadmap): rama de trabajo → PR → `version/0.0.0` → PR → `main`. T1 y T2 entraron directos a `main`; desde T3 no. PR #3 de `agent/T3-marca` a `version/0.0.0` (creada desde `main` en 370dd50) abierto, CI verde sobre c8a12e1; Q-41 (fusionarlo: sí) y Q-42 (Sonnet medium para lo que sigue) respondidas; se fusiona cuando el CI de esta subida esté en verde. Con él fusionado, 0.0 está completa: tres fases antes de `main` (`gw-opt-tokens` y `retro` presentadas a la persona, `reviewed.sh`) y PR de `version/0.0.0` a `main`, con confirmación |
+| **Último punto estable** | PR #3 fusionado en `version/0.0.0` (97ed7b9, 2026-12-04, CI verde sobre 0cd0522); este commit, en `agent/T3-marca` |
+| **Siguiente paso** | Flujo de ramas (persona, 2026-12-03; en la «Regla de versiones» del roadmap): rama de trabajo → PR → `version/0.0.0` → PR → `main`. T1 y T2 entraron directos a `main`; desde T3 no. 0.0 completa en `version/0.0.0`. Ahora, con Sonnet medium (Q-42): tres fases antes de `main` sobre `version/0.0.0` (revisión del diff contra `origin/main` en un subagente limpio, `gw-opt-tokens` y `retro` presentadas a la persona, `reviewed.sh`) y PR de `version/0.0.0` a `main`, con confirmación |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
