@@ -239,28 +239,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-27
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Versiones y tareas del roadmap?
 - Recommendation: Sí: 0.4.0 Instalador (T1, T2, T3 marca, T4 reparto del repo, T5 temas, T6 núcleo del Instalador, T7 interfaz del Instalador); 0.5.0 Lenguaje y marca en el mod (T8 ronda 1 en código, T9 paleta Galivelop); 0.6.0 Saber qué se espera (T10 Tabla de trabajo en segundo plano, T11 Espera en la Línea de estado, T12 Columna FLUJO)
+- Answer: ok, con versiones desde la 0.0.0 y el MVP como 1.0.0 (ver ronda 4)
+- Answered: 2026-12-03
 
 ## Q-28
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Regla de versiones del roadmap?
 - Recommendation: Sí: semver desde la 0.3.0 actual; cada bloque sube el menor y los arreglos el parche; roadmap solo en castellano
+- Answer: ok, salvo el punto de partida: 0.0.0 y MVP 1.0.0 como en los demás repos
+- Answered: 2026-12-03
 
 ## Q-29
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Emuladores con Tema de terminal en la v1?
 - Recommendation: Sí: Konsole, Kitty, Alacritty, Ghostty y GNOME Terminal en Linux, y Windows Terminal en Windows
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-30
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Sección Ideas en el roadmap?
 - Recommendation: Sí: sección Ideas al final del roadmap, sin versión ni id, para las mejoras que vayan saliendo
+- Answer: ok
+- Answered: 2026-12-03
