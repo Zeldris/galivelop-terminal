@@ -5,7 +5,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 ## Pendiente
 
 - T1 (revisión, leve): `ciInstall` fija `@anthropic-ai/claude-code@2.1.336` sin fecha ni fuente y `README.md` repite la versión a mano; anotar fecha y fuente y dejar un solo sitio.
-- T1 (revisión, leve): `languages.code` es `en` en `.claude/gw.json`, pero `hooks/register.tsx` tiene identificadores y comentarios en castellano; decide la persona: cambiar el valor o migrar el código.
 - T1 (revisión, leve): `AGENTS.md` dice que una subida a otra rama corre solo los tests relacionados, pero `branchCheck` es `full`.
 - T1 (revisión, leve): la bitácora nombra el «último punto estable» sin sha.
 - T1 (revisión, leve): `.gitignore` no ignora `.claude/worktrees/`.
