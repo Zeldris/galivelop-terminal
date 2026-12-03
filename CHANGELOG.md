@@ -2,6 +2,11 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 0.1.0 — Instalador (en curso)
+
+- El repo se parte en `mod/`, `installer/` y `themes/`; el check falla si a una rama `version/X.Y.0`, o a su PR a
+  `main`, le falta su entrada en este archivo (T4).
+
 ## 0.0.0 — Diseño (no se publica)
 
 - Flujo de trabajo Galivelop-workflow v0.10.1 (T1).

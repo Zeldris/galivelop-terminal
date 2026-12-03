@@ -73,8 +73,11 @@
   "ciInstall": ["npm install -g @anthropic-ai/claude-code@2.1.336"],
   "check": [
     "claude plugin validate .",
-    "claude plugin test .",
-    "python3 .claude/gw/scripts/ci-local.py --validate"
+    "claude plugin validate mod",
+    "claude plugin test mod",
+    "python3 .claude/gw/scripts/ci-local.py --validate",
+    "python3 scripts/check_changelog.py",
+    "python3 -m unittest discover -s scripts"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,
@@ -339,7 +342,7 @@
   "gitignoreStacks": [],
   "gitignoreCommon": true,
   "content": [
-    "^docs/",
+    "^(mod|installer|themes)/README\\.md$", "^(mod/)?LICENSE$", "^docs/",
     "^(README|GLOSSARY|REVIEW|CLAUDE|AGENTS|CHANGELOG|CREDITS)(\\.[a-z]{2})?\\.md$",
     "^\\.claude/skills/.*\\.md$",
     "^\\.agents/skills/.*\\.md$"

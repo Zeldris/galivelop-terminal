@@ -83,5 +83,5 @@ texto blanco sobre celeste…, que rigen tal cual en el Instalador):
 
 - T5, Temas de terminal: los 16 colores ANSI salen de esta paleta.
 - T7, interfaz del Instalador: la familia entera, en claro por defecto.
-- T9, paleta Galivelop en el mod: sustituye la paleta actual de `hooks/register.tsx` y pone al día la tabla de colores
+- T9, paleta Galivelop en el mod: sustituye la paleta actual de `mod/hooks/register.tsx` y pone al día la tabla de colores
   del README, que hoy describe el mod tal como es (con amarillo y rojo).
