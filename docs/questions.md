@@ -434,3 +434,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Oscuro: negro=filete, negro brillante=alga, blanco y blanco brillante=tinta. Claro: negro=tinta, negro brillante, blanco y blanco brillante=alga. Cursor=índigo vivo #6C5CE7; selección=fondo filete con texto tinta
 - Answer: ok
 - Answered: 2026-12-04
+
+## Q-49
+- Refs: T5
+- Status: open
+- Asked: 2026-12-04
+- Question: ¿Qué color lleva el texto atenuado en Konsole y Alacritty? Hoy sale igual que el normal
+- Recommendation: alga en los dos modos (ya está en la hoja y se distingue del texto normal)
+
+## Q-50
+- Refs: T5
+- Status: open
+- Asked: 2026-12-04
+- Question: ¿Se aceptan estos límites: Konsole sin color de selección, Windows Terminal sin color del texto seleccionado, un .profile de Konsole por modo para el cursor, y el texto bajo el cursor en color de fondo?
+- Recommendation: Sí: se aceptan como están; se confirman en T13

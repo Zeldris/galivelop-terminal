@@ -44,6 +44,9 @@ apariencia el esquema «Galivelop Dark» y pon tú el cursor en `#6c5ce7`. Konso
 import = ["~/.config/alacritty/galivelop-dark.toml"]
 ```
 
+Si ya tienes la tabla `[general]`, no la repitas: un TOML con dos no se lee. Pon la línea `import` dentro de la tuya o,
+si ya tienes un `import`, añade la ruta a su lista.
+
 ### Ghostty
 
 1. Copia `ghostty/Galivelop Dark` a `~/.config/ghostty/themes/`.
