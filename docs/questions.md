@@ -362,3 +362,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: en la terminal, JetBrains Mono (la de datos de la familia), recomendada por el Tema sin imponerla; Big Shoulders Display y Literata solo en el Instalador, el README y la web
 - Answer: ok
 - Answered: 2026-12-03
+
+## Q-41
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Fusiono el PR #3 (agent/T3-marca → version/0.0.0)?
+- Recommendation: Sí: el CI está en verde sobre c8a12e1 y es un PR a version/0.0.0, no a main
+- Answer: sí, fusionar el PR #3
+- Answered: 2026-12-03
+
+## Q-42
+- Refs: T3
+- Status: answered
+- Asked: 2026-12-03
+- Question: Tras fusionar, 0.0 queda completa y toca ir a main (gw-opt-tokens, retro, reviewed.sh, PR version/0.0.0 → main). ¿Con qué modelo de sesión?
+- Recommendation: Sonnet medium: las tres fases y el PR a main son trabajo de proceso; la revisión de código va a un subagente limpio
+- Answer: Sonnet medium
+- Answered: 2026-12-03
