@@ -10,6 +10,16 @@ Mod para Claude Code, en castellano o inglés:
   cada 5 minutos; en gris si es de otro commit).
 - Etiquetas de color delante de cada herramienta, y confirmaciones y preguntas recuadradas.
 
+## Estructura del repositorio
+
+| Carpeta | Contiene |
+|---|---|
+| `mod/` | el Mod: el plugin de Claude Code |
+| `installer/` | el Instalador (todavía sin código) |
+| `themes/` | los Temas de terminal (todavía sin archivos) |
+
+En la raíz está el marketplace (`.claude-plugin/marketplace.json`), que apunta a `./mod`: instalar copia solo el Mod.
+
 ## Colores
 
 | Color | Icono | Significa |
@@ -37,10 +47,10 @@ claude plugin marketplace add Zeldris/galivelop-terminal
 claude plugin install gvterm@gvterm
 ```
 
-O desde un zip de `dist/`: descomprime la carpeta en un sitio fijo (el mod se lee desde ella: no la borres ni la muevas) y, desde una terminal:
+O desde un clon local del repositorio (el marketplace se lee desde él: no lo borres ni lo muevas):
 
 ```bash
-claude plugin marketplace add /ruta/a/gvterm
+claude plugin marketplace add /ruta/al/repo
 claude plugin install gvterm@gvterm
 ```
 
@@ -49,24 +59,20 @@ Abre una sesión nueva de Claude Code y escribe `/gvterm`.
 Para probarlo una sola vez, sin instalar:
 
 ```bash
-claude --plugin-dir /ruta/a/gvterm
+claude --plugin-dir /ruta/al/repo/mod
 ```
+
+Si lo instalaste cuando la raíz del repositorio era el mod, quítalo (ver «Actualizar y quitar») y vuelve a instalarlo
+([ADR 0001](docs/adr/0001-repo-en-mod-installer-themes.md)).
 
 ## Desarrollo
 
-La raíz del repositorio es el mod. Desde ella:
+El mod está en `mod/`. Desde la raíz del repositorio:
 
 ```bash
 claude plugin validate .
-claude plugin test .
-```
-
-Para el zip de una versión (sin las pruebas), súbela en `.claude-plugin/plugin.json` y:
-
-```bash
-tmp=$(mktemp -d) && mkdir "$tmp/gvterm" && cp -r .claude-plugin hooks README.md LICENSE tsconfig.json "$tmp/gvterm/" &&
-rm -rf "$tmp/gvterm/.claude-plugin/types" "$tmp/gvterm/hooks/"*.test.ts &&
-(cd "$tmp" && zip -qr gvterm.zip gvterm) && mv "$tmp/gvterm.zip" dist/gvterm-X.Y.Z.zip
+claude plugin validate mod
+claude plugin test mod
 ```
 
 ## Idioma
@@ -75,7 +81,14 @@ Sigue el `LANG` del sistema. Se cambia con `/gvterm-lang es` o `/gvterm-lang en`
 
 ## Actualizar y quitar
 
-Para actualizar, sustituye el contenido de la carpeta y ejecuta `/reload-plugins`.
+Para actualizar (con un clon local, primero `git pull` en él), y después abre una sesión nueva:
+
+```bash
+claude plugin marketplace update gvterm
+claude plugin update gvterm@gvterm
+```
+
+Para quitarlo:
 
 ```bash
 claude plugin uninstall gvterm@gvterm
@@ -85,11 +98,12 @@ claude plugin marketplace remove gvterm
 ## English
 
 GVTerm is a Claude Code mod: status line, `/gvterm` status panel, colored tool labels and highlighted prompts.
-Unzip it somewhere permanent, then run `claude plugin marketplace add /path/to/gvterm` and
-`claude plugin install gvterm@gvterm`. Switch language with `/gvterm-lang en`.
+Run `claude plugin marketplace add Zeldris/galivelop-terminal` (or the path of a local clone) and
+`claude plugin install gvterm@gvterm`. If you installed it with the repository root as the plugin, uninstall it, remove
+the marketplace and install again. Switch language with `/gvterm-lang en`.
 Temperatures show only on Linux with AMD sensors.
 
-A mod runs code inside your Claude Code session: read `hooks/register.tsx` before installing it.
+A mod runs code inside your Claude Code session: read `mod/hooks/register.tsx` before installing it.
 
 ## Licencia
 

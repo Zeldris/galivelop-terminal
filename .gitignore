@@ -1,4 +1,4 @@
-.claude-plugin/types/
+mod/.claude-plugin/types/
 # galivelop-workflow:gitignore begin (managed block; rerun apply.py --init to refresh it)
 # common
 .env

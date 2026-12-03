@@ -1,0 +1,26 @@
+# GVTerm (Galivelop Terminal)
+
+Mod para Claude Code, en castellano o inglés: línea de estado bajo el prompt, panel de estado con `/gvterm` (con la
+tabla de subagentes), etiquetas de color delante de cada herramienta y confirmaciones y preguntas recuadradas.
+
+## Uso
+
+- `/gvterm` abre el panel.
+- Sigue el `LANG` del sistema; se cambia con `/gvterm-lang es` o `/gvterm-lang en`.
+
+## Requisitos
+
+- Claude Code con soporte de mods, en la terminal.
+- `git` en el PATH; opcional, `gh` con sesión iniciada para el estado del CI.
+- Temperaturas: solo en Linux con CPU y GPU AMD.
+
+## English
+
+GVTerm is a Claude Code mod: status line, `/gvterm` status panel with a subagent table, colored tool labels and
+highlighted prompts. Switch language with `/gvterm-lang en`. Temperatures show only on Linux with AMD sensors.
+
+A mod runs code inside your Claude Code session: read `hooks/register.tsx` before installing it.
+
+## Más
+
+Instalación, colores y desarrollo: <https://github.com/Zeldris/galivelop-terminal#readme>. Licencia MIT: ver `LICENSE`.

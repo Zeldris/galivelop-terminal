@@ -73,7 +73,8 @@
   "ciInstall": ["npm install -g @anthropic-ai/claude-code@2.1.336"],
   "check": [
     "claude plugin validate .",
-    "claude plugin test .",
+    "claude plugin validate mod",
+    "claude plugin test mod",
     "python3 .claude/gw/scripts/ci-local.py --validate"
   ],
   "checkWrapper": "",

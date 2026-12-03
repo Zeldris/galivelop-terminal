@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T4-partir-repo` (desde `main` en 7dfa275); entra por PR en `version/0.1.0` (creada desde `main`, subida) |
-| **Fase / tarea** | T4 en curso: (A) partir el repo en `mod/`, `installer/` y `themes/`; (B) check del `CHANGELOG.md` en `version/X.Y.0` (retro 0.0.0, P1). Presupuesto de compactaciones: 1 (llevamos 0) |
+| **Fase / tarea** | T4 en curso: (A) hecha, repo partido en `mod/`, `installer/` y `themes/`; queda (B) check del `CHANGELOG.md` en `version/X.Y.0` (retro 0.0.0, P1). Presupuesto de compactaciones: 1 (llevamos 0) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Repartir (A) y luego (B) a `gw-worker`, revisar cada diff y copiar el mod a `~/.claude/mods/gvterm` |
-| **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
+| **Siguiente paso** | Revisar el diff de (A), copiar `mod/` a `~/.claude/mods/gvterm` y repartir (B) a `gw-worker` |
+| **Check** | `claude plugin validate .`, `claude plugin validate mod`, `claude plugin test mod`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
 
@@ -34,6 +34,6 @@ Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade
 ## Comprobar el estado
 
 - Últimos commits: `git fetch origin <rama> && git log --oneline -5 origin/<rama>`.
-- El check: `claude plugin validate .`, `claude plugin test .`.
+- El check: `claude plugin validate .`, `claude plugin validate mod`, `claude plugin test mod`.
 - Flujo bien montado: `python3 .claude/gw/scripts/doctor.py`.
 - Estado de la bitácora tal como lo recibe una sesión nueva: `python3 .claude/gw/scripts/recover.py --state`.
