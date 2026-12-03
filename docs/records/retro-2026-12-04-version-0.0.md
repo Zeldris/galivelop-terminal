@@ -1,6 +1,6 @@
 # Retro de T3 y cierre de la 0.0.0 (2026-12-04)
 
-**Estado:** pendiente.
+**Estado:** aprobada entera (Q-43): P2 aplicada; P1 aprobada para T4 (apuntada en `docs/records/pending.md`); P3 aprobada, la hace la persona en el cliente; F1 aprobada para Galivelop-workflow (la recoge `gw-harvest`).
 
 ## Medida (`gw-opt-tokens`)
 

@@ -11,7 +11,7 @@
 | **Rama** | `agent/T3-marca` (desde `main` en 370dd50) |
 | **Fase / tarea** | T3 hecha: `docs/marca.md` escrita con las recomendaciones de Q-34–Q-40 (aceptadas todas); `GLOSSARY.md` «Colores» pasa a ámbar y magenta (sin rojo); T8 dice «en ámbar». El README sigue describiendo el mod actual (amarillo y rojo) hasta T9. Monograma: GVT (glosario y roadmap), no el GT de Q-19. Presupuesto de compactaciones: 1 (llevamos 0) |
 | **Último punto estable** | PR #3 fusionado en `version/0.0.0` (97ed7b9, 2026-12-04, CI verde sobre 0cd0522); este commit, en `agent/T3-marca` |
-| **Siguiente paso** | Fases previas a `main` de 0.0.0, en `agent/T3-marca` (con `version/0.0.0` fusionada): fase 1 hecha (diff trivial, 2 hallazgos arreglados); retro escrita (`docs/records/retro-2026-12-04-version-0.0.md`), **pendiente de la decisión de la persona** (P1-P3, F1 y si va el tag `v0.0.0`). Después: aplicar, `reviewed.sh`, PR a `version/0.0.0` y PR de `version/0.0.0` a `main`, con confirmación |
+| **Siguiente paso** | 0.0.0 revisada y con retro aplicada: PR de `agent/T3-marca` a `version/0.0.0`, PR de `version/0.0.0` a `main` (fusión solo con confirmación y CI en verde) y tag `v0.0.0` sobre su fusión (Q-44). **Tras la fusión en `main`**, lo siguiente es T4 (partir el repo, `0.1`) en `agent/T4-…`, que entra por PR en `version/0.1.0` creada desde `main` |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
