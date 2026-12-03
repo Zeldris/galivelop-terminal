@@ -17,6 +17,9 @@ las crea una vez; desde entonces son del proyecto.
 - `.claude/gw.json` entero (~6k tokens): denegado por `wholeReadDenyPaths`; se lee con `config.py get <clave>`.
 - `gw-reviewer` + `/code-review` revisan dos veces el mismo diff hasta que el flujo lo arregle (F1 de la retro
   del 2026-12-03).
+- Informes largos de subagentes `Explore`: se arrastran en cada llamada siguiente (T2: 7 informes, ~12k, ~300k de
+  entrada). Regla en vigor: el encargo pide como mucho 350 palabras y el detalle en un archivo del scratchpad, que la
+  sesión lee solo si lo necesita (retro de T2, P2).
 
 ## Ajustes en vigor
 

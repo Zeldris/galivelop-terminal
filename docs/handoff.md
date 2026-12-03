@@ -8,16 +8,16 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | ninguna en curso: T2 abre la suya desde `main` |
-| **Fase / tarea** | T1 cerrada (PR #1, fusión confirmada por la persona el 2026-12-03). Sigue T2: DDD del repo |
-| **Último punto estable** | la fusión del PR #1 en `main` |
-| **Siguiente paso** | T2: DDD del repo (`grilling` + `domain-modeling`; recomendado Opus, esfuerzo alto), en una rama `agent/T2-ddd` desde `main` |
+| **Rama** | `agent/T2-ddd` (desde `main` en 84db11e) |
+| **Fase / tarea** | T2: DDD del repo (`grilling` + `domain-modeling`, Opus alto). Presupuesto de compactaciones: 1 (0 usadas) |
+| **Último punto estable** | 84db11e, fusión del PR #1 en `main` |
+| **Siguiente paso** | Rondas 1-4 respondidas (Q-1 a Q-33). Hecho: glosario, ADR 0001-0005, `docs/roadmap.md` (versiones 0.0 a 1.0, declarado en `roadmapFiles` y `plan`) y `languages.code` = `es`. La persona dio el diseño por cerrado («sí, cierra T2»). Revisión de fase 1 hecha en sesión (diff trivial: solo `.claude/gw.json`, sin hallazgos). Retro (`docs/records/retro-2026-12-03-ddd.md`) aprobada entera: P1 y P2 aplicadas (reglas del proyecto en `AGENTS.md`, nota en `.claude/gw/gw-opt-tokens.md`), P3-P5 para el flujo. T2 marcada hecha en el roadmap. Falta: `reviewed.sh`, PR de `agent/T2-ddd` a `main` y fusión solo con confirmación de la persona y CI en verde. Después, T3 (`docs/marca.md`) en `agent/T3-marca` desde `main` |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
 
 - T1: instalación del workflow, fusionada en `main`.
-- T2: DDD del repo (glosario, modelo de dominio, ADR), sin empezar.
+- T2: DDD del repo: glosario, ADR 0001-0005 y `docs/roadmap.md` (de la 0.0 a la 1.0, MVP), en `agent/T2-ddd`.
 
 ## Hecho (5 últimas)
 

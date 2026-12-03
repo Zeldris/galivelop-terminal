@@ -3,7 +3,7 @@
   "version": "0.10.1",
   "schemaVersion": 2,
   "languages": {
-    "code": "en",
+    "code": "es",
     "docs": {
       "primary": "es",
       "others": []
@@ -345,7 +345,13 @@
     "^\\.agents/skills/.*\\.md$"
   ],
   "roadmap": false,
-  "roadmapFiles": [],
+  "roadmapFiles": [
+    {
+      "path": "docs/roadmap.md",
+      "done": "hecho",
+      "open": ["pendiente", "en curso"]
+    }
+  ],
   "selector": {
     "cases": []
   },
@@ -370,7 +376,7 @@
     "rules": [],
     "command": ""
   },
-  "plan": [],
+  "plan": ["docs/roadmap.md"],
   "taskId": "T\\d+",
   "subagentCap": 30,
   "subagentCapStep": 10,

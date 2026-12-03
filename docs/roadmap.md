@@ -1,0 +1,75 @@
+# Roadmap
+
+Galivelop Terminal, de la `0.0` a la `1.0` (el MVP). El vocabulario está en [`GLOSSARY.md`](../GLOSSARY.md) y las
+decisiones difíciles de deshacer en [`docs/adr/`](adr/).
+
+## Identificadores
+
+- Cada tarea es `T<n>`, la letra y número que usan sus ramas (`agent/T<n>-…`) y sus commits (`Refs: T<n>`).
+- Estado: `pendiente`, `en curso` o `hecho (AAAA-MM-DD)`; lo marca `python3 .claude/gw/scripts/roadmap.py done T<n>`.
+
+## Regla de versiones
+
+- **Semver** (`MAYOR.MENOR.PARCHE`): mayor, lo que obliga a cambiar cómo se usa; menor, una capacidad o mejora
+  compatible; parche, un arreglo. Mientras la versión sea `0.x`, lo que rompe sube la **menor**.
+- Cada versión tiene su sección aquí y su entrada en `CHANGELOG.md`.
+- **Cada versión, su rama y su PR:** el trabajo va en `version/X.Y.0`, con un único PR a `main` y el tag `vX.Y.Z`
+  sobre su fusión.
+- La numeración empieza en `0.0.0` ([ADR 0005](adr/0005-versiones-desde-cero.md)): las `0.2.0` a `0.3.0` anteriores
+  no se publicaron y salen de `dist/`.
+
+## `0.0` — Diseño (no se publica)
+
+El flujo, el modelo de dominio y la marca. No lleva código.
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T1 | Instalar Galivelop-workflow v0.10.1 | hecho (2026-12-03) |
+| T2 | DDD del repo: glosario, ADR y este roadmap | hecho (2026-12-03) |
+| T3 | `docs/marca.md`: la familia del Portal, el acento índigo, la paleta de terminal (verde y ámbar de Estado como excepción), el monograma GVT, la voz y lo prohibido | pendiente |
+
+## `0.1` — Instalador
+
+Instalar y actualizar el Mod y aplicar los Temas de terminal desde una aplicación de escritorio.
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T4 | Partir el repo en `mod/`, `installer/` y `themes/` ([ADR 0001](adr/0001-repo-en-mod-installer-themes.md)): marketplace en `./mod`, `plugin.json` a `0.0.0`, fuera los zips antiguos de `dist/` y el README al día | pendiente |
+| T5 | Temas de terminal Galivelop para Konsole, Kitty, Alacritty, Ghostty y GNOME Terminal (Linux) y Windows Terminal (Windows) | pendiente |
+| T6 | Núcleo del Instalador ([ADR 0002](adr/0002-terminal-es-el-emulador.md), [ADR 0003](adr/0003-instalador-con-tauri.md)): detectar los Emuladores de terminal, instalar y actualizar el Mod con `claude plugin`, versión instalada frente a publicada y aplicar los Temas marcados | pendiente |
+| T7 | Interfaz del Instalador con la marca Galivelop (Tauri v2, Linux y Windows) | pendiente |
+
+## `0.2` — Lenguaje y marca en el mod
+
+El Mod habla el lenguaje del glosario y viste la marca.
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en amarillo, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | pendiente |
+| T9 | Paleta Galivelop en el Mod: la de `docs/marca.md` en Estados, Niveles, títulos y modelo | pendiente |
+
+## `0.3` — Saber qué se espera
+
+Ver todo lo que corre sin la persona y qué le impide a la sesión seguir.
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T10 | Tabla de trabajo en segundo plano: subagentes, shells, monitores, workflows y tareas programadas, con registro propio ([ADR 0004](adr/0004-registro-propio-de-segundo-plano.md)) | pendiente |
+| T11 | Espera en la Línea de estado: permiso, pregunta, trabajo en segundo plano o límite | pendiente |
+| T12 | Columna FLUJO en el Panel: siguiente paso, preguntas abiertas, compactaciones frente a presupuesto, revisión pendiente y modos, leídos de archivos | pendiente |
+
+## `1.0` — MVP
+
+Lo anterior, probado en máquinas reales y publicado.
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina) | pendiente |
+| T14 | Publicación: README, `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
+
+## Ideas
+
+Mejoras sin versión ni id todavía; cuando se decide hacer una, pasa a una versión con su `T<n>`.
+
+- Que el Instalador se actualice a sí mismo.
+- macOS en el Instalador y en los Temas.

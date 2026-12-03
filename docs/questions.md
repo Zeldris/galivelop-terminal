@@ -1,0 +1,301 @@
+# Questions
+
+Questions for the user, one entry each; `python3 .claude/gw/scripts/questions.py` reads and rewrites this
+file (format: header of scripts/questions.py). Answer by number: `questions.py answer "5. a, 6. ok"`.
+
+## Q-1
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: Alcance de T2: ¿solo glosario y ADR, y los cambios de código a tareas nuevas?
+- Recommendation: Sí: T2 solo escribe glosario y ADR; cada cambio de código que salga se apunta como tarea nueva (T3…) con su test
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-2
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Un solo contexto, glosario en castellano con el texto inglés de pantalla?
+- Recommendation: Sí: un solo contexto, GLOSSARY.md en castellano y, en cada término que se ve en pantalla, su texto en inglés
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-3
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿languages.code pasa a es para casar con register.tsx?
+- Recommendation: Sí: languages.code pasa a es; los nombres que vienen de la API de Claude Code siguen en inglés
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-4
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Mod es el producto y plugin solo el empaquetado?
+- Recommendation: Sí: «mod» es el producto; «plugin» solo para el empaquetado y las órdenes claude plugin
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-5
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Nombres canónicos de las superficies?
+- Recommendation: Sí: Línea de estado, Panel, Tabla de subagentes, Etiqueta de herramienta, Recuadro (de confirmación o de pregunta) y Aviso; se evitan pie, pane y toast
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-6
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Estado frente a Nivel en los colores?
+- Recommendation: Sí: dos conceptos, Estado (color e icono) y Nivel (color por umbral, sin icono), con el amarillo como atención en los dos; los colores de las etiquetas no significan nada
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-7
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿«Sin subir» en amarillo en vez de rojo?
+- Recommendation: Sí: «sin subir» pasa a amarillo (atención); el rojo queda para fallos y peligro
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-8
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Recuadros de confirmación y de pregunta en amarillo?
+- Recommendation: Sí: los dos recuadros en amarillo (atención), como hace hoy el código; se corrigen los comentarios que dicen naranja y morado
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-9
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿«Listo» deja de servir para dos cosas?
+- Recommendation: Sí: el subagente acabado dice «terminado/done» y la sesión libre sigue diciendo «lista/ready»
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-10
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿La tarea en curso solo acepta ids de tarea?
+- Recommendation: Sí: Tarea = id de letras y número; el ámbito del último commit cuenta solo si tiene esa forma
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-11
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Coste frente a Límite de gasto?
+- Recommendation: Sí: Coste = dólares gastados; Límite de gasto = el tope de la cuenta; el rótulo Gasto/Spend pasa a Coste/Cost
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-12
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿La raíz del repo sigue siendo el mod, con ADR?
+- Recommendation: Sí: la raíz del repo sigue siendo el mod y se apunta en un ADR, con la consecuencia de que el flujo viaja en la instalación
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-13
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿EQUIPO pasa a MÁQUINA?
+- Recommendation: Sí: la columna EQUIPO pasa a MÁQUINA, igual que MACHINE en inglés
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-14
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Qué es una «terminal» para el instalador?
+- Recommendation: Sí: el mod se instala una vez por usuario en Claude Code; el instalador detecta los emuladores de terminal y aplica el tema Galivelop en los que marques
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-15
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿El instalador es una app de escritorio Tauri?
+- Recommendation: Sí: aplicación de escritorio con Tauri v2 (Rust + React), como Instalador-WMF-Tarkor
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-16
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Linux y Windows en la v1?
+- Recommendation: Sí: Linux y Windows en la v1; macOS después
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-17
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Cómo instala y actualiza el instalador el mod?
+- Recommendation: Sí: el instalador instala y actualiza el mod con la CLI de Claude Code desde el marketplace de GitHub y muestra la versión instalada frente a la última publicada
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-18
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Repo partido en mod/, installer/ y themes/? (revisa Q-12)
+- Recommendation: Sí: repo con mod/, installer/ y themes/; el marketplace apunta a ./mod y Q-12 queda como ADR de ese reparto
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-19
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Nombre y monograma de producto?
+- Recommendation: Sí: Galivelop Terminal como nombre, GVTerm como corto y GT como monograma
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-20
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Paleta: familia Galivelop con excepciones de estado?
+- Recommendation: Sí: familia del Portal más un acento propio; verde y ámbar de estado como excepción de terminal, siempre con icono
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-21
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Acento propio de GVTerm?
+- Recommendation: Sí: índigo (#6C5CE7, hondo #5341c9) para títulos y modelo
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-22
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Dónde vive la marca del repo?
+- Recommendation: Sí: docs/marca.md corta, que remite al Portal; la ficha en galivelop-image-generator se hace desde ese repo
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-23
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Una sola Tabla de trabajo en segundo plano?
+- Recommendation: Sí: la Tabla de subagentes pasa a Tabla de trabajo en segundo plano, con subagentes, shells, monitores, workflows y programados
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-24
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿La Línea de estado dice qué se espera?
+- Recommendation: Sí: la Línea de estado dice qué se espera (permiso, pregunta, trabajo en segundo plano, límite) cuando la sesión no trabaja
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-25
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Registro propio de shells y monitores, con desconocido?
+- Recommendation: Sí: registro propio a partir de llamadas a herramientas y notificaciones; lo que no se sabe sale como desconocido, nunca inventado
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-26
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Columna FLUJO en el Panel?
+- Recommendation: Sí: columna FLUJO solo si el repo tiene el flujo: siguiente paso, preguntas abiertas, compactaciones frente a presupuesto, revisión pendiente y modos, leídos de archivos sin lanzar scripts
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-27
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Versiones y tareas del roadmap?
+- Recommendation: Sí: 0.4.0 Instalador (T1, T2, T3 marca, T4 reparto del repo, T5 temas, T6 núcleo del Instalador, T7 interfaz del Instalador); 0.5.0 Lenguaje y marca en el mod (T8 ronda 1 en código, T9 paleta Galivelop); 0.6.0 Saber qué se espera (T10 Tabla de trabajo en segundo plano, T11 Espera en la Línea de estado, T12 Columna FLUJO)
+- Answer: ok, con versiones desde la 0.0.0 y el MVP como 1.0.0 (ver ronda 4)
+- Answered: 2026-12-03
+
+## Q-28
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Regla de versiones del roadmap?
+- Recommendation: Sí: semver desde la 0.3.0 actual; cada bloque sube el menor y los arreglos el parche; roadmap solo en castellano
+- Answer: ok, salvo el punto de partida: 0.0.0 y MVP 1.0.0 como en los demás repos
+- Answered: 2026-12-03
+
+## Q-29
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Emuladores con Tema de terminal en la v1?
+- Recommendation: Sí: Konsole, Kitty, Alacritty, Ghostty y GNOME Terminal en Linux, y Windows Terminal en Windows
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-30
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Sección Ideas en el roadmap?
+- Recommendation: Sí: sección Ideas al final del roadmap, sin versión ni id, para las mejoras que vayan saliendo
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-31
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Reparto de tareas en versiones de 0.0 a 1.0?
+- Recommendation: Sí: 0.0 Diseño (T1, T2, T3; no se publica); 0.1 Instalador (T4 reparto, T5 temas, T6 núcleo, T7 interfaz); 0.2 Lenguaje y marca en el mod (T8, T9); 0.3 Saber qué se espera (T10, T11, T12); 1.0 MVP (T13 prueba en Linux y Windows reales, T14 publicación: README, CHANGELOG y release)
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-32
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Qué pasa con la 0.3.0 que ya existe?
+- Recommendation: Sí: plugin.json vuelve a 0.0.0 y los zips 0.2.0-0.3.0 salen de dist/ (quedan en el historial de git); quien tenga instalada la 0.3.0 reinstala con el Instalador, como ya pide ADR 0001
+- Answer: ok
+- Answered: 2026-12-03
+
+## Q-33
+- Refs: T2
+- Status: answered
+- Asked: 2026-12-03
+- Question: ¿Regla de versiones como galivelop-evaluator?
+- Recommendation: Sí: semver como galivelop-evaluator: en 0.x lo que rompe sube la menor; CHANGELOG.md por versión, rama version/X.Y.0 con un solo PR a main y tag vX.Y.Z
+- Answer: ok
+- Answered: 2026-12-03
