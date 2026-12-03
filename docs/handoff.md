@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T3-marca` (desde `main` en 370dd50) |
-| **Fase / tarea** | T3: `docs/marca.md` (ver su fila con `roadmap.py show T3`). Hecho: marca del Portal leída (sin índigo, sin rojo ni ámbar de estado: su peligro es magenta `#a3135f`; sin reglas de voz salvo «en llano, sin prometer lo que no existe»; monograma GV de trazo 12/128); contrastes calculados; preguntas Q-34 a Q-40 apuntadas con recomendación. Falta: respuestas, `docs/marca.md` y los cambios de glosario que salgan (rojo→magenta, amarillo→ámbar). Monograma: GVT (glosario y roadmap), no el GT de Q-19. Presupuesto de compactaciones: 1 (llevamos 0) |
-| **Último punto estable** | 370dd50, fusión del PR #2 (T2, DDD) en `main` con confirmación de la persona y CI en verde |
-| **Siguiente paso** | Esperar las respuestas a Q-34–Q-40 (`questions.py answer`); con ellas, escribir `docs/marca.md` (corta, remite al Portal) y ajustar `GLOSSARY.md` «Colores» |
+| **Fase / tarea** | T3 hecha: `docs/marca.md` escrita con las recomendaciones de Q-34–Q-40 (aceptadas todas); `GLOSSARY.md` «Colores» pasa a ámbar y magenta (sin rojo); T8 dice «en ámbar». El README sigue describiendo el mod actual (amarillo y rojo) hasta T9. Monograma: GVT (glosario y roadmap), no el GT de Q-19. Presupuesto de compactaciones: 1 (llevamos 0) |
+| **Último punto estable** | este commit (T3 hecha), en `agent/T3-marca` |
+| **Siguiente paso** | Con confirmación de la persona, las tres fases antes de `main`: diff solo de documentos (`review-scope.py --trivial`), `gw-opt-tokens` y `retro` presentadas a la persona, `reviewed.sh` y PR |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación

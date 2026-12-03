@@ -26,7 +26,7 @@ El flujo, el modelo de dominio y la marca. No lleva código.
 |---|---|---|
 | T1 | Instalar Galivelop-workflow v0.10.1 | hecho (2026-12-03) |
 | T2 | DDD del repo: glosario, ADR y este roadmap | hecho (2026-12-03) |
-| T3 | `docs/marca.md`: la familia del Portal, el acento índigo, la paleta de terminal (verde y ámbar de Estado como excepción), el monograma GVT, la voz y lo prohibido | pendiente |
+| T3 | `docs/marca.md`: la familia del Portal, el acento índigo, la paleta de terminal (verde y ámbar de Estado como excepción), el monograma GVT, la voz y lo prohibido | hecho (2026-12-03) |
 
 ## `0.1` — Instalador
 
@@ -45,7 +45,7 @@ El Mod habla el lenguaje del glosario y viste la marca.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en amarillo, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | pendiente |
+| T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en ámbar, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | pendiente |
 | T9 | Paleta Galivelop en el Mod: la de `docs/marca.md` en Estados, Niveles, títulos y modelo | pendiente |
 
 ## `0.3` — Saber qué se espera

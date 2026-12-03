@@ -1,0 +1,87 @@
+# Marca de Galivelop Terminal
+
+La marca canónica de la familia es `Portal-Galivelop/docs/marca.md`: tipografía, paleta, retícula, carácter (técnico,
+sereno, atlántico, artesano, abierto) y lo prohibido. Esta hoja solo recoge lo propio de Galivelop Terminal y cómo se
+lleva la familia a una terminal. Lo que no esté aquí se toma del Portal. Decisiones: Q-19 a Q-22 y Q-34 a Q-40 de
+[`questions.md`](questions.md).
+
+## Nombre y monograma
+
+- **Galivelop Terminal** es el producto. **GVTerm** es su nombre corto: el de sus órdenes (`/gvterm`) y su paquete.
+- El monograma es **GVT**, dibujado con el mismo trazo (12/128) que el GV de la familia. La imagen se hace desde
+  `galivelop-image-generator`, no desde este repo.
+
+## Acento: índigo
+
+El acento marca títulos y modelo, y no significa nada (ver «Colores» en [`GLOSSARY.md`](../GLOSSARY.md)). Como en el
+Portal, el vivo va en barras y puntos, y el texto lleva un tono que llega a 4,5:1.
+
+| Tono | Valor | Uso | Contraste |
+|---|---|---|---|
+| vivo | `#6C5CE7` | barras, puntos, el monograma | 3,7:1 sobre oscuro, 4,7:1 sobre claro |
+| claro | `#8f82ee` | texto sobre fondo oscuro | 5,7:1 |
+| hondo | `#5341c9` | texto sobre fondo claro | 6,9:1 |
+
+## Paleta de terminal
+
+Los tonos base son los de la familia. Contrastes medidos sobre su fondo.
+
+| Token | Oscuro | Claro | Uso |
+|---|---|---|---|
+| fondo | `#0d171e` | `#fbfcfd` | fondo del Tema |
+| tinta | `#e6eef3` | `#13212b` | texto |
+| alga | `#8fb09e` | `#5d7a6a` | texto secundario: etiquetas, datos de apoyo |
+| filete | `#2b3d49` | `#b9cbd6` | bordes y recuadros; nunca texto |
+
+### Estado y Nivel
+
+El Estado lleva siempre color e icono; el Nivel, solo color. El verde y el ámbar son la excepción de terminal: la
+familia no los tiene. El celeste y el magenta (su peligro) son de la familia.
+
+| Color | Icono | Oscuro | Claro | Qué dice |
+|---|---|---|---|---|
+| verde | ✓ | `#3fb27f` (6,8:1) | `#2e7d57` (4,9:1) | bien o terminado |
+| celeste | ● | `#1aa6df` (6,5:1) | `#0072a8` (5,2:1) | en marcha |
+| ámbar | ◌ | `#e0a526` (8,3:1) | `#8a5a00` (5,8:1) | atención: en cola, en espera o pendiente de la persona |
+| magenta | ✗ | `#e0559a` (5,1:1) | `#a3135f` (7,3:1) | fallo o peligro |
+
+El ámbar es distinto del acento de Galivelop Runtime (`#E3A008`) a propósito. El tono del magenta sobre oscuro es
+propio de GVTerm.
+
+## Oscuro y claro
+
+Los dos se cuidan. El Tema de terminal sale en oscuro por defecto y trae el claro. El Instalador sigue al Portal: claro
+por defecto.
+
+## Tipografía
+
+- En la terminal, **JetBrains Mono** (la de datos de la familia): el Tema la recomienda y no la impone.
+- **Big Shoulders Display** y **Literata** solo fuera de la terminal: el Instalador, el README y la web.
+
+## Voz
+
+- Tuteo y frases cortas, en llano y sin prometer lo que no existe.
+- Los términos son los del glosario; en inglés, su texto de pantalla.
+- Cifras siempre con su unidad: «12 k tokens», «3 min», «45 %».
+- Sin exclamaciones ni emojis. Los únicos símbolos son los iconos de Estado: ✓ ● ◌ ✗.
+
+Así sí: «2 subagentes en marcha». Así no: «¡Todo listo! 🎉».
+
+## Lo prohibido
+
+Además de lo que prohíbe el Portal (resplandores, degradados, desenfoques, sombras difusas, esquinas redondeadas,
+texto blanco sobre celeste…, que rigen tal cual en el Instalador):
+
+- **Movimiento:** GVTerm no anima nada, ni spinners ni parpadeo. «En marcha» es un ● celeste fijo. El spinner propio
+  de Claude Code no se toca.
+- **Colores fuera de esta hoja**, y un color de Estado sin su icono.
+- **Dar significado al acento** o a cualquier color que no sea de Estado ni de Nivel.
+- **Usar el rojo:** el fallo y el peligro van en magenta.
+- **Emojis y exclamaciones** en la pantalla.
+
+## Dónde se aplica
+
+- T5, Temas de terminal: los 16 colores ANSI salen de esta paleta.
+- T7, interfaz del Instalador: la familia entera, en claro por defecto.
+- T9, paleta Galivelop en el mod: sustituye la paleta actual de `hooks/register.tsx` y pone al día la tabla de colores
+  del README, que hoy describe el mod tal como es (con amarillo y rojo).
