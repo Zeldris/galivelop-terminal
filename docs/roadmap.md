@@ -13,8 +13,9 @@ decisiones difíciles de deshacer en [`docs/adr/`](adr/).
 - **Semver** (`MAYOR.MENOR.PARCHE`): mayor, lo que obliga a cambiar cómo se usa; menor, una capacidad o mejora
   compatible; parche, un arreglo. Mientras la versión sea `0.x`, lo que rompe sube la **menor**.
 - Cada versión tiene su sección aquí y su entrada en `CHANGELOG.md`.
-- **Cada versión, su rama y su PR:** el trabajo va en `version/X.Y.0`, con un único PR a `main` y el tag `vX.Y.Z`
-  sobre su fusión.
+- **Cada versión, su rama y su PR:** rama de trabajo → PR → rama de versión → PR → `main`. Cada tarea va en su rama
+  (`agent/T<n>-…`) y entra por PR en `version/X.Y.0`, creada desde `main`; la versión entra en `main` con un único
+  PR y el tag `vX.Y.Z` sobre su fusión. Ninguna rama de trabajo va a `main` directamente.
 - La numeración empieza en `0.0.0` ([ADR 0005](adr/0005-versiones-desde-cero.md)): las `0.2.0` a `0.3.0` anteriores
   no se publicaron y salen de `dist/`.
 
