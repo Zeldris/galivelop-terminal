@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T4-partir-repo` (desde `main` en 7dfa275); entra por PR en `version/0.1.0` (creada desde `main`, subida) |
+| **Rama** | `version/0.1.0` (T4 entra por el PR #6); la siguiente tarea sale de ella en su propia rama |
 | **Fase / tarea** | T4 hecha: repo partido en `mod/`, `installer/` y `themes/`; `scripts/check_changelog.py` en el check; Q-45 aplicada. Revisadas las dos partes (dos leves, en pendientes). Presupuesto de compactaciones: 1 (llevamos 0) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Fusionar el PR #6 (`agent/T4-partir-repo` → `version/0.1.0`) con el CI en verde y la confirmación de la persona. Después, T5 en su rama |
+| **Siguiente paso** | T5 en su rama `agent/T5-…`, creada desde `origin/version/0.1.0`. Si el PR #6 sigue abierto, fusionarlo antes (confirmado por la persona el 2026-12-04) |
 | **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
 
 ## Para la próxima publicación
@@ -23,7 +23,7 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, en `agent/T4-partir-repo`.
+1. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
 2. 2026-12-04 — 0.0.0 en `main` (PR #4 y #5) y tag `v0.0.0`.
 3. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
 4. 2026-12-03 — T2: DDD del repo (glosario, ADR 0001-0005, roadmap).
