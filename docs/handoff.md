@@ -8,19 +8,20 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T1-instalar-workflow` |
-| **Fase / tarea** | T1: instalar Galivelop-workflow v0.10.1 |
-| **Último punto estable** | el commit de T1: workflow instalado, check en verde |
-| **Siguiente paso** | retro aplicada; marca de revisión y PR de T1; fusionar con CI en verde y confirmación de la persona. Luego, el DDD del repo |
+| **Rama** | ninguna en curso: T2 abre la suya desde `main` |
+| **Fase / tarea** | T1 cerrada (PR #1, fusión confirmada por la persona el 2026-12-03). Sigue T2: DDD del repo |
+| **Último punto estable** | la fusión del PR #1 en `main` |
+| **Siguiente paso** | T2: DDD del repo (`grilling` + `domain-modeling`; recomendado Opus, esfuerzo alto), en una rama `agent/T2-ddd` desde `main` |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
 
-- T1: instalación del workflow, pendiente de retro y PR.
+- T1: instalación del workflow, fusionada en `main`.
+- T2: DDD del repo (glosario, modelo de dominio, ADR), sin empezar.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-03 — T1: instalado Galivelop-workflow v0.10.1 (`pr` a `main`, sin firmas de agentes, ids `T<n>`).
+1. 2026-12-03 — T1: instalado Galivelop-workflow v0.10.1 (`pr` a `main`, sin firmas de agentes, ids `T<n>`); revisado, retro aplicada, PR #1.
 
 ## Pendiente
 
