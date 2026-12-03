@@ -73,6 +73,8 @@ El mod está en `mod/`. Desde la raíz del repositorio:
 claude plugin validate .
 claude plugin validate mod
 claude plugin test mod
+python3 scripts/check_changelog.py
+python3 -m unittest discover -s scripts
 ```
 
 ## Idioma

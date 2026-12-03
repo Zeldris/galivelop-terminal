@@ -75,7 +75,9 @@
     "claude plugin validate .",
     "claude plugin validate mod",
     "claude plugin test mod",
-    "python3 .claude/gw/scripts/ci-local.py --validate"
+    "python3 .claude/gw/scripts/ci-local.py --validate",
+    "python3 scripts/check_changelog.py",
+    "python3 -m unittest discover -s scripts"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,
