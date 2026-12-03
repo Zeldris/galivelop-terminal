@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T3-marca` (desde `main` en 370dd50) |
-| **Fase / tarea** | T3 hecha: `docs/marca.md` escrita con las recomendaciones de Q-34–Q-40 (aceptadas todas); `GLOSSARY.md` «Colores» pasa a ámbar y magenta (sin rojo); T8 dice «en ámbar». El README sigue describiendo el mod actual (amarillo y rojo) hasta T9. Monograma: GVT (glosario y roadmap), no el GT de Q-19. Presupuesto de compactaciones: 1 (llevamos 0) |
-| **Último punto estable** | PR #3 fusionado en `version/0.0.0` (97ed7b9, 2026-12-04, CI verde sobre 0cd0522); este commit, en `agent/T3-marca` |
-| **Siguiente paso** | 0.0.0 revisada y con retro aplicada: PR de `agent/T3-marca` a `version/0.0.0`, PR de `version/0.0.0` a `main` (fusión solo con confirmación y CI en verde) y tag `v0.0.0` sobre su fusión (Q-44). **Tras la fusión en `main`**, lo siguiente es T4 (partir el repo, `0.1`) en `agent/T4-…`, que entra por PR en `version/0.1.0` creada desde `main` |
+| **Rama** | `agent/T4-partir-repo` (desde `main` en 7dfa275); entra por PR en `version/0.1.0` (creada desde `main`, subida) |
+| **Fase / tarea** | T4 en curso: (A) partir el repo en `mod/`, `installer/` y `themes/`; (B) check del `CHANGELOG.md` en `version/X.Y.0` (retro 0.0.0, P1). Presupuesto de compactaciones: 1 (llevamos 0) |
+| **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
+| **Siguiente paso** | Repartir (A) y luego (B) a `gw-worker`, revisar cada diff y copiar el mod a `~/.claude/mods/gvterm` |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
@@ -22,9 +22,10 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
-2. 2026-12-03 — T2: DDD del repo (glosario, ADR 0001-0005, roadmap).
-3. 2026-12-03 — T1: instalado Galivelop-workflow v0.10.1 (`pr` a `main`, sin firmas de agentes, ids `T<n>`); revisado, retro aplicada, PR #1.
+1. 2026-12-04 — 0.0.0 en `main` (PR #4 y #5) y tag `v0.0.0`.
+2. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
+3. 2026-12-03 — T2: DDD del repo (glosario, ADR 0001-0005, roadmap).
+4. 2026-12-03 — T1: instalado Galivelop-workflow v0.10.1 (`pr` a `main`, sin firmas de agentes, ids `T<n>`); revisado, retro aplicada, PR #1.
 
 ## Pendiente
 
