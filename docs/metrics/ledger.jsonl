@@ -1,0 +1,3 @@
+{"agent":"general-purpose","branch":"agent/T1-instalar-workflow","cacheRead":769923,"cacheWrite":103813,"date":"2026-12-03","input":24,"model":"claude-sonnet-5-5","output":13285,"recorded":"2026-12-03T21:33:55Z","refs":[],"session":"f12f657c"}
+{"agent":"main","branch":"agent/T1-instalar-workflow","cacheRead":973005,"cacheWrite":54022,"date":"2026-12-03","input":36,"model":"claude-sonnet-5-5","output":8887,"recorded":"2026-12-03T21:33:55Z","refs":[],"session":"f12f657c"}
+{"agent":"main","branch":"agent/T1-instalar-workflow","cacheRead":76455,"cacheWrite":292,"date":"2026-12-03","input":2,"model":"claude-sonnet-5-5","output":373,"recorded":"2026-12-03T21:34:26Z","refs":[],"session":"f12f657c"}
