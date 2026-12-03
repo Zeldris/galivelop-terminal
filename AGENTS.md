@@ -143,4 +143,12 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 <!-- Las rellena el proyecto: stack, arranque, lo que nunca se hace, reglas del dominio, dónde está cada cosa. Breve. -->
 
 - Instalar: —.
-- _(por rellenar)_
+- **Vocabulario:** [`GLOSSARY.md`](GLOSSARY.md); los textos de pantalla y el código usan sus términos.
+- **Qué toca y en qué versión:** [`docs/roadmap.md`](docs/roadmap.md); una fila se ve o se marca con
+  `python3 .claude/gw/scripts/roadmap.py show|done T<n>`, sin leer el roadmap entero.
+- **Decisiones difíciles de deshacer:** [`docs/adr/`](docs/adr/) (partir el repo, Tauri, registro de segundo plano,
+  versiones desde `0.0.0`).
+- **Marca:** `docs/marca.md` cuando T3 la escriba; hasta entonces, la canónica de `Portal-Galivelop/docs/marca.md`
+  (leída con un subagente).
+- **API de mods:** la skill `plugin-authoring` dice dónde están sus tipos, en una carpeta temporal que cambia con cada
+  versión de Claude Code; no se buscan a mano. El mod vive hoy en `hooks/register.tsx`.

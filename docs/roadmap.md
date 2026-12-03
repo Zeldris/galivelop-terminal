@@ -25,7 +25,7 @@ El flujo, el modelo de dominio y la marca. No lleva código.
 | Id | Tarea | Estado |
 |---|---|---|
 | T1 | Instalar Galivelop-workflow v0.10.1 | hecho (2026-12-03) |
-| T2 | DDD del repo: glosario, ADR y este roadmap | en curso |
+| T2 | DDD del repo: glosario, ADR y este roadmap | hecho (2026-12-03) |
 | T3 | `docs/marca.md`: la familia del Portal, el acento índigo, la paleta de terminal (verde y ámbar de Estado como excepción), el monograma GVT, la voz y lo prohibido | pendiente |
 
 ## `0.1` — Instalador
