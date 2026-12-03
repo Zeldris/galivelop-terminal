@@ -275,21 +275,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-31
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Reparto de tareas en versiones de 0.0 a 1.0?
 - Recommendation: Sí: 0.0 Diseño (T1, T2, T3; no se publica); 0.1 Instalador (T4 reparto, T5 temas, T6 núcleo, T7 interfaz); 0.2 Lenguaje y marca en el mod (T8, T9); 0.3 Saber qué se espera (T10, T11, T12); 1.0 MVP (T13 prueba en Linux y Windows reales, T14 publicación: README, CHANGELOG y release)
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-32
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Qué pasa con la 0.3.0 que ya existe?
 - Recommendation: Sí: plugin.json vuelve a 0.0.0 y los zips 0.2.0-0.3.0 salen de dist/ (quedan en el historial de git); quien tenga instalada la 0.3.0 reinstala con el Instalador, como ya pide ADR 0001
+- Answer: ok
+- Answered: 2026-12-03
 
 ## Q-33
 - Refs: T2
-- Status: open
+- Status: answered
 - Asked: 2026-12-03
 - Question: ¿Regla de versiones como galivelop-evaluator?
 - Recommendation: Sí: semver como galivelop-evaluator: en 0.x lo que rompe sube la menor; CHANGELOG.md por versión, rama version/X.Y.0 con un solo PR a main y tag vX.Y.Z
+- Answer: ok
+- Answered: 2026-12-03

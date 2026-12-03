@@ -11,13 +11,13 @@
 | **Rama** | `agent/T2-ddd` (desde `main` en 84db11e) |
 | **Fase / tarea** | T2: DDD del repo (`grilling` + `domain-modeling`, Opus alto). Presupuesto de compactaciones: 1 (0 usadas) |
 | **Último punto estable** | 84db11e, fusión del PR #1 en `main` |
-| **Siguiente paso** | Ronda 1 respondida (todo ok): glosario escrito y `languages.code` = `es`. La persona amplió el alcance (instalador que detecta terminales e instala y actualiza el mod, marca Galivelop propia en `docs/marca.md`, trabajo en segundo plano de los agentes, encaje con el flujo) y pidió versionar todo en un `docs/roadmap.md` al cerrar el DDD. Ronda 2 respondida (todo ok): glosario ampliado y ADR 0001-0004 en `docs/adr/`; el monograma es GVT (la persona cambió GT). Ronda 3 respondida: ok, pero la persona pide versionar como los demás repos, desde la 0.0.0 y con el MVP en la 1.0.0; ronda 4 (Q-31 a Q-33) guardada, a la espera de respuesta. Falta: `docs/roadmap.md` con `roadmapFiles`, y cerrar T2 (la marca es T3) |
+| **Siguiente paso** | Rondas 1-4 respondidas (Q-1 a Q-33). Hecho: glosario, ADR 0001-0005, `docs/roadmap.md` (versiones 0.0 a 1.0, declarado en `roadmapFiles` y `plan`) y `languages.code` = `es`. Falta confirmar con la persona que el diseño está cerrado y cerrar T2: revisión, `gw-opt-tokens`, retro, marca de revisión y PR. Después, T3 (`docs/marca.md`) |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
 
 - T1: instalación del workflow, fusionada en `main`.
-- T2: DDD del repo (glosario, modelo de dominio, ADR), sin empezar.
+- T2: DDD del repo: glosario, ADR 0001-0005 y `docs/roadmap.md` (de la 0.0 a la 1.0, MVP), en `agent/T2-ddd`.
 
 ## Hecho (5 últimas)
 
