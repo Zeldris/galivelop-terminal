@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T5-temas`, desde `origin/version/0.1.0` (PR #6 ya fusionado) |
-| **Fase / tarea** | T5 hecha y revisada: 0 graves, 3 medios (2 de README arreglados; el texto atenuado espera Q-49) y los leves en pendientes. Presupuesto de compactaciones: 1 (llevamos 0) |
+| **Fase / tarea** | T5 hecha y revisada; Q-49 y Q-50 aprobadas: falta aplicar el texto atenuado. Presupuesto de compactaciones: 1 (llevamos 0) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Con Q-49 y Q-50 respondidas: aplicar el texto atenuado en `docs/marca.md`, el generador y sus tests, y PR de T5 a `version/0.1.0`. Después, T6 |
+| **Siguiente paso** | Q-49: texto atenuado en alga (los dos modos) en Konsole y Alacritty: apuntarlo en `docs/marca.md`, generador y sus tests; revisar ese commit y abrir el PR de T5 a `version/0.1.0`. Q-50: límites de formato aceptados, se confirman en T13. Después, T6 |
 | **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
 
 ## Para la próxima publicación

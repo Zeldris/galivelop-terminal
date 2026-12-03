@@ -437,14 +437,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-49
 - Refs: T5
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: ¿Qué color lleva el texto atenuado en Konsole y Alacritty? Hoy sale igual que el normal
 - Recommendation: alga en los dos modos (ya está en la hoja y se distingue del texto normal)
+- Answer: ok
+- Answered: 2026-12-04
 
 ## Q-50
 - Refs: T5
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: ¿Se aceptan estos límites: Konsole sin color de selección, Windows Terminal sin color del texto seleccionado, un .profile de Konsole por modo para el cursor, y el texto bajo el cursor en color de fondo?
 - Recommendation: Sí: se aceptan como están; se confirman en T13
+- Answer: ok
+- Answered: 2026-12-04
