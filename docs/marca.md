@@ -2,7 +2,7 @@
 
 La marca canónica de la familia es `Portal-Galivelop/docs/marca.md`: tipografía, paleta, retícula, carácter (técnico,
 sereno, atlántico, artesano, abierto) y lo prohibido. Esta hoja solo recoge lo propio de Galivelop Terminal y cómo se
-lleva la familia a una terminal. Lo que no esté aquí se toma del Portal. Decisiones: Q-19 a Q-22 y Q-34 a Q-40 de
+lleva la familia a una terminal. Lo que no esté aquí se toma del Portal. Decisiones: Q-19 a Q-22 y Q-34 a Q-40 y Q-46 a Q-48 de
 [`questions.md`](questions.md).
 
 ## Nombre y monograma
@@ -48,6 +48,29 @@ familia no los tiene. El celeste y el magenta (su peligro) son de la familia.
 El ámbar es distinto del acento de Galivelop Runtime (`#E3A008`) a propósito. El tono del magenta sobre oscuro es
 propio de GVTerm.
 
+### Los 16 colores ANSI
+
+| ANSI | Normal y brillante, oscuro / claro |
+|---|---|
+| rojo | magenta |
+| verde | verde |
+| amarillo | ámbar |
+| azul | índigo: claro `#8f82ee` / hondo `#5341c9` |
+| magenta | magenta, igual que el rojo |
+| cian | celeste |
+
+Cada color brillante repite el normal: no hay tonos fuera de esta hoja. Los neutros:
+
+| ANSI | Oscuro | Claro |
+|---|---|---|
+| negro | filete | tinta |
+| negro brillante | alga | alga |
+| blanco | tinta | alga |
+| blanco brillante | tinta | alga |
+
+Fondo y texto son fondo y tinta. El cursor es índigo vivo `#6C5CE7` y la selección, fondo filete con texto tinta, en
+los dos modos. En un Tema de terminal estos colores no significan nada por sí mismos: son los que pide cada programa.
+
 ## Oscuro y claro
 
 Los dos se cuidan. El Tema de terminal sale en oscuro por defecto y trae el claro. El Instalador sigue al Portal: claro
@@ -81,7 +104,7 @@ texto blanco sobre celeste…, que rigen tal cual en el Instalador):
 
 ## Dónde se aplica
 
-- T5, Temas de terminal: los 16 colores ANSI salen de esta paleta.
+- T5, Temas de terminal: los 16 colores ANSI salen de esta paleta (ver «Los 16 colores ANSI»; Q-46 a Q-48).
 - T7, interfaz del Instalador: la familia entera, en claro por defecto.
 - T9, paleta Galivelop en el mod: sustituye la paleta actual de `mod/hooks/register.tsx` y pone al día la tabla de colores
   del README, que hoy describe el mod tal como es (con amarillo y rojo).

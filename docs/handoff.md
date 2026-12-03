@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T5-temas`, desde `origin/version/0.1.0` (PR #6 ya fusionado) |
-| **Fase / tarea** | T5 en curso: temas de terminal. Esperando Q-46 a Q-48 (colores ANSI, brillantes, neutros, cursor y selección). Presupuesto de compactaciones: 1 (llevamos 0) |
+| **Fase / tarea** | T5 en curso: Q-46 a Q-48 respondidas y apuntadas en `docs/marca.md`; falta generar los temas. Presupuesto de compactaciones: 1 (llevamos 0) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Con las respuestas: apuntar el reparto en `docs/marca.md` y repartir a un `gw-worker` el generador de los 6 temas en `themes/` desde una sola paleta, con tests. Solo Konsole se puede probar aquí; el resto queda para T13 |
+| **Siguiente paso** | Generador de los 6 temas en `themes/` desde una sola paleta, con tests (`gw-worker`). Solo Konsole se puede probar aquí; el resto queda para T13 |
 | **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
 
 ## Para la próxima publicación
