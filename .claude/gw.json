@@ -340,7 +340,7 @@
   "gitignoreStacks": [],
   "gitignoreCommon": true,
   "content": [
-    "^docs/",
+    "^(mod|installer|themes)/README\\.md$", "^(mod/)?LICENSE$", "^docs/",
     "^(README|GLOSSARY|REVIEW|CLAUDE|AGENTS|CHANGELOG|CREDITS)(\\.[a-z]{2})?\\.md$",
     "^\\.claude/skills/.*\\.md$",
     "^\\.agents/skills/.*\\.md$"

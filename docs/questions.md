@@ -401,7 +401,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-45
 - Refs: T4
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: ¿Añadir ^(mod|installer|themes)/README\.md$ a content de .claude/gw.json? Hoy esos README cuentan como código y piden revisión.
 - Recommendation: Sí, a los tres README (son solo texto); LICENSE y mod/LICENSE, igual
+- Answer: sí
+- Answered: 2026-12-04
