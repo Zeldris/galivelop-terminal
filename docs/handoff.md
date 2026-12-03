@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T3-marca` (desde `main` en 370dd50) |
-| **Fase / tarea** | T3: `docs/marca.md` (ver su fila con `roadmap.py show T3`). Sin empezar |
+| **Fase / tarea** | T3: `docs/marca.md` (ver su fila con `roadmap.py show T3`). Hecho: marca del Portal leída (sin índigo, sin rojo ni ámbar de estado: su peligro es magenta `#a3135f`; sin reglas de voz salvo «en llano, sin prometer lo que no existe»; monograma GV de trazo 12/128); contrastes calculados; preguntas Q-34 a Q-40 apuntadas con recomendación. Falta: respuestas, `docs/marca.md` y los cambios de glosario que salgan (rojo→magenta, amarillo→ámbar). Monograma: GVT (glosario y roadmap), no el GT de Q-19. Presupuesto de compactaciones: 1 (llevamos 0) |
 | **Último punto estable** | 370dd50, fusión del PR #2 (T2, DDD) en `main` con confirmación de la persona y CI en verde |
-| **Siguiente paso** | Empezar T3 tras un `/clear`: `gw-selector` (diseño de marca: Opus alto), leer la marca canónica del Portal con un subagente (informe de 350 palabras como mucho) y las decisiones de T2 en `GLOSSARY.md` («Colores») y `docs/questions.md`; escribir `docs/marca.md` |
+| **Siguiente paso** | Esperar las respuestas a Q-34–Q-40 (`questions.py answer`); con ellas, escribir `docs/marca.md` (corta, remite al Portal) y ajustar `GLOSSARY.md` «Colores» |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación
