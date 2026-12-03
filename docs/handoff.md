@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T2-ddd` (desde `main` en 84db11e) |
-| **Fase / tarea** | T2: DDD del repo (`grilling` + `domain-modeling`, Opus alto). Presupuesto de compactaciones: 1 (0 usadas) |
-| **Último punto estable** | 84db11e, fusión del PR #1 en `main` |
-| **Siguiente paso** | Rondas 1-4 respondidas (Q-1 a Q-33). Hecho: glosario, ADR 0001-0005, `docs/roadmap.md` (versiones 0.0 a 1.0, declarado en `roadmapFiles` y `plan`) y `languages.code` = `es`. La persona dio el diseño por cerrado («sí, cierra T2»). Revisión de fase 1 hecha en sesión (diff trivial: solo `.claude/gw.json`, sin hallazgos). Retro (`docs/records/retro-2026-12-03-ddd.md`) aprobada entera: P1 y P2 aplicadas (reglas del proyecto en `AGENTS.md`, nota en `.claude/gw/gw-opt-tokens.md`), P3-P5 para el flujo. T2 marcada hecha en el roadmap. Falta: `reviewed.sh`, PR de `agent/T2-ddd` a `main` y fusión solo con confirmación de la persona y CI en verde. Después, T3 (`docs/marca.md`) en `agent/T3-marca` desde `main` |
+| **Rama** | `agent/T3-marca` (desde `main` en 370dd50) |
+| **Fase / tarea** | T3 hecha: `docs/marca.md` escrita con las recomendaciones de Q-34–Q-40 (aceptadas todas); `GLOSSARY.md` «Colores» pasa a ámbar y magenta (sin rojo); T8 dice «en ámbar». El README sigue describiendo el mod actual (amarillo y rojo) hasta T9. Monograma: GVT (glosario y roadmap), no el GT de Q-19. Presupuesto de compactaciones: 1 (llevamos 0) |
+| **Último punto estable** | este commit (T3 hecha), en `agent/T3-marca` |
+| **Siguiente paso** | Flujo de ramas (persona, 2026-12-03; en la «Regla de versiones» del roadmap): rama de trabajo → PR → `version/0.0.0` → PR → `main`. T1 y T2 entraron directos a `main`; desde T3 no. PR #3 de `agent/T3-marca` a `version/0.0.0` (creada desde `main` en 370dd50) abierto, CI verde sobre c8a12e1; Q-41 (fusionarlo: sí) y Q-42 (Sonnet medium para lo que sigue) respondidas; se fusiona cuando el CI de esta subida esté en verde. Con él fusionado, 0.0 está completa: tres fases antes de `main` (`gw-opt-tokens` y `retro` presentadas a la persona, `reviewed.sh`) y PR de `version/0.0.0` a `main`, con confirmación |
 | **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
 
 ## Para la próxima publicación

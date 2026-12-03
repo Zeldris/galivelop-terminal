@@ -13,8 +13,9 @@ decisiones difíciles de deshacer en [`docs/adr/`](adr/).
 - **Semver** (`MAYOR.MENOR.PARCHE`): mayor, lo que obliga a cambiar cómo se usa; menor, una capacidad o mejora
   compatible; parche, un arreglo. Mientras la versión sea `0.x`, lo que rompe sube la **menor**.
 - Cada versión tiene su sección aquí y su entrada en `CHANGELOG.md`.
-- **Cada versión, su rama y su PR:** el trabajo va en `version/X.Y.0`, con un único PR a `main` y el tag `vX.Y.Z`
-  sobre su fusión.
+- **Cada versión, su rama y su PR:** rama de trabajo → PR → rama de versión → PR → `main`. Cada tarea va en su rama
+  (`agent/T<n>-…`) y entra por PR en `version/X.Y.0`, creada desde `main`; la versión entra en `main` con un único
+  PR y el tag `vX.Y.Z` sobre su fusión. Ninguna rama de trabajo va a `main` directamente.
 - La numeración empieza en `0.0.0` ([ADR 0005](adr/0005-versiones-desde-cero.md)): las `0.2.0` a `0.3.0` anteriores
   no se publicaron y salen de `dist/`.
 
@@ -26,7 +27,7 @@ El flujo, el modelo de dominio y la marca. No lleva código.
 |---|---|---|
 | T1 | Instalar Galivelop-workflow v0.10.1 | hecho (2026-12-03) |
 | T2 | DDD del repo: glosario, ADR y este roadmap | hecho (2026-12-03) |
-| T3 | `docs/marca.md`: la familia del Portal, el acento índigo, la paleta de terminal (verde y ámbar de Estado como excepción), el monograma GVT, la voz y lo prohibido | pendiente |
+| T3 | `docs/marca.md`: la familia del Portal, el acento índigo, la paleta de terminal (verde y ámbar de Estado como excepción), el monograma GVT, la voz y lo prohibido | hecho (2026-12-03) |
 
 ## `0.1` — Instalador
 
@@ -45,7 +46,7 @@ El Mod habla el lenguaje del glosario y viste la marca.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en amarillo, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | pendiente |
+| T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en ámbar, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | pendiente |
 | T9 | Paleta Galivelop en el Mod: la de `docs/marca.md` en Estados, Niveles, títulos y modelo | pendiente |
 
 ## `0.3` — Saber qué se espera
