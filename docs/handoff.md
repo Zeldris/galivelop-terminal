@@ -11,12 +11,12 @@
 | **Rama** | `agent/T1-instalar-workflow` |
 | **Fase / tarea** | T1: instalar Galivelop-workflow v0.10.1 |
 | **Último punto estable** | el commit de T1: workflow instalado, check en verde |
-| **Siguiente paso** | fase 1 en curso (revisión de la rama contra `main`); después retro, `reviewed.sh` y PR de T1. Luego, el DDD del repo |
+| **Siguiente paso** | fase 1 cerrada (1 medio arreglado, leves en pendientes); ahora gw-opt-tokens y retro, `reviewed.sh` y PR de T1. Luego, el DDD del repo |
 | **Check** | `claude plugin validate .`, `claude plugin test .`: verde |
 
 ## Para la próxima publicación
 
-T1 (instalación del workflow), pendiente de revisión y PR.
+- T1: instalación del workflow, pendiente de retro y PR.
 
 ## Hecho (5 últimas)
 

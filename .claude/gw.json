@@ -273,8 +273,8 @@
   "reviewMark": "docs/records/reviewed.txt",
   "requireRetro": false,
   "agentSignatures": false,
-  "commitFormat": "free",
-  "commitRefs": false,
+  "commitFormat": "conventional",
+  "commitRefs": true,
   "commitNext": true,
   "commitTypes": [
     "feat",
