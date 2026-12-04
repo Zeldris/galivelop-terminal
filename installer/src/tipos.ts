@@ -18,6 +18,8 @@ export interface InfoEmulador {
   flatpak: boolean
   /** Windows Terminal Preview. */
   preview: boolean
+  /** Su copia de seguridad no se pudo leer; el estado queda en `encontrado` y los demás Emuladores siguen. */
+  error: ErrorComandoDatos | null
 }
 
 /** Oscuro o claro, una sola elección para todos los Emuladores. */

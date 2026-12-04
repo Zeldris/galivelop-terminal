@@ -42,3 +42,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 2, leve): `installer/npm.sh` no mira `package.json` en el sello de instalación (solo `package-lock.json`), no carga nvm/fnm/volta y no hay `engines.node`; en Windows depende de Git Bash, sin probar (T13).
 - T7 (revisión del paso 2, leve): el `icon.ico` provisional declara 256x256 con un PNG de 128x128; se rehace con el icono provisional del paso 5 (`tauri icon`).
 - T7 (revisión del paso 2, leve): la versión `0.0.0` está a mano en `tauri.conf.json`, `package.json` y Cargo (REVIEW.md «Un dato, un sitio»); `tauri.conf.json` puede tomarla de Cargo.
+- T7 (revisión del paso 3, leve): un pánico en `aplicar` o `quitar` de un Emulador aborta el `spawn_blocking` y se pierden los resultados de los demás (`tarea_interrumpida`); `catch_unwind` no sirve con `panic = "abort"` en release, así que se queda como está salvo que aparezca un pánico real.
+- T7 (revisión del paso 3, leve): `parsear_semver` acepta `1.0.0+`, `1.0.0+a+b` y `1.0.0-01`, y compara como texto un identificador numérico que desborda `u64`; validar o usar la crate `semver`.

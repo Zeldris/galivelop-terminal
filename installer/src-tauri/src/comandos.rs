@@ -48,6 +48,9 @@ pub struct InfoEmulador {
     pub flatpak: bool,
     /// Windows Terminal Preview.
     pub preview: bool,
+    /// Si no se pudo leer su copia de seguridad (manifiesto ilegible): el estado queda en `encontrado`, para poder
+    /// seguir y quitar; los demás Emuladores no se ven afectados.
+    pub error: Option<ErrorComando>,
 }
 
 /// Resultado de aplicar o quitar el Tema en un Emulador.
@@ -130,10 +133,14 @@ pub fn emuladores(rutas: &Rutas, sistema: Sistema) -> Result<Vec<InfoEmulador>, 
                 estado: EstadoEmulador::NoEncontrado,
                 flatpak: false,
                 preview: false,
+                error: None,
             });
         }
         for det in propios {
-            let aplicado = Copia::abrir(det, rutas)?.existe();
+            let (aplicado, error) = match Copia::abrir(det, rutas) {
+                Ok(c) => (c.existe(), None),
+                Err(e) => (false, Some(ErrorComando::from(e))),
+            };
             salida.push(InfoEmulador {
                 id: copias::clave(det),
                 nombre: emulador.nombre().to_string(),
@@ -144,6 +151,7 @@ pub fn emuladores(rutas: &Rutas, sistema: Sistema) -> Result<Vec<InfoEmulador>, 
                 },
                 flatpak: matches!(det.instalacion, Instalacion::Flatpak { .. }),
                 preview: det.instalacion == Instalacion::Preview,
+                error,
             });
         }
     }
@@ -182,7 +190,10 @@ fn por_cada(
     mut accion: impl FnMut(&Detectado) -> Result<bool, ErrorComando>,
 ) -> Vec<ResultadoEmulador> {
     let detectados = emuladores::detectar(rutas, sistema);
+    // Un id repetido se aplica o quita una sola vez, en el orden de su primera aparición.
+    let mut vistos = std::collections::HashSet::new();
     ids.iter()
+        .filter(|id| vistos.insert(id.as_str()))
         .map(|id| {
             let r = buscar(id, &detectados, sistema).and_then(&mut accion);
             ResultadoEmulador::de(id, r)
@@ -560,6 +571,39 @@ mod tests {
         fn mensaje_contiene(&self, t: &str) -> bool {
             self.error.as_ref().is_some_and(|e| e.mensaje.contains(t))
         }
+    }
+
+    #[test]
+    fn copia_ilegible_de_un_emulador_no_tira_la_lista() {
+        let e = entorno(Sistema::Linux, &["kitty", "alacritty"]);
+        let carpeta = e.rutas.datos.join("copias/kitty");
+        fs::create_dir_all(&carpeta).unwrap();
+        fs::write(carpeta.join("manifiesto.json"), "{ esto no es json").unwrap();
+        let lista = emuladores(&e.rutas, e.sistema).unwrap();
+        assert_eq!(lista.len(), 5);
+        let kitty = lista.iter().find(|i| i.id == "kitty").unwrap();
+        assert_eq!(kitty.estado, EstadoEmulador::Encontrado);
+        assert_eq!(kitty.error.as_ref().unwrap().tipo, "config_ilegible");
+        let alacritty = lista.iter().find(|i| i.id == "alacritty").unwrap();
+        assert!(alacritty.error.is_none());
+    }
+
+    #[test]
+    fn ids_repetidos_se_procesan_una_vez_en_orden() {
+        let e = entorno(Sistema::Linux, &["kitty", "alacritty"]);
+        let pedidos = ids(&["kitty", "alacritty", "kitty", "kitty"]);
+        let r = aplicar_tema(
+            &pedidos,
+            ModoTema::Oscuro,
+            &sin_ordenes(),
+            &e.rutas,
+            e.sistema,
+        );
+        let id: Vec<&str> = r.iter().map(|x| x.id.as_str()).collect();
+        assert_eq!(id, ["kitty", "alacritty"]);
+        let r = quitar_tema(&pedidos, &sin_ordenes(), &e.rutas, e.sistema);
+        assert_eq!(r.len(), 2);
+        assert!(r.iter().all(|x| x.ok && x.cambio), "{r:?}");
     }
 
     #[test]
