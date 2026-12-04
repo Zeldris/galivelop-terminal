@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
-| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y fusionada (PR #13, `6117b73`; 2 leves a pendientes; las paletas, sin ver en pantalla); T16 hecha y fusionada (PR #14, `184818d`; leves a pendientes); T17, sin empezar. Presupuesto de compactaciones: 0 (T16). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
+| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y fusionada (PR #13, `6117b73`; 2 leves a pendientes; las paletas, sin ver en pantalla); T16 hecha y fusionada (PR #14, `184818d`; leves a pendientes); T17 en la rama `agent/T17-medir-pantalla` (`f086cff`, revisado; leves a pendientes), sin PR: falta decidir la prueba de humo con Playwright real (hallazgo medio, pregunta en `docs/questions.md`). Presupuesto de compactaciones: 0 (T17). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
 | **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Seguir con T17 (`python3 .claude/gw/scripts/roadmap.py show T17`), rama `agent/T17-…` desde `version/0.2.0` y PR a ella; cada tarea hecha añade su línea `(T<n>)` bajo `## 0.2.0` en `CHANGELOG.md` |
-| **Check** | verde en `fd7d453` (CI del PR #14) |
+| **Siguiente paso** | Con la respuesta a la pregunta de T17: aplicarla en `agent/T17-medir-pantalla`, marcar T17 en el roadmap y abrir el PR a `version/0.2.0`; cada tarea hecha añade su línea `(T<n>)` bajo `## 0.2.0` en `CHANGELOG.md` |
+| **Check** | verde en `f086cff` (en local, según el worker de T17; sin CI todavía) |
 
 ## Para la próxima publicación
 
