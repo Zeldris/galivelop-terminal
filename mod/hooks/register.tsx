@@ -536,14 +536,28 @@ async function oirAviso($: EngineInterface, texto: string) {
   }
 }
 
+// Textos llegados por `session.receive` (relevos, disparadores): no son el aviso propio del motor.
+const ajenos: string[] = []
+function apuntarAjeno(texto: string) {
+  ajenos.push(texto)
+  if (ajenos.length > 50) ajenos.shift()
+}
+function esAjeno(texto: string): boolean {
+  const i = ajenos.indexOf(texto)
+  if (i < 0) return false
+  ajenos.splice(i, 1)
+  return true
+}
+
 // Los shells que acaban con la respuesta final de su subagente: lo dice la API, no se deduce.
 // El motor los corta ahí, así que quedan detenidos, no terminados.
 async function oirFinDeAgente($: EngineInterface, agentId: string | undefined) {
   if (!agentId) return
   const ahora = await $.clock.now()
-  await anotar($, l => l.some(x => x.conAgente && x.agente === agentId && x.estado === 'running')
-    ? l.map(x => x.conAgente && x.agente === agentId && x.estado === 'running' ? { ...x, estado: 'killed', fin: ahora } : x)
-    : l)
+  // También las que un SubagentStop ya cerró como `ended` (puede llegar antes que este fin); nunca una ya oculta.
+  const corta = (x: Trabajo) => x.conAgente && x.agente === agentId
+    && (x.estado === 'running' || (x.estado === 'ended' && !x.oculto))
+  await anotar($, l => l.some(corta) ? l.map(x => corta(x) ? { ...x, estado: 'killed', fin: ahora } : x) : l)
 }
 
 // Un fin visto sin su aviso: lo que `background_tasks` de un Stop (o SubagentStop) ya no lista ha acabado. La API no
@@ -760,7 +774,7 @@ export const DESC_MIN = 12
 
 // Anchos de cada columna para un Panel de `ancho` columnas. Cada columna mide su texto más largo entre la
 // cabecera y las filas; una sin texto (el Tipo con poco ancho) mide 0 y no sale, ni su hueco. La descripción
-// se queda con el resto (mínimo DESC_MIN); si no cabe, se acorta el Modelo. Columnas más huecos ≤ ancho − 2.
+// se queda con el resto (mínimo DESC_MIN); si no cabe, se acorta el Modelo (con menos de 4, se oculta) y luego la descripción. Columnas más huecos ≤ ancho − 2.
 export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number): AnchosTabla {
   const dentro = Math.max(0, ancho - 2)
   const w = { desc: 0 } as AnchosTabla
@@ -769,7 +783,11 @@ export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number): Anchos
   w.desc = dentro - resto()
   if (w.desc < DESC_MIN) {
     w.modelo = Math.max(0, w.modelo - (DESC_MIN - w.desc))
-    w.desc = Math.max(DESC_MIN, dentro - resto())
+    // Un Modelo de menos de 4 celdas no dice nada: se oculta, con su hueco.
+    if (w.modelo < 4) w.modelo = 0
+    w.desc = dentro - resto()
+    // Si aún no cabe, la descripción baja de DESC_MIN hasta lo que quede; sin sitio, se oculta.
+    if (w.desc < 1) w.desc = 0
   }
   return w
 }
@@ -981,24 +999,18 @@ export const register: Register = on => {
     return r
   })
 
-  // Aviso de fin de un trabajo en segundo plano: llega como entrada de la sesión.
-  on('prompt.submit', async ($, e, next) => {
-    if (e.origin?.kind === 'task-notification') {
-      try {
-        await oirAviso($, e.text)
-        void refrescar($).catch(() => {})
-      } catch { /* sin registro */ }
-    }
+  // Lo que entra por `session.receive` con origin `task-notification` es de un relevo o un disparador (texto de
+  // terceros); el motor lo encola después y llega a `prompt.submit` con el mismo origen. Se apunta para no leerlo.
+  on('session.receive', async ($, e, next) => {
+    if (e.origin.kind === 'task-notification') apuntarAjeno(e.text)
     return next(e)
   })
 
-  // Segundo canal del aviso de fin: la fila de la sesión que lo guarda (origin `task-notification`), con su texto.
-  // Se oye sin cambiarla; aplicar un mismo aviso dos veces no cambia nada la segunda.
-  on('session.append', async ($, e, next) => {
-    if (e.origin.kind === 'task-notification') {
+  // Aviso de fin de un trabajo en segundo plano: llega como entrada de la sesión. Solo el del propio motor.
+  on('prompt.submit', async ($, e, next) => {
+    if (e.origin?.kind === 'task-notification' && !esAjeno(e.text)) {
       try {
-        const texto = e.message.content.map(b => b.type === 'text' && typeof b.text === 'string' ? b.text : '').join('\n')
-        await oirAviso($, texto)
+        await oirAviso($, e.text)
         void refrescar($).catch(() => {})
       } catch { /* sin registro */ }
     }
