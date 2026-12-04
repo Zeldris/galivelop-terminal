@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.3.0`, creada desde `main` en `7f79c6d` (fusión de la 0.2.0) |
+| **Rama** | `agent/T21-diseno-panel`, desde `version/0.3.0` en `34ecfe9` (esta sesión); `version/0.3.0` se creó desde `main` en `7f79c6d` |
 | **Fase / tarea** | 0.3 — Saber qué se espera: T10 fusionado en `version/0.3.0` (PR #18, `b6fc9d0`) (Q-84…Q-90 respondidas «a»; spec `docs/tasks/T10.md`; registro en `$.state` con contrato `mod/types/index.d.ts`; copiado a `~/.claude/mods/gvterm`; la persona lo vio en pantalla el 2026-12-04 y pidió fusionar el #18, con la columna Tipo ajustada a su texto más largo); T11, T12, T19 y T20 sin empezar. Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de las releases en máquinas reales. Presupuesto de compactaciones: 1 (T10) |
 | **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | T21 (diseño del Panel), Q-91…Q-93 respondidas «a»: rama `agent/T21-diseno-panel` desde `version/0.3.0`, prototipo en texto a 80/96/120/160 columnas con la skill `prototype`, la persona elige, reglas en `docs/tasks/T21.md` y tests; después `/gvterm full`, `/gvterm mini` y columnas con 2 espacios, Tipo atenuado y cifras a la derecha. Luego T11 |
-| **Check** | verde en `d61eec2` (local: `claude plugin test mod` 37 pass, validate, unittest) y CI verde en `84b2033` |
+| **Siguiente paso** | T21 implementado, revisado (arreglos en `d9d09db`), visto en pantalla por la persona en WezTerm el 2026-12-04 y marcado hecho en el roadmap; PR de `agent/T21-diseno-panel` a `version/0.3.0` abierto (ver `gh pr list --head agent/T21-diseno-panel`): fusionarlo cuando la persona lo pida, con el CI en verde. Luego T11 |
+| **Check** | verde en la fusión de `agent/T21-arreglos` (local: `claude plugin test mod` 66 pass, validate mod y ., unittest OK; fusión a mano: `merge-branch.sh` se bloquea con el ledger, en `pending.md`) y CI verde en `52e8e91` |
 
 ## Para la próxima publicación
 
