@@ -137,7 +137,7 @@ input:disabled + label,
 [aria-disabled='true'] {
   color: var(--tinta-3);
   border-color: var(--filete);
-  opacity: 0.6;
+  opacity: var(--opacidad-inactivo);
   cursor: not-allowed;
 }
 

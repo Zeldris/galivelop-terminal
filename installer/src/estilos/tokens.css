@@ -22,6 +22,9 @@
   --sobre-acento: #ffffff;
   --foco: #5341c9;
 
+  /* Casilla y etiqueta de lo que no se puede marcar (el texto de estado no se atenúa: lleva información). */
+  --opacidad-inactivo: 0.6;
+
   /* Estado: siempre con su icono. */
   --estado-bien: #2e7d57;
   --estado-marcha: #0072a8;

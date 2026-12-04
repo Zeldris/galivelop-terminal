@@ -14,16 +14,19 @@ const es = {
     sinVersion: 'sin dato',
     instalar: 'Instalar',
     actualizar: 'Actualizar',
-    alDia: '✓ al día',
+    alDia: 'al día',
     sinInstalar: 'sin instalar',
     conActualizacion: 'Hay una versión nueva.',
+    detalle: 'Detalle',
     sinClaude:
       'No encuentro `claude`. Instala Claude Code, abre una terminal nueva y pulsa Instalar de nuevo.',
-    versionInvalida: 'La versión {version} no es válida.',
   },
   temas: {
     titulo: 'Temas de terminal',
     emulador: 'Emulador de terminal',
+    lista: 'Emuladores de terminal',
+    sinEmuladores: 'No hay emuladores en este sistema.',
+    sinMarcar: 'Marca al menos un emulador.',
     noEncontrado: 'no encontrado',
     encontrado: 'encontrado',
     aplicado: 'aplicado',
@@ -46,18 +49,22 @@ const es = {
     },
   },
   marcha: {
-    instalando: '● Instalando el Mod…',
-    actualizando: '● Actualizando el Mod…',
-    aplicando: '● Aplicando el Tema…',
-    quitando: '● Quitando el Tema…',
-    comprobando: '● Comprobando el estado…',
+    instalando: 'Instalando el Mod…',
+    actualizando: 'Actualizando el Mod…',
+    aplicando: 'Aplicando el Tema…',
+    quitando: 'Quitando el Tema…',
+    comprobando: 'Comprobando el estado…',
   },
   resultado: {
-    ok: '✓ Hecho',
-    error: '✗ No se pudo',
-    okEmulador: '✓ {nombre}: hecho',
-    errorEmulador: '✗ {nombre}: {mensaje}',
-    sinCambio: '✓ {nombre}: no había nada que quitar',
+    ok: 'Hecho',
+    error: 'No se pudo',
+    okEmulador: '{nombre}: hecho',
+    errorEmulador: '{nombre}: {mensaje}',
+    sinCambio: '{nombre}: no había nada que quitar',
+  },
+  global: {
+    estadoMod: 'No se pudo leer el estado del Mod.',
+    emuladores: 'No se pudo leer la lista de emuladores.',
   },
   errores: {
     sin_claude: 'No encuentro `claude`.',
@@ -75,7 +82,7 @@ const es = {
   },
 }
 
-type Textos = typeof es
+export type Textos = typeof es
 
 const en: Textos = {
   cabecera: { titulo: 'Galivelop Terminal' },
@@ -87,16 +94,19 @@ const en: Textos = {
     sinVersion: 'unknown',
     instalar: 'Install',
     actualizar: 'Update',
-    alDia: '✓ up to date',
+    alDia: 'up to date',
     sinInstalar: 'not installed',
     conActualizacion: 'A new version is available.',
+    detalle: 'Detail',
     sinClaude:
       'I cannot find `claude`. Install Claude Code, open a new terminal and press Install again.',
-    versionInvalida: 'Version {version} is not valid.',
   },
   temas: {
     titulo: 'Terminal themes',
     emulador: 'Terminal emulator',
+    lista: 'Terminal emulators',
+    sinEmuladores: 'There are no emulators on this system.',
+    sinMarcar: 'Mark at least one emulator.',
     noEncontrado: 'not found',
     encontrado: 'found',
     aplicado: 'applied',
@@ -119,18 +129,22 @@ const en: Textos = {
     },
   },
   marcha: {
-    instalando: '● Installing the Mod…',
-    actualizando: '● Updating the Mod…',
-    aplicando: '● Applying the Theme…',
-    quitando: '● Removing the Theme…',
-    comprobando: '● Checking the status…',
+    instalando: 'Installing the Mod…',
+    actualizando: 'Updating the Mod…',
+    aplicando: 'Applying the Theme…',
+    quitando: 'Removing the Theme…',
+    comprobando: 'Checking the status…',
   },
   resultado: {
-    ok: '✓ Done',
-    error: '✗ Failed',
-    okEmulador: '✓ {nombre}: done',
-    errorEmulador: '✗ {nombre}: {mensaje}',
-    sinCambio: '✓ {nombre}: nothing to remove',
+    ok: 'Done',
+    error: 'Failed',
+    okEmulador: '{nombre}: done',
+    errorEmulador: '{nombre}: {mensaje}',
+    sinCambio: '{nombre}: nothing to remove',
+  },
+  global: {
+    estadoMod: 'The status of the Mod could not be read.',
+    emuladores: 'The list of emulators could not be read.',
   },
   errores: {
     sin_claude: 'I cannot find `claude`.',

@@ -102,3 +102,16 @@ test('base.css usa solo tokens: ninguna medida suelta salvo 0, 100% y 1', () => 
   const sueltas = css(BASE).match(/(?<![\w-])\d*\.?\d+(?:px|rem|em)\b/g) ?? []
   expect(sueltas).toEqual([])
 })
+
+// T7 criterio 7: cada color de Estado aparece con su icono; las clases `estado-*` solo se ponen en Estado.tsx.
+test('cada color de Estado va con su icono en Estado.tsx y nadie más usa las clases estado-*', () => {
+  const estado = codigo['./Estado.tsx']
+  const pares: [string, string][] = [['bien', '✓'], ['marcha', '●'], ['atencion', '◌'], ['fallo', '✗']]
+  for (const [tono, icono] of pares) {
+    expect(estado, tono).toMatch(new RegExp(`${tono}: '${icono}'`))
+    expect(estado, tono).toMatch(new RegExp(`${tono}: 'estado-${tono}'`))
+  }
+  for (const [f, texto] of Object.entries(codigo)) {
+    if (f !== './Estado.tsx') expect(texto, f).not.toMatch(/estado-(?:bien|marcha|atencion|fallo)/)
+  }
+})
