@@ -7,5 +7,6 @@
     "name": "Galivelop"
   },
   "repository": "https://github.com/Zeldris/galivelop-terminal",
-  "homepage": "https://github.com/Zeldris/galivelop-terminal#readme"
+  "homepage": "https://github.com/Zeldris/galivelop-terminal#readme",
+  "types": "./types/index.d.ts"
 }

@@ -1,6 +1,8 @@
 // GVTerm (Galivelop Terminal): barra de estado, panel en tabla, etiquetas de herramienta
 // y preguntas y confirmaciones destacadas, en castellano o en inglés (/gvterm-lang es|en).
+import { atom, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register, RenderChildren, SessionUsage } from 'claude-code'
+import type { Trabajo } from '../types'
 
 // ── Idioma ──────────────────────────────────────────────────────────────────────────────
 
@@ -16,13 +18,14 @@ const TXT = {
     sinSubir: (n: number) => `◌ ↑${n} sin subir`,
     sinCommit: (n: number) => `◌ ✚${n} sin commit`,
     alDia: '✓ al día',
-    sesion: 'SESIÓN', uso: 'USO', limites: 'LÍMITES', maquina: 'MÁQUINA', subagentesT: 'SUBAGENTES',
+    sesion: 'SESIÓN', uso: 'USO', limites: 'LÍMITES', maquina: 'MÁQUINA', subagentesT: 'SEGUNDO PLANO',
     proyecto: 'Proyecto', rama: 'Rama', tarea: 'Tarea', repo: 'Repo', modelo: 'Modelo',
     contexto: 'Contexto', tokens: 'Tokens', coste: 'Coste', cache: 'Caché', fria: '◌ fría',
     modeloT: 'Modelo · esfuerzo', tiempo: 'Tiempo', sinDatos: 'tras la 1.ª respuesta',
     agentes: 'Agentes', enMarcha: (n: number) => `● ${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido',
+    programada: 'programada', desconocido: 'desconocido', tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ PREGUNTA PARA TI' : `◌ ${n} PREGUNTAS PARA TI`,
     avisoContexto: (pct: number, tope: string) =>
@@ -47,13 +50,14 @@ const TXT = {
     sinSubir: (n: number) => `◌ ↑${n} unpushed`,
     sinCommit: (n: number) => `◌ ✚${n} uncommitted`,
     alDia: '✓ up to date',
-    sesion: 'SESSION', uso: 'USAGE', limites: 'LIMITS', maquina: 'MACHINE', subagentesT: 'SUBAGENTS',
+    sesion: 'SESSION', uso: 'USAGE', limites: 'LIMITS', maquina: 'MACHINE', subagentesT: 'BACKGROUND',
     proyecto: 'Project', rama: 'Branch', tarea: 'Task', repo: 'Repo', modelo: 'Model',
     contexto: 'Context', tokens: 'Tokens', coste: 'Cost', cache: 'Cache', fria: '◌ cold',
     modeloT: 'Model · effort', tiempo: 'Time', sinDatos: 'after the 1st reply',
     agentes: 'Agents', enMarcha: (n: number) => `● ${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped',
+    programada: 'scheduled', desconocido: 'unknown', tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ A QUESTION FOR YOU' : `◌ ${n} QUESTIONS FOR YOU`,
     avisoContexto: (pct: number, tope: string) =>
@@ -221,6 +225,7 @@ type Foto = {
   modelo: string
   usage: SessionUsage | null
   agentes: AgentInfo[]
+  trabajos: Trabajo[]
   ahora: number
   tarea: string
   sinCommit: number
@@ -233,7 +238,7 @@ type Foto = {
 type EstadoCI = 'ok' | 'fallo' | 'marcha' | 'cola'
 
 const foto: Foto = {
-  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], ahora: 0,
+  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, tope: null,
   temp: { cpu: null, gpu: null }, ci: null,
 }
@@ -388,6 +393,175 @@ function estado(s: AgentInfo['status']): { icono: string; texto: string; color: 
   return { icono: '◌', texto: s === 'pending' ? T.enCola : T.espera, color: C.ambar }
 }
 
+// ── Registro del Trabajo en segundo plano que no es un subagente ────────────────────────
+//
+// Vive en $.state: sobrevive a recargar el mod. Los subagentes siguen saliendo de $.agent.list().
+// Se cambia el tag de forma si cambian los campos de Trabajo (lo guardado con otro tag se lee vacío).
+const registro = atom({ plugin: 'gvterm', key: 'trabajos' } as const, [], { shape: 'trabajos-1' })
+
+async function anotar($: EngineInterface, cambio: (lista: Trabajo[]) => Trabajo[]) {
+  try {
+    await update($, registro, cambio)
+  } catch { /* sin registro */ }
+}
+
+const primeraLinea = (x: unknown, tope = 80) => typeof x === 'string' ? x.trim().split('\n')[0].slice(0, tope) : ''
+
+// Altas y bajas por lo que devolvió la herramienta (la salida llega sin cambiar).
+async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida: any) {
+  if (!salida || typeof salida !== 'object') return
+  const ahora = await $.clock.now()
+  const agente = typeof e.agentId === 'string' && e.agentId ? e.agentId : undefined
+  const alta = (t: Pick<Trabajo, 'id' | 'tipo' | 'desc' | 'estado'> & Partial<Trabajo>) =>
+    anotar($, l => [...l.filter(x => x.id !== t.id), { inicio: ahora, fin: null, agente, ...t }])
+  const texto = (x: unknown) => typeof x === 'string' && x !== ''
+  switch (e.tool) {
+    case 'Bash':
+      if (texto(salida.backgroundTaskId)) {
+        await alta({ id: salida.backgroundTaskId, tipo: 'shell', estado: 'running',
+          desc: primeraLinea(e.description) || primeraLinea(e.command), conAgente: salida.backgroundEndsWithFinalResponse === true })
+      }
+      break
+    case 'Monitor':
+      if (texto(salida.taskId)) {
+        await alta({ id: salida.taskId, tipo: 'monitor', estado: 'running', desc: primeraLinea(e.description) })
+      }
+      break
+    case 'Workflow':
+      if (texto(salida.taskId)) {
+        await alta({ id: salida.taskId, tipo: 'workflow', estado: 'running',
+          desc: primeraLinea(salida.workflowName) || primeraLinea(salida.summary) })
+      }
+      break
+    case 'CronCreate':
+      if (texto(salida.id)) {
+        await alta({ id: salida.id, tipo: 'programada', estado: 'scheduled', desc: primeraLinea(e.prompt),
+          repite: salida.recurring === true, salta: typeof salida.nextFireAt === 'number' ? salida.nextFireAt : undefined })
+      }
+      break
+    case 'ScheduleWakeup':
+      if (salida.stopped === true) {
+        await anotar($, l => l.filter(x => !x.despertar))
+      } else if (typeof salida.scheduledFor === 'number') {
+        await alta({ id: `despertar-${salida.scheduledFor}`, tipo: 'programada', estado: 'scheduled',
+          desc: primeraLinea(e.reason), repite: false, salta: salida.scheduledFor, despertar: true })
+      }
+      break
+    case 'CronDelete':
+      if (texto(salida.id)) await anotar($, l => l.filter(x => x.id !== salida.id))
+      break
+    case 'TaskStop':
+      if (texto(salida.task_id)) {
+        await anotar($, l => l.map(x => x.id === salida.task_id && x.estado === 'running'
+          ? { ...x, estado: 'killed', fin: ahora } : x))
+      }
+      break
+  }
+}
+
+const ESTADO_AVISO: Record<string, Trabajo['estado']> = {
+  completed: 'completed', failed: 'failed', killed: 'killed', stopped: 'killed',
+}
+
+const campo = (texto: string, nombre: string) =>
+  new RegExp(`<${nombre}>([\\s\\S]*?)</${nombre}>`).exec(texto)?.[1].trim() ?? ''
+
+// Aviso de fin de un trabajo en segundo plano: su fila pasa a terminada, falló o detenida.
+async function oirAviso($: EngineInterface, texto: string) {
+  if (!texto.includes('<task-notification>')) return
+  const id = campo(texto, 'task-id')
+  const estado = ESTADO_AVISO[campo(texto, 'status')]
+  if (!id || !estado) return
+  let agentes: AgentInfo[] = []
+  try { agentes = await $.agent.list() } catch { /* sin agentes */ }
+  if (agentes.some(a => a.id === id)) return
+  const ahora = await $.clock.now()
+  const resumen = campo(texto, 'summary')
+  await anotar($, l => {
+    const q = l.find(x => x.id === id)
+    if (!q) return [...l, { id, tipo: 'desconocido', desc: resumen || id, estado, inicio: ahora, fin: ahora }]
+    return q.estado === 'running' || q.estado === 'scheduled'
+      ? l.map(x => x === q ? { ...x, estado, fin: ahora } : x)
+      : l
+  })
+}
+
+// Los shells que acaban con la respuesta final de su subagente: lo dice la API, no se deduce.
+async function oirFinDeAgente($: EngineInterface, agentId: string | undefined) {
+  if (!agentId) return
+  const ahora = await $.clock.now()
+  await anotar($, l => l.some(x => x.conAgente && x.agente === agentId && x.estado === 'running')
+    ? l.map(x => x.conAgente && x.agente === agentId && x.estado === 'running' ? { ...x, estado: 'completed', fin: ahora } : x)
+    : l)
+}
+
+// Quita lo que ya no se ve y devuelve lo que ha terminado desde el último aviso.
+async function limpiarRegistro($: EngineInterface, ahora: number): Promise<{ tabla: Trabajo[]; recien: Trabajo[] }> {
+  let recien: Trabajo[] = []
+  let tabla: Trabajo[] = []
+  try {
+    tabla = await update($, registro, l => {
+      recien = []
+      const sigue = l.filter(x => {
+        if (x.fin !== null) return ahora - x.fin < RESTO_MS
+        // Una de un salto desaparece cuando pasa su hora; una que se repite sigue hasta CronDelete.
+        return !(x.estado === 'scheduled' && !x.repite && x.salta !== undefined && ahora >= x.salta)
+      })
+      const nueva = sigue.map(x => {
+        if (x.fin === null || x.avisado) return x
+        recien.push(x)
+        return { ...x, avisado: true }
+      })
+      return nueva.length === l.length && recien.length === 0 ? l : nueva
+    })
+  } catch { /* sin registro */ }
+  return { tabla, recien }
+}
+
+// Una fila de la tabla: lo de un subagente o lo del registro, con lo mismo que se pinta.
+type Fila = {
+  id: string; desc: string; tipo: string; modelo: string; tokens: string; estado: { icono: string; texto: string; color: string }
+  tiempo: string; coste: string
+}
+
+function estadoTrabajo(x: Trabajo): { icono: string; texto: string; color: string } {
+  return x.estado === 'scheduled' ? { icono: '◌', texto: t().programada, color: C.ambar } : estado(x.estado)
+}
+
+// «en 12m», «en 1h05», «en 30s».
+function enTiempo(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000))
+  if (s < 60) return `en ${s}s`
+  if (s < 3600) return `en ${Math.ceil(s / 60)}m`
+  return `en ${Math.floor(s / 3600)}h${String(Math.ceil((s % 3600) / 60)).padStart(2, '0')}`
+}
+
+function tiempoTrabajo(x: Trabajo): string {
+  if (x.estado === 'scheduled') {
+    const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? enTiempo(x.salta - foto.ahora) : ''
+    return x.repite ? ('↻' + (falta ? ' ' + falta : '')) : falta
+  }
+  return duracion((x.fin ?? foto.ahora) - x.inicio)
+}
+
+const TIPO_TRABAJO = (x: Trabajo) => {
+  const T = t()
+  return { shell: T.tShell, monitor: T.tMonitor, workflow: T.tWorkflow, programada: T.programada, desconocido: T.desconocido }[x.tipo]
+}
+
+function filasTabla(amplia: boolean): Fila[] {
+  const agentes = foto.agentes.map((a): Fila => {
+    const ef = amplia ? esfuerzo(a.effort) : ''
+    return { id: 'ag' + a.id, desc: a.description || a.label, tipo: a.type, estado: estado(a.status),
+      modelo: nombreModelo(a.model) + (ef ? ' · ' + ef : ''), tokens: miles(a.tokenCount), tiempo: tiempoDe(a), coste: dolares(a.cost) }
+  })
+  const trabajos = foto.trabajos.map((x): Fila => ({
+    id: 'tr' + x.id, desc: (x.agente ? '↳ ' : '') + x.desc, tipo: TIPO_TRABAJO(x), estado: estadoTrabajo(x),
+    modelo: '', tokens: '', tiempo: tiempoTrabajo(x), coste: '',
+  }))
+  return [...agentes, ...trabajos]
+}
+
 const CI = {
   ok: { icono: '✓', tono: 'verde' },
   fallo: { icono: '✗', tono: 'magenta' },
@@ -420,6 +594,16 @@ async function refrescar($: EngineInterface) {
   } catch { /* sin agentes */ }
   await refrescarTemp($)
   foto.ahora = await $.clock.now()
+  const reg = await limpiarRegistro($, foto.ahora)
+  foto.trabajos = reg.tabla
+  for (const x of reg.recien) {
+    if (x.tipo === 'programada') continue
+    const e = estadoTrabajo(x)
+    try {
+      $.ui.toast(`${e.icono} ${x.desc} · ${e.texto} (${tiempoTrabajo(x)})`,
+        { timeoutMs: x.estado === 'completed' ? 6000 : 15000 })
+    } catch { /* sin avisos */ }
+  }
   for (const a of recien) {
     const e = estado(a.status)
     try {
@@ -437,6 +621,8 @@ async function refrescar($: EngineInterface) {
     u?.promptCache?.expiresAt ? Math.round((u.promptCache.expiresAt - foto.ahora) / 60000) : null,
     foto.agentes.map(a => [a.id, a.status, a.model, a.effort, Math.round(a.tokenCount / 1000), a.cost?.usd.toFixed(2),
       Math.floor((foto.ahora - a.startTime) / 10_000)]),
+    foto.trabajos.map(x => [x.id, x.estado, x.desc, x.fin, x.repite, x.salta && Math.floor(Math.max(0, x.salta - foto.ahora) / 60000),
+      Math.floor((foto.ahora - x.inicio) / 10_000)]),
     foto.ci,
     Math.floor(foto.ahora / 60000),
   ])
@@ -477,7 +663,7 @@ let filasPedidas = 0
 const porLineaDe = (ancho: number) => ancho >= 96 ? 4 : ancho >= 62 ? 2 : 1
 const anchoColumna = (ancho: number) => Math.floor((ancho - 2) / porLineaDe(ancho))
 
-// Filas que necesita el panel: las columnas (que bajan de línea con poco ancho) y la tabla de subagentes.
+// Filas que necesita el panel: las columnas (que bajan de línea con poco ancho) y la tabla de segundo plano (subagentes y registro).
 // Sin pedirlas, la terminal recorta por abajo y las filas de los agentes no se ven.
 function filasPanel(): number {
   const ancho = anchoVisto || 120
@@ -486,7 +672,7 @@ function filasPanel(): number {
   const altos = [6, 5, 1 + Math.max(1, foto.usage?.rateLimits.length ?? 0), 4]
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
-  const n = foto.agentes.length
+  const n = foto.agentes.length + foto.trabajos.length
   if (n > 0) filas += 2 + n // separador, cabecera y una por agente
   return Math.min(255, Math.max(6, filas))
 }
@@ -565,6 +751,7 @@ export const register: Register = on => {
   on('command.run', { command: 'gvterm-lang' }, async ($, e) => ({ text: await cambiarIdioma($, e.args) }))
 
   on('turn.complete', async ($, e, next) => {
+    await oirFinDeAgente($, e.agentId)
     await refrescarGit($)
     await refrescar($)
     return next(e)
@@ -575,6 +762,37 @@ export const register: Register = on => {
     const r = await next(e)
     void refrescar($).catch(() => {})
     return r
+  })
+
+  // Altas y bajas del Trabajo en segundo plano: se oye la salida de la herramienta sin cambiarla.
+  on('tool.call', async ($, e, next) => {
+    const r = await next(e)
+    try {
+      await oirHerramienta($, e as Record<string, any>, r.result)
+      void refrescar($).catch(() => {})
+    } catch { /* sin registro */ }
+    return r
+  })
+
+  // Aviso de fin de un trabajo en segundo plano: llega como entrada de la sesión.
+  on('prompt.submit', async ($, e, next) => {
+    if (e.origin?.kind === 'task-notification') {
+      try {
+        await oirAviso($, e.text)
+        void refrescar($).catch(() => {})
+      } catch { /* sin registro */ }
+    }
+    return next(e)
+  })
+
+  on('session.receive', async ($, e, next) => {
+    if (e.origin.kind === 'task-notification') {
+      try {
+        await oirAviso($, e.text)
+        void refrescar($).catch(() => {})
+      } catch { /* sin registro */ }
+    }
+    return next(e)
   })
 
   on('session.measure', async ($, e, next) => {
@@ -700,7 +918,8 @@ export const register: Register = on => {
       <Box key="cols" flexDirection="row" flexWrap="wrap">{[sesion, uso, lim, maquina]}</Box>,
     ]
 
-    if (foto.agentes.length > 0) {
+    const tabla = filasTabla(ancho >= 96)
+    if (tabla.length > 0) {
       // Con ancho, la tabla cae bajo las columnas de arriba (cada cuarto); con poco, sin tipo
       // y con el estado reducido a su icono.
       const dentro = ancho - 2
@@ -733,18 +952,16 @@ export const register: Register = on => {
           {celda('h6', w.coste, T.coste, C.alga)}
         </Box>,
       )
-      for (const a of foto.agentes) {
-        const e = estado(a.status)
-        const ef = amplia ? esfuerzo(a.effort) : ''
+      for (const f of tabla) {
         partes.push(
-          <Box key={'ag' + a.id} flexDirection="row">
-            {celda('c0', w.desc, a.description || a.label, C.tinta)}
-            {celda('c1', w.tipo, a.type, C.alga)}
-            {celda('c2', w.modelo, nombreModelo(a.model) + (ef ? ' · ' + ef : ''), C.acento)}
-            {celda('c3', w.tokens, miles(a.tokenCount), C.tinta)}
-            {celda('c4', w.estado, amplia ? `${e.icono} ${e.texto}` : e.icono, e.color)}
-            {celda('c5', w.tiempo, tiempoDe(a), C.tinta)}
-            {celda('c6', w.coste, dolares(a.cost), C.tinta)}
+          <Box key={f.id} flexDirection="row">
+            {celda('c0', w.desc, f.desc, C.tinta)}
+            {celda('c1', w.tipo, f.tipo, C.alga)}
+            {celda('c2', w.modelo, f.modelo, C.acento)}
+            {celda('c3', w.tokens, f.tokens, C.tinta)}
+            {celda('c4', w.estado, amplia ? `${f.estado.icono} ${f.estado.texto}` : f.estado.icono, f.estado.color)}
+            {celda('c5', w.tiempo, f.tiempo, C.tinta)}
+            {celda('c6', w.coste, f.coste, C.tinta)}
           </Box>,
         )
       }
