@@ -4,7 +4,7 @@ Mod para Claude Code, en castellano o inglés:
 
 - Línea de estado bajo el prompt: proyecto, rama, modelo, contexto, límites, temperaturas y commits sin subir.
 - Panel de estado con `/gvterm` (incluye la tabla de subagentes).
-- Tabla de subagentes: tipo, modelo y esfuerzo, tokens, estado, tiempo y coste. Los terminados siguen 2 minutos en
+- Tabla de subagentes: tipo, modelo y esfuerzo, tokens, estado, tiempo y coste. Los terminados siguen 30 s en
   la tabla y sale un aviso al acabar o fallar. Con menos de 96 columnas se oculta el tipo y el estado queda en icono.
 - Tarea en curso (rama `agent/<id>-…`, marca `gw/current-task` o último commit) y estado del CI de la rama (con `gh`,
   cada 5 minutos; en alga si es de otro commit).
