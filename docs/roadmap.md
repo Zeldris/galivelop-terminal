@@ -67,7 +67,7 @@ Lo anterior, probado en máquinas reales y publicado.
 | Id | Tarea | Estado |
 |---|---|---|
 | T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina) | pendiente |
-| T14 | Publicación: README, `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
+| T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema y los avisos de paquetes sin firma, Q-67), `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
 
 ## Ideas
 
