@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest'
+import errores from '../src-tauri/src/errores.rs?raw'
+import lib from '../src-tauri/src/lib.rs?raw'
 import { diccionarios, elegirIdioma, rellenar, textoDeError } from './textos'
 
 function hojas(obj: unknown, ruta = ''): [string, unknown][] {
@@ -44,4 +46,14 @@ test('rellenar y textoDeError', () => {
   expect(rellenar('{a} {b}', { a: 'x' })).toBe('x {b}')
   expect(textoDeError(diccionarios.es, 'sin_claude')).toBe(diccionarios.es.errores.sin_claude)
   expect(textoDeError(diccionarios.en, 'algo_nuevo')).toBe(diccionarios.en.errores.desconocido)
+})
+
+test('cada `tipo` de error que da Rust tiene su texto en los dos idiomas', () => {
+  const tipos = new Set(
+    [...(errores + lib).matchAll(/=> "([a-z_]+)"|ErrorComando::new\(\s*"([a-z_]+)"/g)].map((m) => m[1] ?? m[2]),
+  )
+  expect(tipos.size).toBeGreaterThanOrEqual(10)
+  for (const idioma of ['es', 'en'] as const) {
+    for (const tipo of tipos) expect(Object.keys(diccionarios[idioma].errores), tipo).toContain(tipo)
+  }
 })

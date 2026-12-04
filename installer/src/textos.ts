@@ -69,6 +69,8 @@ const es = {
     config_ilegible: 'No se puede leer la configuración del emulador.',
     no_soportado: 'Este emulador no se admite en este sistema.',
     falta_programa: 'Falta un programa que hace falta.',
+    sin_carpeta_personal: 'No encuentro tu carpeta personal.',
+    tarea_interrumpida: 'La tarea se interrumpió antes de terminar.',
     desconocido: 'Error desconocido.',
   },
 }
@@ -140,6 +142,8 @@ const en: Textos = {
     config_ilegible: "The emulator's configuration cannot be read.",
     no_soportado: 'This emulator is not supported on this system.',
     falta_programa: 'A required program is missing.',
+    sin_carpeta_personal: 'I cannot find your home folder.',
+    tarea_interrumpida: 'The task was interrupted before it finished.',
     desconocido: 'Unknown error.',
   },
 }

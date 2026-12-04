@@ -126,6 +126,11 @@ input[type='radio'] {
   outline-offset: calc(var(--esp-2) * -2);
 }
 
+/* El principal rellena de acento: su anillo va en `sobre-acento`, que contrasta con el relleno. */
+button.principal:focus-visible {
+  outline-color: var(--sobre-acento);
+}
+
 button:disabled,
 input:disabled,
 input:disabled + label,

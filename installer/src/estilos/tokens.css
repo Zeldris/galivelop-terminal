@@ -3,6 +3,8 @@
  * Único sitio con colores, familias, tamaños, espaciados y grosores. Claro por defecto; oscuro si el sistema lo pide.
  */
 :root {
+  color-scheme: light;
+
   /* Fondo, tinta y filete: base de la familia (marca.md «Paleta de terminal» y Portal). */
   --fondo: #fbfcfd;
   --panel: #ffffff;
@@ -67,6 +69,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
+
     --fondo: #0d171e;
     --panel: #111f29;
     --plano: #16242e;
