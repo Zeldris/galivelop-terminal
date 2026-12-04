@@ -80,7 +80,8 @@ pub enum Instalacion {
 pub struct Detectado {
     pub emulador: Emulador,
     pub instalacion: Instalacion,
-    /// Carpeta de configuración del usuario para ese Emulador.
+    /// Carpeta de configuración: en Linux, la general (`~/.config` o la del flatpak); en Windows, la `LocalState`
+    /// propia de Windows Terminal.
     pub config: PathBuf,
     /// Carpeta de datos del usuario para ese Emulador.
     pub datos: PathBuf,
@@ -217,10 +218,15 @@ mod tests {
     }
 
     fn crear_ejecutable(e: &Entorno, nombre: &str, modo: u32) {
-        use std::os::unix::fs::PermissionsExt;
         let ruta = e.raiz.join("bin").join(nombre);
         fs::write(&ruta, "#!/bin/sh\n").unwrap();
-        fs::set_permissions(&ruta, fs::Permissions::from_mode(modo)).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&ruta, fs::Permissions::from_mode(modo)).unwrap();
+        }
+        #[cfg(not(unix))]
+        let _ = modo;
     }
 
     #[test]
@@ -245,6 +251,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn archivo_no_ejecutable_no_cuenta() {
         let e = entorno(Sistema::Linux);

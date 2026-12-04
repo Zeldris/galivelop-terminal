@@ -5,6 +5,7 @@ members = ["nucleo"]
 [workspace.package]
 version = "0.0.0"
 edition = "2024"
+# Fijada el 2026-12-04, igual que rust-toolchain.toml (rustc 1.100.1, compilador del 2026-11-25).
 rust-version = "1.100"
 license = "MIT"
 publish = false

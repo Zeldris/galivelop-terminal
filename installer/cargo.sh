@@ -12,6 +12,11 @@ cd "$dir"
 if command -v cc >/dev/null 2>&1 && command -v cargo >/dev/null 2>&1; then
   exec cargo "$@"
 elif command -v distrobox >/dev/null 2>&1; then
+  if ! distrobox list --no-color 2>/dev/null | grep -qw gvterm-dev; then
+    echo "cargo.sh: no existe el contenedor distrobox gvterm-dev." >&2
+    echo "Créalo con: distrobox create --yes --name gvterm-dev --image archlinux:latest (y instala base-devel y rustup dentro)." >&2
+    exit 1
+  fi
   exec distrobox enter gvterm-dev -- sh -c '. "$HOME/.cargo/env"; cd "$1"; shift; exec cargo "$@"' sh "$dir" "$@"
 else
   echo "cargo.sh: falta un compilador de C (cc) con cargo, o distrobox con el contenedor gvterm-dev." >&2

@@ -1,6 +1,6 @@
 //! Rutas del usuario, resueltas solo con variables de entorno (sin crates como `dirs`).
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -64,9 +64,29 @@ fn no_vacia(var: &impl Fn(&str) -> Option<OsString>, nombre: &str) -> Option<Pat
     var(nombre).filter(|v| !v.is_empty()).map(PathBuf::from)
 }
 
-/// Variable XDG: vacía o relativa se ignora (especificación XDG).
-fn xdg(var: &impl Fn(&str) -> Option<OsString>, nombre: &str) -> Option<PathBuf> {
-    no_vacia(var, nombre).filter(|p| p.is_absolute())
+/// Si `ruta` es absoluta en `sistema`, no en la máquina que ejecuta (`Path::is_absolute` depende de esta).
+fn es_absoluta(sistema: Sistema, ruta: &OsStr) -> bool {
+    let r = ruta.to_string_lossy();
+    match sistema {
+        Sistema::Linux => r.starts_with('/'),
+        Sistema::Windows => {
+            let b = r.as_bytes();
+            r.starts_with("\\\\")
+                || (b.len() >= 3
+                    && b[0].is_ascii_alphabetic()
+                    && b[1] == b':'
+                    && (b[2] == b'\\' || b[2] == b'/'))
+        }
+    }
+}
+
+/// Variable de ruta absoluta (XDG, `GVTERM_DATOS`): vacía o relativa se ignora.
+fn absoluta(
+    var: &impl Fn(&str) -> Option<OsString>,
+    sistema: Sistema,
+    nombre: &str,
+) -> Option<PathBuf> {
+    no_vacia(var, nombre).filter(|p| es_absoluta(sistema, p.as_os_str()))
 }
 
 impl Rutas {
@@ -80,19 +100,27 @@ impl Rutas {
         };
         let home =
             no_vacia(&var, nombre_home).ok_or(ErrorRutas::SinCarpetaPersonal(nombre_home))?;
+        // El separador es el del sistema que se pregunta, no el de la máquina que ejecuta.
+        let separador = match sistema {
+            Sistema::Linux => ':',
+            Sistema::Windows => ';',
+        };
         let path = var("PATH")
             .map(|p| {
-                std::env::split_paths(&p)
-                    .filter(|d| !d.as_os_str().is_empty())
+                p.to_string_lossy()
+                    .split(separador)
+                    .filter(|d| !d.is_empty())
+                    .map(PathBuf::from)
                     .collect()
             })
             .unwrap_or_default();
 
         let (config, datos_usuario, predeterminados, local_app_data) = match sistema {
             Sistema::Linux => {
-                let config = xdg(&var, "XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"));
-                let datos_usuario =
-                    xdg(&var, "XDG_DATA_HOME").unwrap_or_else(|| home.join(".local").join("share"));
+                let config = absoluta(&var, sistema, "XDG_CONFIG_HOME")
+                    .unwrap_or_else(|| home.join(".config"));
+                let datos_usuario = absoluta(&var, sistema, "XDG_DATA_HOME")
+                    .unwrap_or_else(|| home.join(".local").join("share"));
                 let propios = datos_usuario.join("gvterm");
                 (config, datos_usuario, propios, None)
             }
@@ -105,7 +133,7 @@ impl Rutas {
                 (roaming, local.clone(), propios, Some(local))
             }
         };
-        let datos = no_vacia(&var, "GVTERM_DATOS").unwrap_or(predeterminados);
+        let datos = absoluta(&var, sistema, "GVTERM_DATOS").unwrap_or(predeterminados);
 
         Ok(Rutas {
             home,
@@ -196,6 +224,7 @@ mod tests {
         .unwrap();
         assert_eq!(r.datos, PathBuf::from("/tmp/mis-datos"));
 
+        // Absoluta en Windows aunque el test corra en Linux.
         let w = Rutas::desde_entorno(
             Sistema::Windows,
             entorno(&[
@@ -206,6 +235,34 @@ mod tests {
         )
         .unwrap();
         assert_eq!(w.datos, PathBuf::from("D:\\datos"));
+    }
+
+    #[test]
+    fn gvterm_datos_relativa_se_ignora() {
+        let r = Rutas::desde_entorno(
+            Sistema::Linux,
+            entorno(&[("HOME", "/casa/ana"), ("GVTERM_DATOS", "relativa/datos")]),
+        )
+        .unwrap();
+        assert_eq!(r.datos, PathBuf::from("/casa/ana/.local/share/gvterm"));
+
+        // En Windows, una ruta con `/` delante o sin unidad tampoco es absoluta.
+        for relativa in ["datos", "/datos", "D:datos"] {
+            let w = Rutas::desde_entorno(
+                Sistema::Windows,
+                entorno(&[
+                    ("USERPROFILE", "C:\\Users\\ana"),
+                    ("APPDATA", "C:\\Users\\ana\\AppData\\Roaming"),
+                    ("GVTERM_DATOS", relativa),
+                ]),
+            )
+            .unwrap();
+            assert_eq!(
+                w.datos,
+                PathBuf::from("C:\\Users\\ana\\AppData\\Roaming").join("GVTerm"),
+                "{relativa}"
+            );
+        }
     }
 
     #[test]
@@ -226,9 +283,11 @@ mod tests {
                 ("USERPROFILE", "C:\\Users\\ana"),
                 ("APPDATA", "C:\\Users\\ana\\AppData\\Roaming"),
                 ("LOCALAPPDATA", "C:\\Users\\ana\\AppData\\Local"),
+                ("PATH", "C:\\a;;C:\\b"),
             ]),
         )
         .unwrap();
+        assert_eq!(r.path, vec![PathBuf::from("C:\\a"), PathBuf::from("C:\\b")]);
         assert_eq!(r.home, PathBuf::from("C:\\Users\\ana"));
         assert_eq!(r.config, PathBuf::from("C:\\Users\\ana\\AppData\\Roaming"));
         assert_eq!(
