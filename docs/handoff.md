@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | T6: rama nueva desde `origin/version/0.1.0` (PR #7 fusionado) |
-| **Fase / tarea** | T5 cerrada y fusionada en `version/0.1.0`. T6 sin empezar |
+| **Rama** | `agent/T15-temperaturas` (PR a `version/0.1.0`); T6 sigue en `agent/T6-nucleo-instalador` |
+| **Fase / tarea** | T15 hecha (coretemp y radeon en la temperatura de la Máquina). T6: diseño cerrado (Q-51 a Q-57), sin código |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Empezar T6 (ver `roadmap.py show T6`). Q-50: límites de formato aceptados, se confirman en T13 |
+| **Siguiente paso** | PR de T15 a `version/0.1.0`; luego volver a `agent/T6-nucleo-instalador`: comprobar el contenedor `gvterm-dev` y escribir `docs/tasks/T6.md`. Q-50: se confirma en T13 |
 | **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
 
 ## Para la próxima publicación
@@ -21,6 +21,7 @@
 - T3: `docs/marca.md`, la marca de Galivelop Terminal; 0.0.0 queda completa (`CHANGELOG.md`).
 - T4: repo partido en `mod/`, `installer/` y `themes/`, y check del `CHANGELOG.md`.
 - T5: Temas de terminal en `themes/`, oscuro y claro, para los 6 emuladores.
+- T15: temperatura de la Máquina también con `coretemp` y `radeon`.
 
 ## Hecho (5 últimas)
 
