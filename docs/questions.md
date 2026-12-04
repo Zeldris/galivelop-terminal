@@ -749,3 +749,93 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-84
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, columna «Tipo» de la Tabla de trabajo en segundo plano (hoy dice el tipo de agente, como gw-worker). a) Recomendado: dice el tipo de Trabajo: «shell», «monitor», «workflow», «programada»; en un subagente, su tipo de agente como hoy (gw-worker, Explore), que ya lo distingue. b) Siempre el tipo de Trabajo («subagente», «shell»…) y el tipo de agente pasa a la descripción.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-85
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, celdas que un tipo no tiene (modelo, tokens y coste de un shell, un monitor, un workflow o una tarea programada). a) Recomendado: vacías, sin texto, para que la tabla no se llene de rayas. b) «—» en alga.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-86
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, tareas programadas (CronCreate, ScheduleWakeup, /loop) en la tabla. a) Recomendado: Estado «◌ programada» en ámbar; Tiempo dice cuánto falta para que salte («en 12m»), con ↻ delante si se repite; la descripción es el principio de su prompt; desaparece al borrarla o, si no se repite, al saltar. b) No salen en la tabla: solo se cuentan en la Línea de estado (T11).
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-87
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, «desconocido» (ADR 0004: nunca se deduce). Casos: un aviso de fin de un trabajo que el registro no tiene (lanzado antes de cargar el mod) y un trabajo cuyo final no llega nunca. a) Recomendado: el primero sale como fila terminada con Tipo «desconocido» y lo que diga el aviso; el segundo sigue «● trabajando» hasta que llegue su aviso o empiece otra sesión (el registro vive en la sesión, sobrevive a recargar el mod y se vacía al reanudar otra). b) Además, un trabajo sin aviso tras 1 h pasa a «? desconocido».
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-88
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, Avisos al terminar (hoy solo los subagentes, 6 s si acaba bien y 15 s si falla o se detiene). a) Recomendado: igual para shells, monitores y workflows; las tareas programadas no avisan (al saltar ya empieza un turno). b) Solo avisan los que fallan o se detienen, y los workflows siempre.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-89
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, título y cuenta. a) Recomendado: la cabecera de la tabla pasa de «SUBAGENTES» a «SEGUNDO PLANO» (BACKGROUND), y en la Línea de estado «● +2 subagentes» sigue igual hasta T11, que decide la Espera allí. b) Además, ya en T10, la Línea de estado cuenta todo el trabajo: «● +3 en 2.º plano».
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-90
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, trabajo que lanza un subagente (un shell en segundo plano de un gw-worker, por ejemplo). a) Recomendado: sale en la tabla como el de la sesión, con «↳» delante de la descripción. b) Solo sale el que lanza la sesión principal.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-91
+- Refs: T21
+- Status: answered
+- Asked: 2026-12-04
+- Question: T21, dónde se pone el Panel. La API de mods no deja elegir izquierda ni arriba: Claude Code lo pone a la derecha (pantalla completa y 110 columnas o más), si no encima del prompt, y el mod solo puede pedir «ventana entera» (placement full; Esc lo devuelve a su sitio) o dibujar una fila en la banda sobre el prompt. a) Recomendado: /gvterm sigue igual, /gvterm full lo abre a ventana entera y /gvterm mini pone un resumen de una fila sobre el prompt (Espera, contexto, coste, segundo plano). b) Solo /gvterm full. c) Nada: se explica en el README cómo cambia de sitio.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-92
+- Refs: T21
+- Status: answered
+- Asked: 2026-12-04
+- Question: T21, separación de columnas de la tabla de segundo plano (Tipo y Modelo se confunden). a) Recomendado: 2 espacios entre columnas, Tipo en alga atenuado y Modelo en acento, y las cifras (tokens, tiempo, coste) alineadas a la derecha. b) Un separador fino «│» entre columnas. c) Solo más espacio.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-93
+- Refs: T21
+- Status: answered
+- Asked: 2026-12-04
+- Question: T21, cómo se diseña. a) Recomendado: un prototipo (skill prototype) que pinta la tabla y las columnas del Panel en texto a 80, 96, 120 y 160 columnas con filas reales, eliges, y lo elegido queda como reglas en docs/tasks/T21.md con tests que comprueban anchos, huecos y alineación. b) Se cambia directamente y se mira en pantalla.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04

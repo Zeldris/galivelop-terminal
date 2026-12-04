@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/0.3.0`, creada desde `main` en `7f79c6d` (fusión de la 0.2.0) |
-| **Fase / tarea** | 0.3 — Saber qué se espera: T10, T11, T12, T19 y T20, sin empezar. Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de las releases en máquinas reales. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | 0.3 — Saber qué se espera: T10 hecho en `agent/T10-segundo-plano` (Q-84…Q-90 respondidas «a»; spec `docs/tasks/T10.md`; registro en `$.state` con contrato `mod/types/index.d.ts`; copiado a `~/.claude/mods/gvterm`; la persona lo vio en pantalla el 2026-12-04 y pidió fusionar el #18, con la columna Tipo ajustada a su texto más largo); T11, T12, T19 y T20 sin empezar. Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de las releases en máquinas reales. Presupuesto de compactaciones: 1 (T10) |
 | **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Empezar la 0.3 por T10 (`python3 .claude/gw/scripts/roadmap.py show T10`): rama `agent/T10-…` desde `version/0.3.0` y PR a ella; cada tarea hecha añade su línea `(T<n>)` bajo `## 0.3.0` en `CHANGELOG.md` |
-| **Check** | verde en `fdc54e8` (local con `check.sh`) y CI del PR #17 en `852afe0` |
+| **Siguiente paso** | T10: revisión hecha y sus 6 arreglos medios subidos (`84b2033`, `d61eec2`; leves en `docs/records/pending.md`); PR #18 de `agent/T10-segundo-plano` a `version/0.3.0` confirmado por la persona: fusionarlo en cuanto su CI esté en verde (`ci-status.py`). Luego T21 (diseño del Panel), Q-91…Q-93 respondidas «a»: rama `agent/T21-diseno-panel` desde `version/0.3.0`, prototipo en texto a 80/96/120/160 columnas con la skill `prototype`, la persona elige, reglas en `docs/tasks/T21.md` y tests; después `/gvterm full`, `/gvterm mini` y columnas con 2 espacios, Tipo atenuado y cifras a la derecha |
+| **Check** | verde en `d61eec2` (local: `claude plugin test mod` 37 pass, validate, unittest) y CI verde en `84b2033` |
 
 ## Para la próxima publicación
 

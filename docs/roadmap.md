@@ -64,6 +64,7 @@ Ver todo lo que corre sin la persona y qué le impide a la sesión seguir.
 | T12 | Columna FLUJO en el Panel: siguiente paso, preguntas abiertas, compactaciones frente a presupuesto, revisión pendiente y modos, leídos de archivos | pendiente |
 | T19 | Barrido de `scripts/build_themes.py` (retro de la 0.2.0, P5): fecha y fuente de los datos que caducan (versiones de Alacritty y Konsole, límites de Konsole y Windows Terminal) y `OSError` con la ruta cuando hay una carpeta donde va un tema, con su test (los dos leves de T5 en `docs/records/pending.md`) | pendiente |
 | T20 | Check de revisión en los PR a `version/*` (retro de la 0.2.0, P2): `scripts/check_reviewed_pr.py`, en el CI, sale en rojo si el PR cambia código (fuera de `content` de `.claude/gw.json`) y ninguno de sus commits lleva `Findings:`; con tests que fallan sin él | pendiente |
+| T21 | Diseño del Panel: `/gvterm full` y resumen de una fila sobre el prompt, separación y alineación de las columnas de la tabla, con prototipo a 80/96/120/160 columnas y tests de anchos (Q-91…Q-93) | pendiente |
 
 ## `1.0` — MVP
 
