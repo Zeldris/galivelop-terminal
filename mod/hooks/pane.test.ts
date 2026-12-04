@@ -48,7 +48,7 @@ test('table: rows asked, states, effort, cost, narrow width, task mark and toast
   expect(toasts[0]).toContain('tarea b')
 })
 
-test('CI: a failed run of the newest commit shows a red cross', async ($, on) => {
+test('CI: a failed run of the newest commit shows a magenta cross', async ($, on) => {
   mock.clock(on)
   on('command.register', () => ({ value: { command: 'gvterm' } }))
   on('store.get', () => ({ value: 'es' }) as any)
@@ -114,12 +114,12 @@ test('T2 round 1: wording, unpushed in amber and task ids only', async ($, on) =
   const v = await $.ui.mount(pane(160))
   expect(await v.find({ type: 'Text', text: /^MÁQUINA$/ })).toBeTruthy()
   expect(await v.find({ type: 'Text', text: /^Coste$/ })).toBeTruthy()
-  expect((await v.find({ type: 'Text', text: /↑2 sin subir/ }) as any)?.props.color).toBe('#e0af68')
+  expect((await v.find({ type: 'Text', text: /↑2 sin subir/ }) as any)?.props.color).toBe('#e0a526')
   expect(await v.find({ type: 'Text', text: /no es un id|^readme$/ })).toBeFalsy()
   await v.unmount()
   const linea = await $.ui.mount({ plugin: 'gvterm', component: 'StatusLine', surface: 'terminal', props: { isWorking: false } } as any)
-  expect(await linea.find({ type: 'Text', text: /^○ lista$/ })).toBeTruthy()
-  expect((await linea.find({ type: 'Text', text: /↑2 sin subir/ }) as any)?.props.color).toBe('#e0af68')
+  expect(await linea.find({ type: 'Text', text: /^✓ lista$/ })).toBeTruthy()
+  expect((await linea.find({ type: 'Text', text: /↑2 sin subir/ }) as any)?.props.color).toBe('#e0a526')
   await linea.unmount()
   marca = 'T8\n'
   await $.turn.complete({ answer: '' } as any)

@@ -1,7 +1,7 @@
 # GVTerm (Galivelop Terminal)
 
 Mod para Claude Code, en castellano o inglés: línea de estado bajo el prompt, panel de estado con `/gvterm` (con la
-tabla de subagentes), etiquetas de color delante de cada herramienta y confirmaciones y preguntas recuadradas.
+tabla de subagentes), una etiqueta con su tipo delante de cada herramienta y confirmaciones y preguntas recuadradas.
 
 ## Uso
 
@@ -16,7 +16,7 @@ tabla de subagentes), etiquetas de color delante de cada herramienta y confirmac
 
 ## English
 
-GVTerm is a Claude Code mod: status line, `/gvterm` status panel with a subagent table, colored tool labels and
+GVTerm is a Claude Code mod: status line, `/gvterm` status panel with a subagent table, tool labels and
 highlighted prompts. Switch language with `/gvterm-lang en`. Temperatures show only on Linux with AMD sensors.
 
 A mod runs code inside your Claude Code session: read `hooks/register.tsx` before installing it.

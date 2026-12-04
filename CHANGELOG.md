@@ -7,6 +7,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 - El Mod habla como el glosario: el Subagente acabado dice «terminado», la Sesión libre «lista», el rótulo «Gasto»
   pasa a «Coste», la columna «EQUIPO» a «MÁQUINA», «sin subir» va en ámbar y la Tarea en curso solo muestra ids de
   tarea (T8).
+- El Mod usa la paleta Galivelop, oscura o clara según el tema de Claude Code; las Etiquetas de herramienta van en
+  alga (la que falla, en magenta con ✗) y todo color de Estado lleva su icono (T9).
 
 ## 0.1.0 — Instalador
 
