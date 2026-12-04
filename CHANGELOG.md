@@ -9,6 +9,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
   tarea (T8).
 - El Mod usa la paleta Galivelop, oscura o clara según el tema de Claude Code; las Etiquetas de herramienta van en
   alga (la que falla, en magenta con ✗) y todo color de Estado lleva su icono (T9).
+- El test de marca del Instalador cierra huecos: más propiedades CSS prohibidas, estilos en línea desde el código,
+  cada token atado a sus colores y toda unidad de longitud (T16).
 
 ## 0.1.0 — Instalador
 
