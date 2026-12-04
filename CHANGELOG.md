@@ -6,6 +6,9 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 
 - La tabla del Panel pasa a «SEGUNDO PLANO»: además de los subagentes lleva los shells, monitores, workflows y tareas
   programadas, con su aviso al terminar, y el trabajo de un subagente sale con «↳ » (T10).
+- El Panel se abre a ventana entera con `/gvterm full`, y `/gvterm mini` pone un resumen de una fila sobre el prompt.
+  Las columnas de la tabla miden su texto más largo, con las cifras a la derecha, y cada trabajo muestra su estado
+  real (T21).
 
 ## 0.2.0 — Lenguaje y marca en el Mod
 
