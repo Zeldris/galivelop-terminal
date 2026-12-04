@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T22-gvterm` (desde `version/0.3.0`) |
-| **Fase / tarea** | 0.3 — Saber qué se espera: T10 (PR #18), T21 (PR #19) y T11 (PR #20, `0d76f52`) fusionados en `version/0.3.0`. T11 (spec `docs/tasks/T11.md`, Q-96…Q-100 «a», visto en pantalla el 2026-12-04, revisión con `Findings: 4` en `bf707e2`). T22 hecho en `agent/T22-gvterm` (spec `docs/tasks/T22.md`; copiado a `~/.claude/mods/gvterm`), revisado sin hallazgos graves ni medios (leves en pendientes), sin fusionar. T12, T19 y T20 sin empezar. Pendiente de la persona: el monograma real (Q-66); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales. Presupuesto de compactaciones: 0 (T22) |
+| **Rama** | `version/0.3.0`; T12 empieza en una rama propia desde ella |
+| **Fase / tarea** | 0.3 — Saber qué se espera: T10 (PR #18), T21 (PR #19), T11 (PR #20, `0d76f52`) y T22 (PR #21, `d9b26e8`) fusionados en `version/0.3.0`. T11 (spec `docs/tasks/T11.md`, Q-96…Q-100 «a», visto en pantalla el 2026-12-04, revisión con `Findings: 4` en `bf707e2`). T22 (spec `docs/tasks/T22.md`; copiado a `~/.claude/mods/gvterm`), revisado sin hallazgos graves ni medios (leves en pendientes). T12, T19 y T20 sin empezar. Pendiente de la persona: el monograma real (Q-66); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales. Presupuesto de compactaciones: 0 (T22) |
 | **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | T22: abrir el PR de `agent/T22-gvterm` a `version/0.3.0` (skill `pr`) y fusionar con CI verde; la persona mira en pantalla `/gvterm-full`, `/gvterm-mini` y `full` fuera de la pantalla completa |
-| **Check** | T22, solo en local: `claude plugin test mod` 84 pass, validate mod y ., ci-local --validate, check_changelog y unittest OK; rojo sin el arreglo comprobado |
+| **Siguiente paso** | T12: columna FLUJO en el Panel (`python3 .claude/gw/scripts/roadmap.py show T12`), empezando por su diseño; la persona mira en pantalla `/gvterm-full`, `/gvterm-mini` y `full` fuera de la pantalla completa |
+| **Check** | T22: CI en verde en el PR #21 (`cc91155`) |
 
 ## Para la próxima publicación
 
