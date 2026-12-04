@@ -25,7 +25,7 @@ const TXT = {
     agentes: 'Agentes', enMarcha: (n: number) => `● ${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido',
-    programada: 'programada', desconocido: 'desconocido', tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow',
+    programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ PREGUNTA PARA TI' : `◌ ${n} PREGUNTAS PARA TI`,
     avisoContexto: (pct: number, tope: string) =>
@@ -57,7 +57,7 @@ const TXT = {
     agentes: 'Agents', enMarcha: (n: number) => `● ${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped',
-    programada: 'scheduled', desconocido: 'unknown', tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow',
+    programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ A QUESTION FOR YOU' : `◌ ${n} QUESTIONS FOR YOU`,
     avisoContexto: (pct: number, tope: string) =>
@@ -459,6 +459,9 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
   }
 }
 
+// Las herramientas que dan de alta o de baja Trabajo en segundo plano; las demás no refrescan nada.
+const HERRAMIENTAS_FONDO = new Set(['Bash', 'Monitor', 'Workflow', 'CronCreate', 'ScheduleWakeup', 'CronDelete', 'TaskStop'])
+
 const ESTADO_AVISO: Record<string, Trabajo['estado']> = {
   completed: 'completed', failed: 'failed', killed: 'killed', stopped: 'killed',
 }
@@ -528,12 +531,12 @@ function estadoTrabajo(x: Trabajo): { icono: string; texto: string; color: strin
   return x.estado === 'scheduled' ? { icono: '◌', texto: t().programada, color: C.ambar } : estado(x.estado)
 }
 
-// «en 12m», «en 1h05», «en 30s».
+// «en 12m», «en 1h05», «en 30s» («in 12m» en inglés).
 function enTiempo(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000))
-  if (s < 60) return `en ${s}s`
-  if (s < 3600) return `en ${Math.ceil(s / 60)}m`
-  return `en ${Math.floor(s / 3600)}h${String(Math.ceil((s % 3600) / 60)).padStart(2, '0')}`
+  const x = s < 60 ? `${s}s` : s < 3600 ? `${Math.ceil(s / 60)}m`
+    : `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`
+  return t().dentroDe(x)
 }
 
 function tiempoTrabajo(x: Trabajo): string {
@@ -767,6 +770,7 @@ export const register: Register = on => {
   // Altas y bajas del Trabajo en segundo plano: se oye la salida de la herramienta sin cambiarla.
   on('tool.call', async ($, e, next) => {
     const r = await next(e)
+    if (!HERRAMIENTAS_FONDO.has(e.tool)) return r
     try {
       await oirHerramienta($, e as Record<string, any>, r.result)
       void refrescar($).catch(() => {})

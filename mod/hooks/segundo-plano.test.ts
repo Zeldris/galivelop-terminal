@@ -273,3 +273,14 @@ test('el Panel pide las filas de la tabla entera: subagentes y registro', async 
   await m.turno()
   expect(m.asked.at(-1)).toBe(11)
 })
+
+test('en inglés, la programada dice «in 1h05» y «scheduled»', async ($, on) => {
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: false, nextFireAt: T0 + 65 * MIN } })
+  on('store.set', () => ({ value: undefined }) as any)
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Check CI' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^in 1h05$/)).toBeTruthy()
+  expect(await m.texto(160, /^◌ scheduled$/)).toBeTruthy()
+  expect(await m.texto(160, /^BACKGROUND$/)).toBeTruthy()
+})
