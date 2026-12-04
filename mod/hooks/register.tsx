@@ -480,26 +480,30 @@ const campo = (texto: string, nombre: string) =>
   new RegExp(`<${nombre}>([\\s\\S]*?)</${nombre}>`).exec(texto)?.[1].trim() ?? ''
 
 // Aviso de fin de un trabajo en segundo plano: su fila pasa a terminada, falló o detenida.
+// Un mismo envío puede traer varios avisos (dos shells que acaban a la vez): se aplican todos.
 async function oirAviso($: EngineInterface, texto: string) {
-  if (!texto.includes('<task-notification>')) return
-  const id = campo(texto, 'task-id')
-  const estado = ESTADO_AVISO[campo(texto, 'status')]
-  if (!id || !estado) return
+  const bloques = [...texto.matchAll(/<task-notification>[\s\S]*?<\/task-notification>/g)].map(m => m[0])
+  if (bloques.length === 0) return
   let agentes: AgentInfo[] = []
   let sabeAgentes = true
   try { agentes = await $.agent.list() } catch { sabeAgentes = false }
-  if (agentes.some(a => a.id === id)) return
-  // Un subagente que ya no sale en la lista pero se vio: no es un trabajo desconocido.
-  const noCrear = !sabeAgentes || vistos.has(id)
   const ahora = await $.clock.now()
-  const resumen = campo(texto, 'summary')
-  await anotar($, l => {
-    const q = l.find(x => x.id === id)
-    if (!q) return noCrear ? l : [...l, { id, tipo: 'desconocido', desc: resumen || id, estado, inicio: ahora, fin: ahora }]
-    return q.estado === 'running' || q.estado === 'scheduled'
-      ? l.map(x => x === q ? { ...x, estado, fin: ahora } : x)
-      : l
-  })
+  for (const bloque of bloques) {
+    const id = campo(bloque, 'task-id')
+    const estado = ESTADO_AVISO[campo(bloque, 'status')]
+    if (!id || !estado) continue
+    if (agentes.some(a => a.id === id)) continue
+    // Un subagente que ya no sale en la lista pero se vio: no es un trabajo desconocido.
+    const noCrear = !sabeAgentes || vistos.has(id)
+    const resumen = campo(bloque, 'summary')
+    await anotar($, l => {
+      const q = l.find(x => x.id === id)
+      if (!q) return noCrear ? l : [...l, { id, tipo: 'desconocido', desc: resumen || id, estado, inicio: ahora, fin: ahora }]
+      return q.estado === 'running' || q.estado === 'scheduled'
+        ? l.map(x => x === q ? { ...x, estado, fin: ahora } : x)
+        : l
+    })
+  }
 }
 
 // Los shells que acaban con la respuesta final de su subagente: lo dice la API, no se deduce.
@@ -805,16 +809,6 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('session.receive', async ($, e, next) => {
-    if (e.origin.kind === 'task-notification') {
-      try {
-        await oirAviso($, e.text)
-        void refrescar($).catch(() => {})
-      } catch { /* sin registro */ }
-    }
-    return next(e)
-  })
-
   on('session.measure', async ($, e, next) => {
     await refrescar($)
     return next(e)
@@ -946,8 +940,10 @@ export const register: Register = on => {
       const q = Math.floor(dentro / 4)
       const amplia = ancho >= 96
       const w = amplia
-        ? { desc: q, tipo: q, modelo: q - 7, tokens: 7, estado: 12, tiempo: 7, coste: Math.max(7, q - 19) }
-        : { desc: Math.max(12, dentro - 33), tipo: 0, modelo: 11, tokens: 6, estado: 3, tiempo: 6, coste: 7 }
+        ? { desc: 0, tipo: q, modelo: q - 7, tokens: 7, estado: 14, tiempo: 11, coste: Math.max(7, q - 25) }
+        : { desc: 0, tipo: 0, modelo: 11, tokens: 6, estado: 3, tiempo: 10, coste: 7 }
+      // Tiempo y Estado caben «↻ in 1h05» y «◌ programada»; la descripción se queda con el resto.
+      w.desc = Math.max(12, dentro - (w.tipo + w.modelo + w.tokens + w.estado + w.tiempo + w.coste))
       const col = (key: string, ancha: number, hijo: RenderChildren) => ancha > 0
         ? <Box key={key} width={ancha} flexShrink={0} paddingRight={1}>{hijo}</Box>
         : null

@@ -131,12 +131,13 @@ test('el estado killed del aviso es detenido', async ($, on) => {
   expect(await m.texto(160, /^✗ detenido$/)).toBeTruthy()
 })
 
-test('el aviso que entra en un turno en marcha (session.receive) también cuenta', async ($, on) => {
+test('un aviso por session.receive (relevo o disparador) no cambia la tabla', async ($, on) => {
   const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
   await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
   await $.session.receive({ origin: { kind: 'task-notification' }, text: aviso('b1', 'completed', 'ok') } as any)
   await m.turno()
-  expect(await m.texto(160, /^✓ terminado$/)).toBeTruthy()
+  expect(await m.texto(160, /^● trabaja$/)).toBeTruthy()
+  expect(await m.texto(160, /^✓ terminado$/)).toBeFalsy()
 })
 
 test('un texto que no es aviso de fin no cambia nada', async ($, on) => {
@@ -345,4 +346,40 @@ test('un Bash sin backgroundTaskId no refresca; con backgroundTaskId sí', async
   await $.tool.call({ tool: 'Bash', command: 'sleep 9' } as any)
   await m.reloj.advance(1)
   expect(m.llamadas.agentes).toBeGreaterThan(0)
+})
+
+test('un envío con varios avisos los aplica todos', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' }, Monitor: { taskId: 'b2' } })
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
+  await $.tool.call({ tool: 'Monitor', command: 'b', description: 'Dos' } as any)
+  await m.fin(aviso('b1', 'completed', 'ok') + '\n' + aviso('b2', 'failed', 'mal'))
+  await m.turno()
+  expect(await m.texto(160, /^✓ terminado$/)).toBeTruthy()
+  expect(await m.texto(160, /^✗ falló$/)).toBeTruthy()
+  expect(await m.texto(160, /^● trabaja$/)).toBeFalsy()
+})
+
+test('Tiempo y Estado caben «↻ en 1h05», «↻ in 1h05» y «◌ programada», y la fila cabe en el ancho', async ($, on) => {
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: true, nextFireAt: T0 + 65 * MIN } })
+  on('store.set', () => ({ value: undefined }) as any)
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Revisa' } as any)
+  await m.turno()
+  const medir = async (cols: number) => {
+    const v = await $.ui.mount(pane(cols))
+    const caja = async (k: string) => ((await v.find({ key: k } as any)) as any)?.props.width as number ?? 0
+    const suma = (await Promise.all([0, 1, 2, 3, 4, 5, 6].map(i => caja('c' + i)))).reduce((a, b) => a + b, 0)
+    const out = { tiempo: await caja('c5'), estado: await caja('c4'), suma }
+    await v.unmount()
+    return out
+  }
+  for (const cols of [160, 96, 80]) {
+    const w = await medir(cols)
+    expect(w.tiempo).toBeGreaterThanOrEqual('↻ en 1h05'.length + 1)
+    expect(w.suma).toBeLessThanOrEqual(cols - 2)
+    if (cols >= 96) expect(w.estado).toBeGreaterThanOrEqual('◌ programada'.length + 1)
+  }
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await m.turno()
+  expect((await medir(160)).tiempo).toBeGreaterThanOrEqual('↻ in 1h05'.length + 1)
+  expect((await medir(80)).tiempo).toBeGreaterThanOrEqual('↻ in 1h05'.length + 1)
 })
