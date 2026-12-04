@@ -10,6 +10,7 @@ use crate::temas::{self, Modo};
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
+use toml_edit::{DocumentMut, Item, Table, value};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ErrorTema {
@@ -147,11 +148,119 @@ fn preparar_ghostty(det: &Detectado, modo: Modo) -> Result<Vec<Cambio>, ErrorTem
     Ok(cambios)
 }
 
+fn es_perfil_activo(l: &str) -> bool {
+    l.split_once('=')
+        .is_some_and(|(clave, _)| clave.trim() == "DefaultProfile")
+}
+
+/// Pone `DefaultProfile=` en `[Desktop Entry]`: cambia la clave si está y crea la sección si falta.
+fn poner_perfil(previo: &str, perfil: &str) -> String {
+    let nueva = format!("DefaultProfile={perfil}\n");
+    let lineas: Vec<&str> = previo.split_inclusive('\n').collect();
+    let cabecera = lineas.iter().position(|l| l.trim() == "[Desktop Entry]");
+    let Some(inicio) = cabecera else {
+        let mut s = previo.to_string();
+        if !s.is_empty() && !s.ends_with('\n') {
+            s.push('\n');
+        }
+        if !s.is_empty() {
+            s.push('\n');
+        }
+        s.push_str("[Desktop Entry]\n");
+        s.push_str(&nueva);
+        return s;
+    };
+    let fin = lineas[inicio + 1..]
+        .iter()
+        .position(|l| l.trim_start().starts_with('['))
+        .map_or(lineas.len(), |p| inicio + 1 + p);
+    let mut salida = Vec::new();
+    let mut puesta = false;
+    for (i, l) in lineas.iter().enumerate() {
+        if i > inicio && i < fin && es_perfil_activo(l) {
+            if !puesta {
+                salida.push(nueva.clone());
+                puesta = true;
+            }
+            continue;
+        }
+        salida.push(l.to_string());
+    }
+    if !puesta {
+        // Tras la última línea con contenido de la sección.
+        let sitio = (inicio + 1..fin)
+            .rev()
+            .find(|&i| !lineas[i].trim().is_empty())
+            .unwrap_or(inicio)
+            + 1;
+        // `salida` tiene las mismas posiciones que `lineas` mientras no se quitó ninguna.
+        if !salida[sitio - 1].ends_with('\n') {
+            salida[sitio - 1].push('\n');
+        }
+        salida.insert(sitio, nueva);
+    }
+    salida.concat()
+}
+
+fn preparar_konsole(det: &Detectado, modo: Modo) -> Result<Vec<Cambio>, ErrorTema> {
+    let conf = det.config.join("konsolerc");
+    let previo = leer(&conf)?.unwrap_or_default();
+    let contenido = poner_perfil(&previo, &format!("Galivelop{}.profile", modo.nombre()));
+    let mut cambios = archivos_del_tema(&det.datos.join("konsole"), Emulador::Konsole, modo);
+    cambios.push(Cambio {
+        ruta: conf,
+        contenido,
+    });
+    Ok(cambios)
+}
+
+fn ilegible(ruta: &Path, detalle: impl fmt::Display) -> ErrorTema {
+    ErrorTema::ConfigIlegible {
+        ruta: ruta.to_path_buf(),
+        detalle: detalle.to_string(),
+    }
+}
+
+fn es_tema_alacritty(ruta: &str) -> bool {
+    ruta.ends_with("galivelop-dark.toml") || ruta.ends_with("galivelop-light.toml")
+}
+
+fn preparar_alacritty(det: &Detectado, modo: Modo) -> Result<Vec<Cambio>, ErrorTema> {
+    let carpeta = det.config.join("alacritty");
+    let conf = carpeta.join("alacritty.toml");
+    let tema = carpeta.join(format!("galivelop-{}.toml", modo.sufijo()));
+    let previo = leer(&conf)?.unwrap_or_default();
+    // toml_edit conserva comentarios y formato; un TOML roto falla aquí, antes de escribir nada.
+    let mut doc: DocumentMut = previo.parse().map_err(|e| ilegible(&conf, e))?;
+    let general = doc
+        .entry("general")
+        .or_insert_with(|| Item::Table(Table::new()))
+        .as_table_like_mut()
+        .ok_or_else(|| ilegible(&conf, "`general` no es una tabla"))?;
+    let lista = general
+        .entry("import")
+        .or_insert_with(|| value(toml_edit::Array::new()))
+        .as_array_mut()
+        .ok_or_else(|| ilegible(&conf, "`general.import` no es una lista"))?;
+    lista.retain(|v| !v.as_str().is_some_and(es_tema_alacritty));
+    lista.push(tema.to_string_lossy().as_ref());
+    let mut cambios = archivos_del_tema(&carpeta, Emulador::Alacritty, modo);
+    cambios.push(Cambio {
+        ruta: conf,
+        contenido: doc.to_string(),
+    });
+    Ok(cambios)
+}
+
 fn preparar(det: &Detectado, modo: Modo) -> Result<Vec<Cambio>, ErrorTema> {
     match det.emulador {
         Emulador::Kitty => preparar_kitty(det, modo),
         Emulador::Ghostty => preparar_ghostty(det, modo),
-        otro => Err(ErrorTema::NoSoportado(otro)),
+        Emulador::Konsole => preparar_konsole(det, modo),
+        Emulador::Alacritty => preparar_alacritty(det, modo),
+        otro @ (Emulador::GnomeTerminal | Emulador::WindowsTerminal) => {
+            Err(ErrorTema::NoSoportado(otro))
+        }
     }
 }
 
@@ -348,6 +457,133 @@ mod tests {
             },
             &["font-size = 12\n", "theme = Mi Tema\n"],
         );
+    }
+
+    #[test]
+    fn konsole() {
+        recorrido(
+            Emulador::Konsole,
+            (
+                &|d| d.config.join("konsolerc"),
+                "[General]\nX=1\n\n[Desktop Entry]\nDefaultProfile=Mio.profile\nOtra=2\n\n[Otra]\nY=2\n",
+            ),
+            &|t, m| {
+                lineas_con(t, "DefaultProfile=") == 1
+                    && lineas_con(
+                        t,
+                        &format!("DefaultProfile=Galivelop{}.profile", m.nombre()),
+                    ) == 1
+            },
+            &|d, m| {
+                ["colorscheme", "profile"]
+                    .map(|x| d.datos.join(format!("konsole/Galivelop{}.{x}", m.nombre())))
+                    .to_vec()
+            },
+            &["[General]\nX=1\n", "Otra=2\n", "[Otra]\nY=2\n"],
+        );
+    }
+
+    #[test]
+    fn konsole_crea_la_seccion_si_falta_y_la_conserva_si_no() {
+        assert_eq!(
+            poner_perfil("[General]\nX=1", "A.profile"),
+            "[General]\nX=1\n\n[Desktop Entry]\nDefaultProfile=A.profile\n"
+        );
+        assert_eq!(
+            poner_perfil("", "A.profile"),
+            "[Desktop Entry]\nDefaultProfile=A.profile\n"
+        );
+        // Sección sin la clave: se añade tras su última línea, sin tocar la siguiente sección.
+        assert_eq!(
+            poner_perfil("[Desktop Entry]\nB=1\n\n[Otra]\nC=2\n", "A.profile"),
+            "[Desktop Entry]\nB=1\nDefaultProfile=A.profile\n\n[Otra]\nC=2\n"
+        );
+        // Una clave igual en otra sección no se toca.
+        assert_eq!(
+            poner_perfil("[Otra]\nDefaultProfile=Z\n", "A.profile"),
+            "[Otra]\nDefaultProfile=Z\n\n[Desktop Entry]\nDefaultProfile=A.profile\n"
+        );
+    }
+
+    #[test]
+    fn alacritty() {
+        recorrido(
+            Emulador::Alacritty,
+            (
+                &|d| d.config.join("alacritty/alacritty.toml"),
+                "# mi config\n[window]\nopacity = 0.9 # casi\n\n[general]\nlive_config_reload = true\nimport = [\"/otra/ruta.toml\"]\n",
+            ),
+            &|t, m| {
+                lineas_con(t, "galivelop-") == 1
+                    && t.contains(&format!("galivelop-{}.toml", m.sufijo()))
+            },
+            &|d, m| {
+                vec![
+                    d.config
+                        .join(format!("alacritty/galivelop-{}.toml", m.sufijo())),
+                ]
+            },
+            &[
+                "# mi config\n",
+                "[window]\nopacity = 0.9 # casi\n",
+                "live_config_reload = true\n",
+                "/otra/ruta.toml",
+            ],
+        );
+    }
+
+    #[test]
+    fn alacritty_crea_general_e_import_si_faltan() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::Alacritty);
+        let conf = det.config.join("alacritty/alacritty.toml");
+        escribir_previo(&conf, "[general]\nlive_config_reload = true\n");
+        aplicar(&det, Modo::Claro, &e.rutas).unwrap();
+        let doc: DocumentMut = texto(&conf).parse().unwrap();
+        assert_eq!(doc["general"]["live_config_reload"].as_bool(), Some(true));
+        let lista = doc["general"]["import"].as_array().unwrap();
+        assert_eq!(lista.len(), 1);
+        assert_eq!(
+            lista.get(0).unwrap().as_str().unwrap(),
+            det.config
+                .join("alacritty/galivelop-light.toml")
+                .to_str()
+                .unwrap()
+        );
+    }
+
+    #[test]
+    fn alacritty_roto_da_config_ilegible_y_no_escribe_nada() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::Alacritty);
+        let conf = det.config.join("alacritty/alacritty.toml");
+        escribir_previo(&conf, "[general\nimport = [");
+        let antes = foto(&e.raiz);
+        let err = aplicar(&det, Modo::Oscuro, &e.rutas).unwrap_err();
+        match &err {
+            ErrorTema::ConfigIlegible { ruta, detalle } => {
+                assert_eq!(ruta, &conf);
+                assert!(!detalle.is_empty());
+            }
+            otro => panic!("se esperaba ConfigIlegible, salió {otro:?}"),
+        }
+        assert!(err.to_string().contains("No se ha cambiado nada"));
+        assert_eq!(foto(&e.raiz), antes);
+        assert!(!e.rutas.datos.exists(), "no debe haber carpeta de copias");
+        assert!(!det.config.join("alacritty/galivelop-dark.toml").exists());
+    }
+
+    #[test]
+    fn alacritty_con_import_que_no_es_lista_da_config_ilegible() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::Alacritty);
+        escribir_previo(
+            &det.config.join("alacritty/alacritty.toml"),
+            "[general]\nimport = \"x\"\n",
+        );
+        let err = aplicar(&det, Modo::Oscuro, &e.rutas).unwrap_err();
+        assert!(matches!(err, ErrorTema::ConfigIlegible { .. }), "{err:?}");
+        assert!(!e.rutas.datos.exists());
     }
 
     #[test]
