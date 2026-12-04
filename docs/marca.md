@@ -77,6 +77,25 @@ filete con texto tinta, en los dos modos. En un Tema de terminal estos colores n
 Los dos se cuidan. El Tema de terminal sale en oscuro por defecto y trae el claro. El Instalador sigue al Portal: claro
 por defecto.
 
+## Composición del Instalador
+
+Una pantalla de GVTerm no es solo tokens: lleva retícula, chaflán, antetítulo y banda. Un h1 y dos cajas con borde
+sería «una interfaz hecha por una IA». La composición sigue la portada del Portal (Q-70) con el índigo en lugar del celeste.
+
+- **De arriba abajo (960×720, sin scroll con 6 emuladores):** cabecera con monograma, nombre y cambio de idioma
+  (ES/EN, cuadrados con filete, el activo relleno de tinta); banda índigo a sangre; bloque de Temas sobre papel
+  cuadriculado, con título y filete de tinta de 2 px, fichas en rejilla (`auto-fill`, una columna en ventanas estrechas),
+  modo y botones en una fila y avisos fijos en mono de 12 px.
+- **Banda:** índigo hondo `#5341c9` en claro y oscuro, chaflán de 28 px; antetítulo, titular con rótulo de tinta
+  invertido (`.destacado`), filete blanco y las cifras de versión en mono de 32 px con su etiqueta debajo. Sobre ella solo
+  va blanco (7,08:1); el Estado va en un chip con fondo de panel y el botón principal es blanco con texto índigo.
+- **Rasgos de firma:** retícula de 24 px (`#eef3f6` claro, `#121e27` oscuro; la única excepción a «sin degradados»,
+  en una regla con nombre que el test de marca acepta con ese texto exacto); chaflán solo arriba a la derecha, cerrado
+  con un `::before` girado 45° (fichas 14 px, botones 10 px, banda 28 px); antetítulo mono de 12 px, `.06em`, con
+  filete de 28×1 px; títulos Big Shoulders 800 en mayúsculas, interlineado 1,02; datos en JetBrains Mono en versalitas.
+- **Monograma:** cuadrado índigo vivo con la esquina cortada del Portal, sin texto, hasta que llegue el GVT (Q-66).
+- **Lo que no se hace:** centrar todo, cajas iguales con borde y nada más, un solo plano sin banda ni retícula.
+
 ## Tipografía
 
 - En la terminal, **JetBrains Mono** (la de datos de la familia): el Tema la recomienda y no la impone.

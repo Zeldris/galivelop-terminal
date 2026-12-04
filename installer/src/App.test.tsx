@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { ALDIA, emulador, simular } from './simulacion'
@@ -17,7 +17,10 @@ const con = (lengua: string) => {
 test('es-ES: pantalla en español y lang="es"', async () => {
   con('es-ES')
   render(<App />)
-  expect(screen.getByRole('heading', { level: 1, name: 'Galivelop Terminal' })).toBeTruthy()
+  expect(screen.getByRole('banner').textContent).toContain('Galivelop Terminal')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+    `${diccionarios.es.mod.titular} ${diccionarios.es.mod.titularDestacado}`,
+  )
   expect(await screen.findByRole('heading', { name: diccionarios.es.temas.titulo })).toBeTruthy()
   expect(screen.getByRole('heading', { name: diccionarios.es.mod.titulo })).toBeTruthy()
   expect(document.documentElement.lang).toBe('es')
@@ -40,4 +43,57 @@ test('la pantalla única tiene los dos bloques y los botones con nombre accesibl
   await screen.findByRole('list', { name: diccionarios.es.temas.lista })
   expect(screen.getAllByRole('region')).toHaveLength(2)
   for (const n of ['Aplicar', 'Quitar']) expect(screen.getByRole('button', { name: n })).toBeTruthy()
+})
+
+// Q-70: el cambio de idioma de la cabecera cambia los textos y <html lang>, y no se guarda.
+test('el cambio de idioma cambia los textos y document.documentElement.lang', async () => {
+  con('es-ES')
+  render(<App />)
+  await screen.findByRole('heading', { name: diccionarios.es.temas.titulo })
+  const grupo = screen.getByRole('group', { name: diccionarios.es.cabecera.idioma })
+  const es = screen.getByRole('button', { name: 'Español' })
+  const en = screen.getByRole('button', { name: 'English' })
+  expect(grupo.contains(es) && grupo.contains(en)).toBe(true)
+  expect(es.getAttribute('aria-pressed')).toBe('true')
+  expect(en.getAttribute('aria-pressed')).toBe('false')
+
+  fireEvent.click(en)
+  expect(await screen.findByRole('heading', { name: diccionarios.en.temas.titulo })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+    `${diccionarios.en.mod.titular} ${diccionarios.en.mod.titularDestacado}`,
+  )
+  expect(screen.getByRole('group', { name: diccionarios.en.cabecera.idioma })).toBeTruthy()
+  expect(document.documentElement.lang).toBe('en')
+  expect(en.getAttribute('aria-pressed')).toBe('true')
+  expect(es.getAttribute('aria-pressed')).toBe('false')
+  expect(screen.queryByRole('heading', { name: diccionarios.es.temas.titulo })).toBeNull()
+
+  fireEvent.click(es)
+  expect(await screen.findByRole('heading', { name: diccionarios.es.temas.titulo })).toBeTruthy()
+  expect(document.documentElement.lang).toBe('es')
+})
+
+test('el cambio de idioma no se guarda: un arranque nuevo vuelve al del sistema', async () => {
+  con('en-US')
+  const primera = render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Español' }))
+  expect(document.documentElement.lang).toBe('es')
+  primera.unmount()
+  render(<App />)
+  expect(document.documentElement.lang).toBe('en')
+  expect(screen.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('true')
+})
+
+test('el monograma tiene nombre accesible, en el idioma de la pantalla, y no lleva texto dentro', () => {
+  con('es-ES')
+  const { container, unmount } = render(<App />)
+  const logo = screen.getByRole('img', { name: diccionarios.es.cabecera.monograma })
+  expect(logo.tagName.toLowerCase()).toBe('svg')
+  expect(logo.querySelector('text')).toBeNull()
+  expect(logo.querySelector('path')!.getAttribute('d')).toBe('M0 0H100L128 28V128H0Z')
+  expect(container.querySelectorAll('[role="img"]')).toHaveLength(1)
+  unmount()
+  con('en-US')
+  render(<App />)
+  expect(screen.getByRole('img', { name: diccionarios.en.cabecera.monograma })).toBeTruthy()
 })

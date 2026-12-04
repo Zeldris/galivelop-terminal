@@ -22,6 +22,24 @@
   --sobre-acento: #ffffff;
   --foco: #5341c9;
 
+  /*
+   * Banda índigo de la pantalla (docs/marca.md «Composición del Instalador», Q-70): índigo hondo plano a sangre, en
+   * claro y en oscuro, como el bloque celeste hondo de la portada del Portal (inicio.css:4-9) pero en el acento de
+   * GVTerm. Lo que se pone encima, con su contraste medido (`#5341c9` es el hondo de marca.md):
+   *   - blanco `--sobre-banda` sobre la banda: 7,08:1 (antetítulo, cifras, etiquetas, filete y titular): texto ≥ 4,5:1.
+   *   - botón principal de la banda (fondo blanco, texto `#5341c9`): 7,08:1 el texto y 7,08:1 el botón contra la banda.
+   *   - rótulo `.destacado` (fondo tinta, texto fondo): texto 15,97:1 en claro y 15,44:1 en oscuro. Su borde contra la
+   *     banda es 2,32:1 en claro y 6,03:1 en oscuro: el rótulo es adorno (el texto se lee por sí mismo), no un
+   *     componente cuyo límite haya que ver.
+   *   - Estado y errores no van sobre la banda sino en un chip con fondo de panel (marca.md pide icono y color sobre
+   *     fondo con contraste): bien 5,02:1, celeste 5,29:1, ámbar 5,93:1 y magenta 7,46:1 sobre `#ffffff`; en oscuro
+   *     6,30:1, 6,04:1, 7,65:1 y 4,74:1 sobre `#111f29`. El chip lleva borde blanco (16,78:1 contra el panel oscuro y
+   *     7,08:1 contra la banda), porque el panel oscuro solo da 2,37:1 contra la banda.
+   *   - monograma `#6c5ce7` sobre el panel de la cabecera: 4,86:1 en claro y 3,45:1 en oscuro (UI ≥ 3:1).
+   */
+  --banda: #5341c9;
+  --sobre-banda: #ffffff;
+
   /* Casilla y etiqueta de lo que no se puede marcar (el texto de estado no se atenúa: lleva información). */
   --opacidad-inactivo: 0.6;
 
@@ -37,30 +55,48 @@
   --fuente-datos: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
   --tam-cuerpo: 17px;
   --tam-datos: 12px;
-  --tam-titulo-1: 48px;
+  --tam-titulo-1: 44px;
   --tam-titulo-2: 24px;
+  --tam-marca: 24px;
+  --tam-cifra: 32px;
   --alto-linea: 1.6;
+  --alto-linea-compacto: 1.4;
   --alto-linea-titulo: 1.1;
+  --alto-linea-titular: 1.02;
+  --alto-linea-cifra: 1.1;
   --peso-cuerpo: 400;
   --peso-cuerpo-fuerte: 600;
   --peso-titulo: 700;
   --peso-titulo-fuerte: 800;
   --peso-datos: 400;
   --peso-datos-fuerte: 500;
+  --peso-cifra: 600;
   --rastro-titulo: 0.02em;
+  --rastro-titular: 0.01em;
   --rastro-datos: 0.06em;
 
-  /* Retícula de 24 px y espaciado de 2 en 2 px (más 1 px). */
-  --reticula: 24px;
+  /* Rótulo de tinta invertido del titular (Portal inicio.css:46-54). */
+  --rotulo-margen: 0.08em;
+  --rotulo-relleno: 0.04em 0.14em 0;
+
+  /* Papel cuadriculado: paso de 24 px y líneas `--reticula` del Portal (base.css:120 y 158; muy tenues). */
+  --reticula: #eef3f6;
+  --paso-reticula: 24px;
+
+  /* Espaciado de 2 en 2 px (más 1 px). */
   --esp-1: 1px;
   --esp-2: 2px;
   --esp-4: 4px;
   --esp-6: 6px;
   --esp-8: 8px;
+  --esp-10: 10px;
   --esp-12: 12px;
   --esp-16: 16px;
   --esp-24: 24px;
+  --esp-32: 32px;
+  --esp-36: 36px;
   --esp-48: 48px;
+  --esp-72: 72px;
 
   /* Filetes y chaflanes (esquinas rectas o a 45°). */
   --grosor-filete: 1px;
@@ -68,12 +104,18 @@
   --grosor-foco: 2px;
   --chaflan-boton: 10px;
   --chaflan-panel: 14px;
+  --chaflan-banda: 28px;
+  --filete-antetitulo: 28px;
+
+  /* Medidas de la pantalla de 960×720: ficha mínima de la rejilla (3 por fila a 960 px, 1 por debajo de unos 580). */
+  --ancho-ficha: 256px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
 
+    --reticula: #121e27;
     --fondo: #0d171e;
     --panel: #111f29;
     --plano: #16242e;
