@@ -16,7 +16,7 @@ if [ "${1:-}" = "--interno" ]; then
   shift
   # shellcheck disable=SC1091
   [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-  exec bash "$dir/npm.sh" --interno run tauri dev "$@"
+  exec bash "$dir/npm.sh" --interno run tauri dev -- "$@"
 fi
 
 # shellcheck disable=SC1091
@@ -24,14 +24,15 @@ fi
 
 if command -v cc >/dev/null 2>&1 && command -v cargo >/dev/null 2>&1 \
   && command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
-  exec bash "$dir/npm.sh" run tauri dev "$@"
+  exec bash "$dir/npm.sh" run tauri dev -- "$@"
 elif command -v distrobox >/dev/null 2>&1; then
-  if ! distrobox list --no-color 2>/dev/null | grep -qw gvterm-dev; then
+  # La salida se guarda antes de buscar: con `pipefail`, `grep -q` cerrando la tubería daría SIGPIPE (141) en falso.
+  contenedores="$(distrobox list --no-color 2>/dev/null || true)"
+  if ! grep -qE '(^|[| ])gvterm-dev( |$)' <<<"$contenedores"; then
     echo "dev.sh: no existe el contenedor distrobox gvterm-dev; créalo como dicen installer/cargo.sh y installer/npm.sh." >&2
     exit 1
   fi
-  exec distrobox enter gvterm-dev -- env WEBKIT_DISABLE_DMABUF_RENDERER="$WEBKIT_DISABLE_DMABUF_RENDERER" \
-    bash "$dir/dev.sh" --interno "$@"
+  exec distrobox enter gvterm-dev -- bash "$dir/dev.sh" --interno "$@"
 else
   echo "dev.sh: faltan cargo, un compilador de C, node y npm, o distrobox con el contenedor gvterm-dev." >&2
   exit 1

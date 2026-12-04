@@ -26,7 +26,9 @@ fi
 if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
   ejecutar "$@"
 elif command -v distrobox >/dev/null 2>&1; then
-  if ! distrobox list --no-color 2>/dev/null | grep -qw gvterm-dev; then
+  # La salida se guarda antes de buscar: con `pipefail`, `grep -q` cerrando la tubería daría SIGPIPE (141) en falso.
+  contenedores="$(distrobox list --no-color 2>/dev/null || true)"
+  if ! grep -qE '(^|[| ])gvterm-dev( |$)' <<<"$contenedores"; then
     echo "npm.sh: no existe el contenedor distrobox gvterm-dev." >&2
     echo "Créalo como dice installer/cargo.sh y añade nodejs y npm (sudo pacman -S nodejs npm)." >&2
     exit 1

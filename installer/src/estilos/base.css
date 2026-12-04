@@ -133,11 +133,16 @@ button.principal:focus-visible {
 
 button:disabled,
 input:disabled,
-input:disabled + label,
 [aria-disabled='true'] {
   color: var(--tinta-3);
   border-color: var(--filete);
   opacity: var(--opacidad-inactivo);
+  cursor: not-allowed;
+}
+
+/* El nombre de lo que no se puede marcar solo cambia de tinta, sin opacidad: sigue a 4,5:1 (marca.md). */
+input:disabled + label {
+  color: var(--tinta-3);
   cursor: not-allowed;
 }
 

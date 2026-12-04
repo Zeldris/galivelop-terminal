@@ -1,17 +1,18 @@
-import { useEffect, useState } from 'react'
-import { aplicarTema, emuladores, ErrorComando, quitarTema } from './api'
+import { useEffect, useRef, useState } from 'react'
+import { aplicarTema, emuladores, quitarTema } from './api'
+import ErrorTexto, { datosDeError } from './ErrorTexto'
 import Estado from './Estado'
 import { rellenar, textoDeError, type Textos } from './textos'
 import type { InfoEmulador, ModoTema, ResultadoEmulador } from './tipos'
 
 type Accion = 'aplicando' | 'quitando'
+type Fallo = { tipo: string; mensaje: string }
 
-function Fila({ t, e, marcado, alCambiar }: { t: Textos; e: InfoEmulador; marcado: boolean; alCambiar: () => void }) {
-  const hallado = e.estado !== 'no_encontrado'
+function Fila({ t, e, marcado, bloqueado, alCambiar }: { t: Textos; e: InfoEmulador; marcado: boolean; bloqueado: boolean; alCambiar: () => void }) {
   const id = `emulador-${e.id}`
   return (
     <li>
-      <input type="checkbox" id={id} checked={marcado} disabled={!hallado} onChange={alCambiar} />
+      <input type="checkbox" id={id} checked={marcado} disabled={e.estado === 'no_encontrado' || bloqueado} onChange={alCambiar} />
       <label htmlFor={id}>
         {e.nombre}
         {e.preview && ` ${t.temas.preview}`}
@@ -33,23 +34,27 @@ function Fila({ t, e, marcado, alCambiar }: { t: Textos; e: InfoEmulador; marcad
 
 function Resultados({ t, lista, nombres }: { t: Textos; lista: ResultadoEmulador[]; nombres: Map<string, string> }) {
   return (
-    <ul aria-label={t.temas.titulo}>
+    <ul aria-label={t.temas.resultados}>
       {lista.map((r) => {
         const nombre = nombres.get(r.id) ?? r.id
+        // Solo `ok` decide: un `ok: false` sin `error` es un fallo desconocido, nunca un «hecho».
+        const error = r.ok ? null : (r.error ?? { tipo: 'desconocido', mensaje: '' })
         return (
           <li key={r.id}>
-            {!r.ok && r.error ? (
+            {error ? (
               <>
                 <Estado tono="fallo">
-                  {rellenar(t.resultado.errorEmulador, { nombre, mensaje: textoDeError(t, r.error.tipo) })}
+                  {rellenar(t.resultado.errorEmulador, { nombre, mensaje: textoDeError(t, error.tipo) })}
                 </Estado>
-                <br />
-                <span className="dato">{r.error.mensaje}</span>
+                {error.mensaje && (
+                  <>
+                    <br />
+                    <span className="dato">{error.mensaje}</span>
+                  </>
+                )}
               </>
             ) : (
-              <Estado tono="bien">
-                {rellenar(r.cambio ? t.resultado.okEmulador : t.resultado.sinCambio, { nombre })}
-              </Estado>
+              <Estado tono="bien">{rellenar(r.cambio ? t.resultado.okEmulador : t.resultado.sinCambio, { nombre })}</Estado>
             )}
           </li>
         )
@@ -60,31 +65,45 @@ function Resultados({ t, lista, nombres }: { t: Textos; lista: ResultadoEmulador
 
 export default function BloqueTemas({ t }: { t: Textos }) {
   const [lista, setLista] = useState<InfoEmulador[] | null>(null)
-  const [errorCarga, setErrorCarga] = useState<{ tipo: string; mensaje: string } | null>(null)
+  const [errorCarga, setErrorCarga] = useState<Fallo | null>(null)
+  const [leyendo, setLeyendo] = useState(true)
   const [marcados, setMarcados] = useState<string[]>([])
   const [modo, setModo] = useState<ModoTema>('oscuro')
   const [accion, setAccion] = useState<Accion | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   const [resultados, setResultados] = useState<ResultadoEmulador[] | null>(null)
-  const [errorAccion, setErrorAccion] = useState<{ tipo: string; mensaje: string } | null>(null)
+  const [errorAccion, setErrorAccion] = useState<Fallo | null>(null)
+  const quitarRef = useRef<HTMLButtonElement>(null)
+  const devolverFoco = useRef(false)
 
-  const cargar = () =>
-    emuladores().then(
-      (l) => {
-        setLista(l)
-        setErrorCarga(null)
-        // Un Emulador que ya no está (o que no se puede marcar) deja de estar marcado.
-        setMarcados((m) => m.filter((id) => l.some((e) => e.id === id && e.estado !== 'no_encontrado')))
-      },
-      (e: unknown) =>
-        setErrorCarga(e instanceof ErrorComando ? { tipo: e.tipo, mensaje: e.message } : { tipo: 'desconocido', mensaje: String(e) }),
-    )
+  const cargar = async () => {
+    setLeyendo(true)
+    try {
+      const l = await emuladores()
+      setLista(l)
+      setErrorCarga(null)
+      // Un Emulador que ya no está (o que no se puede marcar) deja de estar marcado.
+      setMarcados((m) => m.filter((id) => l.some((e) => e.id === id && e.estado !== 'no_encontrado')))
+    } catch (e) {
+      setErrorCarga(datosDeError(e))
+    }
+    setLeyendo(false)
+  }
 
   useEffect(() => {
     void cargar()
   }, [])
 
+  // El foco vuelve al botón Quitar cuando el aviso se cierra (cancelado, o confirmado y terminada la orden).
+  useEffect(() => {
+    if (devolverFoco.current && !confirmando && accion === null) {
+      devolverFoco.current = false
+      quitarRef.current?.focus()
+    }
+  }, [confirmando, accion])
+
   const lanzar = async (cual: Accion) => {
+    devolverFoco.current = cual === 'quitando'
     setConfirmando(false)
     setAccion(cual)
     setResultados(null)
@@ -92,62 +111,84 @@ export default function BloqueTemas({ t }: { t: Textos }) {
     try {
       setResultados(await (cual === 'aplicando' ? aplicarTema(marcados, modo) : quitarTema(marcados)))
     } catch (e) {
-      setErrorAccion(e instanceof ErrorComando ? { tipo: e.tipo, mensaje: e.message } : { tipo: 'desconocido', mensaje: String(e) })
+      setErrorAccion(datosDeError(e))
     }
-    setAccion(null)
+    // Los botones siguen desactivados hasta que la lista nueva llega.
     await cargar()
+    setAccion(null)
   }
 
-  const alternar = (id: string) => setMarcados((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))
-  const ocupado = accion !== null
+  const cancelar = () => {
+    devolverFoco.current = true
+    setConfirmando(false)
+  }
+  const alternar = (id: string) => {
+    setResultados(null)
+    setMarcados((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))
+  }
+  const elegirModo = (m: ModoTema) => {
+    setResultados(null)
+    setModo(m)
+  }
+  const bloqueado = accion !== null || confirmando || leyendo
   const sinMarcar = marcados.length === 0
   const hay = (prefijo: string) => lista?.some((e) => e.id.startsWith(prefijo)) ?? false
   const nombres = new Map((lista ?? []).map((e) => [e.id, e.nombre]))
+  const nombresMarcados = marcados.map((id) => nombres.get(id) ?? id).join(', ')
 
   return (
     <section aria-labelledby="titulo-temas" className="panel">
       <h2 id="titulo-temas">{t.temas.titulo}</h2>
       {errorCarga && (
-        <p role="alert">
-          <Estado tono="fallo">{t.global.emuladores}</Estado> {textoDeError(t, errorCarga.tipo)}
-          <br />
-          <span className="dato">{errorCarga.mensaje}</span>
-        </p>
+        <ErrorTexto t={t} tipo={errorCarga.tipo} mensaje={errorCarga.mensaje} titulo={t.global.emuladores}>
+          <button type="button" disabled={leyendo} onClick={() => void cargar()}>
+            {t.global.reintentar}
+          </button>
+        </ErrorTexto>
       )}
       {lista && lista.length === 0 && <p>{t.temas.sinEmuladores}</p>}
       {lista && lista.length > 0 && (
         <>
           <ul aria-label={t.temas.lista}>
             {lista.map((e) => (
-              <Fila key={e.id} t={t} e={e} marcado={marcados.includes(e.id)} alCambiar={() => alternar(e.id)} />
+              <Fila key={e.id} t={t} e={e} marcado={marcados.includes(e.id)} bloqueado={bloqueado} alCambiar={() => alternar(e.id)} />
             ))}
           </ul>
-          <fieldset disabled={ocupado}>
+          <fieldset disabled={bloqueado}>
             <legend>{t.temas.modo}</legend>
             {(['oscuro', 'claro'] as const).map((m) => (
               <span key={m}>
-                <input type="radio" name="modo" id={`modo-${m}`} checked={modo === m} onChange={() => setModo(m)} />
+                <input type="radio" name="modo" id={`modo-${m}`} checked={modo === m} onChange={() => elegirModo(m)} />
                 <label htmlFor={`modo-${m}`}>{t.temas[m]}</label>{' '}
               </span>
             ))}
           </fieldset>
           <p>
-            <button type="button" className="principal" disabled={ocupado || sinMarcar} onClick={() => void lanzar('aplicando')}>
+            <button type="button" className="principal" disabled={bloqueado || sinMarcar} onClick={() => void lanzar('aplicando')}>
               {t.temas.aplicar}
             </button>{' '}
-            <button type="button" disabled={ocupado || sinMarcar} onClick={() => setConfirmando(true)}>
+            <button type="button" ref={quitarRef} disabled={bloqueado || sinMarcar} onClick={() => setConfirmando(true)}>
               {t.temas.quitar}
             </button>
           </p>
           {sinMarcar && <p className="dato">{t.temas.sinMarcar}</p>}
           {confirmando && (
-            <div role="alertdialog" aria-label={t.temas.confirmarQuitar} aria-describedby="aviso-quitar" className="panel">
-              <p id="aviso-quitar">{t.temas.avisoQuitar}</p>
-              <button type="button" className="principal" autoFocus onClick={() => void lanzar('quitando')}>
-                {t.temas.confirmar}
-              </button>{' '}
-              <button type="button" onClick={() => setConfirmando(false)}>
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-label={t.temas.confirmarQuitar}
+              aria-describedby="aviso-quitar"
+              className="panel"
+              onKeyDown={(ev) => ev.key === 'Escape' && cancelar()}
+            >
+              <p id="aviso-quitar">
+                {t.temas.avisoQuitar} {rellenar(t.temas.afectados, { nombres: nombresMarcados })}
+              </p>
+              <button type="button" autoFocus onClick={cancelar}>
                 {t.temas.cancelar}
+              </button>{' '}
+              <button type="button" className="principal" onClick={() => void lanzar('quitando')}>
+                {t.temas.confirmar}
               </button>
             </div>
           )}
@@ -155,15 +196,10 @@ export default function BloqueTemas({ t }: { t: Textos }) {
       )}
       <div role="status">
         {accion && <Estado tono="marcha">{accion === 'aplicando' ? t.marcha.aplicando : t.marcha.quitando}</Estado>}
+        {!accion && leyendo && <Estado tono="marcha">{t.marcha.comprobando}</Estado>}
+        {!accion && resultados && <Resultados t={t} lista={resultados} nombres={nombres} />}
       </div>
-      {errorAccion && (
-        <p role="alert">
-          <Estado tono="fallo">{t.resultado.error}</Estado> {textoDeError(t, errorAccion.tipo)}
-          <br />
-          <span className="dato">{errorAccion.mensaje}</span>
-        </p>
-      )}
-      {resultados && <Resultados t={t} lista={resultados} nombres={nombres} />}
+      {errorAccion && <ErrorTexto t={t} tipo={errorAccion.tipo} mensaje={errorAccion.mensaje} />}
       {lista && lista.length > 0 && (
         <ul>
           {hay('windows-terminal') && <li>{t.temas.notas.windowsTerminal}</li>}

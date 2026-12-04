@@ -53,3 +53,10 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 4A, leve): `csp` y `devCsp` de `tauri.conf.json` repiten la cadena entera (REVIEW.md «Un dato, un sitio»).
 - T7 (revisión del paso 4A, leve): `font-variant-caps: all-small-caps` con JetBrains Mono sale sintetizado (~8 px efectivos con 12 px); mirarlo en T13.
 - T7 (revisión del paso 4A, leve): `GLOSSARY.md` no da el texto inglés de pantalla de Instalador, Emulador de terminal, Tema ni Mod; `textos.ts` usa «Terminal emulator», «Theme» y «Terminal themes».
+- T7 (revisión del paso 4B, leve): si la relectura tras una orden falla, `errorCarga` sale pero `estado` (y su botón) o `lista` se quedan con el valor anterior; vaciarlos o marcarlos como desactualizados.
+- T7 (revisión del paso 4B, leve): el texto de pantalla de `claude` se repite entre `errores.sin_claude`, el detalle de Rust y el resto; los textos de Rust (`mensaje`) salen siempre en español, también en la pantalla en inglés.
+- T7 (revisión del paso 4B, leve): el Estado de cada fila no está asociado a su casilla con `aria-describedby`; un lector no oye «aplicado» ni «no encontrado» al llegar a ella.
+- T7 (revisión del paso 4B, leve): faltan casos de test: Quitar con la selección cambiada tras abrir la confirmación (ahora imposible: casillas desactivadas), que «encontrado» no lleve icono y actualizar el Mod con éxito.
+- T7 (revisión del paso 4B, leve): `StrictMode` en `main.tsx` corre dos veces el efecto de carga en `tauri dev`: dos `claude plugin marketplace update` a la vez contra el `claude` real.
+- T7 (revisión del paso 4B, leve): «no había nada que quitar» sale con ✓ verde igual que un cambio real; marca.md pide ✓ para «bien o terminado».
+- T7 (revisión del paso 4B, leve): `installer/dev.sh` no tiene prueba automática (como `npm.sh` y `cargo.sh`); se prueba a mano con `bash installer/dev.sh`.

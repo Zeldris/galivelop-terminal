@@ -69,6 +69,54 @@ test('instalar: «en marcha» y botón desactivado mientras la promesa está pen
   await waitFor(() => expect(screen.getByText(t.resultado.ok)).toBeTruthy())
   expect(invocar).toHaveBeenCalledWith('instalar_mod', undefined)
   expect(screen.queryByText(t.marcha.instalando)).toBeNull()
+  // Relee el estado tras la orden y la pantalla final es la nueva: al día, sin botón (revisión 4B, 13).
+  expect(invocar.mock.calls.filter(([c]) => c === 'estado_mod')).toHaveLength(2)
+  expect(screen.getByText(/al día/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Instalar' })).toBeNull()
+})
+
+// Revisión 4B, 3: con la relectura pendiente el botón sigue desactivado (el estado viejo no vale).
+test('con la relectura pendiente tras la orden, el botón sigue desactivado', async () => {
+  const relectura = pendiente<unknown>()
+  let lecturas = 0
+  simular({
+    estado_mod: () => (++lecturas === 1 ? { estado: 'sin_instalar', publicada: '0.10.0' } : relectura.promesa),
+    instalar_mod: null,
+  })
+  render(<BloqueMod t={t} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Instalar' }))
+  await waitFor(() => expect(lecturas).toBe(2))
+  expect((screen.getByRole('button', { name: 'Instalar' }) as HTMLButtonElement).disabled).toBe(true)
+  await act(async () => relectura.resolver(ALDIA))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Instalar' })).toBeNull())
+})
+
+// Revisión 4B, 1: Reintentar vuelve a leer; con `claude` ausente el texto no manda a un botón que no existe.
+test('si la lectura inicial falla hay Reintentar, que vuelve a leer', async () => {
+  let lecturas = 0
+  simular({
+    estado_mod: () => (++lecturas === 1 ? Promise.reject({ tipo: 'sin_claude', mensaje: 'x' }) : ALDIA),
+  })
+  render(<BloqueMod t={t} />)
+  const alerta = await screen.findByRole('alert')
+  expect(alerta.textContent).toContain(t.mod.sinClaude)
+  expect(alerta.textContent).not.toContain('Instalar')
+  fireEvent.click(screen.getByRole('button', { name: t.global.reintentar }))
+  expect(await screen.findByText(/al día/)).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(lecturas).toBe(2)
+})
+
+// Revisión 4B, 12: ● «comprobando» mientras llega la primera lectura.
+test('mientras llega el estado se ve «comprobando» con ●', async () => {
+  const espera = pendiente<unknown>()
+  simular({ estado_mod: () => espera.promesa })
+  render(<BloqueMod t={t} />)
+  const estado = screen.getByRole('status')
+  expect(estado.textContent).toContain(t.marcha.comprobando)
+  expect(estado.textContent).toContain('●')
+  await act(async () => espera.resolver(ALDIA))
+  await waitFor(() => expect(screen.queryByText(t.marcha.comprobando)).toBeNull())
 })
 
 test('una orden que falla muestra ✗, su texto y el mensaje', async () => {

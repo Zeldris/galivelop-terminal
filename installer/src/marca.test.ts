@@ -115,3 +115,11 @@ test('cada color de Estado va con su icono en Estado.tsx y nadie más usa las cl
     if (f !== './Estado.tsx') expect(texto, f).not.toMatch(/estado-(?:bien|marcha|atencion|fallo)/)
   }
 })
+
+// Hallazgo de la revisión del paso 4B: el nombre de un Emulador «no encontrado» (y su Estado) no se atenúa con opacidad.
+test('la etiqueta de una casilla desactivada no lleva opacity (4,5:1)', () => {
+  const m = css(BASE).match(/input:disabled\s*\+\s*label\s*{[^}]*}/)
+  expect(m, 'regla de la etiqueta desactivada').not.toBeNull()
+  expect(m![0]).not.toMatch(/opacity/)
+  expect(m![0]).toMatch(/color:\s*var\(--tinta-3\)/)
+})

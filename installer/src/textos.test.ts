@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import comandos from '../src-tauri/src/comandos.rs?raw'
 import errores from '../src-tauri/src/errores.rs?raw'
 import lib from '../src-tauri/src/lib.rs?raw'
 import { diccionarios, elegirIdioma, rellenar, textoDeError } from './textos'
@@ -50,9 +51,11 @@ test('rellenar y textoDeError', () => {
 
 test('cada `tipo` de error que da Rust tiene su texto en los dos idiomas', () => {
   const tipos = new Set(
-    [...(errores + lib).matchAll(/=> "([a-z_]+)"|ErrorComando::new\(\s*"([a-z_]+)"/g)].map((m) => m[1] ?? m[2]),
+    [...(errores + lib + comandos).matchAll(/=> "([a-z_]+)"|ErrorComando::new\(\s*"([a-z_]+)"/g)].map((m) => m[1] ?? m[2]),
   )
-  expect(tipos.size).toBeGreaterThanOrEqual(10)
+  expect(tipos.size).toBeGreaterThanOrEqual(12)
+  expect(tipos).toContain('emulador_no_encontrado')
+  expect(tipos).toContain('emulador_desconocido')
   for (const idioma of ['es', 'en'] as const) {
     for (const tipo of tipos) expect(Object.keys(diccionarios[idioma].errores), tipo).toContain(tipo)
   }

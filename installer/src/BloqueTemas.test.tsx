@@ -97,7 +97,7 @@ test('Quitar pide confirmación con el aviso y solo llama a quitar_tema al confi
   expect(screen.queryByRole('alertdialog')).toBeNull()
   expect(invocar).not.toHaveBeenCalledWith('quitar_tema', expect.anything())
   fireEvent.click(boton('Quitar'))
-  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Quitar' }))
+  fireEvent.click(boton('Confirmar'))
   await waitFor(() => expect(invocar).toHaveBeenCalledWith('quitar_tema', { ids: ['konsole'] }))
 })
 
@@ -140,7 +140,7 @@ test('un comando que falla entero muestra su texto de error y el mensaje', async
   await cargada()
   fireEvent.click(casilla('Konsole'))
   fireEvent.click(boton('Quitar'))
-  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Quitar' }))
+  fireEvent.click(boton('Confirmar'))
   const alerta = await screen.findByRole('alert')
   expect(alerta.textContent).toContain(t.errores.tarea_interrumpida)
   expect(alerta.textContent).toContain('join error')
@@ -155,4 +155,137 @@ test('si emuladores() falla, error global con ✗ y mensaje, sin lista', async (
   expect(alerta.textContent).toContain('HOME vacío')
   expect(screen.queryByRole('list', { name: t.temas.lista })).toBeNull()
   expect(vi.mocked(invoke)).toHaveBeenCalledWith('emuladores', undefined)
+})
+
+// Revisión 4B, 2: Reintentar vuelve a leer la lista.
+test('si emuladores() falla al arrancar hay Reintentar, que vuelve a leer', async () => {
+  let lecturas = 0
+  simular({ emuladores: () => (++lecturas === 1 ? Promise.reject({ tipo: 'io', mensaje: 'x' }) : [emulador('kitty')]) })
+  render(<BloqueTemas t={t} />)
+  await screen.findByRole('alert')
+  fireEvent.click(boton(t.global.reintentar))
+  expect(await screen.findByRole('list', { name: t.temas.lista })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(lecturas).toBe(2)
+})
+
+// Revisión 4B, 12.
+test('mientras llega la lista se ve «comprobando» con ●', async () => {
+  const espera = pendiente<unknown>()
+  simular({ emuladores: () => espera.promesa })
+  render(<BloqueTemas t={t} />)
+  expect(screen.getByRole('status').textContent).toContain(`● ${t.marcha.comprobando}`)
+  await act(async () => espera.resolver([]))
+  await waitFor(() => expect(screen.queryByText(t.marcha.comprobando)).toBeNull())
+})
+
+// Revisión 4B, 3 y 13: relee `emuladores` tras la orden, con los botones desactivados hasta que llegue, y desmarca
+// al Emulador que pasó a no encontrado.
+test('tras aplicar se relee la lista: botones desactivados mientras tanto y casilla desmarcada si ya no está', async () => {
+  const relectura = pendiente<unknown>()
+  let lecturas = 0
+  const invocar = simular({
+    emuladores: () => (++lecturas === 1 ? LISTA : relectura.promesa),
+    aplicar_tema: [{ id: 'kitty', ok: true, cambio: true, error: null }],
+  })
+  await cargada()
+  fireEvent.click(casilla('kitty'))
+  fireEvent.click(boton('Aplicar'))
+  await waitFor(() => expect(lecturas).toBe(2))
+  expect(boton('Aplicar').disabled).toBe(true)
+  expect(casilla('Konsole').disabled).toBe(true)
+  const nueva = LISTA.map((e) => (e.id === 'kitty' ? { ...e, estado: 'no_encontrado' as const } : e))
+  await act(async () => relectura.resolver(nueva))
+  await waitFor(() => expect(boton('Aplicar').disabled).toBe(true)) // sin marcas: kitty ya no está
+  expect(casilla('kitty').checked).toBe(false)
+  expect(casilla('kitty').disabled).toBe(true)
+  expect(invocar.mock.calls.filter(([c]) => c === 'emuladores')).toHaveLength(2)
+})
+
+test('tras aplicar, la fila pasa a «aplicado» con la lista releída', async () => {
+  let lecturas = 0
+  simular({
+    emuladores: () => (++lecturas === 1 ? [emulador('kitty')] : [emulador('kitty', { estado: 'aplicado' })]),
+    aplicar_tema: [{ id: 'kitty', ok: true, cambio: true, error: null }],
+  })
+  await cargada()
+  expect(screen.queryByText(t.temas.aplicado)).toBeNull()
+  fireEvent.click(casilla('kitty'))
+  fireEvent.click(boton('Aplicar'))
+  expect(await screen.findByText(t.temas.aplicado)).toBeTruthy()
+})
+
+// Revisión 4B, 5: la confirmación es modal y nombra los Emuladores.
+test('con la confirmación abierta nada más se puede tocar; el aviso nombra los Emuladores; foco inicial en Cancelar', async () => {
+  simular({ emuladores: LISTA, quitar_tema: [] })
+  await cargada()
+  fireEvent.click(casilla('Konsole'))
+  fireEvent.click(boton('Quitar'))
+  const dialogo = screen.getByRole('alertdialog')
+  expect(dialogo.getAttribute('aria-modal')).toBe('true')
+  expect(dialogo.textContent).toContain(t.temas.avisoQuitar)
+  expect(dialogo.textContent).toContain('Konsole')
+  expect(document.activeElement).toBe(boton('Cancelar'))
+  expect(casilla('kitty').disabled).toBe(true)
+  expect(screen.getByRole('radio', { name: 'claro' }).matches(':disabled')).toBe(true)
+  expect(boton('Aplicar').disabled).toBe(true)
+  expect(boton('Quitar').disabled).toBe(true)
+})
+
+test('Escape cancela la confirmación y devuelve el foco a Quitar sin llamar a quitar_tema', async () => {
+  const invocar = simular({ emuladores: LISTA, quitar_tema: [] })
+  await cargada()
+  fireEvent.click(casilla('Konsole'))
+  fireEvent.click(boton('Quitar'))
+  fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' })
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(document.activeElement).toBe(boton('Quitar'))
+  expect(invocar).not.toHaveBeenCalledWith('quitar_tema', expect.anything())
+})
+
+test('al cancelar con el botón, el foco vuelve a Quitar', async () => {
+  simular({ emuladores: LISTA })
+  await cargada()
+  fireEvent.click(casilla('Konsole'))
+  fireEvent.click(boton('Quitar'))
+  fireEvent.click(boton('Cancelar'))
+  expect(document.activeElement).toBe(boton('Quitar'))
+})
+
+// Revisión 4B, 6 y 7: resultados en la región viva, con su nombre, que se vacían al cambiar marcas o modo.
+test('los resultados van dentro de role=status con su propio nombre y se vacían al cambiar marcas o modo', async () => {
+  simular({ emuladores: LISTA, aplicar_tema: [{ id: 'kitty', ok: true, cambio: true, error: null }] })
+  await cargada()
+  fireEvent.click(casilla('kitty'))
+  fireEvent.click(boton('Aplicar'))
+  const resultado = await screen.findByRole('list', { name: t.temas.resultados })
+  expect(screen.getByRole('status').contains(resultado)).toBe(true)
+  fireEvent.click(screen.getByRole('radio', { name: 'claro' }))
+  expect(screen.queryByRole('list', { name: t.temas.resultados })).toBeNull()
+  fireEvent.click(boton('Aplicar'))
+  await screen.findByRole('list', { name: t.temas.resultados })
+  fireEvent.click(casilla('Konsole'))
+  expect(screen.queryByRole('list', { name: t.temas.resultados })).toBeNull()
+})
+
+test('un resultado ok:false sin error es un fallo desconocido, no un «hecho»', async () => {
+  simular({ emuladores: LISTA, aplicar_tema: [{ id: 'kitty', ok: false, cambio: false, error: null }] })
+  await cargada()
+  fireEvent.click(casilla('kitty'))
+  fireEvent.click(boton('Aplicar'))
+  const mal = await screen.findByText(`kitty: ${t.errores.desconocido}`)
+  expect(mal.closest('span')!.textContent).toContain('✗')
+  expect(screen.queryByText('kitty: hecho')).toBeNull()
+})
+
+// Revisión 4B, 8: el tipo que da comandos.rs tiene su texto en pantalla.
+test('un Emulador que desapareció (emulador_no_encontrado) sale con su texto, no como desconocido', async () => {
+  simular({
+    emuladores: LISTA,
+    aplicar_tema: [{ id: 'kitty', ok: false, cambio: false, error: { tipo: 'emulador_no_encontrado', mensaje: 'kitty' } }],
+  })
+  await cargada()
+  fireEvent.click(casilla('kitty'))
+  fireEvent.click(boton('Aplicar'))
+  expect(await screen.findByText(`kitty: ${t.errores.emulador_no_encontrado}`)).toBeTruthy()
 })
