@@ -2,7 +2,7 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
-## 0.2.0 — Lenguaje y marca en el Mod (en curso)
+## 0.2.0 — Lenguaje y marca en el Mod
 
 - El Mod habla como el glosario: el Subagente acabado dice «terminado», la Sesión libre «lista», el rótulo «Gasto»
   pasa a «Coste», la columna «EQUIPO» a «MÁQUINA», «sin subir» va en ámbar y la Tarea en curso solo muestra ids de
