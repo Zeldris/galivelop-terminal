@@ -10,6 +10,8 @@ las crea una vez; desde entonces son del proyecto.
 - `python3 .claude/gw/scripts/recover.py --state` y `--search "<texto>"`: recuperar lo que se llevó una
   compactación.
 - `gw-orchestrate-dealer`: el trabajo de más de un paso, repartido a subagentes de contexto limpio.
+- «Hecho» de la bitácora: `python3 .claude/gw/scripts/handoff.py done "<texto>"` (añade y deja 5), no un script propio
+  que la reescriba (cierre de la 0.2.0: dos veces; retro de la 0.2.0, P4).
 
 - Preguntas de una tarea: `python3 .claude/gw/scripts/questions.py list --all --refs T<n>`, en vez de leer o filtrar
   `docs/questions.md` entero (T3: 7 lecturas, 57k arrastrados; retro de la 0.0.0, P2).
@@ -42,3 +44,5 @@ las crea una vez; desde entonces son del proyecto.
   total 46,2 M de entrada.
 - 2026-12-04, cierre de la 0.1.0 (fase 1 y retro): principal 18 llamadas, contexto medio 48k, 0,87 M; ~5 llamadas
   para hallar a mano un commit sin revisar (T15), que P2 de su retro propone al flujo como `review-scope.py --unreviewed`.
+- 2026-12-04, cierre de la 0.2.0 (fusión de T17 y T18, fase 1 y retro): principal 51 llamadas, contexto medio 75k,
+  3,84 M; revisión 24 llamadas, 1,45 M; ~6 llamadas para sortear el ledger sin commit al traer la rama (P1).

@@ -2,7 +2,9 @@
 
 **Fecha:** 2026-12-04 · **Rama:** `version/0.2.0` · **Antes de:** PR a `main`
 
-**Estado:** pendiente de la persona.
+**Estado:** aprobada por la persona el 2026-12-04 (P1 a P5). Aplicadas en la rama: P4 (`handoff.py done` en
+`.claude/gw/gw-opt-tokens.md`), P2 y P5 como T20 y T19 en la 0.3 del roadmap. P1 y P3, para el flujo, en «For
+Galivelop-workflow».
 
 ## Medidas (gw-opt-tokens)
 

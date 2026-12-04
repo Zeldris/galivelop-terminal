@@ -62,6 +62,8 @@ Ver todo lo que corre sin la persona y qué le impide a la sesión seguir.
 | T10 | Tabla de trabajo en segundo plano: subagentes, shells, monitores, workflows y tareas programadas, con registro propio ([ADR 0004](adr/0004-registro-propio-de-segundo-plano.md)) | pendiente |
 | T11 | Espera en la Línea de estado: permiso, pregunta, trabajo en segundo plano o límite | pendiente |
 | T12 | Columna FLUJO en el Panel: siguiente paso, preguntas abiertas, compactaciones frente a presupuesto, revisión pendiente y modos, leídos de archivos | pendiente |
+| T19 | Barrido de `scripts/build_themes.py` (retro de la 0.2.0, P5): fecha y fuente de los datos que caducan (versiones de Alacritty y Konsole, límites de Konsole y Windows Terminal) y `OSError` con la ruta cuando hay una carpeta donde va un tema, con su test (los dos leves de T5 en `docs/records/pending.md`) | pendiente |
+| T20 | Check de revisión en los PR a `version/*` (retro de la 0.2.0, P2): `scripts/check_reviewed_pr.py`, en el CI, sale en rojo si el PR cambia código (fuera de `content` de `.claude/gw.json`) y ninguno de sus commits lleva `Findings:`; con tests que fallan sin él | pendiente |
 
 ## `1.0` — MVP
 
