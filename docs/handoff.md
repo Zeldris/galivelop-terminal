@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
-| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y fusionada (PR #13, `6117b73`; 2 leves a pendientes; las paletas, sin ver en pantalla); T16 hecha y fusionada (PR #14, `184818d`; leves a pendientes); T17 en la rama `agent/T17-medir-pantalla` (`f086cff`, revisado; leves a pendientes), sin PR: falta decidir la prueba de humo con Playwright real (hallazgo medio, pregunta en `docs/questions.md`). Presupuesto de compactaciones: 0 (T17). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
+| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y fusionada (PR #13, `6117b73`; 2 leves a pendientes; las paletas, sin ver en pantalla); T16 hecha y fusionada (PR #14, `184818d`; leves a pendientes); T17 hecha en `agent/T17-medir-pantalla` (`c2d0d60`: cuatro arreglos y prueba de humo con Playwright en el CI, Q-82; leves a pendientes), con PR a `version/0.2.0` sin fusionar. Presupuesto de compactaciones: 0 (T17). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
 | **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Con la respuesta a la pregunta de T17: aplicarla en `agent/T17-medir-pantalla`, marcar T17 en el roadmap y abrir el PR a `version/0.2.0`; cada tarea hecha añade su línea `(T<n>)` bajo `## 0.2.0` en `CHANGELOG.md` |
-| **Check** | verde en `f086cff` (en local, según el worker de T17; sin CI todavía) |
+| **Siguiente paso** | Mirar el CI del PR de T17 (primera vez que el humo corre con Chromium real) y, en verde, fusionarlo en `version/0.2.0`; con T17 la 0.2 queda sin filas abiertas |
+| **Check** | verde en `c2d0d60` en local (humo omitido: no hay Playwright); CI del PR pendiente |
 
 ## Para la próxima publicación
 
