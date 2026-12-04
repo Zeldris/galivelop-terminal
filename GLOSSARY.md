@@ -60,8 +60,8 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
   _Evitar_: tabla de subagentes (era su nombre cuando solo listaba subagentes).
 - **Columna FLUJO**: la del Panel con el estado de Galivelop-workflow en el repo: siguiente paso, preguntas abiertas,
   compactaciones frente a su presupuesto, revisión pendiente y modos.
-- **Etiqueta de herramienta**: la marca de color delante de cada herramienta que usa el agente, con su tipo (leer,
-  editar, shell, agente, web, skill, mcp, otra).
+- **Etiqueta de herramienta**: la marca delante de cada herramienta que usa el agente, con su tipo escrito (leer,
+  editar, shell, agente, web, skill, mcp, otra); su color no distingue tipos.
 - **Recuadro**: el marco que destaca lo que pide una respuesta de la persona; es **de confirmación** (un permiso) o
   **de pregunta** (una pregunta del agente).
 - **Aviso**: un mensaje breve que aparece y se va solo, como el de un subagente que termina o un límite que se acerca.

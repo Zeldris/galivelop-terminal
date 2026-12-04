@@ -2,6 +2,19 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 0.2.0 — Lenguaje y marca en el Mod
+
+- El Mod habla como el glosario: el Subagente acabado dice «terminado», la Sesión libre «lista», el rótulo «Gasto»
+  pasa a «Coste», la columna «EQUIPO» a «MÁQUINA», «sin subir» va en ámbar y la Tarea en curso solo muestra ids de
+  tarea (T8).
+- El Mod usa la paleta Galivelop, oscura o clara según el tema de Claude Code; las Etiquetas de herramienta van en
+  alga (la que falla, en magenta con ✗) y todo color de Estado lleva su icono (T9).
+- El test de marca del Instalador cierra huecos: más propiedades CSS prohibidas, estilos en línea desde el código,
+  cada token atado a sus colores y toda unidad de longitud (T16).
+- La medida de la pantalla del Instalador falla con los errores de JavaScript, conserva el sandbox de Chromium
+  salvo como root o en un contenedor y explica qué hacer si Python no ve Playwright (T17).
+- El Mod muestra el nombre del repo como Proyecto también cuando la sesión está en un worktree (T18).
+
 ## 0.1.0 — Instalador
 
 - El repo se parte en `mod/`, `installer/` y `themes/`; el check falla si a una rama `version/X.Y.0`, o a su PR a

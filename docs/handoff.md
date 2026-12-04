@@ -8,30 +8,25 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.1.0` (PR #10 de T7 fusionado en `83918f1`) |
-| **Fase / tarea** | 0.1.0: todas sus filas hechas (T4, T5, T6, T15, T7). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
-| **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Llevar la 0.1.0 a `main` (confirmado, Q-79). PR #11 abierto con CI en verde sobre la marca `f618a14`; luego hubo que subir las versiones a `0.1.0` (sin ello `paquetes.yml` rechaza el tag). Falta: check y marca nueva (`reviewed.sh`) sobre ese commit, push, CI del PR en verde, fusionar el PR #11 y tag anotado `v0.1.0` («0.1.0: Instalador») sobre el merge en `main` |
-| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `ad58f0d` y en el PR #10 |
+| **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
+| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8, T9, T16, T17 y T18 hechas y fusionadas en `version/0.2.0` (PR #12 a #16; leves a pendientes; las paletas y el Proyecto en un worktree, sin ver en pantalla). La 0.2 no tiene filas abiertas. Presupuesto de compactaciones: 0 (T17). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
+| **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
+| **Siguiente paso** | 0.2.0 a `main`, confirmado por la persona el 2026-12-04: fases 1 y 2 hechas (5 leves a pendientes; retro aprobada: T19 y T20 a la 0.3); `reviewed.sh`, PR de `version/0.2.0` a `main` y fusión con el CI en verde; versiones a 0.2.0, tag `v0.2.0` sobre la fusión (la release la crea `paquetes.yml`), confirmado por la persona |
+| **Check** | verde en `798a14f` (CI del PR #16) |
 
 ## Para la próxima publicación
 
-- T1: instalación del workflow, fusionada en `main`.
-- T2: DDD del repo: glosario, ADR 0001-0005 y `docs/roadmap.md` (de la 0.0 a la 1.0, MVP), en `agent/T2-ddd`.
-- T3: `docs/marca.md`, la marca de Galivelop Terminal; 0.0.0 queda completa (`CHANGELOG.md`).
-- T4: repo partido en `mod/`, `installer/` y `themes/`, y check del `CHANGELOG.md`.
-- T5: Temas de terminal en `themes/`, oscuro y claro, para los 6 emuladores.
-- T15: temperatura de la Máquina también con `coretemp` y `radeon`.
-- T6: núcleo del Instalador (detección, Mod con la CLI, aplicar y quitar los Temas).
-- T7: interfaz Tauri del Instalador, con icono provisional y `paquetes.yml`.
+- T8: textos del glosario en el Mod; en pantalla lo mira la persona.
+- T9: paleta Galivelop en el Mod; las dos, oscura y clara, las mira la persona.
+- T18: Proyecto con el nombre del repo en una sesión abierta en un worktree; en pantalla lo mira la persona.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-04 — T7: interfaz Tauri del Instalador, PR #10 a `version/0.1.0`.
-2. 2026-12-04 — T6: núcleo del Instalador, PR #9 a `version/0.1.0`.
-3. 2026-12-04 — T15: temperatura con `coretemp` y `radeon`, PR #8 a `version/0.1.0`.
-4. 2026-12-04 — T5: generador y Temas de terminal en `themes/`, con tests.
-5. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
+1. 2026-12-04 — T18: el Proyecto del Mod sale del repo principal también en un worktree (PR #16 a `version/0.2.0`).
+2. 2026-12-04 — T17: barrido de `medir-pantalla.py` y humo con Playwright en el CI (PR #15 a `version/0.2.0`).
+3. 2026-12-04 — T16: barrido del test de marca del Instalador (PR #14 a `version/0.2.0`).
+4. 2026-12-04 — T9: paleta Galivelop en el Mod, oscura o clara según el tema (PR #13 a `version/0.2.0`).
+5. 2026-12-04 — T8: ronda 1 de T2 en el Mod (textos, «sin subir» en ámbar, Tarea en curso solo con ids).
 
 ## Pendiente
 

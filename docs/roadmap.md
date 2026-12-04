@@ -47,10 +47,11 @@ El Mod habla el lenguaje del glosario y viste la marca.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en ámbar, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | pendiente |
-| T9 | Paleta Galivelop en el Mod: la de `docs/marca.md` en Estados, Niveles, títulos y modelo | pendiente |
-| T16 | Barrido de `installer/src/marca.test.ts` (retro de T7, P3): `clip-path` que no sea `polygon`, `filter`, `mask` y `scroll-behavior`; estilos en línea por `el.style` o `setAttribute`; `PERMITIDOS` como mapa token → [claro, oscuro]; medidas negativas y otras unidades (los cuatro leves del paso 4A en `docs/records/pending.md`) | pendiente |
-| T17 | Barrido de `installer/scripts/medir-pantalla.py` (retro de la 0.1.0, P4): `python3 -I` no ve el site del usuario (Playwright con `pip install --user`); `--no-sandbox` solo en contenedor o como root; los `error` de consola y `pageerror` cuentan en el veredicto; un caso que lanza tras un FALLA sale 1, no 2 (los cuatro leves de `medir-pantalla.py` en `docs/records/pending.md`) | pendiente |
+| T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en ámbar, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | hecho (2026-12-04) |
+| T9 | Paleta Galivelop en el Mod: la de `docs/marca.md` en Estados, Niveles, títulos y modelo | hecho (2026-12-04) |
+| T16 | Barrido de `installer/src/marca.test.ts` (retro de T7, P3): `clip-path` que no sea `polygon`, `filter`, `mask` y `scroll-behavior`; estilos en línea por `el.style` o `setAttribute`; `PERMITIDOS` como mapa token → [claro, oscuro]; medidas negativas y otras unidades (los cuatro leves del paso 4A en `docs/records/pending.md`) | hecho (2026-12-04) |
+| T17 | Barrido de `installer/scripts/medir-pantalla.py` (retro de la 0.1.0, P4): `python3 -I` no ve el site del usuario (Playwright con `pip install --user`); `--no-sandbox` solo en contenedor o como root; los `error` de consola y `pageerror` cuentan en el veredicto; un caso que lanza tras un FALLA sale 1, no 2 (los cuatro leves de `medir-pantalla.py` en `docs/records/pending.md`) | hecho (2026-12-04) |
+| T18 | Fallo: en un worktree el Proyecto del Mod repite el id de la Tarea en curso; sale del repo principal | hecho (2026-12-04) |
 
 ## `0.3` — Saber qué se espera
 
@@ -61,6 +62,8 @@ Ver todo lo que corre sin la persona y qué le impide a la sesión seguir.
 | T10 | Tabla de trabajo en segundo plano: subagentes, shells, monitores, workflows y tareas programadas, con registro propio ([ADR 0004](adr/0004-registro-propio-de-segundo-plano.md)) | pendiente |
 | T11 | Espera en la Línea de estado: permiso, pregunta, trabajo en segundo plano o límite | pendiente |
 | T12 | Columna FLUJO en el Panel: siguiente paso, preguntas abiertas, compactaciones frente a presupuesto, revisión pendiente y modos, leídos de archivos | pendiente |
+| T19 | Barrido de `scripts/build_themes.py` (retro de la 0.2.0, P5): fecha y fuente de los datos que caducan (versiones de Alacritty y Konsole, límites de Konsole y Windows Terminal) y `OSError` con la ruta cuando hay una carpeta donde va un tema, con su test (los dos leves de T5 en `docs/records/pending.md`) | pendiente |
+| T20 | Check de revisión en los PR a `version/*` (retro de la 0.2.0, P2): `scripts/check_reviewed_pr.py`, en el CI, sale en rojo si el PR cambia código (fuera de `content` de `.claude/gw.json`) y ninguno de sus commits lleva `Findings:`; con tests que fallan sin él | pendiente |
 
 ## `1.0` — MVP
 

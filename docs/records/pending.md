@@ -45,10 +45,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 2, leve): la versión `0.0.0` está a mano en `tauri.conf.json`, `package.json` y Cargo (REVIEW.md «Un dato, un sitio»); `tauri.conf.json` puede tomarla de Cargo.
 - T7 (revisión del paso 3, leve): un pánico en `aplicar` o `quitar` de un Emulador aborta el `spawn_blocking` y se pierden los resultados de los demás (`tarea_interrumpida`); `catch_unwind` no sirve con `panic = "abort"` en release, así que se queda como está salvo que aparezca un pánico real.
 - T7 (revisión del paso 3, leve): `parsear_semver` acepta `1.0.0+`, `1.0.0+a+b` y `1.0.0-01`, y compara como texto un identificador numérico que desborda `u64`; validar o usar la crate `semver`.
-- T7 → T16 (revisión del paso 4A, leve): el test de medidas de `base.css` deja pasar longitudes negativas y unidades distintas de px/rem/em, y `opacity: 0.6` está sin token (`--opacidad-inactivo`).
-- T7 → T16 (revisión del paso 4A, leve): el test de marca no ve `clip-path` que no sea `polygon(`, `filter`, `mask` ni `scroll-behavior`.
-- T7 → T16 (revisión del paso 4A, leve): el test de estilos en línea no ve `el.style.x`, `setAttribute('style'`, `{...props}` ni `dangerouslySetInnerHTML`, ni los `.ts`.
-- T7 → T16 (revisión del paso 4A, leve): `PERMITIDOS` es un conjunto global; cambiar un token por otro color permitido pasa. Atarlo en un mapa token → [claro, oscuro].
 - T7 (revisión del paso 4A, leve): `--alga` claro y `--estado-fallo` oscuro sobre `--plano` dan 4,33 y 4,48:1 (menos de 4,5:1); no usarlos sobre `--plano` o ajustarlos, con un test de contraste de los pares usados.
 - T7 (revisión del paso 4A, leve): los textos `marcha.*` usan `…`, que `docs/marca.md` no admite entre los símbolos; ponerlo en marca.md o usar `...`.
 - T7 (revisión del paso 4A, leve): `csp` y `devCsp` de `tauri.conf.json` repiten la cadena entera (REVIEW.md «Un dato, un sitio»).
@@ -63,9 +59,26 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 4B, leve): `installer/dev.sh` no tiene prueba automática (como `npm.sh` y `cargo.sh`); se prueba a mano con `bash installer/dev.sh`.
 - T7 (icono, Q-66): el icono de `installer/src-tauri/icons/` es provisional («GVT» en Big Shoulders Display bold sobre índigo vivo, fuente `fuente.svg` con el texto en trazados); el monograma real de `galivelop-image-generator` lo sustituye (`bash installer/npm.sh run tauri icon <fuente>`).
 - T7 (revisión del paso 5, leve): la lista `apt` está copiada en `ciInstall` de `.claude/gw.json` y en `.github/workflows/paquetes.yml` sin un test que las ate; sacarla a un script común o compararlas en un test.
-- T7 (revisión de P2, leve): con `python3 -I` no se ve el site de usuario, así que `pip install --user playwright` da ImportError y el script sale 2 con el consejo equivocado; documentar que se corre sin `-I` o instalar en un venv.
-- T7 (revisión de P2, leve): `medir-pantalla.py` lanza Chromium siempre con `--no-sandbox`, que solo hace falta en contenedor o como root; ponerlo tras un flag o `os.geteuid() == 0`.
-- T7 (revisión de P2 y de Q-74, leve): los mensajes `error` de la consola y las excepciones de página (`pageerror`) no cuentan en el veredicto: un error JS que deje la pantalla a medias pasa si `.ficha` existe.
 - T7 (revisión de P2, leve): nada vigila el mock de `invoke` frente a `api.ts` y `comandos.rs`.
-- T7 (revisión de Q-74, leve): en `medir-pantalla.py`, si un caso lanza tras un FALLA, el contador se pierde y sale 2 en vez de 1; devolver 1 si ya hubo FALLA.
 - T7 (revisión de Q-74, leve): el test de `CASOS` no exige que los casos con Aplicar lleven `con_errores` (el `aplicar_tema` simulado siempre trae un error largo); añadir `all(c[8] for c in CASOS if c[7])`.
+- T8 (docs, leve): el `README.md` de la raíz dice que las temperaturas solo salen con sensores AMD (obsoleto desde T15) y que el Instalador está «todavía sin código» (obsoleto desde T7).
+- T9 (en pantalla, lo comprueba la persona): ni la paleta oscura ni la clara del Mod se han visto en una terminal; copiar el Mod a `~/.claude/mods/gvterm` y mirar Línea de estado, Panel, Etiquetas de herramienta y Recuadros con un tema oscuro y uno claro.
+- T9 (sin comprobar): no se sabe si cambiar el tema con `/theme` dispara `config.set`; solo está probado con un doble el cambio por `/config`. Si no, la paleta se pone al día en la sesión siguiente.
+- T9 (leve): la `description` de `mod/.claude-plugin/plugin.json` sigue diciendo «colored tool rows».
+- T9 (leve): `docs/marca.md` («Voz») solo admite como símbolos los iconos de Estado; el Mod usa además ◆ ⎇ ↻ ▰ ▱ ↑ ✚.
+- T9 (revisión, leve): el test «shows a magenta cross» de `mod/hooks/pane.test.ts` solo busca el texto `CI ✗`; comprobar el color (`#e0559a`, y alga cuando el CI es de otro commit).
+- T9 (revisión, leve): sin tests de los Recuadros con ◌ en ámbar, «◌ fría», «◌ ✚n sin commit», los Estados de la Tabla de subagentes ni el magenta claro `#a3135f`; las Etiquetas de herramienta solo se prueban en oscuro.
+- T9 (revisión, observación): con el CI de otro commit, el icono de Estado del CI sale en alga, sin su color.
+- T16 (revisión, leve): `fallosDeColores` en `marca.test.ts` solo mira hex y funciones: un color con nombre (`--c: red`, `transparent`) en `tokens.css` pasa.
+- T16 (revisión, leve): `const { style } = el; style.color = x` pasa el test de estilos en línea.
+- T16 (revisión, observación): el test de estilos en línea no ve `Object.assign(el, { style })`, `createElement` sin JSX, `innerHTML` con `style=`, `toggleAttribute` ni `attributeStyleMap`; leer `.style` de un objeto que no sea del DOM daría falso positivo.
+- T16: sin correr `installer/scripts/medir-pantalla.py` tras sacar `100vh` a `--alto-pantalla` (no hay Playwright en esta máquina); lo corre quien lo tenga, antes de publicar la 0.2.0.
+- T17 (sin comprobar): `medir-pantalla.py` solo está probado con un doble de Playwright; quien lo tenga instalado lo corre tras `bash installer/npm.sh run build` antes de publicar la 0.2.0 y comprueba que Chromium arranca con sandbox y que el filtro de consola solo deja fuera el `favicon.ico`.
+- T17 (revisión, leve): con `--capturas`, un caso «FALLA js … (sin medidas)» no guarda captura y puede quedar el PNG de una corrida anterior.
+- T17 (revisión, observación): sin sandbox bloqueado por el host (AppArmor, user namespaces) el error de arranque puede no nombrar la causa; «sin medidas» solo da el tipo de la excepción; en un venv sin activar, la orden de instalación aconsejada apunta fuera de él (usar `sys.executable`).
+- Cierre 0.2.0 (revisión, leve): las paletas OSCURO y CLARO de `mod/hooks/register.tsx` (y los hex de `mod/hooks/palette.test.ts`) copian `docs/marca.md` sin nada que las ate; un test en `scripts/` que compare esos hex con las tablas de marca.md, como `installer/src/marca.test.ts` hace con `tokens.css`.
+- Cierre 0.2.0 (revisión, leve): `mod/hooks/pane.test.ts` no prueba que `tareaEnCurso` pase a la siguiente fuente cuando una no es un id: marca inválida con commit `docs(T8): x` debe dar T8, y rama `agent/arreglo-x` con marca T9 debe dar T9.
+- Cierre 0.2.0 (revisión, leve): `ciInstall` de `.claude/gw.json` fija `playwright==1.65.3` y el `sysctl kernel.apparmor_restrict_unprivileged_userns=0` (imagen `ubuntu-latest`, 24.04) sin fecha ni fuente; apuntarlas donde se documente el CI y dejar la versión en un solo sitio.
+- T18 (revisión, observación): en un repo desnudo con worktrees (`repo/.bare`, `repo.git`) el Proyecto sigue saliendo con el nombre del worktree; el test de T18 no cubre la vuelta a la raíz del árbol (submódulo, repo desnudo, git sin `--path-format`).
+- Cierre 0.2.0 (revisión, leve): `mod/hooks/register.tsx` escribe la forma del id de tarea dos veces (`ID_TAREA`, línea 270, y la regex de la rama, 276); casar `agent/([^-]+)` y pasarlo por `soloId`.
+- Cierre 0.2.0 (revisión, leve): un último commit con varios ids en el ámbito (`docs(T4,T6,T7,T15): …`), sin rama `agent/` ni marca, deja la Tarea en curso en «—» (`register.tsx:285`); partir el ámbito por `[,\s]+`, quedarse con el primer id y probarlo con ese commit real.
