@@ -632,3 +632,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) Banda índigo: banda índigo hondo a sangre arriba con título y versiones del Mod en cifras grandes, Temas como fichas con chaflán debajo, sobre papel cuadriculado de 24 px
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-71
+- Refs: T7
+- Status: open
+- Asked: 2026-12-04
+- Question: Selector ES/EN en la cabecera: Q-62 decía sin selector y la composición de Q-70 lo trae. ¿Se mantiene o se quita?
+- Recommendation: Mantenerlo: no guarda nada, cambia el idioma solo mientras la ventana está abierta; arranca en el del sistema (Q-62)
+
+## Q-72
+- Refs: T7
+- Status: open
+- Asked: 2026-12-04
+- Question: Titular de la banda índigo: ¿«Pon al día / tu Claude Code» u otro?
+- Recommendation: «Pon al día / tu Claude Code» (en: «Keep up to date / your Claude Code»), ya aplicado
+
+## Q-73
+- Refs: T7
+- Status: open
+- Asked: 2026-12-04
+- Question: Orden de los botones de Temas de terminal: ¿Quitar y luego Aplicar?
+- Recommendation: Quitar a la izquierda y Aplicar a la derecha, la acción principal al final, ya aplicado
