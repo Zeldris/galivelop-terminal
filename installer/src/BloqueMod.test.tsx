@@ -34,10 +34,15 @@ test('banda: cada versión bajo su etiqueta y el titular con su rótulo invertid
   await screen.findByRole('button', { name: 'Actualizar' })
   expect(screen.getByText(t.mod.instalada).closest('div')!.textContent).toBe(`${t.mod.instalada}0.9.0`)
   expect(screen.getByText(t.mod.publicada).closest('div')!.textContent).toBe(`${t.mod.publicada}0.10.0`)
-  const titular = screen.getByRole('heading', { level: 1 })
+  const titular = screen.getByRole('heading', { level: 2 })
   expect(titular.textContent).toBe(`${t.mod.titular} ${t.mod.titularDestacado}`)
   expect(titular.querySelector('.destacado')!.textContent).toBe(t.mod.titularDestacado)
-  expect(screen.getByRole('heading', { level: 2, name: t.mod.titulo }).className).toContain('antetitulo')
+  // El antetítulo no es un título: es un párrafo que da nombre a la región y va antes del titular.
+  const antetitulo = screen.getByText(t.mod.titulo)
+  expect(antetitulo.tagName).toBe('P')
+  expect(antetitulo.className).toContain('antetitulo')
+  expect(screen.getByRole('region', { name: t.mod.titulo })).toBeTruthy()
+  expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
 })
 
 test('sin instalar: botón Instalar y la instalada sin dato', async () => {

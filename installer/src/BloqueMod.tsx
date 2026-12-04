@@ -54,12 +54,12 @@ export default function BloqueMod({ t }: { t: Textos }) {
   return (
     <section aria-labelledby="titulo-mod" className="banda">
       <div className="banda-contenido">
-        <h2 id="titulo-mod" className="antetitulo">
+        <p id="titulo-mod" className="antetitulo">
           {t.mod.titulo}
-        </h2>
-        <h1>
+        </p>
+        <h2 className="titular">
           {t.mod.titular} <span className="destacado">{t.mod.titularDestacado}</span>
-        </h1>
+        </h2>
         {errorCarga && (
           <ErrorTexto t={t} tipo={errorCarga.tipo} mensaje={errorCarga.mensaje} titulo={t.global.estadoMod}>
             <button type="button" disabled={leyendo} onClick={() => void cargar()}>

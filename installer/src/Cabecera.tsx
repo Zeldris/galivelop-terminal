@@ -18,10 +18,10 @@ export default function Cabecera({
   ]
   return (
     <header className="cabecera">
-      <p className="marca">
-        <Monograma nombre={t.cabecera.monograma} />
-        <span className="marca-nombre">{t.cabecera.titulo}</span>
-      </p>
+      <div className="marca">
+        <Monograma />
+        <h1 className="marca-nombre">{t.cabecera.titulo}</h1>
+      </div>
       <div role="group" aria-label={t.cabecera.idioma} className="idiomas">
         {opciones.map(([i, corto, nombre]) => (
           <button key={i} type="button" lang={i} aria-label={nombre} aria-pressed={idioma === i} onClick={() => alCambiar(i)}>

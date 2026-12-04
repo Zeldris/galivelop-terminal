@@ -59,16 +59,6 @@ h3 {
   text-transform: uppercase;
 }
 
-/* Titulares: Big Shoulders 800 en mayúsculas, apretados (Portal base.css:243-253). */
-h1 {
-  margin: var(--esp-8) 0 var(--esp-16);
-  font-size: var(--tam-titulo-1);
-  font-weight: var(--peso-titulo-fuerte);
-  line-height: var(--alto-linea-titular);
-  letter-spacing: var(--rastro-titular);
-  text-wrap: balance;
-}
-
 /* Título de bloque: filete de tinta de 2 px debajo (Portal producto.css:108-113). */
 h2 {
   margin: 0 0 var(--esp-16);
@@ -77,6 +67,18 @@ h2 {
   font-size: var(--tam-titulo-2);
   font-weight: var(--peso-titulo-fuerte);
   line-height: var(--alto-linea-titular);
+}
+
+/* Titular de la banda: Big Shoulders 800 en mayúsculas, apretado (Portal base.css:243-253). Es un h2: el h1 es el nombre. */
+.titular {
+  margin: var(--esp-8) 0 var(--esp-12);
+  padding: 0;
+  border-bottom: 0;
+  font-size: var(--tam-titulo-1);
+  font-weight: var(--peso-titulo-fuerte);
+  line-height: var(--alto-linea-titular);
+  letter-spacing: var(--rastro-titular);
+  text-wrap: balance;
 }
 
 /* La 2.ª parte del titular, como rótulo de tinta invertido (Portal inicio.css:46-54). */
@@ -159,6 +161,7 @@ a {
 }
 
 .marca-nombre {
+  margin: 0;
   font-family: var(--fuente-titulo);
   font-size: var(--tam-marca);
   font-weight: var(--peso-titulo-fuerte);
@@ -199,14 +202,13 @@ a {
 
 /* Banda índigo: plano a sangre, con el chaflán grande arriba a la derecha (Portal inicio.css:4-9). */
 .banda {
-  margin-top: var(--esp-24);
   background: var(--banda);
   color: var(--sobre-banda);
   clip-path: polygon(0 0, calc(100% - var(--chaflan-banda)) 0, 100% var(--chaflan-banda), 100% 100%, 0 100%);
 }
 
 .banda-contenido {
-  padding: var(--esp-24);
+  padding: var(--esp-16) var(--esp-24) var(--esp-20);
 }
 
 .banda .antetitulo {
@@ -220,7 +222,6 @@ a {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--esp-16) var(--esp-32);
-  min-height: var(--esp-72);
   padding-top: var(--esp-16);
   border-top: var(--grosor-filete) solid var(--sobre-banda);
 }
@@ -287,7 +288,11 @@ a {
 
 /* Bloque de Temas de terminal. */
 .temas {
-  padding: var(--esp-16) var(--esp-24) var(--esp-24);
+  padding: var(--esp-16) var(--esp-24);
+}
+
+.temas > p {
+  margin: 0 0 var(--esp-8);
 }
 
 .fichas {
@@ -308,7 +313,7 @@ a {
 .dialogo {
   --borde-chaflan: var(--filete);
   position: relative;
-  padding: var(--esp-12) var(--esp-16);
+  padding: var(--esp-8) var(--esp-16);
   border: var(--grosor-filete) solid var(--filete);
   background: var(--panel);
   line-height: var(--alto-linea-compacto);
@@ -358,7 +363,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-12) var(--esp-24);
-  margin: 0 0 var(--esp-16);
+  margin: 0 0 var(--esp-8);
 }
 
 .temas-acciones fieldset {
@@ -398,7 +403,7 @@ a {
 
 /* Avisos fijos: mono pequeña en tinta secundaria. */
 .notas {
-  margin: var(--esp-16) 0 0;
+  margin: var(--esp-8) 0 0;
   padding: 0;
   list-style: none;
   color: var(--tinta-2);
@@ -497,10 +502,17 @@ input:disabled + label {
   cursor: not-allowed;
 }
 
-button.principal:disabled,
-.banda button.principal:disabled {
+button.principal:disabled {
   background: var(--plano);
   color: var(--tinta-3);
+}
+
+/* Sobre la banda, el principal desactivado no se atenúa con opacidad (el texto bajaría a ~3:1): plano, tinta-3 y filete. */
+.banda button.principal:disabled {
+  --borde-boton: var(--filete);
+  background: var(--plano);
+  color: var(--tinta-3);
+  opacity: 1;
 }
 
 /* Estado: color más icono (✓ ● ◌ ✗) en el texto; nunca solo color. */

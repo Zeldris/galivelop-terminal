@@ -35,6 +35,9 @@
    *     fondo con contraste): bien 5,02:1, celeste 5,29:1, ámbar 5,93:1 y magenta 7,46:1 sobre `#ffffff`; en oscuro
    *     6,30:1, 6,04:1, 7,65:1 y 4,74:1 sobre `#111f29`. El chip lleva borde blanco (16,78:1 contra el panel oscuro y
    *     7,08:1 contra la banda), porque el panel oscuro solo da 2,37:1 contra la banda.
+   *   - botón principal desactivado de la banda (fondo plano, texto tinta-3, sin opacidad, filete como borde): texto
+   *     4,94:1 en claro y 4,84:1 en oscuro. El plano contra la banda es 6,50:1 en claro y 2,24:1 en oscuro (un
+   *     componente desactivado no exige contraste de límite).
    *   - monograma `#6c5ce7` sobre el panel de la cabecera: 4,86:1 en claro y 3,45:1 en oscuro (UI ≥ 3:1).
    */
   --banda: #5341c9;
@@ -55,7 +58,7 @@
   --fuente-datos: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
   --tam-cuerpo: 17px;
   --tam-datos: 12px;
-  --tam-titulo-1: 44px;
+  --tam-titulo-1: 40px;
   --tam-titulo-2: 24px;
   --tam-marca: 24px;
   --tam-cifra: 32px;
@@ -92,6 +95,7 @@
   --esp-10: 10px;
   --esp-12: 12px;
   --esp-16: 16px;
+  --esp-20: 20px;
   --esp-24: 24px;
   --esp-32: 32px;
   --esp-36: 36px;

@@ -13,12 +13,15 @@ const quitaComentarios = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '')
 // La retícula del papel cuadriculado (Portal base.css:219-228) es el único degradado admitido: dos líneas de 1 px con
 // corte duro, en una regla con nombre y con este texto exacto. Cualquier otro `linear-gradient`, o este en otra regla,
 // sigue rechazado.
+// Anclada al inicio de regla (principio del archivo o tras `}` o `;`): `.x .papel-cuadriculado {…}` no cuenta. Y solo en
+// base.css: en cualquier otro CSS el degradado sigue rechazado.
 const REGLA_RETICULA =
-  /\.papel-cuadriculado\s*{\s*background-image:\s*linear-gradient\(var\(--reticula\) 1px, transparent 1px\),\s*linear-gradient\(90deg, var\(--reticula\) 1px, transparent 1px\);\s*background-size:\s*var\(--paso-reticula\) var\(--paso-reticula\);\s*}/
-const sinReticula = (c: string) => c.replace(REGLA_RETICULA, '')
+  /(^|[};])(\s*)\.papel-cuadriculado\s*{\s*background-image:\s*linear-gradient\(var\(--reticula\) 1px, transparent 1px\),\s*linear-gradient\(90deg, var\(--reticula\) 1px, transparent 1px\);\s*background-size:\s*var\(--paso-reticula\) var\(--paso-reticula\);\s*}/
+const sinReticula = (c: string) => c.replace(REGLA_RETICULA, '$1$2')
+const sinReticulaEn = (ruta: string, c: string) => (ruta.endsWith('estilos/base.css') ? sinReticula(c) : c)
 
 const estilos: Record<string, string> = Object.fromEntries(
-  Object.entries(rawCss).map(([ruta, texto]) => [ruta.replace(/^\.\//, ''), sinReticula(quitaComentarios(texto))]),
+  Object.entries(rawCss).map(([ruta, texto]) => [ruta.replace(/^\.\//, ''), sinReticulaEn(ruta, quitaComentarios(texto))]),
 )
 const archivosCss = Object.keys(estilos)
 const TOKENS = 'estilos/tokens.css'
@@ -93,6 +96,18 @@ test('la excepción de la retícula no deja pasar otros degradados', () => {
   expect(sinReticula('.papel-cuadriculado { background-image: linear-gradient(var(--acento), var(--fondo)); }')).toMatch(/gradient/)
   expect(sinReticula(reticula.replace(' 1px,', ' 12px,'))).toMatch(/gradient/)
   expect(sinReticula(reticula.replace('.papel-cuadriculado', '.banda'))).toMatch(/gradient/)
+  // Anclada: la misma regla bajo otro selector (`.x .papel-cuadriculado`) no pasa, y tras otra regla sí.
+  expect(sinReticula(reticula.replace('.papel-cuadriculado', '.banda .papel-cuadriculado'))).toMatch(/gradient/)
+  expect(sinReticula(`.a { color: var(--tinta); } ${reticula}`)).not.toMatch(/gradient/)
+  expect(sinReticula(`@import 'x'; ${reticula}`)).not.toMatch(/gradient/)
+})
+
+test('la excepción de la retícula solo vale en base.css', () => {
+  const reticula =
+    '.papel-cuadriculado { background-image: linear-gradient(var(--reticula) 1px, transparent 1px), linear-gradient(90deg, var(--reticula) 1px, transparent 1px); background-size: var(--paso-reticula) var(--paso-reticula); }'
+  expect(sinReticulaEn('estilos/base.css', reticula)).not.toMatch(/gradient/)
+  expect(sinReticulaEn('estilos/tokens.css', reticula)).toMatch(/gradient/)
+  expect(sinReticulaEn('estilos/otra.css', reticula)).toMatch(/gradient/)
 })
 
 test('los CSS se leen enteros (no vacíos)', () => {
@@ -181,4 +196,15 @@ test.each([
   expect(contraste(v['--sobre-banda'], v['--banda'])).toBeGreaterThanOrEqual(3)
   expect(contraste(v['--fondo'], v['--tinta']), 'rótulo').toBeGreaterThanOrEqual(4.5)
   expect(contraste(v['--acento-vivo'], v['--panel']), 'monograma').toBeGreaterThanOrEqual(3)
+})
+
+// Revisión: el principal desactivado de la banda gana en especificidad al `button:disabled` general; tiene su propia regla.
+test('el principal desactivado de la banda cierra el chaflán con el filete, sin opacidad, y su texto llega a 4,5:1', () => {
+  const regla = css(BASE).match(/\.banda button\.principal:disabled\s*{[^}]*}/)
+  expect(regla, 'regla .banda button.principal:disabled').not.toBeNull()
+  expect(regla![0]).toMatch(/--borde-boton:\s*var\(--filete\)/)
+  expect(regla![0]).toMatch(/opacity:\s*1\s*;/)
+  expect(regla![0]).toMatch(/background:\s*var\(--plano\)/)
+  expect(regla![0]).toMatch(/color:\s*var\(--tinta-3\)/)
+  for (const v of [claro, oscuro]) expect(contraste(v['--tinta-3'], v['--plano'])).toBeGreaterThanOrEqual(4.5)
 })
