@@ -16,7 +16,7 @@ Mod para Claude Code, en castellano o inglés:
 |---|---|
 | `mod/` | el Mod: el plugin de Claude Code |
 | `installer/` | el Instalador (todavía sin código) |
-| `themes/` | los Temas de terminal (todavía sin archivos) |
+| `themes/` | los Temas de terminal; cómo aplicarlos, en [`themes/README.md`](themes/README.md) |
 
 En la raíz está el marketplace (`.claude-plugin/marketplace.json`), que apunta a `./mod`: instalar copia solo el Mod.
 

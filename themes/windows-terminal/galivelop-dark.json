@@ -1,0 +1,23 @@
+{
+  "name": "Galivelop Dark",
+  "background": "#0d171e",
+  "foreground": "#e6eef3",
+  "cursorColor": "#6c5ce7",
+  "selectionBackground": "#2b3d49",
+  "black": "#2b3d49",
+  "red": "#e0559a",
+  "green": "#3fb27f",
+  "yellow": "#e0a526",
+  "blue": "#8f82ee",
+  "purple": "#e0559a",
+  "cyan": "#1aa6df",
+  "white": "#e6eef3",
+  "brightBlack": "#8fb09e",
+  "brightRed": "#e0559a",
+  "brightGreen": "#3fb27f",
+  "brightYellow": "#e0a526",
+  "brightBlue": "#8f82ee",
+  "brightPurple": "#e0559a",
+  "brightCyan": "#1aa6df",
+  "brightWhite": "#e6eef3"
+}

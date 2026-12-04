@@ -407,3 +407,48 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, a los tres README (son solo texto); LICENSE y mod/LICENSE, igual
 - Answer: sí
 - Answered: 2026-12-04
+
+## Q-46
+- Refs: T5
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué color de la marca va en cada ranura ANSI de color? La hoja da cinco tonos (magenta, verde, ámbar, celeste, índigo) para seis ranuras, sin rojo
+- Recommendation: Rojo=magenta (#e0559a / #a3135f), verde=verde, amarillo=ámbar, azul=índigo (#8f82ee / #5341c9), magenta=magenta (igual que rojo), cian=celeste (#1aa6df / #0072a8); oscuro / claro
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-47
+- Refs: T5
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Los 6 colores ANSI brillantes repiten el normal, o se añaden tonos nuevos a docs/marca.md?
+- Recommendation: Los brillantes repiten el color normal (salvo negro y blanco): sin colores fuera de la hoja
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-48
+- Refs: T5
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Negro, blanco, cursor y selección de los Temas de terminal?
+- Recommendation: Oscuro: negro=filete, negro brillante=alga, blanco y blanco brillante=tinta. Claro: negro=tinta, negro brillante, blanco y blanco brillante=alga. Cursor=índigo vivo #6C5CE7; selección=fondo filete con texto tinta
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-49
+- Refs: T5
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué color lleva el texto atenuado en Konsole y Alacritty? Hoy sale igual que el normal
+- Recommendation: alga en los dos modos (ya está en la hoja y se distingue del texto normal)
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-50
+- Refs: T5
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Se aceptan estos límites: Konsole sin color de selección, Windows Terminal sin color del texto seleccionado, un .profile de Konsole por modo para el cursor, y el texto bajo el cursor en color de fondo?
+- Recommendation: Sí: se aceptan como están; se confirman en T13
+- Answer: ok
+- Answered: 2026-12-04

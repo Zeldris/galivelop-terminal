@@ -13,3 +13,14 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T1 (revisión, observación): «Reglas del proyecto» sigue vacía en `REVIEW.md` (la de `AGENTS.md` se rellenó en T2); las reglas reales están en `README.md`.
 - T4 (revisión, leve): el `pre-push` comprueba el commit con HEAD separado o mira la rama local, no la de destino, así que `scripts/check_changelog.py` puede salir en verde al subir `version/X.Y.0` sin su entrada; la garantía es el CI. Proponer a Galivelop-workflow que exporte la rama de destino al check.
 - T4 (revisión, leve): la caché de `check.sh` no incluye la rama en su clave, y un verde en `agent/…` salta el check al subir el mismo árbol a `version/X.Y.0`. Proponer a Galivelop-workflow que la rama de destino entre en la clave.
+- T5 (emuladores reales, lo comprueba la persona en T13): ningún Tema de terminal se ha visto en pantalla; aplicar cada uno como dice `themes/README.md` en Konsole, Kitty, Alacritty, Ghostty, GNOME Terminal (Linux) y Windows Terminal (Windows) y mirar los 16 colores, fondo, texto, cursor y selección.
+- T5 (límite de formato, a confirmar en T13): el Tema de Konsole no fija la selección y su cursor va en el `.profile`; el esquema de Windows Terminal no fija el color del texto seleccionado. El Instalador (T7) tiene que contar con ello.
+- T5 (revisión, leve): `themes/README.md` y `scripts/build_themes.py` no fechan ni dan fuente de datos que caducan: versión de Alacritty que admite `[general] import`, Konsole 26.04.3 y los límites de Konsole y Windows Terminal.
+- T5 (revisión, leve): los pasos de GNOME Terminal no dicen cuál de los identificadores es el perfil nuevo (se puede sobrescribir otro) ni que haya que elegirlo después.
+- T5 (revisión, leve): `themes/README.md` dice que ningún tema cambia la tipografía, pero el `.profile` de Konsole (`Parent=FALLBACK/`) pierde la fuente propia.
+- T5 (revisión, leve): `themes/README.md` copia a mano `#6c5ce7` sin test que lo ate a la marca.
+- T5 (revisión, leve): `themes/README.md` solo está en español; falta `## English`.
+- T5 (revisión, leve): `scripts/build_themes.py` acaba en `IsADirectoryError` si hay una carpeta donde va un tema; capturar `OSError`, dar la ruta y probarlo.
+- T5 (revisión, leve): con `core.autocrlf=true`, `--check` y los tests saldrían en rojo (sin probar en Windows); `themes/** text eol=lf` en `.gitattributes`.
+- T5 (revisión, observación): los pasos no avisan de que colores ya puestos en Alacritty, Kitty o Ghostty pueden imponerse al tema (sin probar); no hay versión mínima de Python declarada (`tomllib` pide 3.11).
+- T5 (observación): en `scripts/test_build_themes.py`, un error dentro de `Formats.each()` sale como `RuntimeError: generator ignored GeneratorExit` y tapa el motivo.

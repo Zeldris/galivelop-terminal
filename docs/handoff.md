@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.1.0` (T4 entra por el PR #6); la siguiente tarea sale de ella en su propia rama |
-| **Fase / tarea** | T4 hecha: repo partido en `mod/`, `installer/` y `themes/`; `scripts/check_changelog.py` en el check; Q-45 aplicada. Revisadas las dos partes (dos leves, en pendientes). Presupuesto de compactaciones: 1 (llevamos 0) |
+| **Rama** | T6: rama nueva desde `origin/version/0.1.0` (PR #7 fusionado) |
+| **Fase / tarea** | T5 cerrada y fusionada en `version/0.1.0`. T6 sin empezar |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | T5 en su rama `agent/T5-…`, creada desde `origin/version/0.1.0`. Si el PR #6 sigue abierto, fusionarlo antes (confirmado por la persona el 2026-12-04) |
+| **Siguiente paso** | Empezar T6 (ver `roadmap.py show T6`). Q-50: límites de formato aceptados, se confirman en T13 |
 | **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
 
 ## Para la próxima publicación
@@ -20,14 +20,15 @@
 - T2: DDD del repo: glosario, ADR 0001-0005 y `docs/roadmap.md` (de la 0.0 a la 1.0, MVP), en `agent/T2-ddd`.
 - T3: `docs/marca.md`, la marca de Galivelop Terminal; 0.0.0 queda completa (`CHANGELOG.md`).
 - T4: repo partido en `mod/`, `installer/` y `themes/`, y check del `CHANGELOG.md`.
+- T5: Temas de terminal en `themes/`, oscuro y claro, para los 6 emuladores.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
-2. 2026-12-04 — 0.0.0 en `main` (PR #4 y #5) y tag `v0.0.0`.
-3. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
-4. 2026-12-03 — T2: DDD del repo (glosario, ADR 0001-0005, roadmap).
-5. 2026-12-03 — T1: instalado Galivelop-workflow v0.10.1 (`pr` a `main`, sin firmas de agentes, ids `T<n>`); revisado, retro aplicada, PR #1.
+1. 2026-12-04 — T5: generador y Temas de terminal en `themes/`, con tests.
+2. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
+3. 2026-12-04 — 0.0.0 en `main` (PR #4 y #5) y tag `v0.0.0`.
+4. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
+5. 2026-12-03 — T2: DDD del repo (glosario, ADR 0001-0005, roadmap).
 
 ## Pendiente
 
