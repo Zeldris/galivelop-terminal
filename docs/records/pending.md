@@ -101,3 +101,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T11 (revisión, observación): `waiting` con un `waitingFor` desconocido (uno nuevo de la API) cae en «● trabajando» o «✓ lista»; un «◌ espera» genérico en ámbar aguantaría razones nuevas.
 - T11 (revisión, observación): la marca de límite y la herramienta del permiso viven en memoria: al recargar el mod se pierden (el `session.state` que se vuelve a emitir solo trae el estado). Como `miniPuesto`.
 - T11 (lo mira la persona en pantalla): la hora del Límite («· 14:30») sale en hora local con `getHours`; los tests no distinguen local de UTC. Comprobar que coincide con la del reloj de la persona cuando se llegue a un Límite.
+- T22 (leve, revisión): `ajustarPanel` y `cambiarIdioma` pueden reabrir el Panel justo después de que `/gvterm mini` lo cierre; no vuelven a mirar `miniPuesto` tras el `await` (`mod/hooks/register.tsx`).
+- T22 (leve, revisión): `/gvterm mini` pone `miniPuesto` antes de cerrar el Panel; si otro mod niega o intercepta `ui.close`, quedan los dos (`mod/hooks/register.tsx`).
+- T22 (leve, revisión): `/gvterm-full` no se prueba con `isFullscreen` falso (`mod/hooks/panel.test.ts`).
+- T22 (leve, revisión): las secciones en inglés de `mod/README.md` y `README.md` no cuentan que mini y Panel se excluyen ni qué hace `full` sin pantalla completa; la de `mod/README.md` tampoco nombra `/gvterm-full` y `/gvterm-mini`.
+- T22 (leve, revisión): «needs Claude Code fullscreen layout» → «needs Claude Code's fullscreen layout» (`mod/hooks/register.tsx`, `panelSinLleno`).
