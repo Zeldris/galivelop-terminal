@@ -64,4 +64,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión de P2, leve): con `python3 -I` no se ve el site de usuario, así que `pip install --user playwright` da ImportError y el script sale 2 con el consejo equivocado; documentar que se corre sin `-I` o instalar en un venv.
 - T7 (revisión de P2, leve): `medir-pantalla.py` lanza Chromium siempre con `--no-sandbox`, que solo hace falta en contenedor o como root; ponerlo tras un flag o `os.geteuid() == 0`.
 - T7 (revisión de P2, leve): los mensajes `error` de la consola y las excepciones de página no cuentan en el veredicto: un error JS que deje la pantalla a medias pasa si `.ficha` existe.
-- T7 (revisión de P2, leve): el test de `veredicto` solo compara OK/FALLA, no el motivo (alto o ancho), y nada vigila el mock de `invoke` frente a `api.ts` y `comandos.rs`.
+- T7 (revisión de P2, leve): nada vigila el mock de `invoke` frente a `api.ts` y `comandos.rs`.

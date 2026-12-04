@@ -115,4 +115,4 @@ creada.
 
 <!-- Las rellena el proyecto: lo que nunca se publica, reglas del dominio, accesibilidad, rendimiento, seguridad. -->
 - Un cambio en `installer/src/estilos/` o en los componentes de la pantalla se revisa con
-  `python3 installer/scripts/medir-pantalla.py` tras el build: 960×720 sin scroll y sin desborde horizontal a 420 px. (criterio)
+  `python3 installer/scripts/medir-pantalla.py` tras el build: 960×720 sin scroll en los casos sin error (con error, AVISO; Q-74) y sin desborde horizontal a 420 px. (criterio)

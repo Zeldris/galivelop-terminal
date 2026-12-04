@@ -1,5 +1,8 @@
 """Mide la pantalla del Instalador en un Chromium real: sin scroll vertical a 960x720 y sin desborde horizontal.
 
+El «sin scroll» se exige al estado normal, sin errores (Q-74); con una ficha o un resultado con error largo la
+altura de más sale como AVISO, no como FALLA. El desborde horizontal falla en todos los casos.
+
 Cuándo correrlo: al cambiar `installer/src/estilos/` o los componentes de la pantalla, después de
 `bash installer/npm.sh run build` (este script no construye nada: sirve `installer/dist`).
 
@@ -7,7 +10,8 @@ Uso: python3 installer/scripts/medir-pantalla.py [--chromium RUTA] [--capturas C
 Necesita Playwright (`pip install --user playwright && python3 -m playwright install chromium`); el Chromium
 sale de `--chromium`, de la variable GVT_CHROMIUM o del que instala Playwright. `invoke` de Tauri se simula con
 los nombres y campos de `installer/src/api.ts` y `installer/src-tauri/src/comandos.rs`.
-Salida: una línea por caso. Sale en 0 si todo OK, 1 si algún caso FALLA, 2 si falta algo para medir.
+Salida: una línea por caso (OK, AVISO <motivo> o FALLA <motivo>). Sale en 0 sin FALLA (los AVISO no cuentan), 1 si
+algún caso FALLA, 2 si falta algo para medir.
 """
 
 import argparse
@@ -50,10 +54,11 @@ ERROR_LARGO = ("No se pudo leer la copia de seguridad de la configuración: el a
                "o no se puede abrir (permiso denegado).")
 
 
-def emuladores(flatpak=False):
+def emuladores(flatpak=False, con_error=False):
+    error = {"tipo": "desconocido", "mensaje": ERROR_LARGO} if con_error else None
     return [
         emulador("konsole", "Konsole", flatpak=flatpak),
-        emulador("kitty", "Kitty", error={"tipo": "desconocido", "mensaje": ERROR_LARGO}),
+        emulador("kitty", "Kitty", error=error),
         emulador("alacritty", "Alacritty"),
         emulador("ghostty", "Ghostty", estado="aplicado"),
         emulador("gnome", "GNOME Terminal"),
@@ -64,21 +69,24 @@ def emuladores(flatpak=False):
 CON_ACTUALIZACION = {"estado": "con_actualizacion", "instalada": "0.9.0", "publicada": "0.10.0"}
 SIN_INSTALAR = {"estado": "sin_instalar", "publicada": "0.10.0"}
 
-# (nombre, ancho, alto, esquema de color, idioma, estado del mod, emuladores, pulsar Aplicar con todos marcados)
+# (nombre, ancho, alto, esquema de color, idioma, estado del mod, emuladores, pulsar Aplicar con todos marcados,
+#  con errores: la altura de más es AVISO, no FALLA; Q-74)
 CASOS = [
-    ("960_claro_es", 960, 720, "light", "es-ES", CON_ACTUALIZACION, emuladores(), False),
-    ("960_oscuro_en", 960, 720, "dark", "en-US", SIN_INSTALAR, emuladores(flatpak=True), False),
-    ("960_tras_aplicar", 960, 720, "light", "es-ES", CON_ACTUALIZACION, emuladores(), True),
-    ("420_claro_es", 420, 720, "light", "es-ES", CON_ACTUALIZACION, emuladores(), False),
+    ("960_claro_es", 960, 720, "light", "es-ES", CON_ACTUALIZACION, emuladores(), False, False),
+    ("960_oscuro_en", 960, 720, "dark", "en-US", SIN_INSTALAR, emuladores(flatpak=True), False, False),
+    ("960_con_error", 960, 720, "light", "es-ES", CON_ACTUALIZACION, emuladores(con_error=True), False, True),
+    ("960_tras_aplicar", 960, 720, "light", "es-ES", CON_ACTUALIZACION, emuladores(con_error=True), True, True),
+    ("420_claro_es", 420, 720, "light", "es-ES", CON_ACTUALIZACION, emuladores(con_error=True), False, True),
 ]
 
 
-def veredicto(ancho, scroll_alto, scroll_ancho):
-    """OK o FALLA: a 960 de ancho cabe en 720 de alto; a cualquier ancho no hay desborde horizontal."""
-    if ancho >= 960 and scroll_alto > ALTO_MAX:
-        return "FALLA"
+def veredicto(ancho, scroll_alto, scroll_ancho, con_errores=False):
+    """«OK», «AVISO alto» o «FALLA alto|ancho»: a cualquier ancho, sin desborde horizontal; a 960, sin scroll
+    vertical en el estado sin errores (con errores, la altura de más es un aviso; Q-74)."""
     if scroll_ancho > ancho:
-        return "FALLA"
+        return "FALLA ancho"
+    if ancho >= 960 and scroll_alto > ALTO_MAX:
+        return "AVISO alto" if con_errores else "FALLA alto"
     return "OK"
 
 
@@ -133,7 +141,7 @@ def medir(args, url):
             opciones["executable_path"] = args.chromium
         b = p.chromium.launch(**opciones)
         try:
-            for nombre, w, h, esquema, idioma, mod, ems, aplicar in CASOS:
+            for nombre, w, h, esquema, idioma, mod, ems, aplicar, con_errores in CASOS:
                 ctx = b.new_context(viewport={"width": w, "height": h}, color_scheme=esquema, locale=idioma)
                 try:
                     pg = ctx.new_page()
@@ -151,8 +159,8 @@ def medir(args, url):
                     sh = pg.evaluate("document.documentElement.scrollHeight")
                     sw = pg.evaluate("document.documentElement.scrollWidth")
                     fondo = pg.evaluate("document.querySelector('.temas').getBoundingClientRect().bottom")
-                    v = veredicto(w, sh, sw)
-                    fallos += v == "FALLA"
+                    v = veredicto(w, sh, sw, con_errores)
+                    fallos += v.startswith("FALLA")
                     print(f"{nombre} {w}x{h} scrollHeight={sh} scrollWidth={sw} temas.bottom={fondo:.0f} {v}")
                     if args.capturas:
                         pg.screenshot(path=os.path.join(args.capturas, nombre + ".png"), full_page=True)

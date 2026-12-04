@@ -82,7 +82,8 @@ por defecto.
 Una pantalla de GVTerm no es solo tokens: lleva retícula, chaflán, antetítulo y banda. Un h1 y dos cajas con borde
 sería «una interfaz hecha por una IA». La composición sigue la portada del Portal (Q-70) con el índigo en lugar del celeste.
 
-- **De arriba abajo (960×720, sin scroll con 6 emuladores):** cabecera con monograma, nombre y cambio de idioma
+- **De arriba abajo (960×720, sin scroll con 6 emuladores y sin errores; un error largo en una ficha o en un resultado
+  puede pedir scroll, Q-74):** cabecera con monograma, nombre y cambio de idioma
   (ES/EN, cuadrados con filete, el activo relleno de tinta); banda índigo a sangre; bloque de Temas sobre papel
   cuadriculado, con título y filete de tinta de 2 px, fichas en rejilla (`auto-fill`, una columna en ventanas estrechas),
   modo y botones en una fila y avisos fijos en mono de 12 px.
