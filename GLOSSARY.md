@@ -74,7 +74,9 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Espera**: lo que impide a la Sesión seguir sin la persona o sin otro trabajo: un permiso, una pregunta, Trabajo en
   segundo plano o un Límite de uso.
 - **Trabajo en segundo plano**: lo que la sesión lanzó y sigue corriendo sin ella: un subagente, un shell, un monitor,
-  un workflow o una tarea programada (cron, despertar). Lo que GVTerm no sabe de él sale como **desconocido**.
+  un workflow o una tarea programada (cron, despertar). Un shell, un monitor o un workflow está **trabajando**,
+  **terminado**, **falló** o **detenido**, como un Subagente; una tarea programada está **programada** (scheduled)
+  hasta que salta. Lo que GVTerm no sabe de él sale como **desconocido** (unknown).
   _Evitar_: tarea (es la del flujo), job, proceso.
 - **Subagente**: un agente que lanza la sesión, un tipo de Trabajo en segundo plano; está **en cola** (queued), **en espera** (waiting), **trabajando**
   (working), **terminado** (done), **falló** (failed) o **detenido** (stopped).
