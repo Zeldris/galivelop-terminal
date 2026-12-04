@@ -13,3 +13,16 @@ bash installer/cargo.sh test
 `installer/cargo.sh` corre `cargo` sobre este workspace: directamente si la máquina tiene compilador de C y `cargo`
 (el CI) y, si no, dentro del contenedor distrobox `gvterm-dev`. Cualquier argumento pasa a `cargo` (`fmt --all --check`,
 `clippy --workspace --all-targets -- -D warnings`). El núcleo, sin interfaz ni Tauri, está en `nucleo/`.
+
+## Interfaz (Tauri v2, React y Vite)
+
+```
+bash installer/npm.sh test           # vitest
+bash installer/npm.sh run build      # tsc y vite build (deja installer/dist, que Tauri incrusta al compilar)
+bash installer/npm.sh run tauri dev  # abre la ventana con recarga en caliente
+```
+
+`installer/npm.sh` corre `npm` en esta carpeta: directamente si la máquina tiene `node` y `npm` (el CI) y, si no,
+dentro del contenedor `gvterm-dev`. Antes corre `npm ci` si falta `node_modules` o cambió `package-lock.json`. La parte
+de Rust de la ventana está en `src-tauri/` (crate `gvterm`); necesita `installer/dist`, así que el build de la interfaz
+va antes de `cargo`.

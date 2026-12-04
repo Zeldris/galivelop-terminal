@@ -1,0 +1,533 @@
+/* Tipografías (OFL): Vite las deja como archivos .woff2 en dist/ (assetsInlineLimit 0), que admite `font-src 'self'`. */
+@import '@fontsource-variable/big-shoulders-display';
+@import '@fontsource-variable/literata';
+@import '@fontsource-variable/jetbrains-mono';
+
+/*
+ * Reglas base del Instalador. Solo `var(--…)` de tokens.css: ni un color ni una medida sueltos.
+ * Regla: sin estilos en línea. La CSP (`style-src 'self'`) bloquea el atributo de estilo de React; todo va aquí o
+ * en una clase. Sin radios, sombras, degradados (salvo la retícula de abajo), desenfoques ni movimiento: lo prohíbe
+ * docs/marca.md. La composición (cabecera, banda, fichas) está en «Composición del Instalador» de esa hoja.
+ */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: var(--fuente-cuerpo);
+  font-size: var(--tam-cuerpo);
+  font-weight: var(--peso-cuerpo);
+  line-height: var(--alto-linea);
+}
+
+/* Toda la ventana es papel: fondo plano y, encima, la retícula (regla `.papel-cuadriculado`). */
+.pantalla {
+  min-height: 100vh;
+  background-color: var(--fondo);
+}
+
+/*
+ * Papel cuadriculado de 24 px, como el cuaderno del Portal (base.css:219-228): dos líneas de 1 px con corte duro, sin
+ * degradado visible. Es la única excepción a «sin degradados»: marca.test.ts la acepta solo con este texto exacto y
+ * en esta regla.
+ */
+.papel-cuadriculado {
+  background-image:
+    linear-gradient(var(--reticula) 1px, transparent 1px),
+    linear-gradient(90deg, var(--reticula) 1px, transparent 1px);
+  background-size: var(--paso-reticula) var(--paso-reticula);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--esp-12);
+  font-family: var(--fuente-titulo);
+  font-weight: var(--peso-titulo);
+  line-height: var(--alto-linea-titulo);
+  letter-spacing: var(--rastro-titulo);
+  text-transform: uppercase;
+}
+
+/* Título de bloque: filete de tinta de 2 px debajo (Portal producto.css:108-113). */
+h2 {
+  margin: 0 0 var(--esp-16);
+  padding-bottom: var(--esp-8);
+  border-bottom: var(--grosor-regla) solid var(--tinta);
+  font-size: var(--tam-titulo-2);
+  font-weight: var(--peso-titulo-fuerte);
+  line-height: var(--alto-linea-titular);
+}
+
+/* Titular de la banda: Big Shoulders 800 en mayúsculas, apretado (Portal base.css:243-253). Es un h2: el h1 es el nombre. */
+.titular {
+  margin: var(--esp-8) 0 var(--esp-12);
+  padding: 0;
+  border-bottom: 0;
+  font-size: var(--tam-titulo-1);
+  font-weight: var(--peso-titulo-fuerte);
+  line-height: var(--alto-linea-titular);
+  letter-spacing: var(--rastro-titular);
+  text-wrap: balance;
+}
+
+/* La 2.ª parte del titular, como rótulo de tinta invertido (Portal inicio.css:46-54). */
+.destacado {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: var(--rotulo-margen);
+  padding: var(--rotulo-relleno);
+  line-height: 1;
+  background: var(--tinta);
+  color: var(--fondo);
+}
+
+/* Antetítulo: filete de 28 px y mono en mayúsculas (Portal componentes.css:333-348). Sobre la banda va en blanco. */
+.antetitulo {
+  --color-antetitulo: var(--acento);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-10);
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+  color: var(--color-antetitulo);
+  font-family: var(--fuente-datos);
+  font-size: var(--tam-datos);
+  font-weight: var(--peso-datos-fuerte);
+  line-height: var(--alto-linea-compacto);
+  letter-spacing: var(--rastro-datos);
+  text-transform: uppercase;
+}
+
+.antetitulo::before {
+  content: '';
+  width: var(--filete-antetitulo);
+  height: var(--grosor-filete);
+  background: var(--color-antetitulo);
+}
+
+strong {
+  font-weight: var(--peso-cuerpo-fuerte);
+}
+
+a {
+  color: var(--acento);
+}
+
+/* Datos: versiones y estados, en versalitas. */
+.dato {
+  font-family: var(--fuente-datos);
+  font-size: var(--tam-datos);
+  font-weight: var(--peso-datos);
+  letter-spacing: var(--rastro-datos);
+  font-variant-caps: all-small-caps;
+}
+
+/* Cabecera: monograma y nombre a la izquierda, idioma a la derecha. */
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-16);
+  padding: var(--esp-12) var(--esp-24);
+  border-bottom: var(--grosor-filete) solid var(--filete);
+  background: var(--panel);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-12);
+  margin: 0;
+}
+
+.monograma {
+  flex: none;
+  width: var(--esp-36);
+  height: var(--esp-36);
+  fill: var(--acento-vivo);
+}
+
+.marca-nombre {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: var(--tam-marca);
+  font-weight: var(--peso-titulo-fuerte);
+  line-height: 1;
+  letter-spacing: var(--rastro-titulo);
+  text-transform: uppercase;
+}
+
+/* Cambio de idioma: botones cuadrados con filete, el activo relleno de tinta (Portal componentes.css:73-98). */
+.idiomas {
+  display: flex;
+  padding: var(--esp-4);
+  border: var(--grosor-filete) solid var(--filete);
+  background: var(--panel);
+}
+
+.idiomas button {
+  padding: var(--esp-4) var(--esp-10);
+  border: 0;
+  background: none;
+  clip-path: none;
+  color: var(--tinta-3);
+  text-transform: uppercase;
+}
+
+.idiomas button::before {
+  content: none;
+}
+
+.idiomas button[aria-pressed='true'] {
+  background: var(--tinta);
+  color: var(--fondo);
+}
+
+.idiomas button[aria-pressed='true']:focus-visible {
+  outline-color: var(--fondo);
+}
+
+/* Banda índigo: plano a sangre, con el chaflán grande arriba a la derecha (Portal inicio.css:4-9). */
+.banda {
+  background: var(--banda);
+  color: var(--sobre-banda);
+  clip-path: polygon(0 0, calc(100% - var(--chaflan-banda)) 0, 100% var(--chaflan-banda), 100% 100%, 0 100%);
+}
+
+.banda-contenido {
+  padding: var(--esp-16) var(--esp-24) var(--esp-20);
+}
+
+.banda .antetitulo {
+  --color-antetitulo: var(--sobre-banda);
+}
+
+/* Bajo el titular, un filete y las cifras con su etiqueta debajo (Portal inicio.css:89-118). */
+.banda-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-16) var(--esp-32);
+  padding-top: var(--esp-16);
+  border-top: var(--grosor-filete) solid var(--sobre-banda);
+}
+
+.cifras {
+  display: flex;
+  gap: var(--esp-32);
+  margin: 0;
+}
+
+.cifras div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.cifras dt {
+  font-family: var(--fuente-datos);
+  font-size: var(--tam-datos);
+  letter-spacing: var(--rastro-datos);
+  font-variant-caps: all-small-caps;
+}
+
+.cifras dd {
+  margin: 0;
+  font-family: var(--fuente-datos);
+  font-size: var(--tam-cifra);
+  font-weight: var(--peso-cifra);
+  line-height: var(--alto-linea-cifra);
+}
+
+.banda-accion {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-16);
+}
+
+.banda-vivo:not(:empty) {
+  margin-top: var(--esp-12);
+}
+
+/* Estado en un chip de fondo de panel: sobre el índigo, el color de Estado no llega al contraste (tokens.css). */
+.chip {
+  display: inline-block;
+  margin: 0;
+  padding: var(--esp-4) var(--esp-8);
+  border: var(--grosor-filete) solid var(--filete);
+  background: var(--panel);
+  color: var(--tinta);
+}
+
+/* Aviso de error: ✗ y su texto sobre fondo de panel, con filete. */
+.aviso {
+  margin: var(--esp-12) 0 0;
+  padding: var(--esp-8) var(--esp-12);
+  border: var(--grosor-filete) solid var(--filete);
+  background: var(--panel);
+  color: var(--tinta);
+}
+
+.banda .chip,
+.banda .aviso {
+  border-color: var(--sobre-banda);
+}
+
+/* Bloque de Temas de terminal. */
+.temas {
+  padding: var(--esp-16) var(--esp-24);
+}
+
+.temas > p {
+  margin: 0 0 var(--esp-8);
+}
+
+.fichas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--ancho-ficha), 1fr));
+  gap: var(--esp-16);
+  margin: 0 0 var(--esp-16);
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * Ficha y diálogo: filete de 1 px, fondo de panel y chaflán de 14 px solo arriba a la derecha. El recorte se come el
+ * borde de la esquina y `::before` lo cierra con una línea girada 45° (Portal componentes.css:198-222). El foco de lo
+ * de dentro va por dentro, así que el recorte no lo toca.
+ */
+.ficha,
+.dialogo {
+  --borde-chaflan: var(--filete);
+  position: relative;
+  padding: var(--esp-8) var(--esp-16);
+  border: var(--grosor-filete) solid var(--filete);
+  background: var(--panel);
+  line-height: var(--alto-linea-compacto);
+  clip-path: polygon(0 0, calc(100% - var(--chaflan-panel)) 0, 100% var(--chaflan-panel), 100% 100%, 0 100%);
+}
+
+.ficha::before,
+.dialogo::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--grosor-filete));
+  left: calc(100% + var(--grosor-filete) - var(--chaflan-panel));
+  width: calc(var(--chaflan-panel) * 1.4142);
+  height: var(--grosor-filete);
+  pointer-events: none;
+  background: var(--borde-chaflan);
+  transform: rotate(45deg);
+  transform-origin: 0 50%;
+}
+
+.dialogo {
+  --borde-chaflan: var(--acento);
+  margin: 0 0 var(--esp-16);
+  border-color: var(--acento);
+}
+
+.dialogo p {
+  margin: 0 0 var(--esp-12);
+}
+
+.ficha-nombre {
+  display: flex;
+  align-items: center;
+}
+
+.ficha-estado {
+  padding-left: calc(var(--esp-16) + var(--esp-8));
+}
+
+.ficha-error {
+  margin: var(--esp-8) 0 0;
+}
+
+.temas-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-12) var(--esp-24);
+  margin: 0 0 var(--esp-8);
+}
+
+.temas-acciones fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.temas-acciones legend {
+  float: left;
+  margin-right: var(--esp-16);
+  padding: 0;
+  font-family: var(--fuente-datos);
+  font-size: var(--tam-datos);
+  letter-spacing: var(--rastro-datos);
+  font-variant-caps: all-small-caps;
+}
+
+.temas-acciones fieldset span {
+  display: inline-flex;
+  align-items: center;
+  margin-right: var(--esp-16);
+}
+
+.botones {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-12);
+}
+
+.resultados {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Avisos fijos: mono pequeña en tinta secundaria. */
+.notas {
+  margin: var(--esp-8) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--tinta-2);
+  font-family: var(--fuente-datos);
+  font-size: var(--tam-datos);
+  line-height: var(--alto-linea-compacto);
+}
+
+/*
+ * Botón: mono en versalitas y chaflán de 10 px arriba a la derecha, cerrado con `::before` como en la ficha
+ * (Portal componentes.css:245-262). `--borde-boton` es el color del filete y de esa línea.
+ */
+button {
+  --borde-boton: var(--acento);
+  position: relative;
+  padding: var(--esp-8) var(--esp-16);
+  border: var(--grosor-filete) solid var(--borde-boton);
+  border-radius: 0;
+  background: var(--panel);
+  clip-path: polygon(0 0, calc(100% - var(--chaflan-boton)) 0, 100% var(--chaflan-boton), 100% 100%, 0 100%);
+  color: var(--acento);
+  font-family: var(--fuente-datos);
+  font-size: var(--tam-datos);
+  font-weight: var(--peso-datos-fuerte);
+  letter-spacing: var(--rastro-datos);
+  font-variant-caps: all-small-caps;
+  cursor: pointer;
+}
+
+button::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--grosor-filete));
+  left: calc(100% + var(--grosor-filete) - var(--chaflan-boton));
+  width: calc(var(--chaflan-boton) * 1.4142);
+  height: var(--grosor-filete);
+  pointer-events: none;
+  background: var(--borde-boton);
+  transform: rotate(45deg);
+  transform-origin: 0 50%;
+}
+
+button.principal {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+/* En la banda, el principal es blanco con texto índigo hondo (7,08:1, tokens.css). */
+.banda button.principal {
+  --borde-boton: var(--sobre-banda);
+  background: var(--sobre-banda);
+  color: var(--banda);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: var(--esp-16);
+  height: var(--esp-16);
+  margin: 0 var(--esp-8) 0 0;
+  accent-color: var(--acento);
+  vertical-align: middle;
+}
+
+/* Foco siempre visible, también sobre un recorte con chaflán (de ahí el desplazamiento hacia dentro, a 6 px). */
+:focus-visible {
+  outline: var(--grosor-foco) solid var(--foco);
+  outline-offset: calc(var(--esp-6) * -1);
+}
+
+input:focus-visible {
+  outline-offset: var(--esp-2);
+}
+
+/* El principal rellena de acento: su anillo va en `sobre-acento`, que contrasta con el relleno. */
+button.principal:focus-visible {
+  outline-color: var(--sobre-acento);
+}
+
+.banda button.principal:focus-visible {
+  outline-color: var(--banda);
+}
+
+button:disabled,
+input:disabled,
+[aria-disabled='true'] {
+  --borde-boton: var(--filete);
+  color: var(--tinta-3);
+  border-color: var(--filete);
+  opacity: var(--opacidad-inactivo);
+  cursor: not-allowed;
+}
+
+/* El nombre de lo que no se puede marcar solo cambia de tinta, sin opacidad: sigue a 4,5:1 (marca.md). */
+input:disabled + label {
+  color: var(--tinta-3);
+  cursor: not-allowed;
+}
+
+button.principal:disabled {
+  background: var(--plano);
+  color: var(--tinta-3);
+}
+
+/* Sobre la banda, el principal desactivado no se atenúa con opacidad (el texto bajaría a ~3:1): plano, tinta-3 y filete. */
+.banda button.principal:disabled {
+  --borde-boton: var(--filete);
+  background: var(--plano);
+  color: var(--tinta-3);
+  opacity: 1;
+}
+
+/* Estado: color más icono (✓ ● ◌ ✗) en el texto; nunca solo color. */
+.estado-bien {
+  color: var(--estado-bien);
+}
+
+.estado-marcha {
+  color: var(--estado-marcha);
+}
+
+.estado-atencion {
+  color: var(--estado-atencion);
+}
+
+.estado-fallo {
+  color: var(--estado-fallo);
+}

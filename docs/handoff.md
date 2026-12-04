@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.1.0` (con T15, PR #8, y T6, PR #9, ya fusionadas); la tarea siguiente abre su rama desde aquí |
-| **Fase / tarea** | T6 hecha y fusionada en `version/0.1.0` (PR #9, `f825085`, 2026-12-04, con la confirmación de la persona y el CI en verde): núcleo del Instalador en `installer/nucleo`, 62 tests; lo leve de sus revisiones en `docs/records/pending.md` |
+| **Rama** | `agent/T7-interfaz-instalador`, desde `origin/version/0.1.0` (`3f82b87`); vuelve a `version/0.1.0` por PR |
+| **Fase / tarea** | T7, interfaz Tauri del Instalador: pasos 1 a 4 hechos y revisados (comandos, pantalla, tokens, 42 tests de vitest); paso 5 hecho, revisión cerrada (Findings: 9): icono «GVT» provisional (Q-66), `bundle` de `tauri.conf.json` y `paquetes.yml` (lanzado una vez, run 47324415687 verde; el tag tiene que ser `vX.Y.Z` y casar con `tauri.conf.json`). Pendiente de la persona: el monograma real (Q-66). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | T7, interfaz Tauri del Instalador (`python3 .claude/gw/scripts/roadmap.py show T7`): rama `agent/T7-<tema>` desde `origin/version/0.1.0`, ficha `docs/tasks/T7.md` y presupuesto de compactaciones. Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Cargo: `bash installer/cargo.sh test` |
+| **Siguiente paso** | T7 cerrada: marca de revisión y PR de `agent/T7-interfaz-instalador` a `version/0.1.0`; la persona pidió fusionarlo con el CI en verde. Después, siguiente fila de la 0.1 en `docs/roadmap.md` (`roadmap.py list 0.1`) |
 | **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `934fa57` y en el PR #9 |
 
 ## Para la próxima publicación

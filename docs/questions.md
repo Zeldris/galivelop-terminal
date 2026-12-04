@@ -515,3 +515,156 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: sí; restaurar la copia es poco código y hace que aplicar sea seguro
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-58
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Cómo se organiza la ventana? a) una sola pantalla con dos bloques: Mod (versión instalada frente a publicada; Instalar o Actualizar) y Temas de terminal (los emuladores con casilla, oscuro o claro, Aplicar y Quitar); b) un asistente por pasos, como Tarkor
+- Recommendation: a: una sola pantalla; son dos tareas independientes y cortas, un asistente obliga a pasar por las dos
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-59
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué emuladores se listan? a) los seis, cada uno con su estado: no encontrado (atenuado, sin casilla), encontrado, o con el Tema aplicado (✓ verde, leído de su copia de seguridad); b) solo los encontrados
+- Recommendation: a: los seis listados; ves qué admite el Instalador y cuál tiene ya el Tema
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-60
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué color llevan el botón principal, los enlaces y el foco? a) el índigo de GVTerm (hondo #5341c9 en claro, claro #8f82ee en oscuro) y el celeste solo para «en marcha»; b) como el Portal: celeste para foco, enlaces y botón, e índigo solo en títulos y monograma
+- Recommendation: a: índigo; en GVTerm el celeste es el Estado «en marcha», y usarlo para foco y enlaces le daría otro significado
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-61
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Claro u oscuro en el Instalador? a) sigue al sistema y, si no dice nada, claro; b) claro siempre, con un conmutador que se recuerda; c) los dos: sigue al sistema y hay conmutador
+- Recommendation: a: sigue al sistema; nada que recordar y cumple «claro por defecto»
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-62
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Idioma de la interfaz (español e inglés)? a) el del sistema: español si empieza por es, si no inglés, sin selector; b) el del sistema, con un selector en la ventana
+- Recommendation: a: idioma del sistema, sin selector; ui de .claude/gw.json ya fija español e inglés
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-63
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Entran los paquetes en T7? a) no: T7 deja la app que compila y corre, y AppImage, deb y NSIS van con la release en T14; b) sí: AppImage, deb y NSIS sin firma, con un workflow que los construye a petición (workflow_dispatch) y los deja como artefactos
+- Recommendation: b: T13 prueba en máquinas reales y necesita algo que instalar; la release y su firma quedan en T14
+- Answer: b
+- Answered: 2026-12-04
+
+## Q-64
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: No hay Node en la máquina ni en el contenedor gvterm-dev. a) instalo nodejs y npm dentro de gvterm-dev (pacman) y un guion installer/npm.sh como cargo.sh; b) lo instalas tú en la máquina (nvm, flatpak u otro)
+- Recommendation: a: Node y npm dentro de gvterm-dev, con installer/npm.sh como cargo.sh; SteamOS tiene el sistema de solo lectura
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-65
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué comprueba el check en la interfaz? a) los tokens de la marca en front.tokens (formato DTCG) con front.py, que genera tokens.css y un Stylelint que solo deja usar tokens, más vitest con testing-library; b) lo mismo y además Playwright con capturas visuales; c) solo vitest
+- Recommendation: a: tokens + Stylelint + vitest; la ventana real se mira en T13
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-66
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Icono de la app: a) pides el monograma GVT a galivelop-image-generator en otra sesión y uso uno provisional hasta tenerlo; b) provisional hasta T14
+- Recommendation: a: pedir el monograma GVT a galivelop-image-generator en otra sesión, y uno provisional (GVT en Big Shoulders sobre índigo, recto) hasta tenerlo
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-67
+- Refs: T7, T14
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Cómo se descarga el Instalador? a) GitHub Releases con AppImage, deb, el .exe de NSIS y SHA256SUMS, y en el README enlaces fijos por sistema (releases/latest/download/<nombre sin versión>); b) lo mismo y una página en GitHub Pages; c) lo mismo y Flathub y winget
+- Recommendation: a: Releases con enlaces fijos en el README; Pages, Flathub y winget después de la 1.0 (Flathub choca con el aislamiento: el Instalador escribe la configuración de otros programas y lanza claude)
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-68
+- Refs: T7, T14
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Dónde entra? a) en el paso 5 de T7, nombres de archivo fijos y que el workflow publique los paquetes en una release al subir un tag v*; en T14, la sección «Descargar» del README y la v1.0.0; b) una tarea nueva
+- Recommendation: a: en el paso 5 de T7 y en T14, que ya hacen eso
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-69
+- Refs: T7, T14
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué se publica antes de la 1.0 para probar en T13? a) una pre-release v0.1.0 en GitHub con los paquetes; b) solo los artefactos del workflow en Actions
+- Recommendation: a: pre-release v0.1.0; los artefactos de Actions piden sesión en GitHub y caducan a los 90 días
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-70
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Composición de la ventana del Instalador, que salió genérica (solo tokens): a) banda índigo como la portada del Portal, b) hoja de pasos 01 Mod / 02 Temas, c) dos columnas
+- Recommendation: a) Banda índigo: banda índigo hondo a sangre arriba con título y versiones del Mod en cifras grandes, Temas como fichas con chaflán debajo, sobre papel cuadriculado de 24 px
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-71
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Selector ES/EN en la cabecera: Q-62 decía sin selector y la composición de Q-70 lo trae. ¿Se mantiene o se quita?
+- Recommendation: Mantenerlo: no guarda nada, cambia el idioma solo mientras la ventana está abierta; arranca en el del sistema (Q-62)
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-72
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Titular de la banda índigo: ¿«Pon al día / tu Claude Code» u otro?
+- Recommendation: «Pon al día / tu Claude Code» (en: «Keep up to date / your Claude Code»), ya aplicado
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-73
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Orden de los botones de Temas de terminal: ¿Quitar y luego Aplicar?
+- Recommendation: Quitar a la izquierda y Aplicar a la derecha, la acción principal al final, ya aplicado
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-74
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Peor caso de la pantalla del Instalador a 960×720: con 6 emuladores sin errores cabe (692 px), pero con una ficha con error largo sube a 795 px y tras Aplicar con un resultado de error largo a 939 px. a) Recomendado: «sin scroll» vale para el estado normal (sin errores); un error puede pedir scroll. Se cambia marca.md y medir-pantalla.py mide sin scroll solo los casos sin error y da los otros como aviso. b) Compactar estilos para que también el peor caso quepa en 720 (otra ronda de diseño y revisión antes del PR).
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04

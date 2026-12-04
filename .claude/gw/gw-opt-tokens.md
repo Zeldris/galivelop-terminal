@@ -26,6 +26,11 @@ las crea una vez; desde entonces son del proyecto.
 
 ## Ajustes en vigor
 
+- Modelo de la sesión principal: orquestar en Sonnet `medium`; Opus solo en decisiones de diseño (retro de T7, P7;
+  T7 orquestó en Opus: 173 llamadas a 114k de contexto medio). Se mide con `metrics.py quality`.
+- Encargos de pantalla: llevan la composición (`designReferences`), no solo los tokens; rehacer la de T7 costó ~8,5 M
+  (retro de T7, P1).
+
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.
 
 ## Referencias medidas
@@ -33,3 +38,5 @@ las crea una vez; desde entonces son del proyecto.
 <!-- Cifras medidas con las que comparar: fecha, sesión, contexto medio, llamadas, total. -->
 - 2026-12-03, revisión de T1: principal 14 llamadas, contexto medio 75k, 1,05 M; subagentes 51 llamadas, 2,86 M;
   total 3,91 M de entrada.
+- 2026-12-04, T7 entera: principal 173 llamadas, contexto medio 114k, 19,8 M; subagentes 21 (417 llamadas), 26,5 M;
+  total 46,2 M de entrada.
