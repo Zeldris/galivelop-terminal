@@ -113,6 +113,7 @@
 
   /* Medidas de la pantalla de 960×720: ficha mínima de la rejilla (3 por fila a 960 px, 1 por debajo de unos 580). */
   --ancho-ficha: 256px;
+  --alto-pantalla: 100vh;
 }
 
 @media (prefers-color-scheme: dark) {
