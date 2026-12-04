@@ -11,6 +11,7 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
   alga (la que falla, en magenta con ✗) y todo color de Estado lleva su icono (T9).
 - El test de marca del Instalador cierra huecos: más propiedades CSS prohibidas, estilos en línea desde el código,
   cada token atado a sus colores y toda unidad de longitud (T16).
+- El Mod muestra el nombre del repo como Proyecto también cuando la sesión está en un worktree (T18).
 
 ## 0.1.0 — Instalador
 

@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
-| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y fusionada (PR #13, `6117b73`; 2 leves a pendientes; las paletas, sin ver en pantalla); T16 hecha y fusionada (PR #14, `184818d`; leves a pendientes); T17, sin empezar. Presupuesto de compactaciones: 0 (T16). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
+| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y fusionada (PR #13, `6117b73`; 2 leves a pendientes; las paletas, sin ver en pantalla); T16 hecha y fusionada (PR #14, `184818d`; leves a pendientes); T17 en la rama `agent/T17-medir-pantalla`, PR #15 a `version/0.2.0` (su bitácora está en esa rama). T18 hecha en `agent/T18-proyecto-worktree` (Proyecto en un worktree), ya copiada a `~/.claude/mods/gvterm`, sin revisión ni PR. Presupuesto de compactaciones: 0 (T18). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
 | **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Seguir con T17 (`python3 .claude/gw/scripts/roadmap.py show T17`), rama `agent/T17-…` desde `version/0.2.0` y PR a ella; cada tarea hecha añade su línea `(T<n>)` bajo `## 0.2.0` en `CHANGELOG.md` |
-| **Check** | verde en `fd7d453` (CI del PR #14) |
+| **Siguiente paso** | 1) CI del PR #15 (`gh pr checks 15`); en verde, fusionarlo en `version/0.2.0`. 2) `git merge origin/version/0.2.0` en `agent/T18-proyecto-worktree` (worktree `.claude/worktrees/T18`), revisión con `gw-reviewer` y PR a `version/0.2.0` |
+| **Check** | T18: `claude plugin test mod` verde (9 tests); check entero sin correr. T17: CI de `c28ad4f` en marcha |
 
 ## Para la próxima publicación
 
