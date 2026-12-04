@@ -4,7 +4,8 @@ export type Trabajo = {
   id: string
   tipo: 'shell' | 'monitor' | 'workflow' | 'programada' | 'desconocido'
   desc: string
-  estado: 'running' | 'completed' | 'failed' | 'killed' | 'scheduled'
+  // `ended`: dejó de salir en background_tasks sin que llegase su aviso; no se sabe si bien o mal.
+  estado: 'running' | 'completed' | 'failed' | 'killed' | 'scheduled' | 'ended'
   // Cuándo se supo de él y, si ha terminado, cuándo (ms).
   inicio: number
   fin: number | null

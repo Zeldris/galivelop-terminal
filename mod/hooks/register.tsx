@@ -24,7 +24,7 @@ const TXT = {
     modeloT: 'Modelo · esfuerzo', tiempo: 'Tiempo', sinDatos: 'tras la 1.ª respuesta',
     agentes: 'Agentes', enMarcha: (n: number) => `● ${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
-    hecho: 'terminado', fallo: 'falló', parado: 'detenido',
+    hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ PREGUNTA PARA TI' : `◌ ${n} PREGUNTAS PARA TI`,
@@ -56,7 +56,7 @@ const TXT = {
     modeloT: 'Model · effort', tiempo: 'Time', sinDatos: 'after the 1st reply',
     agentes: 'Agents', enMarcha: (n: number) => `● ${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
-    hecho: 'done', fallo: 'failed', parado: 'stopped',
+    hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ A QUESTION FOR YOU' : `◌ ${n} QUESTIONS FOR YOU`,
@@ -356,23 +356,32 @@ async function refrescarTemp($: EngineInterface) {
 
 const ACTIVOS = ['pending', 'running', 'waiting']
 const TERMINADOS = ['completed', 'failed', 'killed']
-// Cuánto sigue en la tabla un subagente terminado.
-const RESTO_MS = 120_000
+// Cuánto sigue en la tabla lo terminado (un subagente o una fila del registro).
+const RESTO_MS = 30_000
 // Subagentes vistos en marcha: null mientras siguen; al terminar, cuándo se vio.
 const vistos = new Map<string, number | null>()
 
-const activos = () => foto.agentes.filter(a => ACTIVOS.includes(a.status))
+// El estado real de un subagente. `taskStatus` es el de la tarea tal como la guarda el motor: un subagente que
+// acabó su turno sale `completed` ahí aunque `status` siga en running o waiting porque algo lo retiene. Solo manda
+// cuando dice que acabó; `pending` y `paused` no cambian lo que dice `status`. `idle` (un compañero entre turnos)
+// ni trabaja ni ha acabado: sigue en la tabla, en reposo, y no cuenta como activo.
+function estadoAgente(a: AgentInfo): AgentInfo['status'] {
+  return TERMINADOS.includes(a.taskStatus) ? a.taskStatus as AgentInfo['status'] : a.status
+}
+
+const activos = () => foto.agentes.filter(a => ACTIVOS.includes(estadoAgente(a)))
 
 // Los que están en marcha, más los que han terminado hace poco (para ver cómo acabaron).
 // `recien` son los que han terminado desde la última lectura.
 function visibles(lista: AgentInfo[], ahora: number): { tabla: AgentInfo[]; recien: AgentInfo[] } {
   const recien: AgentInfo[] = []
   const tabla = lista.filter(a => {
-    if (ACTIVOS.includes(a.status)) {
+    const real = estadoAgente(a)
+    if (ACTIVOS.includes(real) || real === 'idle') {
       vistos.set(a.id, null)
       return true
     }
-    if (!TERMINADOS.includes(a.status) || !vistos.has(a.id)) return false
+    if (!TERMINADOS.includes(real) || !vistos.has(a.id)) return false
     if (vistos.get(a.id) === null) {
       vistos.set(a.id, ahora)
       recien.push(a)
@@ -390,6 +399,7 @@ function estado(s: AgentInfo['status']): { icono: string; texto: string; color: 
   if (s === 'failed') return { icono: '✗', texto: T.fallo, color: C.magenta }
   if (s === 'killed') return { icono: '✗', texto: T.parado, color: C.magenta }
   if (s === 'running') return { icono: '●', texto: T.trabaja, color: C.celeste }
+  if (s === 'idle') return { icono: '◌', texto: T.reposo, color: C.alga }
   return { icono: '◌', texto: s === 'pending' ? T.enCola : T.espera, color: C.ambar }
 }
 
@@ -397,7 +407,7 @@ function estado(s: AgentInfo['status']): { icono: string; texto: string; color: 
 //
 // Vive en $.state: sobrevive a recargar el mod. Los subagentes siguen saliendo de $.agent.list().
 // Se cambia el tag de forma si cambian los campos de Trabajo (lo guardado con otro tag se lee vacío).
-const registro = atom({ plugin: 'gvterm', key: 'trabajos' } as const, [], { shape: 'trabajos-1' })
+const registro = atom({ plugin: 'gvterm', key: 'trabajos' } as const, [], { shape: 'trabajos-2' })
 
 // Dice si el registro cambió (no si la función devolvió otra lista con lo mismo).
 async function anotar($: EngineInterface, cambio: (lista: Trabajo[]) => Trabajo[]): Promise<boolean> {
@@ -499,6 +509,8 @@ async function oirAviso($: EngineInterface, texto: string) {
     await anotar($, l => {
       const q = l.find(x => x.id === id)
       if (!q) return noCrear ? l : [...l, { id, tipo: 'desconocido', desc: resumen || id, estado, inicio: ahora, fin: ahora }]
+      // Una fila que acabó sin aviso (`ended`) toma el estado real del aviso, y se vuelve a avisar de ella.
+      if (q.estado === 'ended' && !q.oculto) return l.map(x => x === q ? { ...x, estado, fin: ahora, avisado: false } : x)
       return q.estado === 'running' || q.estado === 'scheduled'
         ? l.map(x => x === q ? { ...x, estado, fin: ahora } : x)
         : l
@@ -514,6 +526,17 @@ async function oirFinDeAgente($: EngineInterface, agentId: string | undefined) {
   await anotar($, l => l.some(x => x.conAgente && x.agente === agentId && x.estado === 'running')
     ? l.map(x => x.conAgente && x.agente === agentId && x.estado === 'running' ? { ...x, estado: 'killed', fin: ahora } : x)
     : l)
+}
+
+// Un fin visto sin su aviso: lo que `background_tasks` de un Stop (o SubagentStop) ya no lista ha acabado. La API no
+// dice cómo, así que la fila queda `ended`, nunca ✓ ni ✗. Con `undefined` no se sabe nada y no se toca. `agente` es
+// el subagente que para (`agent_id`); sin él, la sesión principal: cada parada cierra solo lo suyo.
+async function conciliar($: EngineInterface, vivos: readonly { id: string }[] | undefined, agente: string | undefined): Promise<boolean> {
+  if (!Array.isArray(vivos)) return false
+  const ids = new Set(vivos.map(v => v.id))
+  const ahora = await $.clock.now()
+  const acabo = (x: Trabajo) => x.estado === 'running' && x.agente === agente && !ids.has(x.id)
+  return anotar($, l => l.some(acabo) ? l.map(x => acabo(x) ? { ...x, estado: 'ended', fin: ahora } : x) : l)
 }
 
 // Quita lo que ya no se ve y devuelve lo que ha terminado desde el último aviso.
@@ -550,7 +573,9 @@ type Fila = {
 }
 
 function estadoTrabajo(x: Trabajo): { icono: string; texto: string; color: string } {
-  return x.estado === 'scheduled' ? { icono: '◌', texto: t().programada, color: C.ambar } : estado(x.estado)
+  if (x.estado === 'scheduled') return { icono: '◌', texto: t().programada, color: C.ambar }
+  if (x.estado === 'ended') return { icono: '○', texto: t().acabo, color: C.alga }
+  return estado(x.estado)
 }
 
 // «en 12m», «en 1h05», «en 30s» («in 12m» en inglés).
@@ -577,7 +602,7 @@ const TIPO_TRABAJO = (x: Trabajo) => {
 function filasTabla(amplia: boolean): Fila[] {
   const agentes = foto.agentes.map((a): Fila => {
     const ef = amplia ? esfuerzo(a.effort) : ''
-    return { id: 'ag' + a.id, desc: a.description || a.label, tipo: a.type, estado: estado(a.status),
+    return { id: 'ag' + a.id, desc: a.description || a.label, tipo: a.type, estado: estado(estadoAgente(a)),
       modelo: nombreModelo(a.model) + (ef ? ' · ' + ef : ''), tokens: miles(a.tokenCount), tiempo: tiempoDe(a), coste: dolares(a.cost) }
   })
   const trabajos = foto.trabajos.map((x): Fila => ({
@@ -626,16 +651,18 @@ async function refrescar($: EngineInterface) {
     const e = estadoTrabajo(x)
     try {
       $.ui.toast(`${e.icono} ${x.desc} · ${e.texto} (${tiempoTrabajo(x)})`,
-        { timeoutMs: x.estado === 'completed' ? 6000 : 15000 })
+        { timeoutMs: x.estado === 'completed' || x.estado === 'ended' ? 6000 : 15000 })
     } catch { /* sin avisos */ }
   }
   for (const a of recien) {
-    const e = estado(a.status)
+    const e = estado(estadoAgente(a))
     try {
       $.ui.toast(`${e.icono} ${a.description || a.label} · ${e.texto} (${tiempoDe(a)}, ${dolares(a.cost)})`,
-        { timeoutMs: a.status === 'completed' ? 6000 : 15000 })
+        { timeoutMs: estadoAgente(a) === 'completed' ? 6000 : 15000 })
     } catch { /* sin avisos */ }
   }
+  // Lo que acaba de terminar se quita a los RESTO_MS justos, sin esperar al siguiente reloj de 10 s.
+  if (recien.length > 0 || reg.recien.length > 0) $.clock.after(RESTO_MS + 100, () => { void refrescar($).catch(() => {}) })
   const u = foto.usage
   const nueva = JSON.stringify([
     idioma,
@@ -644,7 +671,7 @@ async function refrescar($: EngineInterface) {
     u?.context.percent, u?.context.tokens, u?.cost?.usd.toFixed(2),
     u?.rateLimits.map(r => [r.kind, r.percentUsed, r.resetsAt]),
     u?.promptCache?.expiresAt ? Math.round((u.promptCache.expiresAt - foto.ahora) / 60000) : null,
-    foto.agentes.map(a => [a.id, a.status, a.model, a.effort, Math.round(a.tokenCount / 1000), a.cost?.usd.toFixed(2),
+    foto.agentes.map(a => [a.id, estadoAgente(a), a.model, a.effort, Math.round(a.tokenCount / 1000), a.cost?.usd.toFixed(2),
       Math.floor((foto.ahora - a.startTime) / 10_000)]),
     foto.trabajos.map(x => [x.id, x.estado, x.desc, x.fin, x.repite, x.salta && Math.floor(Math.max(0, x.salta - foto.ahora) / 60000),
       Math.floor((foto.ahora - x.inicio) / 10_000)]),
@@ -775,6 +802,29 @@ export const register: Register = on => {
   on('command.run', { command: 'gvterm' }, async $ => ({ text: await alternarPanel($) }))
   on('command.run', { command: 'gvterm-lang' }, async ($, e) => ({ text: await cambiarIdioma($, e.args) }))
 
+  // La sesión (o un subagente) para y dice qué sigue en vuelo: lo que falta del registro ha acabado.
+  on('classic.Stop', async ($, e, next) => {
+    try {
+      await conciliar($, e.background_tasks, undefined)
+      await refrescar($)
+    } catch { /* sin registro */ }
+    return next(e)
+  })
+  on('classic.SubagentStop', async ($, e, next) => {
+    try {
+      await conciliar($, e.background_tasks, e.agent_id)
+      await refrescar($)
+    } catch { /* sin registro */ }
+    return next(e)
+  })
+
+  // El informe de un subagente: su estado ya cambió, la tabla no espera al reloj.
+  on('agent.report', async ($, e, next) => {
+    const r = await next(e)
+    void refrescar($).catch(() => {})
+    return r
+  })
+
   on('turn.complete', async ($, e, next) => {
     await oirFinDeAgente($, e.agentId)
     await refrescarGit($)
@@ -803,6 +853,19 @@ export const register: Register = on => {
     if (e.origin?.kind === 'task-notification') {
       try {
         await oirAviso($, e.text)
+        void refrescar($).catch(() => {})
+      } catch { /* sin registro */ }
+    }
+    return next(e)
+  })
+
+  // Segundo canal del aviso de fin: la fila de la sesión que lo guarda (origin `task-notification`), con su texto.
+  // Se oye sin cambiarla; aplicar un mismo aviso dos veces no cambia nada la segunda.
+  on('session.append', async ($, e, next) => {
+    if (e.origin.kind === 'task-notification') {
+      try {
+        const texto = e.message.content.map(b => b.type === 'text' && typeof b.text === 'string' ? b.text : '').join('\n')
+        await oirAviso($, texto)
         void refrescar($).catch(() => {})
       } catch { /* sin registro */ }
     }
