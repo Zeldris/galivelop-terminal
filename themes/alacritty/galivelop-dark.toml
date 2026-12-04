@@ -4,7 +4,7 @@
 background = "#0d171e"
 foreground = "#e6eef3"
 bright_foreground = "#e6eef3"
-dim_foreground = "#e6eef3"
+dim_foreground = "#8fb09e"
 
 [colors.cursor]
 cursor = "#6c5ce7"

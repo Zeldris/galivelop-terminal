@@ -68,8 +68,9 @@ Cada color brillante repite el normal: no hay tonos fuera de esta hoja. Los neut
 | blanco | tinta | alga |
 | blanco brillante | tinta | alga |
 
-Fondo y texto son fondo y tinta. El cursor es índigo vivo `#6C5CE7` y la selección, fondo filete con texto tinta, en
-los dos modos. En un Tema de terminal estos colores no significan nada por sí mismos: son los que pide cada programa.
+Fondo y texto son fondo y tinta. El texto atenuado es alga en los dos modos, donde el emulador deja fijarlo (Konsole
+y Alacritty); los colores ANSI atenuados repiten el normal. El cursor es índigo vivo `#6C5CE7` y la selección, fondo
+filete con texto tinta, en los dos modos. En un Tema de terminal estos colores no significan nada por sí mismos: son los que pide cada programa.
 
 ## Oscuro y claro
 
@@ -104,7 +105,7 @@ texto blanco sobre celeste…, que rigen tal cual en el Instalador):
 
 ## Dónde se aplica
 
-- T5, Temas de terminal: los 16 colores ANSI salen de esta paleta (ver «Los 16 colores ANSI»; Q-46 a Q-48).
+- T5, Temas de terminal: los 16 colores ANSI salen de esta paleta (ver «Los 16 colores ANSI»; Q-46 a Q-49).
 - T7, interfaz del Instalador: la familia entera, en claro por defecto.
 - T9, paleta Galivelop en el mod: sustituye la paleta actual de `mod/hooks/register.tsx` y pone al día la tabla de colores
   del README, que hoy describe el mod tal como es (con amarillo y rojo).

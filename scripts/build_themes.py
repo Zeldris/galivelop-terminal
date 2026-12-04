@@ -52,6 +52,7 @@ def theme(mode):
         "bright": [bright_black, *hues, bright_white],
         "background": tones["fondo"],
         "foreground": tones["tinta"],
+        "dim_foreground": tones["alga"],
         "cursor": CURSOR,
         "cursor_text": tones["fondo"],
         "selection_background": tones["filete"],
@@ -67,7 +68,7 @@ def konsole_scheme(t):
     sections = []
     for suffix in ("", "Intense", "Faint"):
         sections.append(("Background" + suffix, t["background"]))
-        sections.append(("Foreground" + suffix, t["foreground"]))
+        sections.append(("Foreground" + suffix, t["dim_foreground" if suffix == "Faint" else "foreground"]))
     for i in range(8):
         sections.append((f"Color{i}", t["normal"][i]))
         sections.append((f"Color{i}Intense", t["bright"][i]))
@@ -107,7 +108,8 @@ def alacritty(t):
     return (
         HEADER.format(**t)
         + table("primary", [
-            ("background", t["background"]), ("foreground", fg), ("bright_foreground", fg), ("dim_foreground", fg),
+            ("background", t["background"]), ("foreground", fg),
+            ("bright_foreground", fg), ("dim_foreground", t["dim_foreground"]),
         ])
         + table("cursor", [("cursor", t["cursor"]), ("text", t["cursor_text"])])
         + table("selection", [("background", t["selection_background"]), ("text", t["selection_foreground"])])

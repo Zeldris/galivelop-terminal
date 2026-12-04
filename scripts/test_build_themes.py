@@ -40,6 +40,7 @@ EXPECTED = {
         ],
         "bg": "#0d171e",
         "fg": "#e6eef3",
+        "dim_fg": "#8fb09e",
         "cursor": "#6c5ce7",
         "cursor_text": "#0d171e",
         "sel_bg": "#2b3d49",
@@ -53,6 +54,7 @@ EXPECTED = {
         ],
         "bg": "#fbfcfd",
         "fg": "#13212b",
+        "dim_fg": "#5d7a6a",
         "cursor": "#6c5ce7",
         "cursor_text": "#fbfcfd",
         "sel_bg": "#b9cbd6",
@@ -139,7 +141,7 @@ class Formats(unittest.TestCase):
                 self.assertEqual(color(f"Color{i}Faint"), e["ansi"][i])
             for suffix in ("", "Intense", "Faint"):
                 self.assertEqual(color("Background" + suffix), e["bg"])
-                self.assertEqual(color("Foreground" + suffix), e["fg"])
+                self.assertEqual(color("Foreground" + suffix), e["dim_fg"] if suffix == "Faint" else e["fg"])
             self.assertEqual(len(conf.sections()), 31)
 
     def test_konsole_profile_carries_the_cursor(self):
@@ -171,7 +173,7 @@ class Formats(unittest.TestCase):
             self.assertEqual(data, {"colors": {
                 "primary": {
                     "background": e["bg"], "foreground": e["fg"],
-                    "bright_foreground": e["fg"], "dim_foreground": e["fg"],
+                    "bright_foreground": e["fg"], "dim_foreground": e["dim_fg"],
                 },
                 "cursor": {"cursor": e["cursor"], "text": e["cursor_text"]},
                 "selection": {"background": e["sel_bg"], "text": e["sel_fg"]},
@@ -250,7 +252,7 @@ class Brand(unittest.TestCase):
 
     def test_text_colors_reach_4_5_on_their_background(self):
         for mode, e in EXPECTED.items():
-            for color in [*e["ansi"][1:7], e["fg"]]:
+            for color in [*e["ansi"][1:7], e["fg"], e["dim_fg"]]:
                 with self.subTest(mode=mode, color=color):
                     self.assertGreaterEqual(contrast(color, e["bg"]), 4.5)
 
