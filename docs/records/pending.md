@@ -37,6 +37,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T5 (revisión, leve): con `core.autocrlf=true`, `--check` y los tests saldrían en rojo (sin probar en Windows); `themes/** text eol=lf` en `.gitattributes`.
 - T5 (revisión, observación): los pasos no avisan de que colores ya puestos en Alacritty, Kitty o Ghostty pueden imponerse al tema (sin probar); no hay versión mínima de Python declarada (`tomllib` pide 3.11).
 - T15 (otra máquina, lo comprueba la persona en T13): `coretemp` y `radeon` solo están probados con un test; verlos en un equipo con CPU Intel y otro con GPU AMD antigua.
+- T15 (revisión de la 0.1.0, leve): con dos sensores del mismo tipo (dos `coretemp` en multisocket, iGPU y dGPU `amdgpu`), `refrescarTemp` de `mod/hooks/register.tsx` se queda con el último leído, no con el más caliente. Arreglo: `Math.max` por tipo.
 - T5 (observación): en `scripts/test_build_themes.py`, un error dentro de `Formats.each()` sale como `RuntimeError: generator ignored GeneratorExit` y tapa el motivo.
 - T7 (revisión del paso 2, leve): la lista `apt` de `ciInstall` no lleva fecha ni fuente (requisitos de Tauri v2 en Linux) y quizá sobran `librsvg2-dev`, `libxdo-dev` y `libayatana-appindicator3-dev` sin bandeja; corre en cada push sin caché.
 - T7 (revisión del paso 2, leve): `installer/npm.sh` no mira `package.json` en el sello de instalación (solo `package-lock.json`), no carga nvm/fnm/volta y no hay `engines.node`; en Windows depende de Git Bash, sin probar (T13).

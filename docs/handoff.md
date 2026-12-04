@@ -11,7 +11,7 @@
 | **Rama** | `version/0.1.0` (PR #10 de T7 fusionado en `83918f1`) |
 | **Fase / tarea** | 0.1.0: todas sus filas hechas (T4, T5, T6, T15, T7). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Llevar la 0.1.0 a `main`, **con la confirmación de la persona**: quitar «(en curso)» de `## 0.1.0` en `CHANGELOG.md`, las tres fases de «Antes de ir a `main`» (revisión del diff contra `origin/main` desde la última de bloque, `gw-opt-tokens` y `retro` presentadas, marca) y PR de `version/0.1.0` a `main`; después, tag `v0.1.0` (lanza `paquetes.yml`) |
+| **Siguiente paso** | Llevar la 0.1.0 a `main`, **con la confirmación de la persona**. Fase 1 hecha: `CHANGELOG.md` cerrado (sin «(en curso)», con T6 y T7) y revisión desde la última de bloque (solo docs) más el commit de T15 que no tenía revisión (`c5986f3`, 0 aceptados, un leve a `pending.md`). Falta: fase 2 (`gw-opt-tokens` y `retro` presentadas a la persona), fase 3 (`reviewed.sh`, descripción con `pr`) y PR de `version/0.1.0` a `main`; después, tag `v0.1.0` (lanza `paquetes.yml`) |
 | **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `ad58f0d` y en el PR #10 |
 
 ## Para la próxima publicación

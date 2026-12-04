@@ -2,13 +2,17 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
-## 0.1.0 — Instalador (en curso)
+## 0.1.0 — Instalador
 
 - El repo se parte en `mod/`, `installer/` y `themes/`; el check falla si a una rama `version/X.Y.0`, o a su PR a
   `main`, le falta su entrada en este archivo (T4).
 - Temas de terminal Galivelop, oscuro (por defecto) y claro, para Konsole, Kitty, Alacritty, Ghostty, GNOME
   Terminal y Windows Terminal, generados desde una sola paleta; sin probar aún en pantalla (T5).
 - La temperatura de la Máquina también sale de `coretemp` (CPU Intel) y `radeon` (GPU AMD antiguas) (T15).
+- Núcleo del Instalador: detecta los Emuladores de terminal, instala y actualiza el Mod con `claude plugin`, compara
+  la versión instalada con la publicada y aplica o quita los Temas marcados (T6).
+- Interfaz del Instalador con Tauri v2 y la marca Galivelop, para Linux y Windows, con paquetes generados al
+  publicar un tag `vX.Y.Z`; el icono «GVT» es provisional (T7).
 
 ## 0.0.0 — Diseño (no se publica)
 

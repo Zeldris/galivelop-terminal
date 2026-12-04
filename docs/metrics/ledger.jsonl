@@ -335,3 +335,6 @@
 {"agent":"main","branch":"agent/T7-interfaz-instalador","cacheRead":123378,"cacheWrite":569,"date":"2026-12-04","input":2,"model":"claude-opus-5-5","output":153,"recorded":"2026-12-04T12:33:05Z","refs":[],"session":"ad714f82"}
 {"agent":"main","branch":"agent/T7-interfaz-instalador","cacheRead":133744,"cacheWrite":22184,"date":"2026-12-04","input":8,"model":"claude-opus-5-5","output":1122,"recorded":"2026-12-04T12:35:12Z","refs":[],"session":"4ed7fc31"}
 {"agent":"main","branch":"agent/T7-interfaz-instalador","cacheRead":39704,"cacheWrite":814,"date":"2026-12-04","input":2,"model":"claude-opus-5-5","output":191,"recorded":"2026-12-04T12:35:19Z","refs":[],"session":"4ed7fc31"}
+{"agent":"main","branch":"version/0.1.0","cacheRead":678014,"cacheWrite":10351,"date":"2026-12-04","input":32,"model":"claude-opus-5-5","output":6233,"recorded":"2026-12-04T12:57:20Z","refs":["T7"],"session":"4ed7fc31"}
+{"agent":"main","branch":"version/0.1.0","cacheRead":50869,"cacheWrite":1312,"date":"2026-12-04","input":2,"model":"claude-opus-5-5","output":122,"recorded":"2026-12-04T12:57:25Z","refs":["T7"],"session":"4ed7fc31"}
+{"agent":"main","branch":"version/0.1.0","cacheRead":104861,"cacheWrite":680,"date":"2026-12-04","input":6,"model":"claude-opus-5-5","output":209,"recorded":"2026-12-04T12:59:27Z","refs":["T7"],"session":"4ed7fc31"}
