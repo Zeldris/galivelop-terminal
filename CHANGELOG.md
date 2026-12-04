@@ -11,6 +11,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
   real (T21).
 - La Línea de estado dice qué espera la sesión: un permiso (con su herramienta), una pregunta, un diálogo, el límite de
   uso con la hora a la que vuelve, o el trabajo en segundo plano que sigue en marcha (T11).
+- `/gvterm-full` y `/gvterm-mini` salen al autocompletar; sin pantalla completa, `full` lo dice y abre el Panel donde
+  quepa, y el mini y el Panel nunca están a la vez (T22).
 
 ## 0.2.0 — Lenguaje y marca en el Mod
 

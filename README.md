@@ -6,6 +6,8 @@ Mod para Claude Code, en castellano o inglés:
 - Panel de estado con `/gvterm` (incluye la tabla de subagentes). `/gvterm full` lo abre a ventana entera (Esc lo
   devuelve a su sitio) y `/gvterm mini` pone y quita una fila sobre el prompt: espera, segundo plano por tipo,
   contexto y coste.
+  El mini y el panel nunca están a la vez. `/gvterm-full` y `/gvterm-mini` salen al autocompletar; sin la pantalla
+  completa de Claude Code, el panel se abre donde quepa.
 - Tabla de segundo plano: tipo, modelo y esfuerzo, tokens, estado, tiempo y coste. Los terminados siguen 30 s en
   la tabla y sale un aviso al acabar o fallar. Con menos de 96 columnas se oculta el tipo y el estado queda en icono.
 - Tarea en curso (rama `agent/<id>-…`, marca `gw/current-task` o último commit) y estado del CI de la rama (con `gh`,
@@ -104,7 +106,7 @@ claude plugin marketplace remove gvterm
 
 ## English
 
-GVTerm is a Claude Code mod: status line, `/gvterm` status panel (`/gvterm full` for the whole window, `/gvterm mini` for a one-row summary above the prompt), tool labels and highlighted prompts.
+GVTerm is a Claude Code mod: status line, `/gvterm` status panel (`/gvterm full` or `/gvterm-full` for the whole window, `/gvterm mini` or `/gvterm-mini` for a one-row summary above the prompt), tool labels and highlighted prompts.
 Run `claude plugin marketplace add Zeldris/galivelop-terminal` (or the path of a local clone) and
 `claude plugin install gvterm@gvterm`. If you installed it with the repository root as the plugin, uninstall it, remove
 the marketplace and install again. Switch language with `/gvterm-lang en`.
