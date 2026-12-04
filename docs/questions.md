@@ -842,14 +842,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-94
 - Refs: T21
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: T21, tabla de segundo plano (prototipo mod/prototype-T21-panel.py). a) Recomendado: A — 2 espacios entre columnas, cifras a la derecha, cada columna mide su texto más largo y la descripción se queda con el resto, así Coste acaba siempre en el borde derecho. b) B — igual, pero la descripción también mide su texto: la tabla queda junta a la izquierda y lo que sobra, vacío a la derecha (a 160 columnas se lee más fácil de un vistazo).
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
 
 ## Q-95
 - Refs: T21
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: T21, /gvterm mini (una fila sobre el prompt; debajo ya está la Línea de estado). a) Recomendado: M1 — Espera («◌ espera: permiso Bash»), segundo plano contado por tipo («● 2 subagentes ● 2 shells ● 1 monitor ◌ 1 programada»), contexto con barra y coste; si no cabe, se caen coste y luego contexto. b) M2 — Espera corta y el segundo plano por nombre con su tiempo («● gw-worker 4m10 ● test mod 1m05 …»), luego ctx y coste.
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
