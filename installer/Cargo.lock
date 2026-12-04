@@ -1175,9 +1175,12 @@ dependencies = [
 name = "gvterm"
 version = "0.0.0"
 dependencies = [
+ "gvterm-nucleo",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
+ "tempfile",
 ]
 
 [[package]]

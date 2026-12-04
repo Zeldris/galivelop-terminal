@@ -4,7 +4,9 @@
 //! sin que la vea una persona.
 
 use crate::ejecutor::{Ejecutor, ErrorEjecutar, Salida};
+use serde::Serialize;
 use serde_json::Value;
+use std::cmp::Ordering;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -26,6 +28,10 @@ pub enum ErrorMod {
         detalle: String,
     },
     Io(String),
+    /// Una versión que no es semver (`MAYOR.MENOR.PARCHE`, con `-prelanzamiento` y `+compilación` opcionales).
+    VersionInvalida(String),
+    /// El Mod está instalado pero el marketplace no publica su versión: no se puede decir si hay actualización.
+    SinVersionPublicada,
 }
 
 impl fmt::Display for ErrorMod {
@@ -49,6 +55,10 @@ impl fmt::Display for ErrorMod {
                 )
             }
             ErrorMod::Io(d) => write!(f, "error de entrada y salida: {d}"),
+            ErrorMod::VersionInvalida(v) => write!(f, "la versión «{v}» no es una versión semver"),
+            ErrorMod::SinVersionPublicada => {
+                write!(f, "el marketplace no publica la versión del Mod")
+            }
         }
     }
 }
@@ -165,6 +175,110 @@ pub fn instalar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
 pub fn actualizar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
     claude(ej, &["plugin", "update", ID_PLUGIN])?;
     Ok(())
+}
+
+/// Estado del Mod frente al marketplace, para la interfaz.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "estado", rename_all = "snake_case")]
+pub enum EstadoMod {
+    SinInstalar {
+        publicada: Option<String>,
+    },
+    AlDia {
+        instalada: String,
+        publicada: String,
+    },
+    ConActualizacion {
+        instalada: String,
+        publicada: String,
+    },
+}
+
+/// Estado del Mod desde su versión instalada y la publicada. Una instalada más nueva que la publicada cuenta como al
+/// día. Si alguna de las dos no es semver (la CLI da `unknown` a veces) es `ErrorMod::VersionInvalida`, nunca un
+/// estado inventado; instalado sin versión publicada es `ErrorMod::SinVersionPublicada`.
+pub fn estado_mod(instalada: Option<&str>, publicada: Option<&str>) -> Result<EstadoMod, ErrorMod> {
+    let Some(i) = instalada else {
+        return Ok(EstadoMod::SinInstalar {
+            publicada: publicada.map(str::to_string),
+        });
+    };
+    let p = publicada.ok_or(ErrorMod::SinVersionPublicada)?;
+    let (instalada, publicada) = (i.to_string(), p.to_string());
+    Ok(if comparar_versiones(i, p)? == Ordering::Less {
+        EstadoMod::ConActualizacion {
+            instalada,
+            publicada,
+        }
+    } else {
+        EstadoMod::AlDia {
+            instalada,
+            publicada,
+        }
+    })
+}
+
+type Semver<'a> = ([u64; 3], Vec<&'a str>);
+
+fn parsear_semver(v: &str) -> Option<Semver<'_>> {
+    let sin_build = v.split('+').next()?;
+    let (nucleo, pre) = match sin_build.split_once('-') {
+        Some((n, p)) => (n, Some(p)),
+        None => (sin_build, None),
+    };
+    let mut numeros = [0u64; 3];
+    let mut partes = nucleo.split('.');
+    for n in &mut numeros {
+        let t = partes.next()?;
+        // Sin ceros a la izquierda, como manda semver.
+        if t.is_empty()
+            || (t.len() > 1 && t.starts_with('0'))
+            || !t.bytes().all(|b| b.is_ascii_digit())
+        {
+            return None;
+        }
+        *n = t.parse().ok()?;
+    }
+    if partes.next().is_some() {
+        return None;
+    }
+    let pre: Vec<&str> = pre.map_or(vec![], |p| p.split('.').collect());
+    let valido = pre
+        .iter()
+        .all(|t| !t.is_empty() && t.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'));
+    valido.then_some((numeros, pre))
+}
+
+/// Compara dos versiones semver (la compilación `+x` no cuenta): `0.10.0` > `0.9.0`, y un prelanzamiento es menor que
+/// su versión (`1.0.0-rc.1` < `1.0.0`). Una versión que no es semver da `ErrorMod::VersionInvalida`.
+pub fn comparar_versiones(a: &str, b: &str) -> Result<Ordering, ErrorMod> {
+    let invalida = |v: &str| ErrorMod::VersionInvalida(v.to_string());
+    let (na, pa) = parsear_semver(a).ok_or_else(|| invalida(a))?;
+    let (nb, pb) = parsear_semver(b).ok_or_else(|| invalida(b))?;
+    Ok(na
+        .cmp(&nb)
+        .then_with(|| match (pa.is_empty(), pb.is_empty()) {
+            (true, true) => Ordering::Equal,
+            (true, false) => Ordering::Greater,
+            (false, true) => Ordering::Less,
+            (false, false) => comparar_prelanzamientos(&pa, &pb),
+        }))
+}
+
+fn comparar_prelanzamientos(a: &[&str], b: &[&str]) -> Ordering {
+    for (x, y) in a.iter().zip(b) {
+        let o = match (x.parse::<u64>(), y.parse::<u64>()) {
+            (Ok(x), Ok(y)) => x.cmp(&y),
+            // Un identificador numérico es menor que uno alfanumérico.
+            (Ok(_), Err(_)) => Ordering::Less,
+            (Err(_), Ok(_)) => Ordering::Greater,
+            (Err(_), Err(_)) => x.cmp(y),
+        };
+        if o != Ordering::Equal {
+            return o;
+        }
+    }
+    a.len().cmp(&b.len())
 }
 
 #[cfg(test)]
@@ -374,5 +488,95 @@ mod tests {
             assert!(!args.contains(&"-y"), "{orden}");
             assert!(!args.contains(&"--accept-command"), "{orden}");
         }
+    }
+
+    #[test]
+    fn versiones_se_comparan_como_semver() {
+        let c = |a, b| comparar_versiones(a, b).unwrap();
+        assert_eq!(c("0.10.0", "0.9.0"), Ordering::Greater);
+        assert_eq!(c("0.9.0", "0.10.0"), Ordering::Less);
+        assert_eq!(c("1.2.3", "1.2.3"), Ordering::Equal);
+        assert_eq!(c("1.2.3+a", "1.2.3+b"), Ordering::Equal);
+        assert_eq!(c("1.0.0-rc.1", "1.0.0"), Ordering::Less);
+        assert_eq!(c("1.0.0", "1.0.0-rc.1"), Ordering::Greater);
+        assert_eq!(c("1.0.0-alpha", "1.0.0-alpha.1"), Ordering::Less);
+        assert_eq!(c("1.0.0-alpha.2", "1.0.0-alpha.10"), Ordering::Less);
+        assert_eq!(c("1.0.0-1", "1.0.0-alpha"), Ordering::Less);
+        assert_eq!(c("1.0.0-alpha", "1.0.0-beta"), Ordering::Less);
+        assert_eq!(c("2.0.0", "1.99.99"), Ordering::Greater);
+    }
+
+    #[test]
+    fn version_que_no_es_semver_es_error_con_la_version() {
+        for mala in [
+            "unknown", "", "1.2", "1.2.3.4", "01.2.3", "v1.2.3", "1.2.3-", "1.a.3",
+        ] {
+            assert_eq!(
+                comparar_versiones(mala, "1.0.0"),
+                Err(ErrorMod::VersionInvalida(mala.to_string())),
+                "{mala:?}"
+            );
+            assert_eq!(
+                comparar_versiones("1.0.0", mala),
+                Err(ErrorMod::VersionInvalida(mala.to_string()))
+            );
+        }
+    }
+
+    #[test]
+    fn estado_sin_instalar_al_dia_y_con_actualizacion() {
+        assert_eq!(
+            estado_mod(None, Some("0.2.0")),
+            Ok(EstadoMod::SinInstalar {
+                publicada: Some("0.2.0".into())
+            })
+        );
+        let v = |i: &str, p: &str| (i.to_string(), p.to_string());
+        let (instalada, publicada) = v("0.9.0", "0.10.0");
+        assert_eq!(
+            estado_mod(Some("0.9.0"), Some("0.10.0")),
+            Ok(EstadoMod::ConActualizacion {
+                instalada,
+                publicada
+            })
+        );
+        let (instalada, publicada) = v("0.10.0", "0.10.0");
+        assert_eq!(
+            estado_mod(Some("0.10.0"), Some("0.10.0")),
+            Ok(EstadoMod::AlDia {
+                instalada,
+                publicada
+            })
+        );
+        // Más nueva que la publicada: al día, no hay nada que actualizar.
+        assert!(matches!(
+            estado_mod(Some("0.11.0"), Some("0.10.0")),
+            Ok(EstadoMod::AlDia { .. })
+        ));
+    }
+
+    #[test]
+    fn estado_con_versiones_dudosas_es_error() {
+        assert_eq!(
+            estado_mod(Some("unknown"), Some("0.1.0")),
+            Err(ErrorMod::VersionInvalida("unknown".into()))
+        );
+        assert_eq!(
+            estado_mod(Some("0.1.0"), None),
+            Err(ErrorMod::SinVersionPublicada)
+        );
+        assert_eq!(
+            estado_mod(None, None),
+            Ok(EstadoMod::SinInstalar { publicada: None })
+        );
+    }
+
+    #[test]
+    fn estado_se_serializa_con_su_etiqueta() {
+        let e = estado_mod(Some("0.1.0"), Some("0.2.0")).unwrap();
+        assert_eq!(
+            serde_json::to_value(&e).unwrap(),
+            serde_json::json!({"estado":"con_actualizacion","instalada":"0.1.0","publicada":"0.2.0"})
+        );
     }
 }
