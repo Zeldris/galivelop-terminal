@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T6-nucleo-instalador`, desde `origin/version/0.1.0` (con T15 ya fusionada, PR #8) |
-| **Fase / tarea** | T6: ficha en [`docs/tasks/T6.md`](tasks/T6.md); pasos 1 a 4 de 6 hechos (paso 3: el Mod con la CLI; paso 4: `copias.rs`, `temas.rs` y `aplicar.rs` en Konsole, Kitty, Alacritty y Ghostty; 49 tests). Revisión de bloque de `ad09aab..HEAD` en curso. Presupuesto de compactaciones: 2 |
+| **Fase / tarea** | T6: ficha en [`docs/tasks/T6.md`](tasks/T6.md); pasos 1 a 4 de 6 hechos y revisados (bloque `ad09aab..b693a01`: 2 leves, a pendientes, `Findings: 2`; paso 4: `copias.rs`, `temas.rs` y `aplicar.rs` en Konsole, Kitty, Alacritty y Ghostty; 49 tests). Presupuesto de compactaciones: 2 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Arreglos de la revisión de bloque de `ad09aab..HEAD` (commit con `Findings: <n>`); luego paso 5 de la ficha: GNOME Terminal (dconf, por `Ejecutor`) y Windows Terminal (`settings.json` con comentarios), hoy `NoSoportado`. Cargo: `bash installer/cargo.sh test`. Aquí el Mod está como `gvterm@inline`. Q-50: se confirma en T13 |
-| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local; CI verde en `c655e69`, el del paso 4 por ver |
+| **Siguiente paso** | Paso 5 de la ficha: GNOME Terminal (dconf, por `Ejecutor`, con el volcado en `extras` del manifiesto de `copias.rs`) y Windows Terminal (`settings.json` con comentarios), hoy `NoSoportado`. Cargo: `bash installer/cargo.sh test`. Aquí el Mod está como `gvterm@inline`. Q-50: se confirma en T13 |
+| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local; CI verde en `b693a01` |
 
 ## Para la próxima publicación
 

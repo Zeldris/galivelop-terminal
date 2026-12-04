@@ -4,6 +4,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- T6 (revisión del bloque, leve): `copias.rs` `guardar` usa `is_file()`; si `kitty.conf` o el `config` de Ghostty es un enlace simbólico roto, se apunta `existia=false`, la escritura crea el destino del enlace y quitar borra el enlace de la persona. Arreglo: `symlink_metadata` y `ConfigIlegible` ante un enlace roto, o apuntar el enlace y recrearlo.
+- T6 (revisión del bloque, leve): `plugin.rs` `version_de_plugin_json` traga con `.ok()?` un `plugin.json` ilegible o roto del clon del marketplace y da «no publicada»; debería dar `ErrorMod::Io`/`Json` con la ruta y dejar `None` solo cuando falta `version`.
+- T6 (Alacritty): `general.import` recibe la ruta absoluta de esta máquina; con el `alacritty.toml` en unos dotfiles compartidos se rompe en otro equipo. Escribir `~/…` cuando cuelga de la carpeta personal.
+- T6 (Kitty, Ghostty): en una configuración con finales CRLF, la línea añadida lleva solo LF (quitar lo devuelve igual byte a byte). Usar el final de línea del archivo.
+- T6 (test): `copias_de_instalaciones_distintas_no_se_pisan` solo compara las claves; aplicar en la instalación del sistema y en la flatpak y comprobar que las dos copias conviven.
+- T7 (interfaz): quitar el Tema devuelve la copia original (Q-57) y pierde lo que la persona editó después de aplicar; avisarlo en la pantalla antes de quitar.
 - T6 (Mod, Windows; T13): `EjecutorSistema` lanza `claude` con `Command::new`, que en Windows no encuentra `claude.cmd` (Claude Code instalado con npm); comprobar en Windows y, si falla, buscar también `.cmd`.
 - T6 (detección): Windows Terminal sin paquete (scoop, portable) guarda su configuración en `%LOCALAPPDATA%\Microsoft\Windows Terminal`; la detección solo mira las carpetas `Packages` de la versión estable y la Preview.
 - T1 (revisión, leve): `ciInstall` fija `@anthropic-ai/claude-code@2.1.336` sin fecha ni fuente y `README.md` repite la versión a mano; anotar fecha y fuente y dejar un solo sitio.
