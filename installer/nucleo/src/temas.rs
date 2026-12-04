@@ -102,7 +102,14 @@ pub fn archivos(emulador: Emulador, modo: Modo) -> Vec<ArchivoTema> {
             "galivelop-light.dconf",
             include_str!("../../../themes/gnome-terminal/galivelop-light.dconf"),
         )],
-        (Emulador::WindowsTerminal, _) => Vec::new(),
+        (Emulador::WindowsTerminal, Oscuro) => vec![a(
+            "galivelop-dark.json",
+            include_str!("../../../themes/windows-terminal/galivelop-dark.json"),
+        )],
+        (Emulador::WindowsTerminal, Claro) => vec![a(
+            "galivelop-light.json",
+            include_str!("../../../themes/windows-terminal/galivelop-light.json"),
+        )],
     }
 }
 
@@ -118,6 +125,7 @@ mod tests {
             Emulador::Alacritty,
             Emulador::Ghostty,
             Emulador::GnomeTerminal,
+            Emulador::WindowsTerminal,
         ] {
             for m in [Modo::Oscuro, Modo::Claro] {
                 let f = archivos(e, m);

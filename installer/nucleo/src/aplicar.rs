@@ -8,6 +8,9 @@ use crate::ejecutor::{Ejecutor, ErrorEjecutar, Salida};
 use crate::emuladores::{Detectado, Emulador};
 use crate::rutas::Rutas;
 use crate::temas::{self, Modo};
+use jsonc_parser::ParseOptions;
+use jsonc_parser::cst::{CstInputValue, CstObject, CstRootNode};
+use serde_json::Value;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -278,11 +281,112 @@ fn preparar(det: &Detectado, modo: Modo) -> Result<Vec<Cambio>, ErrorTema> {
         Emulador::Ghostty => preparar_ghostty(det, modo),
         Emulador::Konsole => preparar_konsole(det, modo),
         Emulador::Alacritty => preparar_alacritty(det, modo),
+        Emulador::WindowsTerminal => preparar_windows(det, modo),
         // GNOME Terminal no escribe archivos: va por `dconf` (`aplicar_gnome`).
-        otro @ (Emulador::GnomeTerminal | Emulador::WindowsTerminal) => {
-            Err(ErrorTema::NoSoportado(otro))
+        otro @ Emulador::GnomeTerminal => Err(ErrorTema::NoSoportado(otro)),
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Windows Terminal
+
+/// Los dos esquemas que pone el Instalador; se quitan los dos antes de añadir el del modo.
+const ESQUEMAS_GALIVELOP: [&str; 2] = ["Galivelop Dark", "Galivelop Light"];
+
+fn a_entrada(v: &Value) -> CstInputValue {
+    match v {
+        Value::Null => CstInputValue::Null,
+        Value::Bool(b) => CstInputValue::Bool(*b),
+        Value::Number(n) => CstInputValue::Number(n.to_string()),
+        Value::String(s) => CstInputValue::String(s.clone()),
+        Value::Array(l) => CstInputValue::Array(l.iter().map(a_entrada).collect()),
+        Value::Object(o) => {
+            CstInputValue::Object(o.iter().map(|(k, v)| (k.clone(), a_entrada(v))).collect())
         }
     }
+}
+
+/// El objeto que hay en `nombre` dentro de `padre`, creándolo si falta. Error si hay otra cosa.
+fn objeto_o_crear(conf: &Path, padre: &CstObject, nombre: &str) -> Result<CstObject, ErrorTema> {
+    match padre.get(nombre) {
+        None => Ok(padre.object_value_or_set(nombre)),
+        Some(p) => p
+            .object_value()
+            .ok_or_else(|| ilegible(conf, format!("`{nombre}` no es un objeto"))),
+    }
+}
+
+/// Edita `settings.json` conservando comentarios, comas finales, formato y fines de línea (árbol CST de
+/// `jsonc-parser`): quita los esquemas de Galivelop, añade el del modo y fija `profiles.defaults.colorScheme`.
+fn editar_settings(conf: &Path, previo: &str, modo: Modo) -> Result<String, ErrorTema> {
+    let (bom, cuerpo) = match previo.strip_prefix('\u{feff}') {
+        Some(resto) => ("\u{feff}", resto),
+        None => ("", previo),
+    };
+    let cuerpo = if cuerpo.trim().is_empty() {
+        "{}"
+    } else {
+        cuerpo
+    };
+    let raiz =
+        CstRootNode::parse(cuerpo, &ParseOptions::default()).map_err(|e| ilegible(conf, e))?;
+    let obj = if raiz.value().is_none() {
+        // Solo comentarios: se conservan y el objeto va detrás.
+        raiz.object_value_or_set()
+    } else {
+        raiz.object_value()
+            .ok_or_else(|| ilegible(conf, "la raíz no es un objeto"))?
+    };
+
+    let nombre = format!("Galivelop {}", modo.nombre());
+    let esquema: Value =
+        serde_json::from_str(temas::archivos(Emulador::WindowsTerminal, modo)[0].contenido)
+            .expect("el esquema de themes/ es JSON válido");
+
+    let esquemas = match obj.get("schemes") {
+        None => obj.array_value_or_set("schemes"),
+        Some(p) => p
+            .array_value()
+            .ok_or_else(|| ilegible(conf, "`schemes` no es una lista"))?,
+    };
+    let nuestros: Vec<CstObject> = esquemas
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.as_object())
+        .filter(|o| {
+            o.get("name")
+                .and_then(|p| p.value())
+                .and_then(|v| v.as_string_lit())
+                .and_then(|s| s.decoded_value().ok())
+                .is_some_and(|n| ESQUEMAS_GALIVELOP.contains(&n.as_str()))
+        })
+        .collect();
+    // Si ya está exactamente el del modo y ningún otro, no se toca: así repetir no cambia ni un byte.
+    let ya_esta = nuestros.len() == 1 && nuestros[0].to_serde_value() == Some(esquema.clone());
+    if !ya_esta {
+        nuestros.into_iter().for_each(CstObject::remove);
+        esquemas.append(a_entrada(&esquema));
+    }
+
+    let perfiles = objeto_o_crear(conf, &obj, "profiles")?;
+    let defaults = objeto_o_crear(conf, &perfiles, "defaults")?;
+    match defaults.get("colorScheme") {
+        Some(p) => p.set_value(CstInputValue::String(nombre)),
+        None => {
+            defaults.append("colorScheme", CstInputValue::String(nombre));
+        }
+    }
+    Ok(format!("{bom}{raiz}"))
+}
+
+fn preparar_windows(det: &Detectado, modo: Modo) -> Result<Vec<Cambio>, ErrorTema> {
+    let conf = det.config.join("settings.json");
+    let previo = leer(&conf)?.unwrap_or_default();
+    let contenido = editar_settings(&conf, &previo, modo)?;
+    Ok(vec![Cambio {
+        ruta: conf,
+        contenido,
+    }])
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1169,12 +1273,132 @@ mod tests {
         assert!(d.llamadas().is_empty());
     }
 
+    // --- Windows Terminal ---
+
+    fn conf_wt(det: &Detectado) -> PathBuf {
+        det.config.join("settings.json")
+    }
+
+    const SETTINGS_WT: &str = "\u{feff}// Ajustes de la persona\r\n{\r\n    \"defaultProfile\": \"{abc}\", // el de siempre\r\n    /* esquemas */\r\n    \"schemes\": [\r\n        { \"name\": \"Otro\", \"background\": \"#000000\" },\r\n    ],\r\n    \"profiles\": {\r\n        \"defaults\": { \"font\": { \"size\": 11 }, },\r\n        \"list\": [ { \"guid\": \"{abc}\", \"name\": \"PowerShell\" } ],\r\n    },\r\n}\r\n";
+
+    fn valor_wt(det: &Detectado) -> Value {
+        let t = texto(&conf_wt(det));
+        let t = t.strip_prefix('\u{feff}').unwrap_or(&t);
+        CstRootNode::parse(t, &ParseOptions::default())
+            .unwrap()
+            .to_serde_value()
+            .unwrap()
+    }
+
+    fn nombres_de_esquemas(v: &Value) -> Vec<String> {
+        v["schemes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x["name"].as_str().unwrap().to_string())
+            .collect()
+    }
+
     #[test]
-    fn windows_terminal_aun_no_esta_soportado() {
+    fn windows_terminal_conserva_comentarios_comas_bom_y_lo_ajeno() {
         let e = entorno();
         let det = detectado(&e, Emulador::WindowsTerminal);
-        let err = aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap_err();
-        assert_eq!(err, ErrorTema::NoSoportado(Emulador::WindowsTerminal));
-        assert!(!e.rutas.datos.exists());
+        escribir_previo(&conf_wt(&det), SETTINGS_WT);
+        aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap();
+        let t = texto(&conf_wt(&det));
+        assert!(t.starts_with('\u{feff}'), "se perdió la BOM");
+        for c in [
+            "// Ajustes de la persona\r\n",
+            "// el de siempre\r\n",
+            "/* esquemas */",
+            "\"font\": { \"size\": 11 },",
+            "{ \"name\": \"Otro\", \"background\": \"#000000\" },",
+        ] {
+            assert!(t.contains(c), "se perdió {c:?} en:\n{t:?}");
+        }
+        assert!(
+            !t.replace("\r\n", "").contains('\n'),
+            "fines de línea mezclados"
+        );
+        let v = valor_wt(&det);
+        assert_eq!(nombres_de_esquemas(&v), ["Otro", "Galivelop Dark"]);
+        assert_eq!(v["profiles"]["defaults"]["colorScheme"], "Galivelop Dark");
+        assert_eq!(v["profiles"]["defaults"]["font"]["size"], 11);
+        assert_eq!(v["profiles"]["list"][0]["name"], "PowerShell");
+        assert_eq!(v["schemes"][1]["background"], "#0d171e");
+    }
+
+    #[test]
+    fn windows_terminal_aplicar_otra_vez_no_duplica_y_cambia_de_modo() {
+        for previo in [Some(SETTINGS_WT), Some("{}"), Some(""), None] {
+            let e = entorno();
+            let det = detectado(&e, Emulador::WindowsTerminal);
+            if let Some(p) = previo {
+                escribir_previo(&conf_wt(&det), p);
+            }
+            let antes = foto(&e.raiz);
+            aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap();
+            let t1 = texto(&conf_wt(&det));
+            aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap();
+            assert_eq!(texto(&conf_wt(&det)), t1, "{previo:?}");
+
+            aplicar(&det, Modo::Claro, &e.rutas, &NoLlamar).unwrap();
+            let v = valor_wt(&det);
+            let n = nombres_de_esquemas(&v);
+            assert_eq!(n.iter().filter(|x| x.starts_with("Galivelop")).count(), 1);
+            assert!(n.contains(&"Galivelop Light".to_string()), "{n:?}");
+            assert_eq!(v["profiles"]["defaults"]["colorScheme"], "Galivelop Light");
+
+            aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap();
+            assert_eq!(texto(&conf_wt(&det)), t1, "{previo:?}");
+
+            assert!(quitar(&det, &e.rutas, &NoLlamar).unwrap());
+            assert_eq!(foto(&e.raiz), antes, "{previo:?}");
+            assert!(!quitar(&det, &e.rutas, &NoLlamar).unwrap());
+        }
+    }
+
+    #[test]
+    fn windows_terminal_quita_los_dos_esquemas_de_galivelop_y_cambia_el_color_activo() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::WindowsTerminal);
+        escribir_previo(
+            &conf_wt(&det),
+            r#"{"schemes":[{"name":"Galivelop Light"},{"name":"X"},{"name":"Galivelop Dark"}],"profiles":{"defaults":{"colorScheme":"X"}}}"#,
+        );
+        aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap();
+        let v = valor_wt(&det);
+        assert_eq!(nombres_de_esquemas(&v), ["X", "Galivelop Dark"]);
+        assert_eq!(v["profiles"]["defaults"]["colorScheme"], "Galivelop Dark");
+    }
+
+    #[test]
+    fn windows_terminal_ilegible_da_config_ilegible_y_no_escribe_nada() {
+        let casos = [
+            "{ \"schemes\": [",
+            "[1, 2]",
+            "{\"schemes\": {}}",
+            "{\"schemes\": 3}",
+            "{\"profiles\": []}",
+            "{\"profiles\": 5}",
+            "{\"profiles\": {\"defaults\": []}}",
+            "{\"a\": 1} {\"b\": 2}",
+        ];
+        for caso in casos {
+            let e = entorno();
+            let det = detectado(&e, Emulador::WindowsTerminal);
+            escribir_previo(&conf_wt(&det), caso);
+            let antes = foto(&e.raiz);
+            let err = aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap_err();
+            match &err {
+                ErrorTema::ConfigIlegible { ruta, detalle } => {
+                    assert_eq!(ruta, &conf_wt(&det));
+                    assert!(!detalle.is_empty());
+                }
+                otro => panic!("{caso}: se esperaba ConfigIlegible, salió {otro:?}"),
+            }
+            assert_eq!(foto(&e.raiz), antes, "{caso}");
+            assert!(!e.rutas.datos.exists(), "{caso}");
+        }
     }
 }

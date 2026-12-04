@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T6-nucleo-instalador`, desde `origin/version/0.1.0` (con T15 ya fusionada, PR #8) |
-| **Fase / tarea** | T6: ficha en [`docs/tasks/T6.md`](tasks/T6.md); pasos 1 a 4 de 6 hechos y revisados (bloque `ad09aab..b693a01`: 2 leves, a pendientes, `Findings: 2`; paso 4: `copias.rs`, `temas.rs` y `aplicar.rs` en Konsole, Kitty, Alacritty y Ghostty; 49 tests). Presupuesto de compactaciones: 2 |
+| **Fase / tarea** | T6: ficha en [`docs/tasks/T6.md`](tasks/T6.md); pasos 1 a 5 de 6 hechos (paso 5: GNOME Terminal por `dconf` con perfil de UUID fijo y Windows Terminal con `jsonc-parser` CST, que conserva comentarios; 62 tests). Paso 6, revisión del bloque `afa78ed..HEAD`, en curso. Presupuesto de compactaciones: 2 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Paso 5 de la ficha: GNOME Terminal (dconf, por `Ejecutor`, con el volcado en `extras` del manifiesto de `copias.rs`) y Windows Terminal (`settings.json` con comentarios), hoy `NoSoportado`. Cargo: `bash installer/cargo.sh test`. Aquí el Mod está como `gvterm@inline`. Q-50: se confirma en T13 |
-| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local; CI verde en `b693a01` |
+| **Siguiente paso** | Paso 6 de la ficha: arreglos de la revisión del bloque `afa78ed..HEAD` (commit con `Findings: <n>`), marcar los criterios de `docs/tasks/T6.md` y `roadmap.py done T6`; luego PR de la rama a `version/0.1.0` con las tres fases de AGENTS.md. Pendiente en T13: GNOME Terminal con `dconf` real y Windows Terminal en Windows. Cargo: `bash installer/cargo.sh test` |
+| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local; CI verde en `afa78ed`, el del paso 5 por ver |
 
 ## Para la próxima publicación
 
