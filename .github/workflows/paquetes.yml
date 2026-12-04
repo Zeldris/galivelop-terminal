@@ -1,22 +1,55 @@
 # Paquetes del Instalador (T7, Q-63, Q-67 a Q-69): AppImage y deb en Linux, NSIS en Windows, sin firma, con nombre fijo
-# (sin versión) para que `releases/latest/download/<nombre>` sea un enlace estable, y un SHA256SUMS. A mano
-# (`gh workflow run paquetes.yml --ref <rama>`) los deja como artefactos; con un tag `v*` crea además la release
-# (pre-release si el tag lleva `-` o su versión mayor es 0).
-# Linux se compila en ubuntu-22.04 por la versión de glibc. Las bibliotecas de sistema son las de `ciInstall` de
-# .claude/gw.json (las de Tauri v2 en Linux); AppImage corre con APPIMAGE_EXTRACT_AND_RUN=1, así que no pide libfuse2.
+# (sin versión) y un SHA256SUMS. A mano (`gh workflow run paquetes.yml --ref <rama>`) los deja como artefactos; con un
+# tag `vX.Y.Z[-pre]` crea además la release (pre-release si el tag lleva `-` o su versión mayor es 0; una pre-release
+# nunca es «latest», así que `releases/latest/download/<nombre>` solo sirve desde la v1.0.0).
+# Linux se compila en ubuntu-22.04 (glibc 2.35) para que el AppImage y el deb arranquen en distribuciones de 2022 en
+# adelante: un binario enlazado contra una glibc más nueva no arranca con una más vieja. Imagen comprobada el
+# 2026-12-04; su fecha de retirada está en https://github.com/actions/runner-images (README, «Available Images»).
+# Las bibliotecas de sistema son las de `ciInstall` de .claude/gw.json (las de Tauri v2 en Linux), copiadas a mano.
+# Pines: upload-artifact v7.0.2 y download-artifact v7.0.0, las últimas v7 el 2026-12-04 (git ls-remote --tags
+# https://github.com/actions/upload-artifact y .../download-artifact), fijadas por commit como en check.yml.
+# `lts/*` era Node 26 (v26.14.0) el 2026-12-04, según https://nodejs.org/dist/index.json; avanza solo.
 name: Paquetes
 
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]*"]
 
 permissions:
   contents: read
 
+# Dos ejecuciones del mismo tag (o rama) no compiten por la release: la segunda espera a la primera.
+concurrency:
+  group: paquetes-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  version:
+    # Con un tag, antes de compilar: su versión tiene que ser la de tauri.conf.json, que es la que declaran los paquetes.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: github.ref_type == 'tag'
+        with:
+          persist-credentials: false
+      - name: Tag y versión de tauri.conf.json
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          conf="$(jq -er .version installer/src-tauri/tauri.conf.json)"
+          if [[ "${TAG#v}" != "$conf" ]]; then
+            echo "::error::El tag $TAG (versión ${TAG#v}) no coincide con la versión $conf de installer/src-tauri/tauri.conf.json"
+            exit 1
+          fi
+          echo "Tag $TAG y tauri.conf.json $conf coinciden"
+
   linux:
+    needs: version
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -24,12 +57,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: lts/*
+      # rustfmt y clippy vienen de `components` de rust-toolchain.toml: rustup los instala con el canal aunque aquí no se usen.
       - name: Rust (installer/rust-toolchain.toml)
         working-directory: installer
-        run: rustup toolchain install --profile minimal
+        run: rustup toolchain install --profile minimal --no-self-update
+      # Con un tag no se guarda caché: el run que publica la release no deja una caché que otros refs restauren.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: installer
+          save-if: ${{ github.ref_type != 'tag' }}
       - name: Bibliotecas de sistema
         run: |
           sudo apt-get update
@@ -39,6 +75,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Paquetes (AppImage y deb)
         working-directory: installer
+        # APPIMAGE_EXTRACT_AND_RUN solo afecta a linuxdeploy en el runner, que no tiene FUSE. El AppImage que sale sigue
+        # pidiendo libfuse2 en el sistema del usuario, y Ubuntu 22.04 y posteriores no la traen (aviso de T13 y T14).
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
         run: npx tauri build --bundles appimage,deb
@@ -55,7 +93,9 @@ jobs:
           if-no-files-found: error
 
   windows:
+    needs: version
     runs-on: windows-latest
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -68,10 +108,11 @@ jobs:
           node-version: lts/*
       - name: Rust (installer/rust-toolchain.toml)
         working-directory: installer
-        run: rustup toolchain install --profile minimal
+        run: rustup toolchain install --profile minimal --no-self-update
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: installer
+          save-if: ${{ github.ref_type != 'tag' }}
       - name: npm ci
         working-directory: installer
         run: npm ci --no-audit --no-fund
@@ -92,6 +133,7 @@ jobs:
   sumas:
     needs: [linux, windows]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -110,10 +152,11 @@ jobs:
           if-no-files-found: error
 
   release:
-    # Solo con un tag `v*`; es el único trabajo con permiso de escritura.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Solo con un tag; es el único trabajo con permiso de escritura.
+    if: github.ref_type == 'tag'
     needs: sumas
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -128,11 +171,24 @@ jobs:
           TAG: ${{ github.ref_name }}
         working-directory: salida
         run: |
-          version="${TAG#v}"
-          flags=()
-          # Pre-release: el tag lleva prelanzamiento (`-`) o es anterior a la 1.0.
-          if [[ "$version" == *-* || "${version%%.*}" == 0 ]]; then
-            flags+=(--prerelease)
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::El tag $TAG no es vX.Y.Z ni vX.Y.Z-<prelanzamiento>: no se publica la release"
+            exit 1
           fi
-          gh release create "$TAG" "${flags[@]}" --verify-tag --title "$TAG" --notes "Paquetes del Instalador de Galivelop Terminal. Sin firma; comprueba la descarga con SHA256SUMS." \
+          version="${TAG#v}"
+          # Pre-release: el tag lleva prelanzamiento (`-`) o es anterior a la 1.0.
+          pre=false
+          if [[ "$version" == *-* || "${version%%.*}" == 0 ]]; then
+            pre=true
+          fi
+          # Se puede repetir: la release se crea como borrador si no existe, los paquetes se suben con --clobber
+          # (reemplazan los de un intento anterior) y se publica al final.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "La release $TAG ya existe: se reemplazan sus paquetes"
+          else
+            gh release create "$TAG" --draft --prerelease="$pre" --verify-tag --title "$TAG" \
+              --notes "Paquetes del Instalador de Galivelop Terminal. Sin firma; comprueba la descarga con SHA256SUMS."
+          fi
+          gh release upload "$TAG" --clobber \
             galivelop-terminal-linux.AppImage galivelop-terminal-linux.deb galivelop-terminal-windows.exe SHA256SUMS
+          gh release edit "$TAG" --draft=false --prerelease="$pre"

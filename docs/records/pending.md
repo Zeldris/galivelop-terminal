@@ -40,7 +40,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T5 (observación): en `scripts/test_build_themes.py`, un error dentro de `Formats.each()` sale como `RuntimeError: generator ignored GeneratorExit` y tapa el motivo.
 - T7 (revisión del paso 2, leve): la lista `apt` de `ciInstall` no lleva fecha ni fuente (requisitos de Tauri v2 en Linux) y quizá sobran `librsvg2-dev`, `libxdo-dev` y `libayatana-appindicator3-dev` sin bandeja; corre en cada push sin caché.
 - T7 (revisión del paso 2, leve): `installer/npm.sh` no mira `package.json` en el sello de instalación (solo `package-lock.json`), no carga nvm/fnm/volta y no hay `engines.node`; en Windows depende de Git Bash, sin probar (T13).
-- T7 (revisión del paso 2, leve): el `icon.ico` provisional declara 256x256 con un PNG de 128x128; se rehace con el icono provisional del paso 5 (`tauri icon`).
 - T7 (revisión del paso 2, leve): la versión `0.0.0` está a mano en `tauri.conf.json`, `package.json` y Cargo (REVIEW.md «Un dato, un sitio»); `tauri.conf.json` puede tomarla de Cargo.
 - T7 (revisión del paso 3, leve): un pánico en `aplicar` o `quitar` de un Emulador aborta el `spawn_blocking` y se pierden los resultados de los demás (`tarea_interrumpida`); `catch_unwind` no sirve con `panic = "abort"` en release, así que se queda como está salvo que aparezca un pánico real.
 - T7 (revisión del paso 3, leve): `parsear_semver` acepta `1.0.0+`, `1.0.0+a+b` y `1.0.0-01`, y compara como texto un identificador numérico que desborda `u64`; validar o usar la crate `semver`.
@@ -61,3 +60,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 4B, leve): «no había nada que quitar» sale con ✓ verde igual que un cambio real; marca.md pide ✓ para «bien o terminado».
 - T7 (revisión del paso 4B, leve): `installer/dev.sh` no tiene prueba automática (como `npm.sh` y `cargo.sh`); se prueba a mano con `bash installer/dev.sh`.
 - T7 (icono, Q-66): el icono de `installer/src-tauri/icons/` es provisional («GVT» en Big Shoulders Display bold sobre índigo vivo, fuente `fuente.svg` con el texto en trazados); el monograma real de `galivelop-image-generator` lo sustituye (`bash installer/npm.sh run tauri icon <fuente>`).
+- T7 (revisión del paso 5, leve): la lista `apt` está copiada en `ciInstall` de `.claude/gw.json` y en `.github/workflows/paquetes.yml` sin un test que las ate; sacarla a un script común o compararlas en un test.

@@ -66,8 +66,8 @@ Lo anterior, probado en máquinas reales y publicado.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina) | pendiente |
-| T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema y los avisos de paquetes sin firma, Q-67), `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
+| T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina; el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen) | pendiente |
+| T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema, que solo van desde la `v1.0.0`, y los avisos de paquetes sin firma, Q-67, y de que el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen), `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
 
 ## Ideas
 
