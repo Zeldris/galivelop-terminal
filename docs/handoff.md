@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.1.0` (con T15, PR #8, y T6, PR #9, ya fusionadas); la tarea siguiente abre su rama desde aquí |
-| **Fase / tarea** | T6 hecha y fusionada en `version/0.1.0` (PR #9, `f825085`, 2026-12-04, con la confirmación de la persona y el CI en verde): núcleo del Instalador en `installer/nucleo`, 62 tests; lo leve de sus revisiones en `docs/records/pending.md` |
+| **Rama** | `agent/T7-interfaz-instalador`, desde `origin/version/0.1.0` (`3f82b87`); vuelve a `version/0.1.0` por PR |
+| **Fase / tarea** | T7, interfaz Tauri del Instalador: diseño. Preguntas Q-58 a Q-66 abiertas en `docs/questions.md` (pantalla, emuladores listados, acento, claro/oscuro, idioma, paquetes, Node, check de la interfaz, icono). Base: Tarkor (`Instalador-WMF-Tarkor/app`: React 19, Vite, vitest, Tauri 2.12, `Channel` para progreso) y la marca del Portal. Presupuesto de compactaciones: 3 (la sesión lleva 1 al empezar T7) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | T7, interfaz Tauri del Instalador (`python3 .claude/gw/scripts/roadmap.py show T7`): rama `agent/T7-<tema>` desde `origin/version/0.1.0`, ficha `docs/tasks/T7.md` y presupuesto de compactaciones. Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Cargo: `bash installer/cargo.sh test` |
+| **Siguiente paso** | Con las respuestas (`questions.py answer`), ficha `docs/tasks/T7.md` con criterios y plan por pasos, y repartirlo con `gw-orchestrate-dealer`. Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Cargo: `bash installer/cargo.sh test` |
 | **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `934fa57` y en el PR #9 |
 
 ## Para la próxima publicación
