@@ -668,3 +668,38 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-75
+- Refs: T4
+- Status: open
+- Asked: 2026-12-04
+- Question: Retro 0.1.0, P1: ¿check_changelog.py exige (T<n>) de cada fila hecha de la versión? (en esta rama, con test)
+- Recommendation: sí
+
+## Q-76
+- Refs: T15
+- Status: open
+- Asked: 2026-12-04
+- Question: Retro 0.1.0, P2: ¿proponer al flujo review-scope.py --unreviewed para commits de código sin revisión?
+- Recommendation: sí, al flujo
+
+## Q-77
+- Refs: T7
+- Status: open
+- Asked: 2026-12-04
+- Question: Retro 0.1.0, P3: ¿proponer al flujo que un cierre con diff trivial pida medium medium?
+- Recommendation: sí, al flujo
+
+## Q-78
+- Refs: T7
+- Status: open
+- Asked: 2026-12-04
+- Question: Retro 0.1.0, P4: ¿fila T17 para la 0.2 que barra los 4 leves de medir-pantalla.py?
+- Recommendation: sí, 0.2
+
+## Q-79
+- Refs: T7
+- Status: open
+- Asked: 2026-12-04
+- Question: ¿Llevar la 0.1.0 a main por PR (reviewed.sh, descripción con pr, PR y, fusionado con CI verde, tag v0.1.0)?
+- Recommendation: sí, tras aplicar la retro
