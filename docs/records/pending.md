@@ -42,4 +42,3 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 2, leve): `installer/npm.sh` no mira `package.json` en el sello de instalación (solo `package-lock.json`), no carga nvm/fnm/volta y no hay `engines.node`; en Windows depende de Git Bash, sin probar (T13).
 - T7 (revisión del paso 2, leve): el `icon.ico` provisional declara 256x256 con un PNG de 128x128; se rehace con el icono provisional del paso 5 (`tauri icon`).
 - T7 (revisión del paso 2, leve): la versión `0.0.0` está a mano en `tauri.conf.json`, `package.json` y Cargo (REVIEW.md «Un dato, un sitio»); `tauri.conf.json` puede tomarla de Cargo.
-- T7 (revisión del paso 2, a comprobar): si `bash installer/cargo.sh test` sin `installer/dist/` falla (`generate_context!`); el revisor dice que sí y el subagente que en debug con `devUrl` compila. Si falla, el README y la bitácora lo dicen o `cargo.sh` avisa.

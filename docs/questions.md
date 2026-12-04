@@ -596,3 +596,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: pedir el monograma GVT a galivelop-image-generator en otra sesión, y uno provisional (GVT en Big Shoulders sobre índigo, recto) hasta tenerlo
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-67
+- Refs: T7, T14
+- Status: open
+- Asked: 2026-12-04
+- Question: ¿Cómo se descarga el Instalador? a) GitHub Releases con AppImage, deb, el .exe de NSIS y SHA256SUMS, y en el README enlaces fijos por sistema (releases/latest/download/<nombre sin versión>); b) lo mismo y una página en GitHub Pages; c) lo mismo y Flathub y winget
+- Recommendation: a: Releases con enlaces fijos en el README; Pages, Flathub y winget después de la 1.0 (Flathub choca con el aislamiento: el Instalador escribe la configuración de otros programas y lanza claude)
+
+## Q-68
+- Refs: T7, T14
+- Status: open
+- Asked: 2026-12-04
+- Question: ¿Dónde entra? a) en el paso 5 de T7, nombres de archivo fijos y que el workflow publique los paquetes en una release al subir un tag v*; en T14, la sección «Descargar» del README y la v1.0.0; b) una tarea nueva
+- Recommendation: a: en el paso 5 de T7 y en T14, que ya hacen eso
+
+## Q-69
+- Refs: T7, T14
+- Status: open
+- Asked: 2026-12-04
+- Question: ¿Qué se publica antes de la 1.0 para probar en T13? a) una pre-release v0.1.0 en GitHub con los paquetes; b) solo los artefactos del workflow en Actions
+- Recommendation: a: pre-release v0.1.0; los artefactos de Actions piden sesión en GitHub y caducan a los 90 días

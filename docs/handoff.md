@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T7-interfaz-instalador`, desde `origin/version/0.1.0` (`3f82b87`); vuelve a `version/0.1.0` por PR |
-| **Fase / tarea** | T7, interfaz Tauri del Instalador: paso 3 de 6 hecho (comandos Tauri `estado_mod`, `instalar_mod`, `actualizar_mod`, `emuladores`, `aplicar_tema` y `quitar_tema` en `installer/src-tauri/src/comandos.rs`, `EstadoMod` y semver en el núcleo, espejo `installer/src/tipos.ts` y `api.ts`, capacidad sin permisos de `core`); falta confirmar el CI. Presupuesto de compactaciones: 3 (la sesión lleva 1 al empezar T7) |
+| **Fase / tarea** | T7, interfaz Tauri del Instalador: paso 3 de 6 hecho (comandos Tauri `estado_mod`, `instalar_mod`, `actualizar_mod`, `emuladores`, `aplicar_tema` y `quitar_tema` en `installer/src-tauri/src/comandos.rs`, `EstadoMod` y semver en el núcleo, espejo `installer/src/tipos.ts` y `api.ts`, capacidad sin permisos de `core`); CI verde en `582f498`; revisión del bloque del paso 3 en marcha (hallazgos en el scratchpad de la sesión, se pasan aquí al cerrarla). Presupuesto de compactaciones: 3 (la sesión lleva 1 al empezar T7) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Paso 4 de la ficha de T7 (pantalla, textos, tokens, tipografías y sus tests sobre `installer/src/api.ts`); lleva `style-src` frente a `style=""` de React, `devCsp` y `cleanup` en los tests. Pendiente de la persona: el monograma GVT (Q-66) y si se queda `shellcheck` en `gvterm-dev`. Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd` |
+| **Siguiente paso** | Paso 4 de la ficha de T7 (pantalla, textos, tokens, tipografías y sus tests sobre `installer/src/api.ts`); lleva `style-src` frente a `style=""` de React, `devCsp` y `cleanup` en los tests. Pendiente de la persona: Q-67 a Q-69 (descarga desde GitHub Releases), el monograma GVT (Q-66) y si se queda `shellcheck` en `gvterm-dev`. Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd` |
 | **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `934fa57` y en el PR #9 |
 
 ## Para la próxima publicación
