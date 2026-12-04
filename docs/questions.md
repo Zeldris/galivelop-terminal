@@ -815,21 +815,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-91
 - Refs: T21
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: T21, dónde se pone el Panel. La API de mods no deja elegir izquierda ni arriba: Claude Code lo pone a la derecha (pantalla completa y 110 columnas o más), si no encima del prompt, y el mod solo puede pedir «ventana entera» (placement full; Esc lo devuelve a su sitio) o dibujar una fila en la banda sobre el prompt. a) Recomendado: /gvterm sigue igual, /gvterm full lo abre a ventana entera y /gvterm mini pone un resumen de una fila sobre el prompt (Espera, contexto, coste, segundo plano). b) Solo /gvterm full. c) Nada: se explica en el README cómo cambia de sitio.
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
 
 ## Q-92
 - Refs: T21
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: T21, separación de columnas de la tabla de segundo plano (Tipo y Modelo se confunden). a) Recomendado: 2 espacios entre columnas, Tipo en alga atenuado y Modelo en acento, y las cifras (tokens, tiempo, coste) alineadas a la derecha. b) Un separador fino «│» entre columnas. c) Solo más espacio.
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
 
 ## Q-93
 - Refs: T21
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: T21, cómo se diseña. a) Recomendado: un prototipo (skill prototype) que pinta la tabla y las columnas del Panel en texto a 80, 96, 120 y 160 columnas con filas reales, eliges, y lo elegido queda como reglas en docs/tasks/T21.md con tests que comprueban anchos, huecos y alineación. b) Se cambia directamente y se mira en pantalla.
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
