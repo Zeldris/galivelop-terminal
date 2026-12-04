@@ -135,7 +135,8 @@ function montar($: any, on: any, vacia = false) {
     taskStatus: 'running', model: modelo, effort: 'medium', tokenCount: 45_000, startTime: T0 - 250_000, cost: { usd: 0.21 } })
   const salidas: Record<string, any> = { 'sleep 1': { backgroundTaskId: 'b1' }, 'sleep 2': { backgroundTaskId: 'b2' },
     'gh run watch': { taskId: 'm1' }, 'cron': { id: 'c1', recurring: false, nextFireAt: T0 + 12 * 60_000 } }
-  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  const comandos: any[] = []
+  on('command.register', (_: any, e: any) => { comandos.push(e); return { value: { command: 'gvterm' } } })
   on('store.get', () => ({ value: 'es' }) as any)
   on('ui.open', (_: any, e: any) => { abiertos.push(e); abierto = true; return { value: { isPlaced: true } } })
   on('ui.panes', () => ({ value: abierto ? [{ id: 'gvterm' }] : [] }) as any)
@@ -157,8 +158,8 @@ function montar($: any, on: any, vacia = false) {
     await $.tool.call({ tool: 'CronCreate', command: 'cron', cron: '* * * * *', prompt: 'Mirar el CI de version/0.3.0' } as any)
     await $.turn.complete({ answer: '' } as any)
   }
-  const orden = (args: string) => $.command.run({ command: 'gvterm', args } as any)
-  return { abiertos, preparar, orden }
+  const orden = (args: string, extra: object = {}) => $.command.run({ command: 'gvterm', args, ...extra } as any)
+  return { abiertos, comandos, preparar, orden, abierto: () => abierto }
 }
 
 const textos = async (v: any) => ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
@@ -194,6 +195,49 @@ test('/gvterm full abre el Panel a ventana entera; /gvterm sin argumento lo deja
   expect((await m.orden('')).text).toBe('Panel de GVTerm abierto.')
   expect(m.abiertos.at(-1).placement).toBeUndefined()
   expect((await m.orden('otra')).text).toContain('/gvterm full o /gvterm mini')
+})
+
+test('/gvterm se descubre: argumentHint y los comandos /gvterm-full y /gvterm-mini', async ($, on) => {
+  const m = montar($, on)
+  on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const de = (n: string) => m.comandos.find(c => c.name === n)
+  expect(de('gvterm').argumentHint).toBe('[full|mini]')
+  expect(de('gvterm-full').description).toContain('ventana entera')
+  expect(de('gvterm-mini').description).toContain('una fila')
+  expect((await $.command.run({ command: 'gvterm-full' } as any)).text).toBe('Panel de GVTerm a ventana entera (Esc lo devuelve a su sitio).')
+  expect(m.abiertos.at(-1).placement).toBe('full')
+  expect((await $.command.run({ command: 'gvterm-mini' } as any)).text).toBe('Resumen de GVTerm sobre el prompt.')
+})
+
+test('/gvterm full fuera de la pantalla completa abre el Panel donde quepa y lo dice', async ($, on) => {
+  const m = montar($, on)
+  const r = await m.orden('full', { presentation: { isFullscreen: false, columns: 120 } })
+  expect(r.text).toBe('La ventana entera pide la pantalla completa de Claude Code: Panel de GVTerm abierto donde cabe.')
+  expect(m.abiertos.at(-1).placement).toBeUndefined()
+  expect(m.abierto()).toBe(true)
+})
+
+test('el mini y el Panel nunca están a la vez', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  const hayMini = async () => {
+    const v = await $.ui.mount(banda(160))
+    const n = (await textos(v)).length
+    await v.unmount()
+    return n > 0
+  }
+  await m.orden('')
+  await m.orden('mini')
+  expect([m.abierto(), await hayMini()]).toEqual([false, true])
+  await m.orden('')
+  expect([m.abierto(), await hayMini()]).toEqual([true, false])
+  await m.orden('mini')
+  await m.orden('full')
+  expect([m.abierto(), await hayMini()]).toEqual([true, false])
+  await m.orden('mini')
+  await m.orden('mini')
+  expect([m.abierto(), await hayMini()]).toEqual([false, false])
 })
 
 test('/gvterm mini pone y quita la fila sobre el prompt', async ($, on) => {

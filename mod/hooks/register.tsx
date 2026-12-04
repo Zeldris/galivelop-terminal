@@ -1,7 +1,7 @@
 // GVTerm (Galivelop Terminal): barra de estado, panel en tabla, etiquetas de herramienta
 // y preguntas y confirmaciones destacadas, en castellano o en inglés (/gvterm-lang es|en).
 import { atom, update } from 'claude-code'
-import type { AgentInfo, EngineInterface, Register, RenderChildren, SessionUsage } from 'claude-code'
+import type { AgentInfo, CommandPresentation, EngineInterface, Register, RenderChildren, SessionUsage } from 'claude-code'
 import type { Trabajo } from '../types'
 
 // ── Idioma ──────────────────────────────────────────────────────────────────────────────
@@ -45,6 +45,9 @@ const TXT = {
     panelEspera: 'El panel se abrirá cuando la terminal sea más ancha.',
     descPanel: 'GVTerm: abre o cierra el panel de estado (full: a ventana entera; mini: una fila sobre el prompt)',
     panelLleno: 'Panel de GVTerm a ventana entera (Esc lo devuelve a su sitio).',
+    panelSinLleno: 'La ventana entera pide la pantalla completa de Claude Code: Panel de GVTerm abierto donde cabe.',
+    descFull: 'GVTerm: abre el panel de estado a ventana entera',
+    descMini: 'GVTerm: pone o quita el resumen de una fila sobre el prompt',
     miniPuesto: 'Resumen de GVTerm sobre el prompt.',
     miniQuitado: 'Resumen de GVTerm quitado.',
     argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full o /gvterm mini.`,
@@ -94,6 +97,9 @@ const TXT = {
     panelEspera: 'The panel opens once the terminal is wider.',
     descPanel: 'GVTerm: open or close the status panel (full: whole window; mini: one row above the prompt)',
     panelLleno: 'GVTerm panel in the whole window (Esc puts it back).',
+    panelSinLleno: 'The whole window needs Claude Code fullscreen layout: GVTerm panel opened where it fits.',
+    descFull: 'GVTerm: open the status panel in the whole window',
+    descMini: 'GVTerm: show or hide the one-row summary above the prompt',
     miniPuesto: 'GVTerm summary above the prompt.',
     miniQuitado: 'GVTerm summary removed.',
     argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full or /gvterm mini.`,
@@ -889,7 +895,7 @@ const PANEL = 'gvterm'
 // Ancho del último dibujo del panel y filas pedidas la última vez que se abrió.
 let anchoVisto = 0
 let filasPedidas = 0
-// Si la fila de /gvterm mini está puesta.
+// Si la fila de /gvterm mini está puesta. Nunca a la vez que el Panel: abrir uno quita el otro.
 let miniPuesto = false
 
 // Un trozo de texto con su color.
@@ -962,22 +968,28 @@ async function alternarPanel($: EngineInterface): Promise<string> {
     $.ui.invalidate('ui.render')
     return t().panelCerrado
   }
+  miniPuesto = false
   const r = await abrirPanel($)
   $.ui.invalidate('ui.render')
   return r.isPlaced ? t().panelAbierto : t().panelEspera
 }
 
-// `/gvterm full` abre el Panel a ventana entera; `/gvterm mini` pone o quita la fila sobre el prompt.
-async function ordenPanel($: EngineInterface, args: string): Promise<string> {
+// `/gvterm full` abre el Panel a ventana entera; fuera de la pantalla completa lo abre donde quepa y lo dice.
+// `/gvterm mini` pone (cerrando el Panel) o quita la fila sobre el prompt.
+async function ordenPanel($: EngineInterface, args: string, presentation?: CommandPresentation): Promise<string> {
   const a = args.trim().toLowerCase()
   if (a === '') return alternarPanel($)
   if (a === 'full') {
-    const r = await abrirPanel($, true)
+    const cabe = presentation?.isFullscreen !== false
+    miniPuesto = false
+    const r = await abrirPanel($, cabe)
     $.ui.invalidate('ui.render')
-    return r.isPlaced ? t().panelLleno : t().panelEspera
+    if (!r.isPlaced) return t().panelEspera
+    return cabe ? t().panelLleno : t().panelSinLleno
   }
   if (a === 'mini') {
     miniPuesto = !miniPuesto
+    if (miniPuesto && (await $.ui.panes()).some(p => p.id === PANEL)) await $.ui.close({ id: PANEL })
     $.ui.invalidate('ui.render')
     return miniPuesto ? t().miniPuesto : t().miniQuitado
   }
@@ -985,7 +997,9 @@ async function ordenPanel($: EngineInterface, args: string): Promise<string> {
 }
 
 async function registrarComandos($: EngineInterface) {
-  await $.command.register({ name: 'gvterm', description: t().descPanel })
+  await $.command.register({ name: 'gvterm', description: t().descPanel, argumentHint: '[full|mini]' })
+  await $.command.register({ name: 'gvterm-full', description: t().descFull })
+  await $.command.register({ name: 'gvterm-mini', description: t().descMini })
   await $.command.register({ name: 'gvterm-lang', description: t().descIdioma })
 }
 
@@ -1031,7 +1045,9 @@ export const register: Register = on => {
     return r
   })
 
-  on('command.run', { command: 'gvterm' }, async ($, e) => ({ text: await ordenPanel($, e.args) }))
+  on('command.run', { command: 'gvterm' }, async ($, e) => ({ text: await ordenPanel($, e.args, e.presentation) }))
+  on('command.run', { command: 'gvterm-full' }, async ($, e) => ({ text: await ordenPanel($, 'full', e.presentation) }))
+  on('command.run', { command: 'gvterm-mini' }, async ($) => ({ text: await ordenPanel($, 'mini') }))
   on('command.run', { command: 'gvterm-lang' }, async ($, e) => ({ text: await cambiarIdioma($, e.args) }))
 
   // La sesión (o un subagente) para y dice qué sigue en vuelo: lo que falta del registro ha acabado.

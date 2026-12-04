@@ -6,7 +6,10 @@ tabla de subagentes), una etiqueta con su tipo delante de cada herramienta y con
 ## Uso
 
 - `/gvterm` abre el panel; `/gvterm full` lo abre a ventana entera (Esc lo devuelve a su sitio).
-- `/gvterm mini` pone y quita una fila sobre el prompt: espera, segundo plano por tipo, contexto y coste.
+- `/gvterm mini` pone y quita una fila sobre el prompt: espera, segundo plano por tipo, contexto y coste. El mini y el
+  panel nunca están a la vez.
+- `/gvterm-full` y `/gvterm-mini` hacen lo mismo y salen al autocompletar. La ventana entera pide la pantalla completa
+  de Claude Code; sin ella, el panel se abre donde quepa.
 - Sigue el `LANG` del sistema; se cambia con `/gvterm-lang es` o `/gvterm-lang en`.
 
 ## Requisitos
