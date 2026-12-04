@@ -716,14 +716,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-80
 - Refs: T9
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: T9, claro y oscuro: ¿qué paleta usa el Mod? a) la de la marca según el tema de Claude Code; b) solo la oscura; c) las claves de color del tema de Claude Code, que se adaptan solas pero no son la paleta Galivelop
 - Recommendation: a: paleta de docs/marca.md en hex; claro si el valor de «theme» en /config empieza por «light», oscuro en cualquier otro caso (también «auto»), releído al cambiarlo desde /config
+- Answer: a
+- Answered: 2026-12-04
 
 ## Q-81
 - Refs: T9
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: T9, Etiquetas de herramienta: hoy usan seis azules y morados fuera de la hoja de marca. a) todas en alga; b) todas en índigo (amplía el acento, que hoy marca solo títulos y modelo); c) añadir tonos por tipo a la hoja de marca
 - Recommendation: a: todas en alga y en negrita (el tipo lo dice el texto); la que falla, en magenta con ✗
+- Answer: a
+- Answered: 2026-12-04
