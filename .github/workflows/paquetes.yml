@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+    branches: ["agent/T7-interfaz-instalador"] # TEMPORAL: workflow_dispatch no existe hasta que el archivo esté en main
 
 permissions:
   contents: read
