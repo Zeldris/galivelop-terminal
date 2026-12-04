@@ -939,8 +939,10 @@ export const register: Register = on => {
       const dentro = ancho - 2
       const q = Math.floor(dentro / 4)
       const amplia = ancho >= 96
+      // Tipo, solo lo que ocupa su texto más largo (con un cuarto como tope): el resto es para la descripción.
+      const tipoAncho = Math.min(q, Math.max(...[T.tipo, ...tabla.map(f => f.tipo)].map(s => [...(s ?? '')].length)) + 1)
       const w = amplia
-        ? { desc: 0, tipo: q, modelo: q - 7, tokens: 7, estado: 14, tiempo: 11, coste: Math.max(7, q - 25) }
+        ? { desc: 0, tipo: tipoAncho, modelo: q - 7, tokens: 7, estado: 14, tiempo: 11, coste: Math.max(7, q - 25) }
         : { desc: 0, tipo: 0, modelo: 11, tokens: 6, estado: 3, tiempo: 10, coste: 7 }
       // Tiempo y Estado caben «↻ in 1h05» y «◌ programada»; la descripción se queda con el resto.
       w.desc = Math.max(12, dentro - (w.tipo + w.modelo + w.tokens + w.estado + w.tiempo + w.coste))

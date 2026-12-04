@@ -383,3 +383,16 @@ test('Tiempo y Estado caben «↻ en 1h05», «↻ in 1h05» y «◌ programada�
   expect((await medir(160)).tiempo).toBeGreaterThanOrEqual('↻ in 1h05'.length + 1)
   expect((await medir(80)).tiempo).toBeGreaterThanOrEqual('↻ in 1h05'.length + 1)
 })
+
+test('Tipo se ajusta a su texto más largo y la descripción se queda con el resto', async ($, on) => {
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: false, nextFireAt: T0 + 12 * MIN } })
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Revisa' } as any)
+  await m.turno()
+  const v = await $.ui.mount(pane(160))
+  const caja = async (k: string) => ((await v.find({ key: k } as any)) as any)?.props.width as number ?? 0
+  // «programada» (10) es lo más largo de la columna: 10 + 1 de padding, no un cuarto del ancho.
+  expect(await caja('c1')).toBe('programada'.length + 1)
+  const resto = (await Promise.all([1, 2, 3, 4, 5, 6].map(i => caja('c' + i)))).reduce((a, b) => a + b, 0)
+  expect(await caja('c0')).toBe(160 - 2 - resto)
+  await v.unmount()
+})
