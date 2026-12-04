@@ -519,19 +519,89 @@ test('las programadas no se concilian con background_tasks', async ($, on) => {
 
 test('el hook de Stop devuelve el evento sin cambiarlo y refresca en el acto', async ($, on) => {
   const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
-  const p = parada($, on)
+  let visto: any
+  on('classic.Stop', (_: any, e: any) => { visto = e; return e })
   await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
   const antes = m.llamadas.agentes
-  await p.stop({ background_tasks: [] })
+  const entrada = { stop_hook_active: false, background_tasks: [] }
+  const r: any = await $.classic.Stop({ ...entrada } as any)
+  expect(visto).toMatchObject(entrada)
+  expect(r).toEqual(visto)
   expect(m.llamadas.agentes).toBeGreaterThan(antes)
 })
 
-test('un aviso en la fila de la sesión (session.append, origin task-notification) cierra el trabajo', async ($, on) => {
+test('un aviso en la fila de la sesión (session.append) no cambia la tabla: solo cuenta prompt.submit', async ($, on) => {
   const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
   await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
   await ($.session as any).append({
-    message: { type: 'user', role: 'user', isMeta: true, content: [{ type: 'text', text: aviso('b1', 'completed', 'ok') }] },
+    message: { type: 'user', role: 'user', isMeta: true, content: [{ type: 'text', text: aviso('b1', 'failed', 'falso') }] },
     door: 'delivery', origin: { kind: 'task-notification' }, uuid: 'u1' })
   await m.turno()
+  expect(await m.texto(160, /^● trabaja$/)).toBeTruthy()
+  expect(await m.texto(160, /^✗ falló$/)).toBeFalsy()
+})
+
+test('un aviso falso de un relevo (session.receive y luego prompt.submit) no cambia la tabla', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
+  const falso = 'comentario: ' + aviso('b1', 'failed', 'falso')
+  await $.session.receive({ origin: { kind: 'task-notification' }, text: falso } as any)
+  await m.fin(falso)
+  await m.turno()
+  expect(await m.texto(160, /^● trabaja$/)).toBeTruthy()
+  expect(await m.texto(160, /^✗ falló$/)).toBeFalsy()
+  // El aviso propio del motor, que no pasó por session.receive, sí cuenta.
+  await m.fin(aviso('b1', 'completed', 'ok'))
+  await m.turno()
   expect(await m.texto(160, /^✓ terminado$/)).toBeTruthy()
+})
+
+test('el mismo aviso por prompt.submit y por session.append da un solo toast', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
+  const texto = aviso('b1', 'completed', 'ok')
+  await m.fin(texto)
+  await ($.session as any).append({
+    message: { type: 'user', role: 'user', isMeta: true, content: [{ type: 'text', text: texto }] },
+    door: 'delivery', origin: { kind: 'task-notification' }, uuid: 'u1' })
+  await m.turno()
+  await m.turno()
+  expect(m.toasts.length).toBe(1)
+})
+
+test('un «acabó» ya oculto no se resucita con un aviso real pasados 30 s', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  const p = parada($, on)
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
+  await p.stop({ background_tasks: [] })
+  await m.reloj.advance(31_000)
+  await m.turno()
+  expect(await m.texto(160, /^Uno$/)).toBeFalsy()
+  const antes = m.toasts.length
+  await m.fin(aviso('b1', 'failed', 'tarde'))
+  await m.turno()
+  expect(await m.texto(160, /^Uno$/)).toBeFalsy()
+  expect(m.toasts.length).toBe(antes)
+})
+
+test('agent.report refresca la tabla en el acto', async ($, on) => {
+  const ag = agente()
+  const m = montar($, on, {}, [ag])
+  on('agent.report', () => ({ text: '' }) as any)
+  await m.turno()
+  const antes = m.llamadas.agentes
+  await ($.agent as any).report({ agentId: 'a1', subagentType: 'gw-worker', provider: 'x', status: 'completed', text: '' })
+  await m.reloj.advance(0)
+  expect(m.llamadas.agentes).toBeGreaterThan(antes)
+})
+
+test('backgroundEndsWithFinalResponse: SubagentStop antes que turn.complete deja «detenido», no «acabó»', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1', backgroundEndsWithFinalResponse: true } })
+  const p = parada($, on)
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno', agentId: 'ag7' } as any)
+  await p.subStop({ agent_id: 'ag7', background_tasks: [] })
+  expect(await m.texto(160, /^○ acabó$/)).toBeTruthy()
+  await m.turno({ agentId: 'ag7' })
+  expect(await m.texto(160, /^✗ detenido$/)).toBeTruthy()
+  expect(await m.texto(160, /^○ acabó$/)).toBeFalsy()
 })

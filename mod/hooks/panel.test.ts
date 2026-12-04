@@ -81,6 +81,23 @@ test('anchosTabla: si la descripción ya está en 12 y no cabe, se corta el Mode
   expect({ ...w, modelo: natural.modelo }).toEqual({ ...natural, desc: DESC_MIN })
 })
 
+test('anchosTabla: un Modelo de menos de 4 celdas se oculta y la descripción baja de 12; nunca pasa de ancho − 2', () => {
+  const v = (desc: string, modelo: string): Celdas =>
+    ({ desc, tipo: '', modelo, tokens: 'Tokens', estado: '●', tiempo: 'Tiempo', coste: 'Coste' })
+  const cab = v('SEGUNDO PLANO', 'Modelo')
+  const filas = [v('Una descripción larga de verdad', 'Sonnet 5.5'), v('x', '12m30s'.padEnd(9, ' '))]
+  for (const ancho of [40, 50]) {
+    const w = anchosTabla(cab, filas, ancho)
+    expect(ocupa(w)).toBeLessThanOrEqual(ancho - 2)
+    expect(w.modelo === 0 || w.modelo >= 4).toBe(true)
+    expect(w.desc).toBeGreaterThanOrEqual(1)
+  }
+  // A 40 columnas: Tokens 6, Estado 1, Tiempo 9, Coste 6 y Modelo 10 no dejan sitio al Modelo.
+  const w40 = anchosTabla(cab, [v('Una descripción larga', 'Sonnet 5.5'), v('x', '')].map(f => ({ ...f, tiempo: '↻ en 12m '.trim().padEnd(9, '·') })), 40)
+  expect(w40.modelo).toBe(0)
+  expect(ocupa(w40)).toBeLessThanOrEqual(38)
+})
+
 test('anchoTexto cuenta los caracteres anchos por dos', () => {
   expect(anchoTexto('◌ programada')).toBe(12)
   expect(anchoTexto('日本')).toBe(4)
