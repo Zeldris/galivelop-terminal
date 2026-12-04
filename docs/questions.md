@@ -452,3 +452,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: se aceptan como están; se confirman en T13
 - Answer: ok
 - Answered: 2026-12-04
+
+## Q-51
+- Refs: T6
+- Status: open
+- Asked: 2026-12-04
+- Question: El núcleo del Instalador va en Rust (ADR 0003) y aquí no hay cargo ni node. ¿Cómo los ponemos? a) rustup en la carpeta personal; b) contenedor distrobox/podman; c) solo compilar y probar en el CI
+- Recommendation: a: rustup en la carpeta personal; sobrevive a las actualizaciones de SteamOS. La interfaz y sus librerías de sistema (T7) se deciden en T7

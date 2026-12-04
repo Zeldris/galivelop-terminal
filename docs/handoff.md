@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | T6: rama nueva desde `origin/version/0.1.0` (PR #7 fusionado) |
-| **Fase / tarea** | T5 cerrada y fusionada en `version/0.1.0`. T6 sin empezar |
+| **Rama** | `agent/T6-nucleo-instalador`, desde `origin/version/0.1.0` (PR #7 fusionado) |
+| **Fase / tarea** | T6 empezada: rama creada y Q-51 abierta (herramientas de Rust); sin código todavía |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Empezar T6 (ver `roadmap.py show T6`). Q-50: límites de formato aceptados, se confirman en T13 |
-| **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
+| **Siguiente paso** | La persona contesta Q-51 y el modelo de la sesión (recomendado Opus high); luego diseñar T6 (`roadmap.py show T6`). Q-50: límites de formato aceptados, se confirman en T13 |
+| **Check** | Verde al cerrar T5; no se ha vuelto a correr en T6 (solo documentos) |
 
 ## Para la próxima publicación
 

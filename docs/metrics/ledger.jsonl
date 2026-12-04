@@ -114,3 +114,5 @@
 {"agent":"main","branch":"agent/T5-temas","cacheRead":182442,"cacheWrite":891,"date":"2026-12-03","input":6,"model":"claude-sonnet-5-5","output":818,"recorded":"2026-12-03T23:46:53Z","refs":["T5"],"session":"a1987ce4"}
 {"agent":"main","branch":"agent/T5-temas","cacheRead":220638,"cacheWrite":49066,"date":"2026-12-03","input":12,"model":"claude-sonnet-5-5","output":4283,"recorded":"2026-12-04T00:42:12Z","refs":["T5"],"session":"76692f24"}
 {"agent":"main","branch":"agent/T5-temas","cacheRead":599965,"cacheWrite":16576,"date":"2026-12-04","input":18,"model":"claude-sonnet-5-5","output":5740,"recorded":"2026-12-04T00:42:12Z","refs":["T5"],"session":"76692f24"}
+{"agent":"main","branch":"agent/T5-temas","cacheRead":356931,"cacheWrite":71212,"date":"2026-12-04","input":10,"model":"claude-sonnet-5-5","output":1992,"recorded":"2026-12-04T06:48:50Z","refs":["T5"],"session":"76692f24"}
+{"agent":"main","branch":"agent/T6-nucleo-instalador","cacheRead":306211,"cacheWrite":39216,"date":"2026-12-04","input":16,"model":"claude-sonnet-5-5","output":3320,"recorded":"2026-12-04T06:52:37Z","refs":[],"session":"38d0ef5b"}
