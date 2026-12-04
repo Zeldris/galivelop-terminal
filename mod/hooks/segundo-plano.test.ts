@@ -376,24 +376,26 @@ test('Tiempo y Estado caben «↻ en 1h05», «↻ in 1h05» y «◌ programada�
   on('store.set', () => ({ value: undefined }) as any)
   await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Revisa' } as any)
   await m.turno()
+  const COL = ['desc', 'tipo', 'modelo', 'tokens', 'estado', 'tiempo', 'coste']
   const medir = async (cols: number) => {
     const v = await $.ui.mount(pane(cols))
     const caja = async (k: string) => ((await v.find({ key: k } as any)) as any)?.props.width as number ?? 0
-    const suma = (await Promise.all([0, 1, 2, 3, 4, 5, 6].map(i => caja('c' + i)))).reduce((a, b) => a + b, 0)
-    const out = { tiempo: await caja('c5'), estado: await caja('c4'), suma }
+    const anchos = await Promise.all(COL.map(caja))
+    const suma = anchos.reduce((a, b) => a + b, 0) + 2 * (anchos.filter(x => x > 0).length - 1) // 2 espacios entre columnas
+    const out = { tiempo: await caja('tiempo'), estado: await caja('estado'), suma }
     await v.unmount()
     return out
   }
   for (const cols of [160, 96, 80]) {
     const w = await medir(cols)
-    expect(w.tiempo).toBeGreaterThanOrEqual('↻ en 1h05'.length + 1)
+    expect(w.tiempo).toBeGreaterThanOrEqual('↻ en 1h05'.length)
     expect(w.suma).toBeLessThanOrEqual(cols - 2)
-    if (cols >= 96) expect(w.estado).toBeGreaterThanOrEqual('◌ programada'.length + 1)
+    if (cols >= 96) expect(w.estado).toBeGreaterThanOrEqual('◌ programada'.length)
   }
   await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
   await m.turno()
-  expect((await medir(160)).tiempo).toBeGreaterThanOrEqual('↻ in 1h05'.length + 1)
-  expect((await medir(80)).tiempo).toBeGreaterThanOrEqual('↻ in 1h05'.length + 1)
+  expect((await medir(160)).tiempo).toBeGreaterThanOrEqual('↻ in 1h05'.length)
+  expect((await medir(80)).tiempo).toBeGreaterThanOrEqual('↻ in 1h05'.length)
 })
 
 test('Tipo se ajusta a su texto más largo y la descripción se queda con el resto', async ($, on) => {
@@ -402,10 +404,11 @@ test('Tipo se ajusta a su texto más largo y la descripción se queda con el res
   await m.turno()
   const v = await $.ui.mount(pane(160))
   const caja = async (k: string) => ((await v.find({ key: k } as any)) as any)?.props.width as number ?? 0
-  // «programada» (10) es lo más largo de la columna: 10 + 1 de padding, no un cuarto del ancho.
-  expect(await caja('c1')).toBe('programada'.length + 1)
-  const resto = (await Promise.all([1, 2, 3, 4, 5, 6].map(i => caja('c' + i)))).reduce((a, b) => a + b, 0)
-  expect(await caja('c0')).toBe(160 - 2 - resto)
+  // «programada» (10) es lo más largo de la columna: 10 y nada más, ni un cuarto del ancho ni hueco propio.
+  expect(await caja('tipo')).toBe('programada'.length)
+  const otras = await Promise.all(['tipo', 'modelo', 'tokens', 'estado', 'tiempo', 'coste'].map(caja))
+  const resto = otras.reduce((a, b) => a + b, 0) + 2 * otras.filter(x => x > 0).length
+  expect(await caja('desc')).toBe(160 - 2 - resto)
   await v.unmount()
 })
 

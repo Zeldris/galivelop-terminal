@@ -5,7 +5,8 @@ tabla de subagentes), una etiqueta con su tipo delante de cada herramienta y con
 
 ## Uso
 
-- `/gvterm` abre el panel.
+- `/gvterm` abre el panel; `/gvterm full` lo abre a ventana entera (Esc lo devuelve a su sitio).
+- `/gvterm mini` pone y quita una fila sobre el prompt: espera, segundo plano por tipo, contexto y coste.
 - Sigue el `LANG` del sistema; se cambia con `/gvterm-lang es` o `/gvterm-lang en`.
 
 ## Requisitos
@@ -16,8 +17,8 @@ tabla de subagentes), una etiqueta con su tipo delante de cada herramienta y con
 
 ## English
 
-GVTerm is a Claude Code mod: status line, `/gvterm` status panel with a subagent table, tool labels and
-highlighted prompts. Switch language with `/gvterm-lang en`. Temperatures show only on Linux with AMD sensors.
+GVTerm is a Claude Code mod: status line, `/gvterm` status panel with a background-work table (`/gvterm full`: whole window; `/gvterm mini`: one row above the
+prompt), tool labels and highlighted prompts. Switch language with `/gvterm-lang en`. Temperatures show only on Linux with AMD sensors.
 
 A mod runs code inside your Claude Code session: read `hooks/register.tsx` before installing it.
 
