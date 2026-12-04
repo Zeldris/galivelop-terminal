@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.3.0` (creada desde `main` en `7f79c6d`); T11 empieza en una rama nueva `agent/T11-…` desde ella |
-| **Fase / tarea** | 0.3 — Saber qué se espera: T10 fusionado en `version/0.3.0` (PR #18, `b6fc9d0`) y T21 fusionado (PR #19, `2d2e502`; spec `docs/tasks/T21.md`, Q-91…Q-95 «a»; la persona lo vio en pantalla en WezTerm el 2026-12-04 y pidió fusionar el #19); T11, T12, T19 y T20 sin empezar. Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de las releases en máquinas reales. Presupuesto de compactaciones: 1 (T10) |
+| **Rama** | `agent/T11-espera` (desde `version/0.3.0` en `130ac74`; `version/0.3.0` creada desde `main` en `7f79c6d`) |
+| **Fase / tarea** | 0.3 — Saber qué se espera: T10 fusionado en `version/0.3.0` (PR #18, `b6fc9d0`) y T21 fusionado (PR #19, `2d2e502`; spec `docs/tasks/T21.md`, Q-91…Q-95 «a»; la persona lo vio en pantalla en WezTerm el 2026-12-04 y pidió fusionar el #19); T11 en diseño (spec `docs/tasks/T11.md`, preguntas Q-96…Q-100 abiertas); T12, T19 y T20 sin empezar. Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de las releases en máquinas reales. Presupuesto de compactaciones: 1 (T11) |
 | **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | T11 (Espera en la Línea de estado: permiso, pregunta, trabajo en segundo plano o límite): rama `agent/T11-…` desde `version/0.3.0`, spec en `docs/tasks/T11.md` con sus preguntas; el mini de `/gvterm mini` (T21) muestra la Espera provisional («● trabajando» / «✓ lista») y T11 la cambia por la real |
+| **Siguiente paso** | T11: la persona contesta Q-96…Q-100 (`questions.py answer`); con sus respuestas se cierra `docs/tasks/T11.md` y se implementa con TDD (función pura que elige la Espera, tests en `mod/hooks/`) en la Línea de estado y el primer trozo de `/gvterm mini` |
 | **Check** | CI verde en `c3a09a0` (PR #19: `check` y `versions`); local en la fusión de `agent/T21-arreglos`: `claude plugin test mod` 66 pass, validate mod y ., unittest OK |
 
 ## Para la próxima publicación
