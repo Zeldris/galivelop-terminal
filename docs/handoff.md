@@ -8,30 +8,23 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.1.0` (PR #10 de T7 fusionado en `83918f1`) |
-| **Fase / tarea** | 0.1.0: todas sus filas hechas (T4, T5, T6, T15, T7). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
-| **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Llevar la 0.1.0 a `main` (confirmado, Q-79). PR #11 abierto con CI en verde sobre la marca `f618a14`; luego hubo que subir las versiones a `0.1.0` (sin ello `paquetes.yml` rechaza el tag). Falta: check y marca nueva (`reviewed.sh`) sobre ese commit, push, CI del PR en verde, fusionar el PR #11 y tag anotado `v0.1.0` («0.1.0: Instalador») sobre el merge en `main` |
-| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `ad58f0d` y en el PR #10 |
+| **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
+| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8, T9, T16 y T17, sin empezar. Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
+| **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
+| **Siguiente paso** | Empezar la 0.2 por T8 (`python3 .claude/gw/scripts/roadmap.py show T8`): rama `agent/T8-…` desde `version/0.2.0` y PR a ella; cada tarea hecha añade su línea `(T<n>)` bajo `## 0.2.0` en `CHANGELOG.md` (lo exige `check_changelog.py`) |
+| **Check** | verde en `5dd368a` (local con `check.sh` y CI del PR #11) |
 
 ## Para la próxima publicación
 
-- T1: instalación del workflow, fusionada en `main`.
-- T2: DDD del repo: glosario, ADR 0001-0005 y `docs/roadmap.md` (de la 0.0 a la 1.0, MVP), en `agent/T2-ddd`.
-- T3: `docs/marca.md`, la marca de Galivelop Terminal; 0.0.0 queda completa (`CHANGELOG.md`).
-- T4: repo partido en `mod/`, `installer/` y `themes/`, y check del `CHANGELOG.md`.
-- T5: Temas de terminal en `themes/`, oscuro y claro, para los 6 emuladores.
-- T15: temperatura de la Máquina también con `coretemp` y `radeon`.
-- T6: núcleo del Instalador (detección, Mod con la CLI, aplicar y quitar los Temas).
-- T7: interfaz Tauri del Instalador, con icono provisional y `paquetes.yml`.
+- Nada todavía de la 0.2.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-04 — T7: interfaz Tauri del Instalador, PR #10 a `version/0.1.0`.
-2. 2026-12-04 — T6: núcleo del Instalador, PR #9 a `version/0.1.0`.
-3. 2026-12-04 — T15: temperatura con `coretemp` y `radeon`, PR #8 a `version/0.1.0`.
-4. 2026-12-04 — T5: generador y Temas de terminal en `themes/`, con tests.
-5. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
+1. 2026-12-04 — 0.1.0 publicada: PR #11 a `main`, tag `v0.1.0` y release con los paquetes.
+2. 2026-12-04 — T7: interfaz Tauri del Instalador, PR #10 a `version/0.1.0`.
+3. 2026-12-04 — T6: núcleo del Instalador, PR #9 a `version/0.1.0`.
+4. 2026-12-04 — T15: temperatura con `coretemp` y `radeon`, PR #8 a `version/0.1.0`.
+5. 2026-12-04 — T5: generador y Temas de terminal en `themes/`, con tests.
 
 ## Pendiente
 

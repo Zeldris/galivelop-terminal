@@ -2,6 +2,8 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 0.2.0 — Lenguaje y marca en el Mod (en curso)
+
 ## 0.1.0 — Instalador
 
 - El repo se parte en `mod/`, `installer/` y `themes/`; el check falla si a una rama `version/X.Y.0`, o a su PR a
