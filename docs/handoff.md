@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
-| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8, T9, T16, T17 y T18 hechas y fusionadas en `version/0.2.0` (PR #12 a #16; leves a pendientes; las paletas y el Proyecto en un worktree, sin ver en pantalla). La 0.2 no tiene filas abiertas. Presupuesto de compactaciones: 0 (T17). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
-| **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | 0.2.0 a `main`, confirmado por la persona el 2026-12-04: fases 1 y 2 hechas (5 leves a pendientes; retro aprobada: T19 y T20 a la 0.3); `reviewed.sh`, PR de `version/0.2.0` a `main` y fusión con el CI en verde; versiones a 0.2.0, tag `v0.2.0` sobre la fusión (la release la crea `paquetes.yml`), confirmado por la persona |
-| **Check** | verde en `798a14f` (CI del PR #16) |
+| **Rama** | `version/0.3.0`, creada desde `main` en `7f79c6d` (fusión de la 0.2.0) |
+| **Fase / tarea** | 0.3 — Saber qué se espera: T10, T11, T12, T19 y T20, sin empezar. Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de las releases en máquinas reales. Presupuesto de compactaciones: 0 |
+| **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
+| **Siguiente paso** | Empezar la 0.3 por T10 (`python3 .claude/gw/scripts/roadmap.py show T10`): rama `agent/T10-…` desde `version/0.3.0` y PR a ella; cada tarea hecha añade su línea `(T<n>)` bajo `## 0.3.0` en `CHANGELOG.md` |
+| **Check** | verde en `fdc54e8` (local con `check.sh`) y CI del PR #17 en `852afe0` |
 
 ## Para la próxima publicación
 
@@ -22,11 +22,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-04 — T18: el Proyecto del Mod sale del repo principal también en un worktree (PR #16 a `version/0.2.0`).
-2. 2026-12-04 — T17: barrido de `medir-pantalla.py` y humo con Playwright en el CI (PR #15 a `version/0.2.0`).
-3. 2026-12-04 — T16: barrido del test de marca del Instalador (PR #14 a `version/0.2.0`).
-4. 2026-12-04 — T9: paleta Galivelop en el Mod, oscura o clara según el tema (PR #13 a `version/0.2.0`).
-5. 2026-12-04 — T8: ronda 1 de T2 en el Mod (textos, «sin subir» en ámbar, Tarea en curso solo con ids).
+1. 2026-12-04 — 0.2.0 publicada: PR #17 a `main`, tag `v0.2.0` y release con los paquetes.
+2. 2026-12-04 — T18: el Proyecto del Mod sale del repo principal también en un worktree (PR #16 a `version/0.2.0`).
+3. 2026-12-04 — T17: barrido de `medir-pantalla.py` y humo con Playwright en el CI (PR #15 a `version/0.2.0`).
+4. 2026-12-04 — T16: barrido del test de marca del Instalador (PR #14 a `version/0.2.0`).
+5. 2026-12-04 — T9: paleta Galivelop en el Mod, oscura o clara según el tema (PR #13 a `version/0.2.0`).
 
 ## Pendiente
 
