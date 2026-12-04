@@ -731,3 +731,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: todas en alga y en negrita (el tipo lo dice el texto); la que falla, en magenta con ✗
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-82
+- Refs: T17
+- Status: answered
+- Asked: 2026-12-04
+- Question: T17, hallazgo medio de la revisión: medir-pantalla.py solo se prueba con un doble de Playwright, y REVIEW.md pide una prueba de humo contra el real. a) Recomendado: instalar Playwright y Chromium en el CI (ciInstall) y añadir esa prueba, que en local se omite si faltan; cuesta alrededor de 1-2 minutos más por corrida (estimado). b) No tocar el CI: queda como pendiente y se corre a mano antes de publicar la 0.2.0.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-83
+- Refs: T17
+- Status: answered
+- Asked: 2026-12-04
+- Question: T17: el CI del PR #15 sale en rojo porque ubuntu-latest bloquea el sandbox de Chromium con AppArmor, y el modo automático me ha denegado quitar esa restricción en ciInstall. a) Recomendado: añadir a ciInstall, solo en GitHub Actions, 'sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0'; quita esa protección de Ubuntu en la máquina desechable del CI durante todo el job; medir-pantalla.py no cambia. b) La prueba de humo arranca Chromium sin sandbox en GitHub Actions: no se toca la máquina, pero el CI no prueba el arranque con sandbox. c) Quitar el humo y Playwright del CI y correrlo a mano antes de publicar la 0.2.0.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04

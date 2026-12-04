@@ -59,11 +59,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 4B, leve): `installer/dev.sh` no tiene prueba automática (como `npm.sh` y `cargo.sh`); se prueba a mano con `bash installer/dev.sh`.
 - T7 (icono, Q-66): el icono de `installer/src-tauri/icons/` es provisional («GVT» en Big Shoulders Display bold sobre índigo vivo, fuente `fuente.svg` con el texto en trazados); el monograma real de `galivelop-image-generator` lo sustituye (`bash installer/npm.sh run tauri icon <fuente>`).
 - T7 (revisión del paso 5, leve): la lista `apt` está copiada en `ciInstall` de `.claude/gw.json` y en `.github/workflows/paquetes.yml` sin un test que las ate; sacarla a un script común o compararlas en un test.
-- T7 (revisión de P2, leve): con `python3 -I` no se ve el site de usuario, así que `pip install --user playwright` da ImportError y el script sale 2 con el consejo equivocado; documentar que se corre sin `-I` o instalar en un venv.
-- T7 (revisión de P2, leve): `medir-pantalla.py` lanza Chromium siempre con `--no-sandbox`, que solo hace falta en contenedor o como root; ponerlo tras un flag o `os.geteuid() == 0`.
-- T7 (revisión de P2 y de Q-74, leve): los mensajes `error` de la consola y las excepciones de página (`pageerror`) no cuentan en el veredicto: un error JS que deje la pantalla a medias pasa si `.ficha` existe.
 - T7 (revisión de P2, leve): nada vigila el mock de `invoke` frente a `api.ts` y `comandos.rs`.
-- T7 (revisión de Q-74, leve): en `medir-pantalla.py`, si un caso lanza tras un FALLA, el contador se pierde y sale 2 en vez de 1; devolver 1 si ya hubo FALLA.
 - T7 (revisión de Q-74, leve): el test de `CASOS` no exige que los casos con Aplicar lleven `con_errores` (el `aplicar_tema` simulado siempre trae un error largo); añadir `all(c[8] for c in CASOS if c[7])`.
 - T8 (docs, leve): el `README.md` de la raíz dice que las temperaturas solo salen con sensores AMD (obsoleto desde T15) y que el Instalador está «todavía sin código» (obsoleto desde T7).
 - T9 (en pantalla, lo comprueba la persona): ni la paleta oscura ni la clara del Mod se han visto en una terminal; copiar el Mod a `~/.claude/mods/gvterm` y mirar Línea de estado, Panel, Etiquetas de herramienta y Recuadros con un tema oscuro y uno claro.
@@ -77,3 +73,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T16 (revisión, leve): `const { style } = el; style.color = x` pasa el test de estilos en línea.
 - T16 (revisión, observación): el test de estilos en línea no ve `Object.assign(el, { style })`, `createElement` sin JSX, `innerHTML` con `style=`, `toggleAttribute` ni `attributeStyleMap`; leer `.style` de un objeto que no sea del DOM daría falso positivo.
 - T16: sin correr `installer/scripts/medir-pantalla.py` tras sacar `100vh` a `--alto-pantalla` (no hay Playwright en esta máquina); lo corre quien lo tenga, antes de publicar la 0.2.0.
+- T17 (sin comprobar): `medir-pantalla.py` solo está probado con un doble de Playwright; quien lo tenga instalado lo corre tras `bash installer/npm.sh run build` antes de publicar la 0.2.0 y comprueba que Chromium arranca con sandbox y que el filtro de consola solo deja fuera el `favicon.ico`.
+- T17 (revisión, leve): con `--capturas`, un caso «FALLA js … (sin medidas)» no guarda captura y puede quedar el PNG de una corrida anterior.
+- T17 (revisión, observación): sin sandbox bloqueado por el host (AppArmor, user namespaces) el error de arranque puede no nombrar la causa; «sin medidas» solo da el tipo de la excepción; en un venv sin activar, la orden de instalación aconsejada apunta fuera de él (usar `sys.executable`).
