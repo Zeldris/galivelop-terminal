@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T6-nucleo-instalador`, desde `origin/version/0.1.0` (con T15 ya fusionada, PR #8) |
-| **Fase / tarea** | T6: ficha en [`docs/tasks/T6.md`](tasks/T6.md) (paso 1 de 6 hecho); diseño cerrado (Q-51 a Q-57). Presupuesto de compactaciones: 2 |
+| **Fase / tarea** | T6: ficha en [`docs/tasks/T6.md`](tasks/T6.md); pasos 1 y 2 de 6 hechos (workspace `installer/`, crate `gvterm-nucleo`, `Rutas` y detección, 17 tests). Presupuesto de compactaciones: 2 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Paso 2 de la ficha: workspace `installer/` (crate `installer/nucleo`), `rust-toolchain.toml`, guion de `cargo` (directo o por `distrobox enter gvterm-dev`), check y `ciRustDirs` en la configuración del flujo; `Rutas` y detección con tests. Aquí el Mod está como `gvterm@inline`. Q-50: se confirma en T13 |
-| **Check** | `check` de `.claude/gw.json` (6 órdenes): verde (T15, `c5986f3`, CI incluido) |
+| **Siguiente paso** | Paso 3 de la ficha: el Mod con la CLI de Claude Code (instalar, actualizar, versión instalada frente a publicada; criterios 3 y 4), con un `Ejecutor` falso en los tests. Cargo: `bash installer/cargo.sh test` (va por `distrobox` aquí). Aquí el Mod está como `gvterm@inline`. Q-50: se confirma en T13 |
+| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local (paso 2 de T6); CI de este push por ver |
 
 ## Para la próxima publicación
 

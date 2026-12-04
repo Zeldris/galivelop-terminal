@@ -4,6 +4,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- T6 (detección): Windows Terminal sin paquete (scoop, portable) guarda su configuración en `%LOCALAPPDATA%\Microsoft\Windows Terminal`; la detección solo mira las carpetas `Packages` de la versión estable y la Preview.
 - T1 (revisión, leve): `ciInstall` fija `@anthropic-ai/claude-code@2.1.336` sin fecha ni fuente y `README.md` repite la versión a mano; anotar fecha y fuente y dejar un solo sitio.
 - T1 (revisión, leve): `AGENTS.md` dice que una subida a otra rama corre solo los tests relacionados, pero `branchCheck` es `full`.
 - T1 (revisión, leve): la bitácora nombra el «último punto estable» sin sha.

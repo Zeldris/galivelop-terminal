@@ -1,0 +1,11 @@
+[package]
+name = "gvterm-nucleo"
+description = "Núcleo del Instalador de Galivelop Terminal: rutas, detección de Emuladores y Mod"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
