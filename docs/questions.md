@@ -749,3 +749,52 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-84
+- Refs: T10
+- Status: open
+- Asked: 2026-12-04
+- Question: T10, columna «Tipo» de la Tabla de trabajo en segundo plano (hoy dice el tipo de agente, como gw-worker). a) Recomendado: dice el tipo de Trabajo: «shell», «monitor», «workflow», «programada»; en un subagente, su tipo de agente como hoy (gw-worker, Explore), que ya lo distingue. b) Siempre el tipo de Trabajo («subagente», «shell»…) y el tipo de agente pasa a la descripción.
+- Recommendation: a
+
+## Q-85
+- Refs: T10
+- Status: open
+- Asked: 2026-12-04
+- Question: T10, celdas que un tipo no tiene (modelo, tokens y coste de un shell, un monitor, un workflow o una tarea programada). a) Recomendado: vacías, sin texto, para que la tabla no se llene de rayas. b) «—» en alga.
+- Recommendation: a
+
+## Q-86
+- Refs: T10
+- Status: open
+- Asked: 2026-12-04
+- Question: T10, tareas programadas (CronCreate, ScheduleWakeup, /loop) en la tabla. a) Recomendado: Estado «◌ programada» en ámbar; Tiempo dice cuánto falta para que salte («en 12m»), con ↻ delante si se repite; la descripción es el principio de su prompt; desaparece al borrarla o, si no se repite, al saltar. b) No salen en la tabla: solo se cuentan en la Línea de estado (T11).
+- Recommendation: a
+
+## Q-87
+- Refs: T10
+- Status: open
+- Asked: 2026-12-04
+- Question: T10, «desconocido» (ADR 0004: nunca se deduce). Casos: un aviso de fin de un trabajo que el registro no tiene (lanzado antes de cargar el mod) y un trabajo cuyo final no llega nunca. a) Recomendado: el primero sale como fila terminada con Tipo «desconocido» y lo que diga el aviso; el segundo sigue «● trabajando» hasta que llegue su aviso o empiece otra sesión (el registro vive en la sesión, sobrevive a recargar el mod y se vacía al reanudar otra). b) Además, un trabajo sin aviso tras 1 h pasa a «? desconocido».
+- Recommendation: a
+
+## Q-88
+- Refs: T10
+- Status: open
+- Asked: 2026-12-04
+- Question: T10, Avisos al terminar (hoy solo los subagentes, 6 s si acaba bien y 15 s si falla o se detiene). a) Recomendado: igual para shells, monitores y workflows; las tareas programadas no avisan (al saltar ya empieza un turno). b) Solo avisan los que fallan o se detienen, y los workflows siempre.
+- Recommendation: a
+
+## Q-89
+- Refs: T10
+- Status: open
+- Asked: 2026-12-04
+- Question: T10, título y cuenta. a) Recomendado: la cabecera de la tabla pasa de «SUBAGENTES» a «SEGUNDO PLANO» (BACKGROUND), y en la Línea de estado «● +2 subagentes» sigue igual hasta T11, que decide la Espera allí. b) Además, ya en T10, la Línea de estado cuenta todo el trabajo: «● +3 en 2.º plano».
+- Recommendation: a
+
+## Q-90
+- Refs: T10
+- Status: open
+- Asked: 2026-12-04
+- Question: T10, trabajo que lanza un subagente (un shell en segundo plano de un gw-worker, por ejemplo). a) Recomendado: sale en la tabla como el de la sesión, con «↳» delante de la descripción. b) Solo sale el que lanza la sesión principal.
+- Recommendation: a

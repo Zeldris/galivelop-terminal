@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/0.3.0`, creada desde `main` en `7f79c6d` (fusión de la 0.2.0) |
-| **Fase / tarea** | 0.3 — Saber qué se espera: T10, T11, T12, T19 y T20, sin empezar. Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de las releases en máquinas reales. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | 0.3 — Saber qué se espera: T10 en diseño en `agent/T10-segundo-plano` (preguntas Q-84 a Q-90 abiertas; la API de mods no lista shells, monitores, workflows ni crons: se oyen en `tool.call` y sus avisos de fin llegan como `task-notification`; `$.state` sobrevive a recargar el mod); T11, T12, T19 y T20 sin empezar. Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de las releases en máquinas reales. Presupuesto de compactaciones: 1 (T10) |
 | **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Empezar la 0.3 por T10 (`python3 .claude/gw/scripts/roadmap.py show T10`): rama `agent/T10-…` desde `version/0.3.0` y PR a ella; cada tarea hecha añade su línea `(T<n>)` bajo `## 0.3.0` en `CHANGELOG.md` |
+| **Siguiente paso** | T10: con las respuestas a Q-84…Q-90 (`questions.py answer`), escribir `docs/tasks/T10.md` y los tests en rojo del registro, luego el registro en `mod/hooks/register.tsx`; PR a `version/0.3.0` |
 | **Check** | verde en `fdc54e8` (local con `check.sh`) y CI del PR #17 en `852afe0` |
 
 ## Para la próxima publicación
