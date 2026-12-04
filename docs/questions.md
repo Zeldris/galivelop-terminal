@@ -902,3 +902,19 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-101
+- Refs: T22
+- Status: answered
+- Asked: 2026-12-04
+- Question: T22 (Related: T21), cómo descubrir los argumentos de /gvterm. a) Recomendado: argumentHint «[full|mini]» y además /gvterm-full y /gvterm-mini como comandos propios, que salen al autocompletar; /gvterm full y /gvterm mini siguen. b) Solo argumentHint. c) Dejarlo como está.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-102
+- Refs: T22
+- Status: open
+- Asked: 2026-12-04
+- Question: T22, qué hacen full y mini cuando no pueden hacer lo suyo. a) Recomendado: fuera de la pantalla completa (presentation.isFullscreen falso), /gvterm full abre el Panel donde quepa y lo dice; /gvterm mini cierra el Panel si está abierto y /gvterm quita el mini (nunca los dos a la vez). b) Solo el aviso de full; mini y Panel conviven.
+- Recommendation: a
