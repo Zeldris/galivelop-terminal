@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T6-nucleo-instalador`, desde `origin/version/0.1.0` (con T15 ya fusionada, PR #8) |
-| **Fase / tarea** | T6 hecha: ficha en [`docs/tasks/T6.md`](tasks/T6.md), los 6 pasos cerrados; núcleo del Instalador en `installer/nucleo` (Rutas, detección, Mod con la CLI, aplicar y quitar el Tema en los 6 Emuladores; 62 tests); dos revisiones de bloque sin nada grave ni medio, lo leve en `docs/records/pending.md`. Presupuesto de compactaciones: 2 |
+| **Rama** | `version/0.1.0` (con T15, PR #8, y T6, PR #9, ya fusionadas); la tarea siguiente abre su rama desde aquí |
+| **Fase / tarea** | T6 hecha y fusionada en `version/0.1.0` (PR #9, `f825085`, 2026-12-04, con la confirmación de la persona y el CI en verde): núcleo del Instalador en `installer/nucleo`, 62 tests; lo leve de sus revisiones en `docs/records/pending.md` |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | PR #9 (`agent/T6-nucleo-instalador` → `version/0.1.0`) abierto el 2026-12-04 con la confirmación de la persona: fusionarlo con el CI del PR en verde (`ci-status.py`) y luego T7, interfaz Tauri del Instalador (`python3 .claude/gw/scripts/roadmap.py show T7`). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Cargo: `bash installer/cargo.sh test` |
-| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local; CI verde en `583f233` (paso 5) |
+| **Siguiente paso** | T7, interfaz Tauri del Instalador (`python3 .claude/gw/scripts/roadmap.py show T7`): rama `agent/T7-<tema>` desde `origin/version/0.1.0`, ficha `docs/tasks/T7.md` y presupuesto de compactaciones. Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Cargo: `bash installer/cargo.sh test` |
+| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `934fa57` y en el PR #9 |
 
 ## Para la próxima publicación
 
