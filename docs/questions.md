@@ -734,7 +734,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-82
 - Refs: T17
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: T17, hallazgo medio de la revisión: medir-pantalla.py solo se prueba con un doble de Playwright, y REVIEW.md pide una prueba de humo contra el real. a) Recomendado: instalar Playwright y Chromium en el CI (ciInstall) y añadir esa prueba, que en local se omite si faltan; cuesta alrededor de 1-2 minutos más por corrida (estimado). b) No tocar el CI: queda como pendiente y se corre a mano antes de publicar la 0.2.0.
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
