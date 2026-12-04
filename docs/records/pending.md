@@ -4,6 +4,11 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- T6 (revisión del bloque 2, leve): GNOME Terminal hace `reset -f` del perfil antes de `dconf load`; si `load` falla, `list` y `default` apuntan a un perfil vacío hasta quitar el Tema. Arreglo: `load` primero y luego `reset` de las claves que sobran del otro modo.
+- T6 (revisión del bloque 2, leve): `dconf read` da el valor efectivo, también el de una base del sistema (`/etc/dconf/db`); si la distribución fija `list` o `default`, quitar hace `write` en vez de `reset` y deja en la base del usuario una clave que no tenía. Arreglo: guardar «sin valor» cuando la clave no es del usuario (`dconf dump` de la carpeta).
+- T6 (`ejecutor.rs`): `ejecutar_con_entrada` ignora cualquier error al escribir la entrada estándar, no solo `BrokenPipe`; devolver los demás como `ErrorEjecutar::Io`, y también el pánico del hilo.
+- T7/T13 (Windows Terminal): solo se fija `profiles.defaults.colorScheme`; un `colorScheme` propio de un perfil de `profiles.list` sigue mandando y ahí no se verá el Tema. Avisarlo en la interfaz.
+- T6 (test): el `dconf` falso de `aplicar.rs` ignora las cabeceras `[sección]` distintas de `[/]`; un Tema con subsecciones pasaría el test aunque se cargara mal.
 - T6 (revisión del bloque, leve): `copias.rs` `guardar` usa `is_file()`; si `kitty.conf` o el `config` de Ghostty es un enlace simbólico roto, se apunta `existia=false`, la escritura crea el destino del enlace y quitar borra el enlace de la persona. Arreglo: `symlink_metadata` y `ConfigIlegible` ante un enlace roto, o apuntar el enlace y recrearlo.
 - T6 (revisión del bloque, leve): `plugin.rs` `version_de_plugin_json` traga con `.ok()?` un `plugin.json` ilegible o roto del clon del marketplace y da «no publicada»; debería dar `ErrorMod::Io`/`Json` con la ruta y dejar `None` solo cuando falta `version`.
 - T6 (Alacritty): `general.import` recibe la ruta absoluta de esta máquina; con el `alacritty.toml` en unos dotfiles compartidos se rompe en otro equipo. Escribir `~/…` cuando cuelga de la carpeta personal.

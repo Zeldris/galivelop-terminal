@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T6-nucleo-instalador`, desde `origin/version/0.1.0` (con T15 ya fusionada, PR #8) |
-| **Fase / tarea** | T6: ficha en [`docs/tasks/T6.md`](tasks/T6.md); pasos 1 a 5 de 6 hechos (paso 5: GNOME Terminal por `dconf` con perfil de UUID fijo y Windows Terminal con `jsonc-parser` CST, que conserva comentarios; 62 tests). Paso 6, revisión del bloque `afa78ed..HEAD`, en curso. Presupuesto de compactaciones: 2 |
+| **Fase / tarea** | T6 hecha: ficha en [`docs/tasks/T6.md`](tasks/T6.md), los 6 pasos cerrados; núcleo del Instalador en `installer/nucleo` (Rutas, detección, Mod con la CLI, aplicar y quitar el Tema en los 6 Emuladores; 62 tests); dos revisiones de bloque sin nada grave ni medio, lo leve en `docs/records/pending.md`. Presupuesto de compactaciones: 2 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Paso 6 de la ficha: arreglos de la revisión del bloque `afa78ed..HEAD` (commit con `Findings: <n>`), marcar los criterios de `docs/tasks/T6.md` y `roadmap.py done T6`; luego PR de la rama a `version/0.1.0` con las tres fases de AGENTS.md. Pendiente en T13: GNOME Terminal con `dconf` real y Windows Terminal en Windows. Cargo: `bash installer/cargo.sh test` |
-| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local; CI verde en `afa78ed`, el del paso 5 por ver |
+| **Siguiente paso** | Llevar la rama a `version/0.1.0` por pull request (con la confirmación de la persona; `merge-main.py` antes); luego T7, interfaz Tauri del Instalador (`python3 .claude/gw/scripts/roadmap.py show T7`). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Cargo: `bash installer/cargo.sh test` |
+| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local; CI verde en `583f233` (paso 5) |
 
 ## Para la próxima publicación
 
