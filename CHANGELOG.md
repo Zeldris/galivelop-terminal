@@ -8,6 +8,7 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
   `main`, le falta su entrada en este archivo (T4).
 - Temas de terminal Galivelop, oscuro (por defecto) y claro, para Konsole, Kitty, Alacritty, Ghostty, GNOME
   Terminal y Windows Terminal, generados desde una sola paleta; sin probar aún en pantalla (T5).
+- La temperatura de la Máquina también sale de `coretemp` (CPU Intel) y `radeon` (GPU AMD antiguas) (T15).
 
 ## 0.0.0 — Diseño (no se publica)
 

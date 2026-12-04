@@ -296,9 +296,9 @@ async function refrescarGit($: EngineInterface) {
   }
 }
 
-// La más alta de cada sensor (k10temp = CPU, amdgpu = GPU), en °C.
+// La más alta de cada sensor, en °C: CPU de k10temp (AMD) o coretemp (Intel); GPU de amdgpu o radeon (AMD antiguas).
 const LEER_TEMP = 'for h in /sys/class/hwmon/hwmon*; do n=$(cat "$h/name" 2>/dev/null); ' +
-  'case "$n" in k10temp|amdgpu) m=0; for t in "$h"/temp*_input; do [ -r "$t" ] && v=$(cat "$t") && [ "$v" -gt "$m" ] && m=$v; done; ' +
+  'case "$n" in k10temp|coretemp|amdgpu|radeon) m=0; for t in "$h"/temp*_input; do [ -r "$t" ] && v=$(cat "$t") && [ "$v" -gt "$m" ] && m=$v; done; ' +
   'echo "$n $m";; esac; done'
 
 async function refrescarTemp($: EngineInterface) {
@@ -309,8 +309,8 @@ async function refrescarTemp($: EngineInterface) {
       const [n, v] = linea.trim().split(' ')
       const c = Number(v) / 1000
       if (!Number.isFinite(c) || c <= 0) continue
-      if (n === 'k10temp') foto.temp.cpu = c
-      if (n === 'amdgpu') foto.temp.gpu = c
+      if (n === 'k10temp' || n === 'coretemp') foto.temp.cpu = c
+      if (n === 'amdgpu' || n === 'radeon') foto.temp.gpu = c
     }
   } catch { /* sin sensores */ }
 }

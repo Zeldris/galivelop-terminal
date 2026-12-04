@@ -70,3 +70,24 @@ test('CI: a failed run of the newest commit shows a red cross', async ($, on) =>
   expect(await v.find({ type: 'Text', text: /CI ✗/ })).toBeTruthy()
   await v.unmount()
 })
+
+test('temperature: coretemp counts as CPU and radeon as GPU', async ($, on) => {
+  mock.clock(on)
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.panes', () => ({ value: [] }) as any)
+  on('agent.list', () => ({ value: [] }) as any)
+  on('process.run', (_, e: any) => {
+    const out = JSON.stringify(e).includes('hwmon') ? 'coretemp 71000\nradeon 64000\n' : ''
+    return { value: { exitCode: 0, stdout: out, stderr: '' } } as any
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('turn.complete', () => ({ text: '' }) as any)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.complete({ answer: '' } as any)
+  const v = await $.ui.mount(pane(160))
+  expect(await v.find({ type: 'Text', text: /^71 °C$/ })).toBeTruthy()
+  expect(await v.find({ type: 'Text', text: /^64 °C$/ })).toBeTruthy()
+  await v.unmount()
+})
