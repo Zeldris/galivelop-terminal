@@ -114,3 +114,5 @@ creada.
 ## Reglas del proyecto
 
 <!-- Las rellena el proyecto: lo que nunca se publica, reglas del dominio, accesibilidad, rendimiento, seguridad. -->
+- Un cambio en `installer/src/estilos/` o en los componentes de la pantalla se revisa con
+  `python3 installer/scripts/medir-pantalla.py` tras el build: 960×720 sin scroll y sin desborde horizontal a 420 px. (criterio)
