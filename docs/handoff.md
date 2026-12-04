@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T6-nucleo-instalador`, desde `origin/version/0.1.0` (PR #7 fusionado) |
-| **Fase / tarea** | T6: diseño. Q-51 contestada (rustup en la carpeta personal); Q-52 a Q-57 abiertas (compilador y diseño del núcleo); sin código |
+| **Fase / tarea** | T6: diseño cerrado (Q-51 a Q-57 contestadas: rustup + distrobox `gvterm-dev`, aplicar = copiar y activar con copia de seguridad, una elección oscuro/claro, versión publicada por la CLI, flatpak sí, quitar Tema sí); sin código |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | La persona contesta Q-52 a Q-57 (`questions.py list --refs T6`); luego montar el entorno y escribir la ficha `docs/tasks/T6.md`. Ojo: aquí el Mod está como `gvterm@inline` (`~/.claude/mods/gvterm`), no del marketplace. Q-50: se confirma en T13 |
+| **Siguiente paso** | Comprobar el contenedor `gvterm-dev` (cc, cargo, webkit2gtk-4.1) y escribir la ficha `docs/tasks/T6.md` siguiendo Tarkor (`app/nucleo` sin Tauri, rutas por variables de entorno inyectadas, tests con carpetas temporales). Aquí el Mod está como `gvterm@inline`. Q-50: se confirma en T13 |
 | **Check** | Verde al cerrar T5; no se ha vuelto a correr en T6 (solo documentos) |
 
 ## Para la próxima publicación

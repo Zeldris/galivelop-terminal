@@ -464,42 +464,54 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-52
 - Refs: T6
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: Q-51 no basta: aquí no hay compilador de C ni enlazador para Rust (cc/gcc) y falta webkit2gtk-4.1, que pide Tauri (T7). ¿Cómo? a) contenedor distrobox para compilar; b) pacman en SteamOS (hay que desactivar el modo solo lectura y se pierde en cada actualización); c) solo en el CI
 - Recommendation: a: un contenedor distrobox de Arch con gcc, pkg-config, webkit2gtk-4.1 y Node 22. Comparte la carpeta personal, así que rustup (~/.cargo) sigue siendo el de Q-51, y T7 lo necesitará igualmente
+- Answer: a
+- Answered: 2026-12-04
 
 ## Q-53
 - Refs: T6
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: ¿Qué significa «aplicar» un Tema de terminal? a) copiarlo a la carpeta del emulador y dejarlo activo (editar su configuración: include de Kitty, import de Alacritty, theme de Ghostty, perfil por defecto de Konsole, dconf de GNOME, esquema y colorScheme de Windows Terminal), con copia de seguridad antes; b) solo copiarlo y que la persona lo elija en el emulador
 - Recommendation: a: copiar el tema y dejarlo activo, con una copia de seguridad de cada archivo que se toca
+- Answer: a
+- Answered: 2026-12-04
 
 ## Q-54
 - Refs: T6
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: Oscuro o claro: a) una elección para todos los emuladores marcados; b) una por emulador
 - Recommendation: a: una sola elección para todos; por emulador, más adelante si se pide
+- Answer: a
+- Answered: 2026-12-04
 
 ## Q-55
 - Refs: T6
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: ¿De dónde sale la versión publicada del Mod? a) de la CLI de Claude Code (actualizar el marketplace y leer la lista de plugins disponibles); b) leer mod/.claude-plugin/plugin.json de GitHub directamente
 - Recommendation: a: con la propia CLI (claude plugin marketplace update y claude plugin list --available --json), sin código de red propio
+- Answer: a
+- Answered: 2026-12-04
 
 ## Q-56
 - Refs: T6
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: ¿Detectar también los emuladores instalados con flatpak (con su configuración en ~/.var/app/…)? a) sí; b) solo los del sistema
 - Recommendation: a: sí, también flatpak; en SteamOS es la forma normal de instalar programas
+- Answer: a
+- Answered: 2026-12-04
 
 ## Q-57
 - Refs: T6
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: ¿Quitar el Tema (restaurar la copia de seguridad) entra en T6? a) sí; b) más adelante
 - Recommendation: a: sí; restaurar la copia es poco código y hace que aplicar sea seguro
+- Answer: a
+- Answered: 2026-12-04
