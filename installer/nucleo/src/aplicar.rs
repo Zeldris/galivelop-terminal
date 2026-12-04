@@ -4,6 +4,7 @@
 //! va a escribir (sin tocar el disco); luego se guarda la copia de cada archivo; por último se escribe.
 
 use crate::copias::Copia;
+use crate::ejecutor::{Ejecutor, ErrorEjecutar, Salida};
 use crate::emuladores::{Detectado, Emulador};
 use crate::rutas::Rutas;
 use crate::temas::{self, Modo};
@@ -25,6 +26,14 @@ pub enum ErrorTema {
     },
     /// Ese Emulador aún no se sabe configurar.
     NoSoportado(Emulador),
+    /// Falta un programa que hace falta para configurar el Emulador (`dconf` en GNOME Terminal).
+    FaltaPrograma(String),
+    /// Una orden externa falló.
+    Orden {
+        orden: String,
+        codigo: Option<i32>,
+        salida: String,
+    },
 }
 
 impl fmt::Display for ErrorTema {
@@ -40,6 +49,17 @@ impl fmt::Display for ErrorTema {
             }
             ErrorTema::NoSoportado(e) => {
                 write!(f, "todavía no se puede aplicar el Tema en {}", e.nombre())
+            }
+            ErrorTema::FaltaPrograma(p) => {
+                write!(f, "falta el programa `{p}`: instálalo para aplicar el Tema")
+            }
+            ErrorTema::Orden {
+                orden,
+                codigo,
+                salida,
+            } => {
+                let c = codigo.map_or("sin código".to_string(), |c| c.to_string());
+                write!(f, "la orden `{orden}` falló ({c}): {}", salida.trim())
             }
         }
     }
@@ -258,10 +278,189 @@ fn preparar(det: &Detectado, modo: Modo) -> Result<Vec<Cambio>, ErrorTema> {
         Emulador::Ghostty => preparar_ghostty(det, modo),
         Emulador::Konsole => preparar_konsole(det, modo),
         Emulador::Alacritty => preparar_alacritty(det, modo),
+        // GNOME Terminal no escribe archivos: va por `dconf` (`aplicar_gnome`).
         otro @ (Emulador::GnomeTerminal | Emulador::WindowsTerminal) => {
             Err(ErrorTema::NoSoportado(otro))
         }
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// GNOME Terminal, por `dconf`
+
+/// Perfil propio de GNOME Terminal: UUID fijo, para que aplicar otra vez lo sobrescriba y no lo duplique.
+const UUID_GNOME: &str = "1f8b3f17-d316-491a-b608-1b704d73e90b";
+/// Perfil de fábrica de GNOME Terminal: la lista efectiva cuando `list` no tiene valor.
+const UUID_GNOME_FABRICA: &str = "b1dcc9dd-5262-4d8d-a863-c897e6d979b9";
+const RAIZ_GNOME: &str = "/org/gnome/terminal/legacy/profiles:/";
+const EXTRA_LISTA: &str = "dconf-list";
+const EXTRA_DEFECTO: &str = "dconf-default";
+
+fn clave_gnome(nombre: &str) -> String {
+    format!("{RAIZ_GNOME}{nombre}")
+}
+
+fn perfil_gnome() -> String {
+    format!("{RAIZ_GNOME}:{UUID_GNOME}/")
+}
+
+/// Lanza `dconf` y falla si no existe o sale con error.
+fn dconf(ej: &dyn Ejecutor, args: &[&str], entrada: &str) -> Result<Salida, ErrorTema> {
+    let orden = format!("dconf {}", args.join(" "));
+    let s = ej
+        .ejecutar_con_entrada("dconf", args, entrada)
+        .map_err(|e| match e {
+            ErrorEjecutar::NoEncontrado(p) => ErrorTema::FaltaPrograma(p),
+            ErrorEjecutar::Io(d) => ErrorTema::Orden {
+                orden: orden.clone(),
+                codigo: None,
+                salida: d,
+            },
+        })?;
+    if s.exito() {
+        Ok(s)
+    } else {
+        let salida = if s.stderr.trim().is_empty() {
+            s.stdout
+        } else {
+            s.stderr
+        };
+        Err(ErrorTema::Orden {
+            orden,
+            codigo: s.codigo,
+            salida,
+        })
+    }
+}
+
+/// Lee una clave de dconf tal cual; cadena vacía si no tiene valor.
+fn dconf_leer(ej: &dyn Ejecutor, clave: &str) -> Result<String, ErrorTema> {
+    Ok(dconf(ej, &["read", clave], "")?.stdout)
+}
+
+/// Lee una lista GVariant de cadenas: `['a', 'b']`, `[]` o `@as []`. `None` si no la entiende.
+fn leer_lista_gvariant(texto: &str) -> Option<Vec<String>> {
+    let t = texto.trim();
+    let t = t.strip_prefix("@as").map_or(t, str::trim_start);
+    let mut c = t.strip_prefix('[')?.chars().peekable();
+    let mut lista = Vec::new();
+    loop {
+        while c.next_if(|x| x.is_whitespace()).is_some() {}
+        match c.next()? {
+            ']' => break,
+            comilla @ ('\'' | '"') => {
+                let mut cadena = String::new();
+                loop {
+                    match c.next()? {
+                        '\\' => cadena.push(c.next()?),
+                        x if x == comilla => break,
+                        x => cadena.push(x),
+                    }
+                }
+                lista.push(cadena);
+                while c.next_if(|x| x.is_whitespace()).is_some() {}
+                match c.next()? {
+                    ',' => {}
+                    ']' => break,
+                    _ => return None,
+                }
+            }
+            _ => return None,
+        }
+    }
+    // Detrás del corchete de cierre no puede haber nada más.
+    c.all(|x| x.is_whitespace()).then_some(lista)
+}
+
+fn escribir_lista_gvariant(lista: &[String]) -> String {
+    let elementos: Vec<String> = lista
+        .iter()
+        .map(|u| format!("'{}'", u.replace('\\', "\\\\").replace('\'', "\\'")))
+        .collect();
+    format!("[{}]", elementos.join(", "))
+}
+
+/// Lo leído de dconf y lo que se va a escribir, calculado antes de tocar nada.
+struct PlanGnome {
+    lista_previa: String,
+    defecto_previo: String,
+    lista_nueva: String,
+}
+
+fn preparar_gnome(ej: &dyn Ejecutor) -> Result<PlanGnome, ErrorTema> {
+    let clave_lista = clave_gnome("list");
+    let lista_previa = dconf_leer(ej, &clave_lista)?;
+    let defecto_previo = dconf_leer(ej, &clave_gnome("default"))?;
+    let mut lista = if lista_previa.trim().is_empty() {
+        vec![UUID_GNOME_FABRICA.to_string()]
+    } else {
+        leer_lista_gvariant(&lista_previa).ok_or_else(|| {
+            ilegible(
+                Path::new(&clave_lista),
+                format!(
+                    "no se entiende la lista de perfiles {:?}",
+                    lista_previa.trim()
+                ),
+            )
+        })?
+    };
+    if !lista.iter().any(|u| u == UUID_GNOME) {
+        lista.push(UUID_GNOME.to_string());
+    }
+    Ok(PlanGnome {
+        lista_previa,
+        defecto_previo,
+        lista_nueva: escribir_lista_gvariant(&lista),
+    })
+}
+
+fn aplicar_gnome(
+    det: &Detectado,
+    modo: Modo,
+    rutas: &Rutas,
+    ej: &dyn Ejecutor,
+) -> Result<(), ErrorTema> {
+    let plan = preparar_gnome(ej)?;
+    let tema = temas::archivos(Emulador::GnomeTerminal, modo)[0].contenido;
+    let mut copia = Copia::abrir(det, rutas)?;
+    copia.guardar_extra(EXTRA_LISTA, &plan.lista_previa)?;
+    copia.guardar_extra(EXTRA_DEFECTO, &plan.defecto_previo)?;
+
+    let perfil = perfil_gnome();
+    // Se limpia el perfil antes de cargar: si estaba el otro modo, no quedan claves suyas.
+    dconf(ej, &["reset", "-f", &perfil], "")?;
+    dconf(ej, &["load", &perfil], tema)?;
+    dconf(ej, &["write", &clave_gnome("list"), &plan.lista_nueva], "")?;
+    dconf(
+        ej,
+        &["write", &clave_gnome("default"), &format!("'{UUID_GNOME}'")],
+        "",
+    )?;
+    Ok(())
+}
+
+/// Deja una clave como estaba: sin valor, se borra; con valor, se escribe el guardado.
+fn restaurar_clave(ej: &dyn Ejecutor, clave: &str, guardado: &str) -> Result<(), ErrorTema> {
+    if guardado.trim().is_empty() {
+        dconf(ej, &["reset", clave], "")?;
+    } else {
+        dconf(ej, &["write", clave, guardado.trim()], "")?;
+    }
+    Ok(())
+}
+
+fn quitar_gnome(det: &Detectado, rutas: &Rutas, ej: &dyn Ejecutor) -> Result<bool, ErrorTema> {
+    let copia = Copia::abrir(det, rutas)?;
+    if !copia.existe() {
+        return Ok(false);
+    }
+    dconf(ej, &["reset", "-f", &perfil_gnome()], "")?;
+    for (extra, nombre) in [(EXTRA_LISTA, "list"), (EXTRA_DEFECTO, "default")] {
+        if let Some(guardado) = copia.manifiesto().extras.get(extra) {
+            restaurar_clave(ej, &clave_gnome(nombre), guardado)?;
+        }
+    }
+    copia.restaurar()
 }
 
 fn escribir(c: &Cambio) -> Result<(), ErrorTema> {
@@ -272,7 +471,17 @@ fn escribir(c: &Cambio) -> Result<(), ErrorTema> {
 }
 
 /// Copia el Tema al Emulador y lo deja activo. Aplicarlo otra vez, con el mismo modo o con el otro, no duplica nada.
-pub fn aplicar(det: &Detectado, modo: Modo, rutas: &Rutas) -> Result<(), ErrorTema> {
+///
+/// `ej` solo lo usa GNOME Terminal (`dconf`); los demás Emuladores escriben archivos.
+pub fn aplicar(
+    det: &Detectado,
+    modo: Modo,
+    rutas: &Rutas,
+    ej: &dyn Ejecutor,
+) -> Result<(), ErrorTema> {
+    if det.emulador == Emulador::GnomeTerminal {
+        return aplicar_gnome(det, modo, rutas, ej);
+    }
     let cambios = preparar(det, modo)?;
     let mut copia = Copia::abrir(det, rutas)?;
     for c in &cambios {
@@ -282,7 +491,10 @@ pub fn aplicar(det: &Detectado, modo: Modo, rutas: &Rutas) -> Result<(), ErrorTe
 }
 
 /// Devuelve los archivos del Emulador a como estaban antes de la primera aplicación. `false` si no había copia.
-pub fn quitar(det: &Detectado, rutas: &Rutas) -> Result<bool, ErrorTema> {
+pub fn quitar(det: &Detectado, rutas: &Rutas, ej: &dyn Ejecutor) -> Result<bool, ErrorTema> {
+    if det.emulador == Emulador::GnomeTerminal {
+        return quitar_gnome(det, rutas, ej);
+    }
     Copia::abrir(det, rutas)?.restaurar()
 }
 
@@ -290,8 +502,23 @@ pub fn quitar(det: &Detectado, rutas: &Rutas) -> Result<bool, ErrorTema> {
 mod tests {
     use super::*;
     use crate::emuladores::Instalacion;
+    use std::cell::RefCell;
     use std::collections::BTreeMap;
     use tempfile::TempDir;
+
+    /// Para los Emuladores que escriben archivos: si se le llama, falla.
+    struct NoLlamar;
+
+    impl Ejecutor for NoLlamar {
+        fn ejecutar_con_entrada(
+            &self,
+            programa: &str,
+            _args: &[&str],
+            _entrada: &str,
+        ) -> Result<Salida, ErrorEjecutar> {
+            panic!("no se debía lanzar {programa}");
+        }
+    }
 
     struct Entorno {
         _t: TempDir,
@@ -373,7 +600,7 @@ mod tests {
             }
             let antes = foto(&e.raiz);
 
-            aplicar(&det, Modo::Oscuro, &e.rutas).unwrap();
+            aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap();
             for t in tema(&det, Modo::Oscuro) {
                 assert!(t.is_file(), "falta {}", t.display());
             }
@@ -388,11 +615,11 @@ mod tests {
 
             // Mismo modo otra vez: nada cambia.
             let tras_una = foto(&e.raiz);
-            aplicar(&det, Modo::Oscuro, &e.rutas).unwrap();
+            aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap();
             assert_eq!(foto(&e.raiz), tras_una);
 
             // El otro modo: una sola activa, sin duplicados, y la otra configuración sigue.
-            aplicar(&det, Modo::Claro, &e.rutas).unwrap();
+            aplicar(&det, Modo::Claro, &e.rutas, &NoLlamar).unwrap();
             let t2 = texto(&conf);
             assert!(activa(&t2, Modo::Claro), "{t2}");
             assert!(!activa(&t2, Modo::Oscuro), "{t2}");
@@ -404,10 +631,10 @@ mod tests {
             }
 
             // Y de vuelta, tampoco duplica.
-            aplicar(&det, Modo::Oscuro, &e.rutas).unwrap();
+            aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap();
             assert_eq!(texto(&conf), t1);
 
-            assert!(quitar(&det, &e.rutas).unwrap());
+            assert!(quitar(&det, &e.rutas, &NoLlamar).unwrap());
             assert_eq!(foto(&e.raiz), antes, "con_previa={con_previa}");
             assert!(
                 !e.rutas
@@ -417,7 +644,7 @@ mod tests {
                     .exists()
             );
             // Ya no hay copia.
-            assert!(!quitar(&det, &e.rutas).unwrap());
+            assert!(!quitar(&det, &e.rutas, &NoLlamar).unwrap());
         }
     }
 
@@ -538,7 +765,7 @@ mod tests {
         let det = detectado(&e, Emulador::Alacritty);
         let conf = det.config.join("alacritty/alacritty.toml");
         escribir_previo(&conf, "[general]\nlive_config_reload = true\n");
-        aplicar(&det, Modo::Claro, &e.rutas).unwrap();
+        aplicar(&det, Modo::Claro, &e.rutas, &NoLlamar).unwrap();
         let doc: DocumentMut = texto(&conf).parse().unwrap();
         assert_eq!(doc["general"]["live_config_reload"].as_bool(), Some(true));
         let lista = doc["general"]["import"].as_array().unwrap();
@@ -559,7 +786,7 @@ mod tests {
         let conf = det.config.join("alacritty/alacritty.toml");
         escribir_previo(&conf, "[general\nimport = [");
         let antes = foto(&e.raiz);
-        let err = aplicar(&det, Modo::Oscuro, &e.rutas).unwrap_err();
+        let err = aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap_err();
         match &err {
             ErrorTema::ConfigIlegible { ruta, detalle } => {
                 assert_eq!(ruta, &conf);
@@ -581,7 +808,7 @@ mod tests {
             &det.config.join("alacritty/alacritty.toml"),
             "[general]\nimport = \"x\"\n",
         );
-        let err = aplicar(&det, Modo::Oscuro, &e.rutas).unwrap_err();
+        let err = aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap_err();
         assert!(matches!(err, ErrorTema::ConfigIlegible { .. }), "{err:?}");
         assert!(!e.rutas.datos.exists());
     }
@@ -592,7 +819,7 @@ mod tests {
         let det = detectado(&e, Emulador::Ghostty);
         let nuevo = det.config.join("ghostty/config.ghostty");
         escribir_previo(&nuevo, "font-size = 9\n");
-        aplicar(&det, Modo::Claro, &e.rutas).unwrap();
+        aplicar(&det, Modo::Claro, &e.rutas, &NoLlamar).unwrap();
         let t = texto(&nuevo);
         assert!(t.starts_with("font-size = 9\n"));
         assert!(t.ends_with("theme = Galivelop Light\n"));
@@ -604,7 +831,7 @@ mod tests {
         let e = entorno();
         let det = detectado(&e, Emulador::Ghostty);
         escribir_previo(&det.config.join("ghostty/config"), "theme = Mio\n");
-        aplicar(&det, Modo::Oscuro, &e.rutas).unwrap();
+        aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap();
         let t = texto(&det.config.join("ghostty/config"));
         assert_eq!(t, "theme = Mio\ntheme = Galivelop Dark\n");
     }
@@ -615,8 +842,8 @@ mod tests {
         let det = detectado(&e, Emulador::Kitty);
         let conf = det.config.join("kitty/kitty.conf");
         escribir_previo(&conf, "original\n");
-        aplicar(&det, Modo::Oscuro, &e.rutas).unwrap();
-        aplicar(&det, Modo::Claro, &e.rutas).unwrap();
+        aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap();
+        aplicar(&det, Modo::Claro, &e.rutas, &NoLlamar).unwrap();
         let copia = Copia::abrir(&det, &e.rutas).unwrap();
         let entrada = copia
             .manifiesto()
@@ -634,22 +861,10 @@ mod tests {
     }
 
     #[test]
-    fn gnome_terminal_y_windows_terminal_no_estan_soportados() {
-        let e = entorno();
-        for em in [Emulador::GnomeTerminal, Emulador::WindowsTerminal] {
-            let det = detectado(&e, em);
-            let err = aplicar(&det, Modo::Oscuro, &e.rutas).unwrap_err();
-            assert_eq!(err, ErrorTema::NoSoportado(em));
-            assert!(err.to_string().contains(em.nombre()));
-        }
-        assert!(!e.rutas.datos.exists());
-    }
-
-    #[test]
     fn quitar_sin_copia_devuelve_false() {
         let e = entorno();
         let det = detectado(&e, Emulador::Kitty);
-        assert!(!quitar(&det, &e.rutas).unwrap());
+        assert!(!quitar(&det, &e.rutas, &NoLlamar).unwrap());
         assert!(foto(&e.raiz).is_empty());
     }
 
@@ -673,8 +888,293 @@ mod tests {
         let e = entorno();
         let det = detectado(&e, Emulador::Kitty);
         escribir_previo(&e.rutas.datos.join("copias/kitty/manifiesto.json"), "{");
-        let err = aplicar(&det, Modo::Oscuro, &e.rutas).unwrap_err();
+        let err = aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap_err();
         assert!(matches!(err, ErrorTema::ConfigIlegible { .. }), "{err:?}");
         assert!(!det.config.join("kitty").exists());
+    }
+
+    // --- GNOME Terminal ---
+
+    /// Simula `dconf` en memoria: `read`, `write`, `reset`, `reset -f` y `load`.
+    struct DconfFalso {
+        mapa: RefCell<BTreeMap<String, String>>,
+        llamadas: RefCell<Vec<String>>,
+        ausente: bool,
+    }
+
+    impl DconfFalso {
+        fn con(claves: &[(&str, &str)]) -> Self {
+            DconfFalso {
+                mapa: RefCell::new(
+                    claves
+                        .iter()
+                        .map(|(k, v)| (k.to_string(), v.to_string()))
+                        .collect(),
+                ),
+                llamadas: RefCell::new(Vec::new()),
+                ausente: false,
+            }
+        }
+        fn mapa(&self) -> BTreeMap<String, String> {
+            self.mapa.borrow().clone()
+        }
+        fn valor(&self, clave: &str) -> Option<String> {
+            self.mapa.borrow().get(clave).cloned()
+        }
+        fn llamadas(&self) -> Vec<String> {
+            self.llamadas.borrow().clone()
+        }
+    }
+
+    impl Ejecutor for DconfFalso {
+        fn ejecutar_con_entrada(
+            &self,
+            programa: &str,
+            args: &[&str],
+            entrada: &str,
+        ) -> Result<Salida, ErrorEjecutar> {
+            assert_eq!(programa, "dconf");
+            if self.ausente {
+                return Err(ErrorEjecutar::NoEncontrado(programa.to_string()));
+            }
+            self.llamadas
+                .borrow_mut()
+                .push(format!("{programa} {}", args.join(" ")));
+            let mut mapa = self.mapa.borrow_mut();
+            let mut stdout = String::new();
+            match args {
+                ["read", k] => {
+                    stdout = mapa.get(*k).map(|v| format!("{v}\n")).unwrap_or_default();
+                }
+                ["write", k, v] => {
+                    mapa.insert(k.to_string(), v.to_string());
+                }
+                ["reset", "-f", p] => mapa.retain(|k, _| !k.starts_with(p)),
+                ["reset", k] => {
+                    mapa.remove(*k);
+                }
+                ["load", p] => {
+                    for l in entrada.lines() {
+                        if let Some((k, v)) = l.split_once('=')
+                            && !l.starts_with('#')
+                        {
+                            mapa.insert(format!("{p}{}", k.trim()), v.to_string());
+                        }
+                    }
+                }
+                otra => panic!("orden de dconf no esperada: {otra:?}"),
+            }
+            Ok(Salida {
+                codigo: Some(0),
+                stdout,
+                stderr: String::new(),
+            })
+        }
+    }
+
+    const LISTA: &str = "/org/gnome/terminal/legacy/profiles:/list";
+    const DEFECTO: &str = "/org/gnome/terminal/legacy/profiles:/default";
+    const PERFIL: &str =
+        "/org/gnome/terminal/legacy/profiles:/:1f8b3f17-d316-491a-b608-1b704d73e90b/";
+
+    fn claves_del_perfil(d: &DconfFalso) -> BTreeMap<String, String> {
+        d.mapa()
+            .into_iter()
+            .filter(|(k, _)| k.starts_with(PERFIL))
+            .collect()
+    }
+
+    fn previo_gnome() -> DconfFalso {
+        DconfFalso::con(&[
+            (LISTA, "['aaa', 'bbb']"),
+            (DEFECTO, "'aaa'"),
+            (
+                "/org/gnome/terminal/legacy/profiles:/:aaa/visible-name",
+                "'Mio'",
+            ),
+            ("/org/gnome/desktop/interface/otra", "1"),
+        ])
+    }
+
+    #[test]
+    fn gnome_aplicar_crea_el_perfil_y_conserva_los_que_habia() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::GnomeTerminal);
+        let d = previo_gnome();
+        aplicar(&det, Modo::Oscuro, &e.rutas, &d).unwrap();
+        assert_eq!(
+            d.valor(LISTA).unwrap(),
+            "['aaa', 'bbb', '1f8b3f17-d316-491a-b608-1b704d73e90b']"
+        );
+        assert_eq!(
+            d.valor(DEFECTO).unwrap(),
+            "'1f8b3f17-d316-491a-b608-1b704d73e90b'"
+        );
+        let perfil = claves_del_perfil(&d);
+        assert_eq!(perfil[&format!("{PERFIL}visible-name")], "'Galivelop Dark'");
+        assert_eq!(perfil[&format!("{PERFIL}background-color")], "'#0d171e'");
+        // Lo ajeno sigue.
+        assert!(
+            d.valor("/org/gnome/terminal/legacy/profiles:/:aaa/visible-name")
+                .is_some()
+        );
+        assert!(d.valor("/org/gnome/desktop/interface/otra").is_some());
+    }
+
+    #[test]
+    fn gnome_sin_lista_conserva_el_perfil_de_fabrica() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::GnomeTerminal);
+        let d = DconfFalso::con(&[]);
+        aplicar(&det, Modo::Claro, &e.rutas, &d).unwrap();
+        assert_eq!(
+            d.valor(LISTA).unwrap(),
+            "['b1dcc9dd-5262-4d8d-a863-c897e6d979b9', '1f8b3f17-d316-491a-b608-1b704d73e90b']"
+        );
+    }
+
+    #[test]
+    fn gnome_aplicar_otra_vez_no_duplica_y_deja_solo_el_ultimo_modo() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::GnomeTerminal);
+        let d = previo_gnome();
+        aplicar(&det, Modo::Oscuro, &e.rutas, &d).unwrap();
+        let tras_una = d.mapa();
+        aplicar(&det, Modo::Oscuro, &e.rutas, &d).unwrap();
+        assert_eq!(d.mapa(), tras_una);
+
+        // Una clave que solo estaba en el modo anterior no se queda.
+        d.mapa
+            .borrow_mut()
+            .insert(format!("{PERFIL}solo-oscuro"), "1".into());
+        aplicar(&det, Modo::Claro, &e.rutas, &d).unwrap();
+        let perfil = claves_del_perfil(&d);
+        assert_eq!(
+            perfil[&format!("{PERFIL}visible-name")],
+            "'Galivelop Light'"
+        );
+        assert!(!perfil.contains_key(&format!("{PERFIL}solo-oscuro")));
+        assert_eq!(d.valor(LISTA).unwrap().matches("1f8b3f17").count(), 1);
+
+        aplicar(&det, Modo::Oscuro, &e.rutas, &d).unwrap();
+        assert_eq!(d.mapa(), tras_una);
+    }
+
+    #[test]
+    fn gnome_quitar_devuelve_dconf_a_como_estaba() {
+        for previo in [
+            previo_gnome(),
+            DconfFalso::con(&[]),
+            DconfFalso::con(&[(LISTA, "@as []")]),
+        ] {
+            let e = entorno();
+            let det = detectado(&e, Emulador::GnomeTerminal);
+            let antes = previo.mapa();
+            aplicar(&det, Modo::Oscuro, &e.rutas, &previo).unwrap();
+            aplicar(&det, Modo::Claro, &e.rutas, &previo).unwrap();
+            assert_ne!(previo.mapa(), antes);
+            assert!(quitar(&det, &e.rutas, &previo).unwrap());
+            assert_eq!(previo.mapa(), antes);
+            assert!(!e.rutas.datos.join("copias/gnome-terminal").exists());
+            assert!(!quitar(&det, &e.rutas, &previo).unwrap());
+        }
+    }
+
+    #[test]
+    fn gnome_con_lista_ilegible_no_escribe_nada() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::GnomeTerminal);
+        for lista in ["['aaa', ", "{'a'}", "['a' 'b']", "['a'] x", "[1]"] {
+            let d = DconfFalso::con(&[(LISTA, lista)]);
+            let err = aplicar(&det, Modo::Oscuro, &e.rutas, &d).unwrap_err();
+            assert!(
+                matches!(err, ErrorTema::ConfigIlegible { .. }),
+                "{lista}: {err:?}"
+            );
+            assert!(err.to_string().contains("No se ha cambiado nada"));
+            assert!(
+                d.llamadas().iter().all(|l| l.starts_with("dconf read ")),
+                "{:?}",
+                d.llamadas()
+            );
+            assert!(!e.rutas.datos.exists());
+        }
+    }
+
+    #[test]
+    fn gnome_lee_las_formas_de_lista_de_gvariant() {
+        assert_eq!(leer_lista_gvariant("@as []\n"), Some(vec![]));
+        assert_eq!(leer_lista_gvariant("[]"), Some(vec![]));
+        assert_eq!(
+            leer_lista_gvariant("['a', \"b\" ,'c\\'d']\n"),
+            Some(vec!["a".into(), "b".into(), "c'd".into()])
+        );
+        assert_eq!(leer_lista_gvariant("['a',]"), Some(vec!["a".into()]));
+        assert_eq!(leer_lista_gvariant("[,]"), None);
+        assert_eq!(
+            escribir_lista_gvariant(&["a".into(), "b".into()]),
+            "['a', 'b']"
+        );
+    }
+
+    #[test]
+    fn gnome_sin_dconf_da_falta_programa() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::GnomeTerminal);
+        let mut d = DconfFalso::con(&[]);
+        d.ausente = true;
+        let err = aplicar(&det, Modo::Oscuro, &e.rutas, &d).unwrap_err();
+        assert_eq!(err, ErrorTema::FaltaPrograma("dconf".into()));
+        assert!(err.to_string().contains("dconf"));
+        assert!(!e.rutas.datos.exists());
+    }
+
+    #[test]
+    fn gnome_una_orden_que_falla_da_orden() {
+        struct Falla;
+        impl Ejecutor for Falla {
+            fn ejecutar_con_entrada(
+                &self,
+                _: &str,
+                _: &[&str],
+                _: &str,
+            ) -> Result<Salida, ErrorEjecutar> {
+                Ok(Salida {
+                    codigo: Some(1),
+                    stdout: String::new(),
+                    stderr: "boom\n".into(),
+                })
+            }
+        }
+        let e = entorno();
+        let det = detectado(&e, Emulador::GnomeTerminal);
+        let err = aplicar(&det, Modo::Oscuro, &e.rutas, &Falla).unwrap_err();
+        assert_eq!(
+            err,
+            ErrorTema::Orden {
+                orden: format!("dconf read {LISTA}"),
+                codigo: Some(1),
+                salida: "boom\n".into()
+            }
+        );
+        assert!(err.to_string().contains("boom"));
+    }
+
+    #[test]
+    fn gnome_quitar_sin_copia_devuelve_false_sin_llamar_a_dconf() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::GnomeTerminal);
+        let d = previo_gnome();
+        assert!(!quitar(&det, &e.rutas, &d).unwrap());
+        assert!(d.llamadas().is_empty());
+    }
+
+    #[test]
+    fn windows_terminal_aun_no_esta_soportado() {
+        let e = entorno();
+        let det = detectado(&e, Emulador::WindowsTerminal);
+        let err = aplicar(&det, Modo::Oscuro, &e.rutas, &NoLlamar).unwrap_err();
+        assert_eq!(err, ErrorTema::NoSoportado(Emulador::WindowsTerminal));
+        assert!(!e.rutas.datos.exists());
     }
 }

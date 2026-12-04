@@ -82,6 +82,11 @@ impl Copia {
         }
     }
 
+    /// Si ya hay una copia guardada de esa instalación.
+    pub fn existe(&self) -> bool {
+        self.existe
+    }
+
     pub fn manifiesto(&self) -> &Manifiesto {
         &self.manifiesto
     }

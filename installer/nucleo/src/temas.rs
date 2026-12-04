@@ -45,8 +45,8 @@ const fn a(nombre: &'static str, contenido: &'static str) -> ArchivoTema {
     ArchivoTema { nombre, contenido }
 }
 
-/// Archivos del Tema para un Emulador y un Modo. Vacío si ese Emulador aún no se aplica (GNOME Terminal y
-/// Windows Terminal: paso 5 de T6).
+/// Archivos del Tema para un Emulador y un Modo. En GNOME Terminal y Windows Terminal no se copian a una carpeta:
+/// su contenido se carga con `dconf` o se inserta en `settings.json`.
 pub fn archivos(emulador: Emulador, modo: Modo) -> Vec<ArchivoTema> {
     use Modo::{Claro, Oscuro};
     match (emulador, modo) {
@@ -94,7 +94,15 @@ pub fn archivos(emulador: Emulador, modo: Modo) -> Vec<ArchivoTema> {
             "Galivelop Light",
             include_str!("../../../themes/ghostty/Galivelop Light"),
         )],
-        (Emulador::GnomeTerminal | Emulador::WindowsTerminal, _) => Vec::new(),
+        (Emulador::GnomeTerminal, Oscuro) => vec![a(
+            "galivelop-dark.dconf",
+            include_str!("../../../themes/gnome-terminal/galivelop-dark.dconf"),
+        )],
+        (Emulador::GnomeTerminal, Claro) => vec![a(
+            "galivelop-light.dconf",
+            include_str!("../../../themes/gnome-terminal/galivelop-light.dconf"),
+        )],
+        (Emulador::WindowsTerminal, _) => Vec::new(),
     }
 }
 
@@ -109,6 +117,7 @@ mod tests {
             Emulador::Kitty,
             Emulador::Alacritty,
             Emulador::Ghostty,
+            Emulador::GnomeTerminal,
         ] {
             for m in [Modo::Oscuro, Modo::Claro] {
                 let f = archivos(e, m);
@@ -121,7 +130,7 @@ mod tests {
             }
         }
         assert_eq!(archivos(Emulador::Konsole, Modo::Claro).len(), 2);
-        assert!(archivos(Emulador::GnomeTerminal, Modo::Oscuro).is_empty());
+        assert_eq!(archivos(Emulador::GnomeTerminal, Modo::Oscuro).len(), 1);
     }
 
     #[test]

@@ -192,7 +192,12 @@ mod tests {
     }
 
     impl Ejecutor for EjecutorFalso {
-        fn ejecutar(&self, programa: &str, args: &[&str]) -> Result<Salida, ErrorEjecutar> {
+        fn ejecutar_con_entrada(
+            &self,
+            programa: &str,
+            args: &[&str],
+            _entrada: &str,
+        ) -> Result<Salida, ErrorEjecutar> {
             self.lanzadas
                 .borrow_mut()
                 .push(format!("{programa} {}", args.join(" ")));

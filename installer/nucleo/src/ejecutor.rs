@@ -1,7 +1,7 @@
 //! Lanzar programas externos, detrás de un trait para poder probar sin ellos.
 
 use std::fmt;
-use std::io::ErrorKind;
+use std::io::{ErrorKind, Write};
 use std::process::{Command, Stdio};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,28 +37,57 @@ impl fmt::Display for ErrorEjecutar {
 impl std::error::Error for ErrorEjecutar {}
 
 pub trait Ejecutor {
-    fn ejecutar(&self, programa: &str, args: &[&str]) -> Result<Salida, ErrorEjecutar>;
+    /// Lanza `programa` con `entrada` en su entrada estándar y espera a que acabe.
+    fn ejecutar_con_entrada(
+        &self,
+        programa: &str,
+        args: &[&str],
+        entrada: &str,
+    ) -> Result<Salida, ErrorEjecutar>;
+
+    /// Lo mismo, sin nada en la entrada estándar.
+    fn ejecutar(&self, programa: &str, args: &[&str]) -> Result<Salida, ErrorEjecutar> {
+        self.ejecutar_con_entrada(programa, args, "")
+    }
 }
 
-/// Lanza procesos de verdad, sin entrada estándar y con la salida capturada.
+/// Lanza procesos de verdad, con la entrada estándar que se le dé y la salida capturada.
 ///
 /// Pendiente de T13: en Windows, `claude` instalado con npm es `claude.cmd`, que
 /// `Command::new("claude")` no encuentra.
 pub struct EjecutorSistema;
 
 impl Ejecutor for EjecutorSistema {
-    fn ejecutar(&self, programa: &str, args: &[&str]) -> Result<Salida, ErrorEjecutar> {
-        let salida = Command::new(programa)
+    fn ejecutar_con_entrada(
+        &self,
+        programa: &str,
+        args: &[&str],
+        entrada: &str,
+    ) -> Result<Salida, ErrorEjecutar> {
+        let error = |e: std::io::Error| {
+            if e.kind() == ErrorKind::NotFound {
+                ErrorEjecutar::NoEncontrado(programa.to_string())
+            } else {
+                ErrorEjecutar::Io(e.to_string())
+            }
+        };
+        let mut hijo = Command::new(programa)
             .args(args)
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|e| {
-                if e.kind() == ErrorKind::NotFound {
-                    ErrorEjecutar::NoEncontrado(programa.to_string())
-                } else {
-                    ErrorEjecutar::Io(e.to_string())
-                }
-            })?;
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(error)?;
+        // Se escribe desde otro hilo y se cierra la entrada: con entradas grandes, escribir y leer a la vez
+        // evita que el hijo se bloquee con la salida llena.
+        let mut stdin = hijo.stdin.take().expect("stdin con pipe");
+        let datos = entrada.to_string();
+        let escritor = std::thread::spawn(move || {
+            // Un hijo que cierra la entrada antes de tiempo (`BrokenPipe`) no es un error nuestro.
+            let _ = stdin.write_all(datos.as_bytes());
+        });
+        let salida = hijo.wait_with_output().map_err(error)?;
+        let _ = escritor.join();
         Ok(Salida {
             codigo: salida.status.code(),
             stdout: String::from_utf8_lossy(&salida.stdout).into_owned(),
@@ -92,5 +121,18 @@ mod tests {
         assert_eq!(s.stdout.trim(), "hola");
         assert_eq!(s.stderr.trim(), "mal");
         assert!(!s.exito());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn la_entrada_llega_al_programa() {
+        let entrada = "uno\ndos\n".repeat(50_000);
+        let s = EjecutorSistema
+            .ejecutar_con_entrada("cat", &[], &entrada)
+            .unwrap();
+        assert!(s.exito());
+        assert_eq!(s.stdout, entrada);
+        // Sin entrada, `ejecutar` deja la estándar vacía.
+        assert_eq!(EjecutorSistema.ejecutar("cat", &[]).unwrap().stdout, "");
     }
 }
