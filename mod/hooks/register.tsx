@@ -11,18 +11,18 @@ const TXT = {
     leer: 'LEE', editar: 'EDITA', shell: 'SHELL', agente: 'AGENTE', web: 'WEB', skill: 'SKILL', mcp: 'MCP', otra: 'OTRA',
     ya: 'ya',
     v5h: '5 h', vSemana: 'semana', vGasto: 'gasto',
-    trabajando: '● trabajando', listo: '○ listo',
+    trabajando: '● trabajando', listo: '○ lista',
     subagentes: (n: number) => ` +${n} subagente${n === 1 ? '' : 's'}`,
     sinSubir: (n: number) => `↑${n} sin subir`,
     sinCommit: (n: number) => `✚${n} sin commit`,
     alDia: '✓ al día',
-    sesion: 'SESIÓN', uso: 'USO', limites: 'LÍMITES', equipo: 'EQUIPO', subagentesT: 'SUBAGENTES',
+    sesion: 'SESIÓN', uso: 'USO', limites: 'LÍMITES', maquina: 'MÁQUINA', subagentesT: 'SUBAGENTES',
     proyecto: 'Proyecto', rama: 'Rama', tarea: 'Tarea', repo: 'Repo', modelo: 'Modelo',
-    contexto: 'Contexto', tokens: 'Tokens', gasto: 'Gasto', cache: 'Caché', fria: 'fría',
+    contexto: 'Contexto', tokens: 'Tokens', coste: 'Coste', cache: 'Caché', fria: 'fría',
     modeloT: 'Modelo · esfuerzo', tiempo: 'Tiempo', sinDatos: 'tras la 1.ª respuesta',
     agentes: 'Agentes', enMarcha: (n: number) => `${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
-    hecho: 'listo', fallo: 'falló', parado: 'detenido',
+    hecho: 'terminado', fallo: 'falló', parado: 'detenido',
     confirmacion: (tool: string) => `⚠ CONFIRMACIÓN · Claude quiere usar ${tool}`,
     preguntas: (n: number) => n === 1 ? '❓ PREGUNTA PARA TI' : `❓ ${n} PREGUNTAS PARA TI`,
     avisoContexto: (pct: number, tope: string) =>
@@ -47,9 +47,9 @@ const TXT = {
     sinSubir: (n: number) => `↑${n} unpushed`,
     sinCommit: (n: number) => `✚${n} uncommitted`,
     alDia: '✓ up to date',
-    sesion: 'SESSION', uso: 'USAGE', limites: 'LIMITS', equipo: 'MACHINE', subagentesT: 'SUBAGENTS',
+    sesion: 'SESSION', uso: 'USAGE', limites: 'LIMITS', maquina: 'MACHINE', subagentesT: 'SUBAGENTS',
     proyecto: 'Project', rama: 'Branch', tarea: 'Task', repo: 'Repo', modelo: 'Model',
-    contexto: 'Context', tokens: 'Tokens', gasto: 'Spend', cache: 'Cache', fria: 'cold',
+    contexto: 'Context', tokens: 'Tokens', coste: 'Cost', cache: 'Cache', fria: 'cold',
     modeloT: 'Model · effort', tiempo: 'Time', sinDatos: 'after the 1st reply',
     agentes: 'Agents', enMarcha: (n: number) => `${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
@@ -98,7 +98,7 @@ function leerIdioma(arg: string): Idioma | null {
 //
 // Reglas: un color de estado significa lo mismo en todas partes.
 //   verde    bien o terminado        celeste  en marcha
-//   amarillo espera o atención       rojo     fallo o peligro
+//   ámbar    espera o atención       rojo     fallo o peligro
 // Lo que no es un estado usa azul (títulos), morado (modelo), claro (datos) o gris (etiquetas).
 
 const C = {
@@ -241,18 +241,23 @@ function avisar($: EngineInterface) {
   }
 }
 
+// Un id de tarea: letras y número, con sufijo opcional («T2», «N24.d2»).
+const ID_TAREA = /^[A-Za-z]+\d+(?:\.\w+)?$/
+const soloId = (s: string | undefined) => s && ID_TAREA.test(s) ? s : ''
+
 // La tarea en curso: la de una rama `agent/<id>-…`, la marca del flujo (`gw/current-task`) o,
-// sin ninguna, el ámbito del último commit: «tipo(N24.d2): …» → «N24.d2».
+// sin ninguna, el ámbito del último commit: «tipo(N24.d2): …» → «N24.d2». Solo vale un id.
 async function tareaEnCurso($: EngineInterface, rama: string): Promise<string> {
   const deRama = /^agent\/([A-Za-z]+\d+(?:\.\w+)?)(?:-|$)/.exec(rama)
   if (deRama) return deRama[1] ?? ''
   const ruta = await $.process.run(['git', 'rev-parse', '--git-path', 'gw/current-task'], { timeoutMs: 3000 })
   if (ruta.exitCode === 0) {
     const marca = await $.process.run(['cat', ruta.stdout.trim()], { timeoutMs: 3000 })
-    if (marca.exitCode === 0 && marca.stdout.trim()) return marca.stdout.trim().split('\n')[0] ?? ''
+    const id = marca.exitCode === 0 ? soloId(marca.stdout.trim().split('\n')[0]?.trim()) : ''
+    if (id) return id
   }
   const log = await $.process.run(['git', 'log', '-1', '--format=%s'], { timeoutMs: 3000 })
-  return (log.exitCode === 0 ? /^\w+\(([^)]+)\)!?:/.exec(log.stdout.trim())?.[1] : '') ?? ''
+  return soloId(log.exitCode === 0 ? /^\w+\(([^)]+)\)!?:/.exec(log.stdout.trim())?.[1] : '')
 }
 
 // Estado del CI de la rama en GitHub, con `gh`: los runs del commit más reciente que tenga alguno.
@@ -448,7 +453,7 @@ const anchoColumna = (ancho: number) => Math.floor((ancho - 2) / porLineaDe(anch
 function filasPanel(): number {
   const ancho = anchoVisto || 120
   const porLinea = porLineaDe(ancho)
-  // Alto de cada columna, con su título: sesión, uso, límites (una fila por ventana) y equipo.
+  // Alto de cada columna, con su título: sesión, uso, límites (una fila por ventana) y máquina.
   const altos = [6, 5, 1 + Math.max(1, foto.usage?.rateLimits.length ?? 0), 4]
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
@@ -563,13 +568,13 @@ export const register: Register = on => {
         {foto.temp.cpu !== null ? sep : null}
         {foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>CPU {Math.round(foto.temp.cpu)}°</Text> : null}
         {foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}> GPU {Math.round(foto.temp.gpu)}°</Text> : null}
-        {foto.sinSubir ? <Text color={C.alto}>  {t().sinSubir(foto.sinSubir)}</Text> : null}
+        {foto.sinSubir ? <Text color={C.medio}>  {t().sinSubir(foto.sinSubir)}</Text> : null}
         <Text color={C.dim}>   /gvterm</Text>
       </Box>
     )
   })
 
-  // Panel: cuatro columnas (sesión, uso, límites, equipo) y, debajo, la tabla de subagentes.
+  // Panel: cuatro columnas (sesión, uso, límites, máquina) y, debajo, la tabla de subagentes.
   // Con poco ancho, las columnas pasan a la línea siguiente en vez de apretarse.
   on('ui.render', { component: 'Pane', requestId: PANEL }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
@@ -596,7 +601,7 @@ export const register: Register = on => {
 
     let repo: RenderChildren = nada
     if (foto.sinSubir) {
-      repo = <Text color={C.alto}>{T.sinSubir(foto.sinSubir)}{foto.sinCommit ? ` ✚${foto.sinCommit}` : ''}</Text>
+      repo = <Text color={C.medio}>{T.sinSubir(foto.sinSubir)}{foto.sinCommit ? ` ✚${foto.sinCommit}` : ''}</Text>
     } else if (foto.sinCommit > 0) {
       repo = <Text color={C.medio}>{T.sinCommit(foto.sinCommit)}</Text>
     } else if (foto.sinSubir === 0) {
@@ -623,7 +628,7 @@ export const register: Register = on => {
       fila(T.tokens, ctx?.tokens !== undefined
         ? <Text color={C.texto}>{miles(ctx.tokens)}/{miles(foto.tope ?? ctx.window)}</Text>
         : nada),
-      fila(T.gasto, u?.cost
+      fila(T.coste, u?.cost
         ? <Text color={C.texto}>${u.cost.usd.toFixed(2)}{u.cost.hasUnknownPrice ? '+' : ''}</Text>
         : nada),
       fila(T.cache, cache === undefined
@@ -643,7 +648,7 @@ export const register: Register = on => {
       ))))
 
     const n = activos().length
-    const equipo = columna(T.equipo, [
+    const maquina = columna(T.maquina, [
       fila('CPU', foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>{Math.round(foto.temp.cpu)} °C</Text> : nada),
       fila('GPU', foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}>{Math.round(foto.temp.gpu)} °C</Text> : nada),
       fila(T.agentes, n > 0
@@ -652,7 +657,7 @@ export const register: Register = on => {
     ])
 
     const partes: RenderChildren[] = [
-      <Box key="cols" flexDirection="row" flexWrap="wrap">{[sesion, uso, lim, equipo]}</Box>,
+      <Box key="cols" flexDirection="row" flexWrap="wrap">{[sesion, uso, lim, maquina]}</Box>,
     ]
 
     if (foto.agentes.length > 0) {
@@ -662,8 +667,8 @@ export const register: Register = on => {
       const q = Math.floor(dentro / 4)
       const amplia = ancho >= 96
       const w = amplia
-        ? { desc: q, tipo: q, modelo: q - 7, tokens: 7, estado: 12, tiempo: 7, gasto: Math.max(7, q - 19) }
-        : { desc: Math.max(12, dentro - 33), tipo: 0, modelo: 11, tokens: 6, estado: 3, tiempo: 6, gasto: 7 }
+        ? { desc: q, tipo: q, modelo: q - 7, tokens: 7, estado: 12, tiempo: 7, coste: Math.max(7, q - 19) }
+        : { desc: Math.max(12, dentro - 33), tipo: 0, modelo: 11, tokens: 6, estado: 3, tiempo: 6, coste: 7 }
       const col = (key: string, ancha: number, hijo: RenderChildren) => ancha > 0
         ? <Box key={key} width={ancha} flexShrink={0} paddingRight={1}>{hijo}</Box>
         : null
@@ -685,7 +690,7 @@ export const register: Register = on => {
           {celda('h3', w.tokens, T.tokens, C.dim)}
           {celda('h4', w.estado, amplia ? T.estado : '', C.dim)}
           {celda('h5', w.tiempo, T.tiempo, C.dim)}
-          {celda('h6', w.gasto, T.gasto, C.dim)}
+          {celda('h6', w.coste, T.coste, C.dim)}
         </Box>,
       )
       for (const a of foto.agentes) {
@@ -699,7 +704,7 @@ export const register: Register = on => {
             {celda('c3', w.tokens, miles(a.tokenCount), C.texto)}
             {celda('c4', w.estado, amplia ? `${e.icono} ${e.texto}` : e.icono, e.color)}
             {celda('c5', w.tiempo, tiempoDe(a), C.texto)}
-            {celda('c6', w.gasto, dolares(a.cost), C.texto)}
+            {celda('c6', w.coste, dolares(a.cost), C.texto)}
           </Box>,
         )
       }
@@ -725,7 +730,7 @@ export const register: Register = on => {
     )
   })
 
-  // Confirmaciones de permisos: recuadro naranja que no se pasa por alto.
+  // Confirmaciones de permisos: recuadro ámbar que no se pasa por alto.
   on('ui.render', { component: 'Ask' }, async ($, e, next) => {
     const { Box, Text } = $.ui.resolve(e)
     return (
@@ -736,7 +741,7 @@ export const register: Register = on => {
     )
   })
 
-  // Preguntas a la persona: recuadro morado.
+  // Preguntas a la persona: recuadro ámbar.
   on('ui.render', { component: 'AskUserQuestion' }, async ($, e, next) => {
     if (e.surface !== 'terminal') {
       return next(e)

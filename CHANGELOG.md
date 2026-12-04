@@ -4,6 +4,10 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 
 ## 0.2.0 — Lenguaje y marca en el Mod (en curso)
 
+- El Mod habla como el glosario: el Subagente acabado dice «terminado», la Sesión libre «lista», el rótulo «Gasto»
+  pasa a «Coste», la columna «EQUIPO» a «MÁQUINA», «sin subir» va en ámbar y la Tarea en curso solo muestra ids de
+  tarea (T8).
+
 ## 0.1.0 — Instalador
 
 - El repo se parte en `mod/`, `installer/` y `themes/`; el check falla si a una rama `version/X.Y.0`, o a su PR a

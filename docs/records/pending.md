@@ -69,3 +69,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión de P2, leve): nada vigila el mock de `invoke` frente a `api.ts` y `comandos.rs`.
 - T7 (revisión de Q-74, leve): en `medir-pantalla.py`, si un caso lanza tras un FALLA, el contador se pierde y sale 2 en vez de 1; devolver 1 si ya hubo FALLA.
 - T7 (revisión de Q-74, leve): el test de `CASOS` no exige que los casos con Aplicar lleven `con_errores` (el `aplicar_tema` simulado siempre trae un error largo); añadir `all(c[8] for c in CASOS if c[7])`.
+- T8 (docs, leve): el `README.md` de la raíz dice que las temperaturas solo salen con sensores AMD (obsoleto desde T15) y que el Instalador está «todavía sin código» (obsoleto desde T7).
