@@ -49,6 +49,7 @@ El Mod habla el lenguaje del glosario y viste la marca.
 |---|---|---|
 | T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en ámbar, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | pendiente |
 | T9 | Paleta Galivelop en el Mod: la de `docs/marca.md` en Estados, Niveles, títulos y modelo | pendiente |
+| T16 | Barrido de `installer/src/marca.test.ts` (retro de T7, P3): `clip-path` que no sea `polygon`, `filter`, `mask` y `scroll-behavior`; estilos en línea por `el.style` o `setAttribute`; `PERMITIDOS` como mapa token → [claro, oscuro]; medidas negativas y otras unidades (los cuatro leves del paso 4A en `docs/records/pending.md`) | pendiente |
 
 ## `0.3` — Saber qué se espera
 

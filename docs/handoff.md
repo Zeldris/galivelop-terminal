@@ -11,7 +11,7 @@
 | **Rama** | `agent/T7-interfaz-instalador`, desde `origin/version/0.1.0` (`3f82b87`); vuelve a `version/0.1.0` por PR |
 | **Fase / tarea** | T7, interfaz Tauri del Instalador: pasos 1 a 4 hechos y revisados (comandos, pantalla, tokens, 42 tests de vitest); paso 5 hecho, revisión cerrada (Findings: 9): icono «GVT» provisional (Q-66), `bundle` de `tauri.conf.json` y `paquetes.yml` (lanzado una vez, run 47324415687 verde; el tag tiene que ser `vX.Y.Z` y casar con `tauri.conf.json`). Pendiente de la persona: el monograma real (Q-66). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Cierre de T7 (paso 6): la persona vio la pantalla («sale bien»). Retro `docs/records/retro-2026-12-04-T7-interfaz.md` presentada, a la espera de su decisión, igual que la casilla del Emulador no encontrado (la ficha pide sin casilla; el código la deja desactivada). Después: `reviewed.sh`, descripción con la skill `pr` y PR a `version/0.1.0`. Nota: `workflow_dispatch` solo existe desde `main` |
+| **Siguiente paso** | Cierre de T7 (paso 6): retro aprobada y aplicada salvo P2 (`installer/scripts/medir-pantalla.py`, en un subagente). Después: revisión de ese commit, `reviewed.sh`, descripción con la skill `pr` y PR a `version/0.1.0`. Nota: `workflow_dispatch` solo existe desde `main` |
 | **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `934fa57` y en el PR #9 |
 
 ## Para la próxima publicación

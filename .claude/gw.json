@@ -366,7 +366,10 @@
     "cases": []
   },
   "logSections": [],
-  "designReferences": [],
+  "designReferences": [
+    "docs/marca.md («Composición del Instalador»)",
+    "../Portal-Galivelop/src/estilos/ (base.css, componentes.css, inicio.css; solo lectura, con un subagente)"
+  ],
   "authorDeny": [],
   "protectedPaths": [],
   "staleRefs": [],

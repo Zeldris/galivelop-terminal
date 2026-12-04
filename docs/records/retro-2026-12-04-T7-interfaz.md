@@ -2,7 +2,10 @@
 
 **Fecha:** 2026-12-04 · **Rama:** `agent/T7-interfaz-instalador` · **Antes de:** PR a `version/0.1.0`
 
-**Estado:** sin decidir; las propuestas se presentan a la persona antes del PR.
+**Estado:** aprobada por la persona el 2026-12-04 (P1 a P7). Aplicadas en la rama: P1 (`designReferences`), P2
+(`installer/scripts/medir-pantalla.py` y su línea en `REVIEW.md`), P3 (T16 en el roadmap, para la 0.2), P7 (notas de
+`gw-opt-tokens`). P4 a P6, para el flujo, en «For Galivelop-workflow». También decidido: el Emulador no encontrado
+lleva la casilla desactivada (la ficha de T7 cambia, no el código).
 
 ## Medidas (gw-opt-tokens)
 

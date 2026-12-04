@@ -43,10 +43,10 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 2, leve): la versión `0.0.0` está a mano en `tauri.conf.json`, `package.json` y Cargo (REVIEW.md «Un dato, un sitio»); `tauri.conf.json` puede tomarla de Cargo.
 - T7 (revisión del paso 3, leve): un pánico en `aplicar` o `quitar` de un Emulador aborta el `spawn_blocking` y se pierden los resultados de los demás (`tarea_interrumpida`); `catch_unwind` no sirve con `panic = "abort"` en release, así que se queda como está salvo que aparezca un pánico real.
 - T7 (revisión del paso 3, leve): `parsear_semver` acepta `1.0.0+`, `1.0.0+a+b` y `1.0.0-01`, y compara como texto un identificador numérico que desborda `u64`; validar o usar la crate `semver`.
-- T7 (revisión del paso 4A, leve): el test de medidas de `base.css` deja pasar longitudes negativas y unidades distintas de px/rem/em, y `opacity: 0.6` está sin token (`--opacidad-inactivo`).
-- T7 (revisión del paso 4A, leve): el test de marca no ve `clip-path` que no sea `polygon(`, `filter`, `mask` ni `scroll-behavior`.
-- T7 (revisión del paso 4A, leve): el test de estilos en línea no ve `el.style.x`, `setAttribute('style'`, `{...props}` ni `dangerouslySetInnerHTML`, ni los `.ts`.
-- T7 (revisión del paso 4A, leve): `PERMITIDOS` es un conjunto global; cambiar un token por otro color permitido pasa. Atarlo en un mapa token → [claro, oscuro].
+- T7 → T16 (revisión del paso 4A, leve): el test de medidas de `base.css` deja pasar longitudes negativas y unidades distintas de px/rem/em, y `opacity: 0.6` está sin token (`--opacidad-inactivo`).
+- T7 → T16 (revisión del paso 4A, leve): el test de marca no ve `clip-path` que no sea `polygon(`, `filter`, `mask` ni `scroll-behavior`.
+- T7 → T16 (revisión del paso 4A, leve): el test de estilos en línea no ve `el.style.x`, `setAttribute('style'`, `{...props}` ni `dangerouslySetInnerHTML`, ni los `.ts`.
+- T7 → T16 (revisión del paso 4A, leve): `PERMITIDOS` es un conjunto global; cambiar un token por otro color permitido pasa. Atarlo en un mapa token → [claro, oscuro].
 - T7 (revisión del paso 4A, leve): `--alga` claro y `--estado-fallo` oscuro sobre `--plano` dan 4,33 y 4,48:1 (menos de 4,5:1); no usarlos sobre `--plano` o ajustarlos, con un test de contraste de los pares usados.
 - T7 (revisión del paso 4A, leve): los textos `marcha.*` usan `…`, que `docs/marca.md` no admite entre los símbolos; ponerlo en marca.md o usar `...`.
 - T7 (revisión del paso 4A, leve): `csp` y `devCsp` de `tauri.conf.json` repiten la cadena entera (REVIEW.md «Un dato, un sitio»).
