@@ -90,6 +90,7 @@ function montar($: any, on: any) {
   on('session.state', (_: any, e: any) => ({ status: e.status }) as any)
   on('classic.PermissionRequest', () => ({}) as any)
   on('classic.StopFailure', () => ({}) as any)
+  on('turn.start', (_: any, e: any) => ({ text: e.text, turnId: e.turnId }) as any)
   on('turn.complete', () => ({ text: '' }) as any)
 }
 const linea = async ($: any, isWorking: boolean) => {
@@ -110,7 +111,36 @@ test('Línea de estado: permiso de Bash tras session.state waiting; vuelve a «l
   expect(e?.props.color).toBe(AMBAR)
   await v.unmount()
   await $.session.state({ status: 'busy' })
-  expect(await linea($, true)).not.toContain('◌ espera: permiso Bash')
+  const tras = await linea($, true)
+  expect(tras).toContain('● trabajando +1')
+  expect(tras).not.toContain('◌ espera: permiso Bash')
+})
+
+test('Línea de estado: un permiso de subagente no pisa la herramienta del principal', async ($, on) => {
+  montar($, on)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.classic.PermissionRequest({ tool_name: 'Bash', tool_input: {} } as any)
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  await $.classic.PermissionRequest({ tool_name: 'Edit', tool_input: {}, agent_id: 'x' } as any)
+  expect(await linea($, true)).toContain('◌ espera: permiso Bash')
+  // también si el de subagente llega antes de que la sesión pase a waiting
+  await $.session.state({ status: 'busy' })
+  await $.classic.PermissionRequest({ tool_name: 'Bash', tool_input: {} } as any)
+  await $.classic.PermissionRequest({ tool_name: 'Edit', tool_input: {}, agent_id: 'x' } as any)
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  expect(await linea($, true)).toContain('◌ espera: permiso Bash')
+})
+
+test('Línea de estado: la herramienta se olvida al dejar de esperar', async ($, on) => {
+  montar($, on)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.classic.PermissionRequest({ tool_name: 'Bash', tool_input: {} } as any)
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  await $.session.state({ status: 'busy' })
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  const t = await linea($, true)
+  expect(t).toContain('◌ espera: permiso')
+  expect(t).not.toContain('◌ espera: permiso Bash')
 })
 
 test('Línea de estado: el 2.º plano ya no sale como «+N subagentes» junto al modelo', async ($, on) => {
@@ -125,12 +155,28 @@ test('Línea de estado: el 2.º plano ya no sale como «+N subagentes» junto al
   expect(enMarcha.join('')).not.toMatch(/subagente/)
 })
 
-test('Línea de estado: StopFailure rate_limit marca el límite hasta que empieza otro turno', async ($, on) => {
+test('Línea de estado: StopFailure rate_limit marca el límite hasta que empieza un turno del bucle principal', async ($, on) => {
   montar($, on)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.turn.complete({ answer: '' } as any)
   await $.classic.StopFailure({ error: 'rate_limit' } as any)
   expect(await linea($, false)).toContain('◌ espera: límite')
+  // busy (p. ej. de un subagente) no la quita
   await $.session.state({ status: 'busy' })
-  expect(await linea($, true)).not.toContain('◌ espera: límite')
+  expect(await linea($, true)).toContain('◌ espera: límite')
+  // el turno de un subagente tampoco
+  await $.turn.start({ text: '', turnId: 't1', agentId: 'sub' } as any)
+  expect(await linea($, true)).toContain('◌ espera: límite')
+  // el del bucle principal sí, aunque la sesión ya estuviera busy
+  await $.turn.start({ text: 'hola', turnId: 't2' } as any)
+  expect(await linea($, true)).toContain('● trabajando +1')
+})
+
+test('Línea de estado: session.start reinicia la marca de límite', async ($, on) => {
+  montar($, on)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.classic.StopFailure({ error: 'rate_limit' } as any)
+  expect(await linea($, false)).toContain('◌ espera: límite')
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(await linea($, false)).toContain('● espera: 2.º plano (1)')
 })

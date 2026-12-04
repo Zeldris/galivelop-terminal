@@ -777,14 +777,13 @@ export function espera(d: DatosEspera, ahora: number): EsperaElegida {
 }
 
 // Lo que la sesión dijo con `session.state` y `classic.*`; la Espera se calcula al dibujar.
-const sesion: { status?: 'busy' | 'waiting' | 'idle'; waitingFor?: string; herramienta?: string; marcaLimite: boolean } = { marcaLimite: false }
+let sesion: { status?: 'busy' | 'waiting' | 'idle'; waitingFor?: string; herramienta?: string; herramientaDeAgente?: boolean; marcaLimite: boolean } = { marcaLimite: false }
 
 function anotarEstado(s: { status: 'busy' | 'waiting' | 'idle'; waitingFor?: string } | undefined) {
   if (!s) return
   sesion.status = s.status
   sesion.waitingFor = s.status === 'waiting' ? s.waitingFor : undefined
-  if (s.status !== 'waiting') sesion.herramienta = undefined
-  if (s.status === 'busy') sesion.marcaLimite = false
+  if (s.status !== 'waiting') { sesion.herramienta = undefined; sesion.herramientaDeAgente = undefined }
 }
 
 // Trabajo en segundo plano en marcha: subagentes activos, shells, monitores y workflows (las programadas no cuentan).
@@ -1008,6 +1007,7 @@ async function cambiarIdioma($: EngineInterface, args: string): Promise<string> 
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    sesion = { marcaLimite: false }
     await cargarIdioma($)
     await cargarTema($)
     await registrarComandos($)
@@ -1104,8 +1104,22 @@ export const register: Register = on => {
     $.ui.invalidate('ui.render')
     return next(e)
   })
+  // La marca de límite acaba al empezar un turno del bucle principal (un subagente trae `agentId`).
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined && sesion.marcaLimite) {
+      sesion.marcaLimite = false
+      $.ui.invalidate('ui.render')
+    }
+    return next(e)
+  })
   on('classic.PermissionRequest', async ($, e, next) => {
-    if (e.tool_name) sesion.herramienta = e.tool_name
+    const enPermiso = sesion.status === 'waiting' && sesion.waitingFor === 'permission prompt'
+    const guardada = sesion.herramienta !== undefined
+    // Un permiso en pantalla no cambia de herramienta, y uno de un subagente no pisa el del bucle principal.
+    if (e.tool_name && !(guardada && (enPermiso || (e.agent_id && !sesion.herramientaDeAgente)))) {
+      sesion.herramienta = e.tool_name
+      sesion.herramientaDeAgente = !!e.agent_id
+    }
     $.ui.invalidate('ui.render')
     return next(e)
   })
