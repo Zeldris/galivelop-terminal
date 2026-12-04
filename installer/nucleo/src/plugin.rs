@@ -1,0 +1,373 @@
+//! El Mod empaquetado como Plugin: instalarlo, actualizarlo y comparar versiones con la CLI de Claude Code.
+//!
+//! Nunca se pasa `-y` ni `--accept-command`: aceptarían una orden declarada por el marketplace
+//! sin que la vea una persona.
+
+use crate::ejecutor::{Ejecutor, ErrorEjecutar, Salida};
+use serde_json::Value;
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+pub const FUENTE_MARKETPLACE: &str = "Zeldris/galivelop-terminal";
+pub const MARKETPLACE: &str = "gvterm";
+pub const ID_PLUGIN: &str = "gvterm@gvterm";
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ErrorMod {
+    /// No hay `claude` en el `PATH`.
+    SinClaude,
+    Orden {
+        orden: String,
+        codigo: Option<i32>,
+        salida: String,
+    },
+    Json {
+        orden: String,
+        detalle: String,
+    },
+    Io(String),
+}
+
+impl fmt::Display for ErrorMod {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ErrorMod::SinClaude => {
+                write!(f, "falta Claude Code: instálalo antes de instalar el Mod")
+            }
+            ErrorMod::Orden {
+                orden,
+                codigo,
+                salida,
+            } => {
+                let c = codigo.map_or("sin código".to_string(), |c| c.to_string());
+                write!(f, "la orden `{orden}` falló ({c}): {}", salida.trim())
+            }
+            ErrorMod::Json { orden, detalle } => {
+                write!(
+                    f,
+                    "la respuesta de `{orden}` no es un JSON válido: {detalle}"
+                )
+            }
+            ErrorMod::Io(d) => write!(f, "error de entrada y salida: {d}"),
+        }
+    }
+}
+
+impl std::error::Error for ErrorMod {}
+
+fn texto_orden(args: &[&str]) -> String {
+    format!("claude {}", args.join(" "))
+}
+
+fn claude(ej: &dyn Ejecutor, args: &[&str]) -> Result<Salida, ErrorMod> {
+    let s = ej.ejecutar("claude", args).map_err(|e| match e {
+        ErrorEjecutar::NoEncontrado(_) => ErrorMod::SinClaude,
+        ErrorEjecutar::Io(d) => ErrorMod::Io(d),
+    })?;
+    if s.exito() {
+        Ok(s)
+    } else {
+        let salida = if s.stderr.trim().is_empty() {
+            s.stdout
+        } else {
+            s.stderr
+        };
+        Err(ErrorMod::Orden {
+            orden: texto_orden(args),
+            codigo: s.codigo,
+            salida,
+        })
+    }
+}
+
+fn claude_json(ej: &dyn Ejecutor, args: &[&str]) -> Result<Value, ErrorMod> {
+    let s = claude(ej, args)?;
+    serde_json::from_str(&s.stdout).map_err(|e| ErrorMod::Json {
+        orden: texto_orden(args),
+        detalle: e.to_string(),
+    })
+}
+
+fn cadena(v: &Value, campo: &str) -> Option<String> {
+    v.get(campo)?.as_str().map(str::to_string)
+}
+
+/// Versión del Mod instalado desde el marketplace; otras copias (`gvterm@inline`) no cuentan.
+pub fn version_instalada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> {
+    let args = ["plugin", "list", "--json"];
+    let v = claude_json(ej, &args)?;
+    Ok(v.as_array()
+        .into_iter()
+        .flatten()
+        .find(|e| cadena(e, "id").as_deref() == Some(ID_PLUGIN))
+        .and_then(|e| cadena(e, "version")))
+}
+
+/// Carpeta local del marketplace `gvterm`, si está añadido.
+pub fn marketplace_anadido(ej: &dyn Ejecutor) -> Result<Option<PathBuf>, ErrorMod> {
+    let v = claude_json(ej, &["plugin", "marketplace", "list", "--json"])?;
+    Ok(v.as_array()
+        .into_iter()
+        .flatten()
+        .find(|e| cadena(e, "name").as_deref() == Some(MARKETPLACE))
+        .and_then(|e| cadena(e, "installLocation"))
+        .map(PathBuf::from))
+}
+
+/// Añade el marketplace solo si falta.
+pub fn asegurar_marketplace(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
+    if marketplace_anadido(ej)?.is_none() {
+        claude(ej, &["plugin", "marketplace", "add", FUENTE_MARKETPLACE])?;
+    }
+    Ok(())
+}
+
+fn version_de_plugin_json(carpeta: &Path, fuente: &str) -> Option<String> {
+    let ruta = carpeta
+        .join(fuente)
+        .join(".claude-plugin")
+        .join("plugin.json");
+    let v: Value = serde_json::from_str(&std::fs::read_to_string(ruta).ok()?).ok()?;
+    cadena(&v, "version")
+}
+
+/// Versión publicada del Mod, tras refrescar el marketplace.
+pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> {
+    asegurar_marketplace(ej)?;
+    claude(ej, &["plugin", "marketplace", "update", MARKETPLACE])?;
+    let v = claude_json(ej, &["plugin", "list", "--available", "--json"])?;
+    let entrada = v
+        .get("available")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find(|e| cadena(e, "pluginId").as_deref() == Some(ID_PLUGIN));
+    let Some(entrada) = entrada else {
+        return Ok(None);
+    };
+    if let Some(version) = cadena(entrada, "version") {
+        return Ok(Some(version));
+    }
+    if let Some(fuente) = entrada.get("source").and_then(Value::as_str)
+        && let Some(carpeta) = marketplace_anadido(ej)?
+    {
+        return Ok(version_de_plugin_json(&carpeta, fuente));
+    }
+    Ok(None)
+}
+
+pub fn instalar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
+    asegurar_marketplace(ej)?;
+    claude(ej, &["plugin", "install", ID_PLUGIN])?;
+    Ok(())
+}
+
+pub fn actualizar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
+    claude(ej, &["plugin", "update", ID_PLUGIN])?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+
+    /// Responde por orden y apunta lo lanzado.
+    struct EjecutorFalso {
+        respuestas: RefCell<VecDeque<Result<Salida, ErrorEjecutar>>>,
+        lanzadas: RefCell<Vec<String>>,
+    }
+
+    impl EjecutorFalso {
+        fn new(respuestas: Vec<Result<Salida, ErrorEjecutar>>) -> Self {
+            EjecutorFalso {
+                respuestas: RefCell::new(respuestas.into()),
+                lanzadas: RefCell::new(vec![]),
+            }
+        }
+        fn lanzadas(&self) -> Vec<String> {
+            self.lanzadas.borrow().clone()
+        }
+    }
+
+    impl Ejecutor for EjecutorFalso {
+        fn ejecutar(&self, programa: &str, args: &[&str]) -> Result<Salida, ErrorEjecutar> {
+            self.lanzadas
+                .borrow_mut()
+                .push(format!("{programa} {}", args.join(" ")));
+            self.respuestas
+                .borrow_mut()
+                .pop_front()
+                .expect("orden no esperada")
+        }
+    }
+
+    fn ok(stdout: &str) -> Result<Salida, ErrorEjecutar> {
+        Ok(Salida {
+            codigo: Some(0),
+            stdout: stdout.into(),
+            stderr: String::new(),
+        })
+    }
+
+    const LISTA_CON_MOD: &str = r#"[
+        {"id":"gvterm@inline","version":"0.0.0","scope":"session","enabled":true,"installPath":"/casa/mods/gvterm"},
+        {"id":"gvterm@gvterm","version":"0.1.0","scope":"user","enabled":true},
+        {"id":"cc-plugin-easel@builtin","version":"unknown","scope":"user","enabled":true}
+    ]"#;
+    const LISTA_SOLO_INLINE: &str = r#"[
+        {"id":"gvterm@inline","version":"0.0.0","scope":"session","enabled":true}
+    ]"#;
+    const MARKETPLACE_ANADIDO: &str = r#"[
+        {"name":"claude-plugins-official","source":"github","repo":"anthropics/claude-plugins-official","installLocation":"/casa/otro"},
+        {"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/casa/mkt"}
+    ]"#;
+    const MARKETPLACE_OTROS: &str = r#"[
+        {"name":"claude-plugins-official","source":"github","repo":"anthropics/claude-plugins-official","installLocation":"/casa/otro"}
+    ]"#;
+
+    #[test]
+    fn instalada_presente() {
+        let ej = EjecutorFalso::new(vec![ok(LISTA_CON_MOD)]);
+        assert_eq!(version_instalada(&ej), Ok(Some("0.1.0".to_string())));
+        assert_eq!(ej.lanzadas(), ["claude plugin list --json"]);
+    }
+
+    #[test]
+    fn instalada_ausente_y_inline_no_cuenta() {
+        let ej = EjecutorFalso::new(vec![ok(LISTA_SOLO_INLINE)]);
+        assert_eq!(version_instalada(&ej), Ok(None));
+    }
+
+    #[test]
+    fn publicada_con_version_en_la_entrada() {
+        let disponibles = r#"{"installed":[],"available":[
+            {"pluginId":"otro@claude-plugins-official","name":"otro","marketplaceName":"claude-plugins-official","source":"./plugins/otro","installCount":3},
+            {"pluginId":"gvterm@gvterm","name":"gvterm","marketplaceName":"gvterm","source":{"source":"git-subdir","url":"https://example.com/x.git","path":"mod"},"version":"0.2.0"}
+        ]}"#;
+        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_ANADIDO), ok(""), ok(disponibles)]);
+        assert_eq!(version_publicada(&ej), Ok(Some("0.2.0".to_string())));
+        assert_eq!(
+            ej.lanzadas(),
+            [
+                "claude plugin marketplace list --json",
+                "claude plugin marketplace update gvterm",
+                "claude plugin list --available --json",
+            ]
+        );
+    }
+
+    #[test]
+    fn publicada_desde_plugin_json_de_la_copia() {
+        let dir = tempfile::tempdir().unwrap();
+        let carpeta = dir.path().join("mod/.claude-plugin");
+        std::fs::create_dir_all(&carpeta).unwrap();
+        std::fs::write(
+            carpeta.join("plugin.json"),
+            r#"{"name":"gvterm","version":"0.3.1"}"#,
+        )
+        .unwrap();
+        let listado = format!(
+            r#"[{{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":{}}}]"#,
+            serde_json::to_string(dir.path().to_str().unwrap()).unwrap()
+        );
+        let disponibles = r#"{"installed":[],"available":[
+            {"pluginId":"gvterm@gvterm","name":"gvterm","marketplaceName":"gvterm","source":"./mod","installCount":0}
+        ]}"#;
+        let ej = EjecutorFalso::new(vec![ok(&listado), ok(""), ok(disponibles), ok(&listado)]);
+        assert_eq!(version_publicada(&ej), Ok(Some("0.3.1".to_string())));
+    }
+
+    #[test]
+    fn publicada_ausente() {
+        let ej = EjecutorFalso::new(vec![
+            ok(MARKETPLACE_ANADIDO),
+            ok(""),
+            ok(r#"{"installed":[],"available":[]}"#),
+        ]);
+        assert_eq!(version_publicada(&ej), Ok(None));
+    }
+
+    #[test]
+    fn sin_claude() {
+        let ej = EjecutorFalso::new(vec![Err(ErrorEjecutar::NoEncontrado("claude".into()))]);
+        let e = version_instalada(&ej).unwrap_err();
+        assert_eq!(e, ErrorMod::SinClaude);
+        assert!(e.to_string().contains("Claude Code"));
+    }
+
+    #[test]
+    fn json_roto_nombra_la_orden() {
+        let ej = EjecutorFalso::new(vec![ok("esto no es json")]);
+        match version_instalada(&ej).unwrap_err() {
+            ErrorMod::Json { orden, .. } => assert_eq!(orden, "claude plugin list --json"),
+            otro => panic!("error inesperado: {otro:?}"),
+        }
+    }
+
+    #[test]
+    fn orden_fallida_lleva_la_salida_de_error() {
+        let ej = EjecutorFalso::new(vec![Ok(Salida {
+            codigo: Some(1),
+            stdout: String::new(),
+            stderr: "boom".into(),
+        })]);
+        let e = actualizar(&ej).unwrap_err();
+        assert_eq!(
+            e,
+            ErrorMod::Orden {
+                orden: "claude plugin update gvterm@gvterm".into(),
+                codigo: Some(1),
+                salida: "boom".into()
+            }
+        );
+        assert!(e.to_string().contains("boom"));
+    }
+
+    #[test]
+    fn instalar_anade_el_marketplace_si_falta() {
+        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_OTROS), ok(""), ok("")]);
+        instalar(&ej).unwrap();
+        assert_eq!(
+            ej.lanzadas(),
+            [
+                "claude plugin marketplace list --json",
+                "claude plugin marketplace add Zeldris/galivelop-terminal",
+                "claude plugin install gvterm@gvterm",
+            ]
+        );
+    }
+
+    #[test]
+    fn instalar_no_anade_el_marketplace_si_esta() {
+        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_ANADIDO), ok("")]);
+        instalar(&ej).unwrap();
+        assert_eq!(
+            ej.lanzadas(),
+            [
+                "claude plugin marketplace list --json",
+                "claude plugin install gvterm@gvterm",
+            ]
+        );
+    }
+
+    #[test]
+    fn actualizar_lanza_solo_update() {
+        let ej = EjecutorFalso::new(vec![ok("")]);
+        actualizar(&ej).unwrap();
+        assert_eq!(ej.lanzadas(), ["claude plugin update gvterm@gvterm"]);
+    }
+
+    #[test]
+    fn ninguna_orden_acepta_sin_ver() {
+        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_OTROS), ok(""), ok(""), ok("")]);
+        instalar(&ej).unwrap();
+        actualizar(&ej).unwrap();
+        for orden in ej.lanzadas() {
+            let args: Vec<&str> = orden.split(' ').collect();
+            assert!(!args.contains(&"-y"), "{orden}");
+            assert!(!args.contains(&"--accept-command"), "{orden}");
+        }
+    }
+}

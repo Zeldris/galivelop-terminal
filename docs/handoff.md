@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T6-nucleo-instalador`, desde `origin/version/0.1.0` (con T15 ya fusionada, PR #8) |
-| **Fase / tarea** | T6: ficha en [`docs/tasks/T6.md`](tasks/T6.md); pasos 1 y 2 de 6 hechos y revisados (revisión de bloque `b70b208..b89da09`: 3 leves, arreglados con `Findings: 3`). Presupuesto de compactaciones: 2 |
+| **Fase / tarea** | T6: ficha en [`docs/tasks/T6.md`](tasks/T6.md); pasos 1 a 3 de 6 hechos (pasos 1-2 revisados con `Findings: 3`; paso 3: `ejecutor.rs` y `plugin.rs`, el Mod con la CLI, 32 tests). Presupuesto de compactaciones: 2 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Paso 3 de la ficha: el Mod con la CLI de Claude Code (instalar, actualizar, versión instalada frente a publicada; criterios 3 y 4), con un `Ejecutor` falso en los tests. Cargo: `bash installer/cargo.sh test` (va por `distrobox` aquí). Aquí el Mod está como `gvterm@inline`. Q-50: se confirma en T13 |
-| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local; CI verde en `b89da09`, el de los arreglos por ver |
+| **Siguiente paso** | Paso 4 de la ficha: copias de seguridad, aplicar y quitar el Tema en Konsole, Kitty, Alacritty y Ghostty (criterios 5, 6 y 7), con los Temas de `themes/` dentro del binario. Cargo: `bash installer/cargo.sh test`. Aquí el Mod está como `gvterm@inline`. Q-50: se confirma en T13 |
+| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local; CI verde en `ad09aab`, el del paso 3 por ver |
 
 ## Para la próxima publicación
 

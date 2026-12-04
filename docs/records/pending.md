@@ -4,6 +4,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- T6 (Mod, Windows; T13): `EjecutorSistema` lanza `claude` con `Command::new`, que en Windows no encuentra `claude.cmd` (Claude Code instalado con npm); comprobar en Windows y, si falla, buscar también `.cmd`.
 - T6 (detección): Windows Terminal sin paquete (scoop, portable) guarda su configuración en `%LOCALAPPDATA%\Microsoft\Windows Terminal`; la detección solo mira las carpetas `Packages` de la versión estable y la Preview.
 - T1 (revisión, leve): `ciInstall` fija `@anthropic-ai/claude-code@2.1.336` sin fecha ni fuente y `README.md` repite la versión a mano; anotar fecha y fuente y dejar un solo sitio.
 - T1 (revisión, leve): `AGENTS.md` dice que una subida a otra rama corre solo los tests relacionados, pero `branchCheck` es `full`.
