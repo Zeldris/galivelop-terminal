@@ -82,3 +82,12 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T18 (revisión, observación): en un repo desnudo con worktrees (`repo/.bare`, `repo.git`) el Proyecto sigue saliendo con el nombre del worktree; el test de T18 no cubre la vuelta a la raíz del árbol (submódulo, repo desnudo, git sin `--path-format`).
 - Cierre 0.2.0 (revisión, leve): `mod/hooks/register.tsx` escribe la forma del id de tarea dos veces (`ID_TAREA`, línea 270, y la regex de la rama, 276); casar `agent/([^-]+)` y pasarlo por `soloId`.
 - Cierre 0.2.0 (revisión, leve): un último commit con varios ids en el ámbito (`docs(T4,T6,T7,T15): …`), sin rama `agent/` ni marca, deja la Tarea en curso en «—» (`register.tsx:285`); partir el ámbito por `[,\s]+`, quedarse con el primer id y probarlo con ese commit real.
+- T10 (revisión, leve): una fila «desconocido» muestra «0s» de Tiempo; debería ir vacío (no se sabe cuánto duró).
+- T10 (revisión, leve): un `Workflow` con `result.error` (falló al validar) se registra igual y se queda «● trabaja».
+- T10 (revisión, leve): `CronDelete` con `endedLoopWakeup` no quita las filas de despertar; una `CronCreate` de un salto sin `nextFireAt` no se va nunca; una que se repite y llega a `maxAgeMs` deja de saltar pero su fila sigue (guardar `maxAgeMs` y ocultarla pasado `inicio + maxAgeMs`).
+- T10 (revisión, leve): `enTiempo` redondea los minutos hacia arriba y las horas hacia abajo: con 3599 s sale «en 60m» y nunca «en 59m»; redondear una vez los minutos totales y partirlos.
+- T10 (revisión, leve): los 6000 y 15000 ms de los avisos se repiten en el bucle del registro y en el de los subagentes; una sola constante.
+- T10 (revisión, leve): las filas «desconocido» también avisan al terminar y Q-88 solo nombra shells, monitores y workflows; saltarlas o apuntarlo en `docs/tasks/T10.md`.
+- T10 (revisión, leve): «devuelve el evento sin cambiarlo» y «Bash sin backgroundTaskId» de `segundo-plano.test.ts` pasan también sin el código de T10; y ningún test comprueba que una tarea programada no avisa cuando llega su aviso de fin.
+- T10 (revisión, observación): `GLOSSARY.md` y `docs/tasks/T10.md` dicen «● trabajando» y la pantalla dice «● trabaja» (`TXT.es.trabaja`); ya pasaba antes de T10.
+- T10 (revisión, observación, lo mira la persona en pantalla): los avisos de fin de un shell lanzado por un subagente, o de un agente de un workflow, puede que no lleguen al bucle principal; su fila «↳» se quedaría «● trabaja» (Q-87). Tampoco está visto que el aviso de fin de un subagente no salga repetido como «desconocido».
