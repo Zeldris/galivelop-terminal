@@ -11,7 +11,7 @@
 | **Rama** | `version/0.1.0` (PR #10 de T7 fusionado en `83918f1`) |
 | **Fase / tarea** | 0.1.0: todas sus filas hechas (T4, T5, T6, T15, T7). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Llevar la 0.1.0 a `main` (confirmado por la persona, Q-79). Fases 1 y 2 hechas y retro aplicada (P1: `check_changelog.py` exige el id de cada tarea hecha; P4: T17). Falta la fase 3: `bash .claude/gw/scripts/reviewed.sh`, `git push`, descripción con la skill `pr` y PR de `version/0.1.0` a `main`; fusionado con CI en verde, tag `v0.1.0` (lanza `paquetes.yml`) |
+| **Siguiente paso** | Llevar la 0.1.0 a `main` (confirmado, Q-79). PR #11 abierto con CI en verde sobre la marca `f618a14`; luego hubo que subir las versiones a `0.1.0` (sin ello `paquetes.yml` rechaza el tag). Falta: check y marca nueva (`reviewed.sh`) sobre ese commit, push, CI del PR en verde, fusionar el PR #11 y tag anotado `v0.1.0` («0.1.0: Instalador») sobre el merge en `main` |
 | **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `ad58f0d` y en el PR #10 |
 
 ## Para la próxima publicación
