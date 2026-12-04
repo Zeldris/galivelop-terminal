@@ -9,5 +9,5 @@ export default defineConfig({
   server: { port: 1420, strictPort: true },
   // assetsInlineLimit 0: ningún recurso (fuentes incluidas) como `data:`, que la CSP de tauri.conf.json no admite.
   build: { target: 'es2022', outDir: 'dist', sourcemap: false, assetsInlineLimit: 0 },
-  test: { environment: 'jsdom' },
+  test: { environment: 'jsdom', css: { include: /.+/ }, setupFiles: ['./src/setupTests.ts'] },
 })

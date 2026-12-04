@@ -1,0 +1,158 @@
+/* Tipografías (OFL): Vite las deja como archivos .woff2 en dist/ (assetsInlineLimit 0), que admite `font-src 'self'`. */
+@import '@fontsource-variable/big-shoulders-display';
+@import '@fontsource-variable/literata';
+@import '@fontsource-variable/jetbrains-mono';
+
+/*
+ * Reglas base del Instalador. Solo `var(--…)` de tokens.css: ni un color ni una medida sueltos.
+ * Regla: sin estilos en línea. La CSP (`style-src 'self'`) bloquea el atributo de estilo de React; todo va aquí o
+ * en una clase. Sin radios, sombras, degradados, desenfoques ni movimiento: lo prohíbe docs/marca.md.
+ */
+html {
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+body {
+  margin: 0;
+  padding: var(--esp-24);
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: var(--fuente-cuerpo);
+  font-size: var(--tam-cuerpo);
+  font-weight: var(--peso-cuerpo);
+  line-height: var(--alto-linea);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--esp-12);
+  font-family: var(--fuente-titulo);
+  font-weight: var(--peso-titulo);
+  line-height: var(--alto-linea-titulo);
+  letter-spacing: var(--rastro-titulo);
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: var(--tam-titulo-1);
+  font-weight: var(--peso-titulo-fuerte);
+}
+
+h2 {
+  padding-bottom: var(--esp-6);
+  border-bottom: var(--grosor-regla) solid var(--filete);
+  font-size: var(--tam-titulo-2);
+}
+
+strong {
+  font-weight: var(--peso-cuerpo-fuerte);
+}
+
+a {
+  color: var(--acento);
+}
+
+/* Datos: versiones y estados, en versalitas. */
+.dato {
+  font-family: var(--fuente-datos);
+  font-size: var(--tam-datos);
+  font-weight: var(--peso-datos);
+  letter-spacing: var(--rastro-datos);
+  font-variant-caps: all-small-caps;
+}
+
+.panel {
+  padding: var(--esp-16);
+  border: var(--grosor-filete) solid var(--filete);
+  background: var(--panel);
+}
+
+/* Esquinas a 45°. El recorte se come el borde de la esquina; el foco va por dentro para verse entero. */
+.chaflan {
+  clip-path: polygon(
+    var(--chaflan-boton) 0,
+    100% 0,
+    100% calc(100% - var(--chaflan-boton)),
+    calc(100% - var(--chaflan-boton)) 100%,
+    0 100%,
+    0 var(--chaflan-boton)
+  );
+}
+
+.chaflan-panel {
+  clip-path: polygon(
+    var(--chaflan-panel) 0,
+    100% 0,
+    100% calc(100% - var(--chaflan-panel)),
+    calc(100% - var(--chaflan-panel)) 100%,
+    0 100%,
+    0 var(--chaflan-panel)
+  );
+}
+
+button {
+  padding: var(--esp-8) var(--esp-16);
+  border: var(--grosor-filete) solid var(--acento);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--acento);
+  font-family: var(--fuente-datos);
+  font-size: var(--tam-datos);
+  font-weight: var(--peso-datos-fuerte);
+  letter-spacing: var(--rastro-datos);
+  font-variant-caps: all-small-caps;
+  cursor: pointer;
+}
+
+button.principal {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: var(--esp-16);
+  height: var(--esp-16);
+  margin: 0 var(--esp-8) 0 0;
+  accent-color: var(--acento);
+  vertical-align: middle;
+}
+
+/* Foco siempre visible, también sobre un recorte con chaflán (de ahí el desplazamiento hacia dentro). */
+:focus-visible {
+  outline: var(--grosor-foco) solid var(--foco);
+  outline-offset: calc(var(--esp-2) * -2);
+}
+
+button:disabled,
+input:disabled,
+input:disabled + label,
+[aria-disabled='true'] {
+  color: var(--tinta-3);
+  border-color: var(--filete);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button.principal:disabled {
+  background: var(--plano);
+}
+
+/* Estado: color más icono (✓ ● ◌ ✗) en el texto; nunca solo color. */
+.estado-bien {
+  color: var(--estado-bien);
+}
+
+.estado-marcha {
+  color: var(--estado-marcha);
+}
+
+.estado-atencion {
+  color: var(--estado-atencion);
+}
+
+.estado-fallo {
+  color: var(--estado-fallo);
+}

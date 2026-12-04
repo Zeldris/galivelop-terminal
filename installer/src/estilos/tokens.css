@@ -1,0 +1,89 @@
+/*
+ * Tokens de la marca de Galivelop Terminal (docs/marca.md y, donde ahí no se dice, la familia: Portal-Galivelop).
+ * Único sitio con colores, familias, tamaños, espaciados y grosores. Claro por defecto; oscuro si el sistema lo pide.
+ */
+:root {
+  /* Fondo, tinta y filete: base de la familia (marca.md «Paleta de terminal» y Portal). */
+  --fondo: #fbfcfd;
+  --panel: #ffffff;
+  --plano: #f1f6f9;
+  --tinta: #13212b;
+  --tinta-2: #4a5c69;
+  --tinta-3: #5a6d7a;
+  --alga: #5d7a6a;
+  --filete: #b9cbd6;
+  --borde-campo: #6f8696;
+
+  /* Acento índigo (Q-60): hondo para texto, botón, enlaces y foco en claro; vivo en barras y puntos. */
+  --acento: #5341c9;
+  --acento-vivo: #6c5ce7;
+  --sobre-acento: #ffffff;
+  --foco: #5341c9;
+
+  /* Estado: siempre con su icono. */
+  --estado-bien: #2e7d57;
+  --estado-marcha: #0072a8;
+  --estado-atencion: #8a5a00;
+  --estado-fallo: #a3135f;
+
+  /* Tipografía: títulos, cuerpo y datos. */
+  --fuente-titulo: 'Big Shoulders Display Variable', 'Big Shoulders Display', sans-serif;
+  --fuente-cuerpo: 'Literata Variable', 'Literata', Georgia, serif;
+  --fuente-datos: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+  --tam-cuerpo: 17px;
+  --tam-datos: 12px;
+  --tam-titulo-1: 48px;
+  --tam-titulo-2: 24px;
+  --alto-linea: 1.6;
+  --alto-linea-titulo: 1.1;
+  --peso-cuerpo: 400;
+  --peso-cuerpo-fuerte: 600;
+  --peso-titulo: 700;
+  --peso-titulo-fuerte: 800;
+  --peso-datos: 400;
+  --peso-datos-fuerte: 500;
+  --rastro-titulo: 0.02em;
+  --rastro-datos: 0.06em;
+
+  /* Retícula de 24 px y espaciado de 2 en 2 px (más 1 px). */
+  --reticula: 24px;
+  --esp-1: 1px;
+  --esp-2: 2px;
+  --esp-4: 4px;
+  --esp-6: 6px;
+  --esp-8: 8px;
+  --esp-12: 12px;
+  --esp-16: 16px;
+  --esp-24: 24px;
+  --esp-48: 48px;
+
+  /* Filetes y chaflanes (esquinas rectas o a 45°). */
+  --grosor-filete: 1px;
+  --grosor-regla: 2px;
+  --grosor-foco: 2px;
+  --chaflan-boton: 10px;
+  --chaflan-panel: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0d171e;
+    --panel: #111f29;
+    --plano: #16242e;
+    --tinta: #e6eef3;
+    --tinta-2: #9fb2bf;
+    --tinta-3: #7d919e;
+    --alga: #8fb09e;
+    --filete: #2b3d49;
+    --borde-campo: #6b8798;
+
+    --acento: #8f82ee;
+    --sobre-acento: #0d171e;
+    --foco: #8f82ee;
+
+    --estado-bien: #3fb27f;
+    --estado-marcha: #1aa6df;
+    --estado-atencion: #e0a526;
+    --estado-fallo: #e0559a;
+  }
+}
