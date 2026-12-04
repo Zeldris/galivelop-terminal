@@ -1,4 +1,4 @@
-// GVTerm (Galivelop Terminal): barra de estado, panel en tabla, herramientas por colores
+// GVTerm (Galivelop Terminal): barra de estado, panel en tabla, etiquetas de herramienta
 // y preguntas y confirmaciones destacadas, en castellano o en inglés (/gvterm-lang es|en).
 import type { AgentInfo, EngineInterface, Register, RenderChildren, SessionUsage } from 'claude-code'
 
@@ -11,20 +11,20 @@ const TXT = {
     leer: 'LEE', editar: 'EDITA', shell: 'SHELL', agente: 'AGENTE', web: 'WEB', skill: 'SKILL', mcp: 'MCP', otra: 'OTRA',
     ya: 'ya',
     v5h: '5 h', vSemana: 'semana', vGasto: 'gasto',
-    trabajando: '● trabajando', listo: '○ lista',
-    subagentes: (n: number) => ` +${n} subagente${n === 1 ? '' : 's'}`,
-    sinSubir: (n: number) => `↑${n} sin subir`,
-    sinCommit: (n: number) => `✚${n} sin commit`,
+    trabajando: '● trabajando', listo: '✓ lista',
+    subagentes: (n: number) => ` ● +${n} subagente${n === 1 ? '' : 's'}`,
+    sinSubir: (n: number) => `◌ ↑${n} sin subir`,
+    sinCommit: (n: number) => `◌ ✚${n} sin commit`,
     alDia: '✓ al día',
     sesion: 'SESIÓN', uso: 'USO', limites: 'LÍMITES', maquina: 'MÁQUINA', subagentesT: 'SUBAGENTES',
     proyecto: 'Proyecto', rama: 'Rama', tarea: 'Tarea', repo: 'Repo', modelo: 'Modelo',
-    contexto: 'Contexto', tokens: 'Tokens', coste: 'Coste', cache: 'Caché', fria: 'fría',
+    contexto: 'Contexto', tokens: 'Tokens', coste: 'Coste', cache: 'Caché', fria: '◌ fría',
     modeloT: 'Modelo · esfuerzo', tiempo: 'Tiempo', sinDatos: 'tras la 1.ª respuesta',
-    agentes: 'Agentes', enMarcha: (n: number) => `${n} en marcha`, ninguno: 'ninguno',
+    agentes: 'Agentes', enMarcha: (n: number) => `● ${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido',
-    confirmacion: (tool: string) => `⚠ CONFIRMACIÓN · Claude quiere usar ${tool}`,
-    preguntas: (n: number) => n === 1 ? '❓ PREGUNTA PARA TI' : `❓ ${n} PREGUNTAS PARA TI`,
+    confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
+    preguntas: (n: number) => n === 1 ? '◌ PREGUNTA PARA TI' : `◌ ${n} PREGUNTAS PARA TI`,
     avisoContexto: (pct: number, tope: string) =>
       `Contexto al ${pct} % del tope de compactación (${tope}): buen momento para subir y pedir /clear`,
     avisoLimite: (v: string, pct: number, en: string) => `Límite ${v} al ${pct} %` + (en ? `; se reinicia en ${en}` : ''),
@@ -42,20 +42,20 @@ const TXT = {
     leer: 'READ', editar: 'EDIT', shell: 'SHELL', agente: 'AGENT', web: 'WEB', skill: 'SKILL', mcp: 'MCP', otra: 'OTHER',
     ya: 'now',
     v5h: '5 h', vSemana: 'week', vGasto: 'spend',
-    trabajando: '● working', listo: '○ ready',
-    subagentes: (n: number) => ` +${n} subagent${n === 1 ? '' : 's'}`,
-    sinSubir: (n: number) => `↑${n} unpushed`,
-    sinCommit: (n: number) => `✚${n} uncommitted`,
+    trabajando: '● working', listo: '✓ ready',
+    subagentes: (n: number) => ` ● +${n} subagent${n === 1 ? '' : 's'}`,
+    sinSubir: (n: number) => `◌ ↑${n} unpushed`,
+    sinCommit: (n: number) => `◌ ✚${n} uncommitted`,
     alDia: '✓ up to date',
     sesion: 'SESSION', uso: 'USAGE', limites: 'LIMITS', maquina: 'MACHINE', subagentesT: 'SUBAGENTS',
     proyecto: 'Project', rama: 'Branch', tarea: 'Task', repo: 'Repo', modelo: 'Model',
-    contexto: 'Context', tokens: 'Tokens', coste: 'Cost', cache: 'Cache', fria: 'cold',
+    contexto: 'Context', tokens: 'Tokens', coste: 'Cost', cache: 'Cache', fria: '◌ cold',
     modeloT: 'Model · effort', tiempo: 'Time', sinDatos: 'after the 1st reply',
-    agentes: 'Agents', enMarcha: (n: number) => `${n} running`, ninguno: 'none',
+    agentes: 'Agents', enMarcha: (n: number) => `● ${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped',
-    confirmacion: (tool: string) => `⚠ CONFIRM · Claude wants to use ${tool}`,
-    preguntas: (n: number) => n === 1 ? '❓ A QUESTION FOR YOU' : `❓ ${n} QUESTIONS FOR YOU`,
+    confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
+    preguntas: (n: number) => n === 1 ? '◌ A QUESTION FOR YOU' : `◌ ${n} QUESTIONS FOR YOU`,
     avisoContexto: (pct: number, tope: string) =>
       `Context at ${pct} % of the compaction limit (${tope}): a good time to push and /clear`,
     avisoLimite: (v: string, pct: number, en: string) => `${v} limit at ${pct} %` + (en ? `; resets in ${en}` : ''),
@@ -94,38 +94,63 @@ function leerIdioma(arg: string): Idioma | null {
   return null
 }
 
-// ── Colores (paleta Tokyo Night de WezTerm) ─────────────────────────────────────────────
+// ── Colores (paleta Galivelop, docs/marca.md) ───────────────────────────────────────────
 //
-// Reglas: un color de estado significa lo mismo en todas partes.
-//   verde    bien o terminado        celeste  en marcha
-//   ámbar    espera o atención       rojo     fallo o peligro
-// Lo que no es un estado usa azul (títulos), morado (modelo), claro (datos) o gris (etiquetas).
+// Reglas: un color de Estado significa lo mismo en todas partes y va con su icono.
+//   verde ✓  bien o terminado        celeste ●  en marcha
+//   ámbar ◌  atención                magenta ✗  fallo o peligro
+// El Nivel (verde, ámbar, magenta) va sin icono. Lo que no es ninguno de los dos usa el acento
+// índigo (títulos y modelo), tinta (datos) o alga (etiquetas, también las de herramienta).
 
-const C = {
-  ok: '#9ece6a',
-  medio: '#e0af68',
-  alto: '#f7768e',
-  activo: '#7dcfff',
-  titulo: '#7aa2f7',
-  modelo: '#bb9af7',
-  texto: '#c0caf5',
-  dim: '#565f89',
+const OSCURO = {
+  verde: '#3fb27f',
+  celeste: '#1aa6df',
+  ambar: '#e0a526',
+  magenta: '#e0559a',
+  acento: '#8f82ee',
+  tinta: '#e6eef3',
+  alga: '#8fb09e',
 }
 
-// Tipo de cada herramienta: clave de la etiqueta y color (solo azules y morados: no son estados).
-const TIPOS: { re: RegExp; label: 'leer' | 'editar' | 'shell' | 'agente' | 'web' | 'skill' | 'mcp'; color: string }[] = [
-  { re: /^(Read|Grep|Glob|NotebookRead|LS)$/, label: 'leer', color: '#7aa2f7' },
-  { re: /^(Edit|Write|MultiEdit|NotebookEdit)$/, label: 'editar', color: '#bb9af7' },
-  { re: /^(Bash|BashOutput|KillShell|TaskStop|Monitor)$/, label: 'shell', color: '#9d7cd8' },
-  { re: /^(Agent|Task|SendMessage|Workflow)$/, label: 'agente', color: '#2ac3de' },
-  { re: /^(WebFetch|WebSearch)$/, label: 'web', color: '#89ddff' },
-  { re: /^(Skill|ToolSearch)$/, label: 'skill', color: '#c0caf5' },
-  { re: /^mcp__/, label: 'mcp', color: '#a9b1d6' },
+const CLARO: typeof OSCURO = {
+  verde: '#2e7d57',
+  celeste: '#0072a8',
+  ambar: '#8a5a00',
+  magenta: '#a3135f',
+  acento: '#5341c9',
+  tinta: '#13212b',
+  alga: '#5d7a6a',
+}
+
+// La paleta en uso: la clara solo si el tema de Claude Code empieza por «light».
+let C = OSCURO
+
+function ponerTema(valor: unknown) {
+  C = typeof valor === 'string' && valor.startsWith('light') ? CLARO : OSCURO
+}
+
+async function cargarTema($: EngineInterface) {
+  try {
+    ponerTema((await $.config.list()).find(r => r.key === 'theme')?.value)
+  } catch {
+    ponerTema(undefined)
+  }
+}
+
+// Tipo de cada herramienta: clave de su etiqueta.
+const TIPOS: { re: RegExp; label: 'leer' | 'editar' | 'shell' | 'agente' | 'web' | 'skill' | 'mcp' }[] = [
+  { re: /^(Read|Grep|Glob|NotebookRead|LS)$/, label: 'leer' },
+  { re: /^(Edit|Write|MultiEdit|NotebookEdit)$/, label: 'editar' },
+  { re: /^(Bash|BashOutput|KillShell|TaskStop|Monitor)$/, label: 'shell' },
+  { re: /^(Agent|Task|SendMessage|Workflow)$/, label: 'agente' },
+  { re: /^(WebFetch|WebSearch)$/, label: 'web' },
+  { re: /^(Skill|ToolSearch)$/, label: 'skill' },
+  { re: /^mcp__/, label: 'mcp' },
 ]
 
-function tipo(tool: string): { label: string; color: string } {
+function tipo(tool: string): string {
   const x = TIPOS.find(r => r.re.test(tool))
-  return x ? { label: t()[x.label], color: x.color } : { label: t().otra, color: '#a9b1d6' }
+  return t()[x ? x.label : 'otra']
 }
 
 // ── Formatos ────────────────────────────────────────────────────────────────────────────
@@ -146,11 +171,11 @@ function miles(n: number): string {
 }
 
 function colorPorciento(p: number): string {
-  return p < 60 ? C.ok : p < 85 ? C.medio : C.alto
+  return p < 60 ? C.verde : p < 85 ? C.ambar : C.magenta
 }
 
 function colorTemp(c: number): string {
-  return c < 70 ? C.ok : c < 85 ? C.medio : C.alto
+  return c < 70 ? C.verde : c < 85 ? C.ambar : C.magenta
 }
 
 function barra(p: number, ancho = 10): string {
@@ -352,19 +377,19 @@ const tiempoDe = (a: AgentInfo) => duracion((vistos.get(a.id) ?? foto.ahora) - a
 
 function estado(s: AgentInfo['status']): { icono: string; texto: string; color: string } {
   const T = t()
-  if (s === 'completed') return { icono: '✓', texto: T.hecho, color: C.ok }
-  if (s === 'failed') return { icono: '✗', texto: T.fallo, color: C.alto }
-  if (s === 'killed') return { icono: '✗', texto: T.parado, color: C.alto }
-  if (s === 'running') return { icono: '●', texto: T.trabaja, color: C.activo }
-  return { icono: '◌', texto: s === 'pending' ? T.enCola : T.espera, color: C.medio }
+  if (s === 'completed') return { icono: '✓', texto: T.hecho, color: C.verde }
+  if (s === 'failed') return { icono: '✗', texto: T.fallo, color: C.magenta }
+  if (s === 'killed') return { icono: '✗', texto: T.parado, color: C.magenta }
+  if (s === 'running') return { icono: '●', texto: T.trabaja, color: C.celeste }
+  return { icono: '◌', texto: s === 'pending' ? T.enCola : T.espera, color: C.ambar }
 }
 
 const CI = {
-  ok: { icono: '✓', color: C.ok },
-  fallo: { icono: '✗', color: C.alto },
-  marcha: { icono: '●', color: C.activo },
-  cola: { icono: '◌', color: C.medio },
-}
+  ok: { icono: '✓', tono: 'verde' },
+  fallo: { icono: '✗', tono: 'magenta' },
+  marcha: { icono: '●', tono: 'celeste' },
+  cola: { icono: '◌', tono: 'ambar' },
+} as const
 
 // Lee modelo, uso, agentes y temperatura; redibuja solo si algo cambió.
 async function refrescar($: EngineInterface) {
@@ -511,6 +536,7 @@ async function cambiarIdioma($: EngineInterface, args: string): Promise<string> 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await cargarIdioma($)
+    await cargarTema($)
     await registrarComandos($)
     await refrescarGit($)
     await refrescar($)
@@ -519,6 +545,16 @@ export const register: Register = on => {
     void refrescarCI($).then(() => refrescar($)).catch(() => {})
     $.clock.every(300_000, () => { void refrescarCI($).then(() => refrescar($)) })
     return next(e)
+  })
+
+  // El tema cambiado desde /config cambia la paleta en el acto.
+  on('config.set', { key: 'theme' }, async ($, e, next) => {
+    const r = await next(e)
+    if (r.deny === undefined) {
+      ponerTema(r.value)
+      $.ui.invalidate('ui.render')
+    }
+    return r
   })
 
   on('command.run', { command: 'gvterm' }, async $ => ({ text: await alternarPanel($) }))
@@ -549,17 +585,17 @@ export const register: Register = on => {
     }
     const { Box, Text } = $.ui.resolve(e)
     const { ctxPct, limites } = cifras()
-    const sep = <Text color={C.dim}> │ </Text>
+    const sep = <Text color={C.alga}> │ </Text>
     const n = activos().length
     return (
       <Box flexDirection="row" height={1} overflow="hidden">
-        <Text bold color={C.titulo}>◆ {foto.proyecto}</Text>
-        {foto.rama ? <Text color={C.texto}> ⎇ {foto.rama}</Text> : null}
+        <Text bold color={C.acento}>◆ {foto.proyecto}</Text>
+        {foto.rama ? <Text color={C.tinta}> ⎇ {foto.rama}</Text> : null}
         {sep}
-        {e.props.isWorking ? <Text color={C.activo}>{t().trabajando}</Text> : <Text color={C.ok}>{t().listo}</Text>}
+        {e.props.isWorking ? <Text color={C.celeste}>{t().trabajando}</Text> : <Text color={C.verde}>{t().listo}</Text>}
         {sep}
-        <Text color={C.modelo}>{nombreModelo(foto.modelo)}</Text>
-        {n > 0 ? <Text color={C.activo}>{t().subagentes(n)}</Text> : null}
+        <Text color={C.acento}>{nombreModelo(foto.modelo)}</Text>
+        {n > 0 ? <Text color={C.celeste}>{t().subagentes(n)}</Text> : null}
         {ctxPct !== undefined ? sep : null}
         {ctxPct !== undefined ? <Text color={colorPorciento(ctxPct)}>ctx {Math.round(ctxPct)}%</Text> : null}
         {limites.map(l => (
@@ -568,8 +604,8 @@ export const register: Register = on => {
         {foto.temp.cpu !== null ? sep : null}
         {foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>CPU {Math.round(foto.temp.cpu)}°</Text> : null}
         {foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}> GPU {Math.round(foto.temp.gpu)}°</Text> : null}
-        {foto.sinSubir ? <Text color={C.medio}>  {t().sinSubir(foto.sinSubir)}</Text> : null}
-        <Text color={C.dim}>   /gvterm</Text>
+        {foto.sinSubir ? <Text color={C.ambar}>  {t().sinSubir(foto.sinSubir)}</Text> : null}
+        <Text color={C.alga}>   /gvterm</Text>
       </Box>
     )
   })
@@ -584,41 +620,41 @@ export const register: Register = on => {
     const anchoCol = anchoColumna(ancho)
     anchoVisto = ancho
     const ETIQ = 9
-    const nada = <Text color={C.dim}>—</Text>
+    const nada = <Text color={C.alga}>—</Text>
 
     const fila = (etiqueta: string, valor: RenderChildren, clave = etiqueta) => (
       <Box key={'f' + clave} flexDirection="row">
-        <Box width={ETIQ} flexShrink={0}><Text color={C.dim}>{etiqueta}</Text></Box>
+        <Box width={ETIQ} flexShrink={0}><Text color={C.alga}>{etiqueta}</Text></Box>
         <Box flexShrink={1}>{valor}</Box>
       </Box>
     )
     const columna = (titulo: string, filas: RenderChildren[]) => (
       <Box key={'c' + titulo} flexDirection="column" width={anchoCol} flexShrink={0} paddingRight={1}>
-        <Text bold color={C.titulo}>{titulo}</Text>
+        <Text bold color={C.acento}>{titulo}</Text>
         {filas}
       </Box>
     )
 
     let repo: RenderChildren = nada
     if (foto.sinSubir) {
-      repo = <Text color={C.medio}>{T.sinSubir(foto.sinSubir)}{foto.sinCommit ? ` ✚${foto.sinCommit}` : ''}</Text>
+      repo = <Text color={C.ambar}>{T.sinSubir(foto.sinSubir)}{foto.sinCommit ? ` ✚${foto.sinCommit}` : ''}</Text>
     } else if (foto.sinCommit > 0) {
-      repo = <Text color={C.medio}>{T.sinCommit(foto.sinCommit)}</Text>
+      repo = <Text color={C.ambar}>{T.sinCommit(foto.sinCommit)}</Text>
     } else if (foto.sinSubir === 0) {
-      repo = <Text color={C.ok}>{T.alDia}</Text>
+      repo = <Text color={C.verde}>{T.alDia}</Text>
     }
 
     const sesion = columna(T.sesion, [
-      fila(T.proyecto, <Text bold color={C.texto} wrap="truncate-end">{foto.proyecto}</Text>),
-      fila(T.rama, <Text color={C.texto} wrap="truncate-middle">{foto.rama || '—'}</Text>),
+      fila(T.proyecto, <Text bold color={C.tinta} wrap="truncate-end">{foto.proyecto}</Text>),
+      fila(T.rama, <Text color={C.tinta} wrap="truncate-middle">{foto.rama || '—'}</Text>),
       fila(T.tarea, (
         <Box flexDirection="row">
-          <Text color={C.texto}>{foto.tarea || '—'}</Text>
-          {foto.ci ? <Text color={foto.ci.actual ? CI[foto.ci.estado].color : C.dim}> CI {CI[foto.ci.estado].icono}</Text> : null}
+          <Text color={C.tinta}>{foto.tarea || '—'}</Text>
+          {foto.ci ? <Text color={foto.ci.actual ? C[CI[foto.ci.estado].tono] : C.alga}> CI {CI[foto.ci.estado].icono}</Text> : null}
         </Box>
       )),
       fila(T.repo, repo),
-      fila(T.modelo, <Text bold color={C.modelo}>{nombreModelo(foto.modelo)}</Text>),
+      fila(T.modelo, <Text bold color={C.acento}>{nombreModelo(foto.modelo)}</Text>),
     ])
 
     const uso = columna(T.uso, [
@@ -626,24 +662,24 @@ export const register: Register = on => {
         ? <Text color={colorPorciento(ctxPct)}>{barra(ctxPct, 6)} {Math.round(ctxPct)}%</Text>
         : nada),
       fila(T.tokens, ctx?.tokens !== undefined
-        ? <Text color={C.texto}>{miles(ctx.tokens)}/{miles(foto.tope ?? ctx.window)}</Text>
+        ? <Text color={C.tinta}>{miles(ctx.tokens)}/{miles(foto.tope ?? ctx.window)}</Text>
         : nada),
       fila(T.coste, u?.cost
-        ? <Text color={C.texto}>${u.cost.usd.toFixed(2)}{u.cost.hasUnknownPrice ? '+' : ''}</Text>
+        ? <Text color={C.tinta}>${u.cost.usd.toFixed(2)}{u.cost.hasUnknownPrice ? '+' : ''}</Text>
         : nada),
       fila(T.cache, cache === undefined
         ? nada
         : cache > foto.ahora
-          ? <Text color={C.ok}>✓ {falta(cache - foto.ahora)}</Text>
-          : <Text color={C.medio}>{T.fria}</Text>),
+          ? <Text color={C.verde}>✓ {falta(cache - foto.ahora)}</Text>
+          : <Text color={C.ambar}>{T.fria}</Text>),
     ])
 
     const lim = columna(T.limites, limites.length === 0
-      ? [<Text key="sd" color={C.dim}>{T.sinDatos}</Text>]
+      ? [<Text key="sd" color={C.alga}>{T.sinDatos}</Text>]
       : limites.map(l => fila(l.nombre, (
         <Box flexDirection="row">
           <Text color={colorPorciento(l.pct)}>{barra(l.pct, 4)} {Math.round(l.pct)}%</Text>
-          {l.reinicio ? <Text color={C.dim} wrap="truncate-end"> ↻{l.reinicio}</Text> : null}
+          {l.reinicio ? <Text color={C.alga} wrap="truncate-end"> ↻{l.reinicio}</Text> : null}
         </Box>
       ))))
 
@@ -652,8 +688,8 @@ export const register: Register = on => {
       fila('CPU', foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>{Math.round(foto.temp.cpu)} °C</Text> : nada),
       fila('GPU', foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}>{Math.round(foto.temp.gpu)} °C</Text> : nada),
       fila(T.agentes, n > 0
-        ? <Text color={C.activo}>{T.enMarcha(n)}</Text>
-        : <Text color={C.dim}>{T.ninguno}</Text>),
+        ? <Text color={C.celeste}>{T.enMarcha(n)}</Text>
+        : <Text color={C.alga}>{T.ninguno}</Text>),
     ])
 
     const partes: RenderChildren[] = [
@@ -679,18 +715,18 @@ export const register: Register = on => {
       const usado = leyenda.reduce((n, e) => n + e.texto.length + 4, 2)
       partes.push(
         <Box key="sep" flexDirection="row" height={1} overflow="hidden">
-          <Text color={C.dim}>──</Text>
+          <Text color={C.alga}>──</Text>
           {leyenda.map(e => <Text key={'ly' + e.texto} color={e.color}> {e.icono} {e.texto} </Text>)}
-          <Text color={C.dim}>{'─'.repeat(Math.max(0, dentro - usado))}</Text>
+          <Text color={C.alga}>{'─'.repeat(Math.max(0, dentro - usado))}</Text>
         </Box>,
         <Box key="cab" flexDirection="row">
-          {celda('h0', w.desc, T.subagentesT, C.titulo, true)}
-          {celda('h1', w.tipo, T.tipo, C.dim)}
-          {celda('h2', w.modelo, amplia ? T.modeloT : T.modelo, C.dim)}
-          {celda('h3', w.tokens, T.tokens, C.dim)}
-          {celda('h4', w.estado, amplia ? T.estado : '', C.dim)}
-          {celda('h5', w.tiempo, T.tiempo, C.dim)}
-          {celda('h6', w.coste, T.coste, C.dim)}
+          {celda('h0', w.desc, T.subagentesT, C.acento, true)}
+          {celda('h1', w.tipo, T.tipo, C.alga)}
+          {celda('h2', w.modelo, amplia ? T.modeloT : T.modelo, C.alga)}
+          {celda('h3', w.tokens, T.tokens, C.alga)}
+          {celda('h4', w.estado, amplia ? T.estado : '', C.alga)}
+          {celda('h5', w.tiempo, T.tiempo, C.alga)}
+          {celda('h6', w.coste, T.coste, C.alga)}
         </Box>,
       )
       for (const a of foto.agentes) {
@@ -698,13 +734,13 @@ export const register: Register = on => {
         const ef = amplia ? esfuerzo(a.effort) : ''
         partes.push(
           <Box key={'ag' + a.id} flexDirection="row">
-            {celda('c0', w.desc, a.description || a.label, C.texto)}
-            {celda('c1', w.tipo, a.type, C.dim)}
-            {celda('c2', w.modelo, nombreModelo(a.model) + (ef ? ' · ' + ef : ''), C.modelo)}
-            {celda('c3', w.tokens, miles(a.tokenCount), C.texto)}
+            {celda('c0', w.desc, a.description || a.label, C.tinta)}
+            {celda('c1', w.tipo, a.type, C.alga)}
+            {celda('c2', w.modelo, nombreModelo(a.model) + (ef ? ' · ' + ef : ''), C.acento)}
+            {celda('c3', w.tokens, miles(a.tokenCount), C.tinta)}
             {celda('c4', w.estado, amplia ? `${e.icono} ${e.texto}` : e.icono, e.color)}
-            {celda('c5', w.tiempo, tiempoDe(a), C.texto)}
-            {celda('c6', w.coste, dolares(a.cost), C.texto)}
+            {celda('c5', w.tiempo, tiempoDe(a), C.tinta)}
+            {celda('c6', w.coste, dolares(a.cost), C.tinta)}
           </Box>,
         )
       }
@@ -713,18 +749,18 @@ export const register: Register = on => {
     return <Box flexDirection="column" paddingX={1}>{partes}</Box>
   })
 
-  // Cada herramienta lleva delante una etiqueta de color según su tipo.
+  // Cada herramienta lleva delante su Etiqueta de herramienta; la que falla, en magenta con ✗.
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
     if (e.surface !== 'terminal') {
       return next(e)
     }
     const { Box, Text } = $.ui.resolve(e)
-    const x = tipo(e.props.tool)
-    const color = e.props.isErrored ? C.alto : x.color
+    const etiqueta = tipo(e.props.tool)
+    const mal = e.props.isErrored
     const fila = await next(e)
     return (
       <Box flexDirection="row">
-        <Text bold color={color}>{x.label.padEnd(7)}</Text>
+        <Text bold color={mal ? C.magenta : C.alga}>{(mal ? `${etiqueta} ✗` : etiqueta).padEnd(9)}</Text>
         <Box flexDirection="column" flexShrink={1}>{fila}</Box>
       </Box>
     )
@@ -734,8 +770,8 @@ export const register: Register = on => {
   on('ui.render', { component: 'Ask' }, async ($, e, next) => {
     const { Box, Text } = $.ui.resolve(e)
     return (
-      <Box flexDirection="column" borderStyle="round" borderColor={C.medio}>
-        <Text bold color={C.medio}>{t().confirmacion(e.props.tool)}</Text>
+      <Box flexDirection="column" borderStyle="round" borderColor={C.ambar}>
+        <Text bold color={C.ambar}>{t().confirmacion(e.props.tool)}</Text>
         {await next(e)}
       </Box>
     )
@@ -748,8 +784,8 @@ export const register: Register = on => {
     }
     const { Box, Text } = $.ui.resolve(e)
     return (
-      <Box flexDirection="column" borderStyle="round" borderColor={C.medio}>
-        <Text bold color={C.medio}>{t().preguntas(e.props.questions.length)}</Text>
+      <Box flexDirection="column" borderStyle="round" borderColor={C.ambar}>
+        <Text bold color={C.ambar}>{t().preguntas(e.props.questions.length)}</Text>
         {await next(e)}
       </Box>
     )

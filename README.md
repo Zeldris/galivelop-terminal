@@ -7,8 +7,8 @@ Mod para Claude Code, en castellano o inglés:
 - Tabla de subagentes: tipo, modelo y esfuerzo, tokens, estado, tiempo y coste. Los terminados siguen 2 minutos en
   la tabla y sale un aviso al acabar o fallar. Con menos de 96 columnas se oculta el tipo y el estado queda en icono.
 - Tarea en curso (rama `agent/<id>-…`, marca `gw/current-task` o último commit) y estado del CI de la rama (con `gh`,
-  cada 5 minutos; en gris si es de otro commit).
-- Etiquetas de color delante de cada herramienta, y confirmaciones y preguntas recuadradas.
+  cada 5 minutos; en alga si es de otro commit).
+- Una etiqueta con su tipo delante de cada herramienta, y confirmaciones y preguntas recuadradas.
 
 ## Estructura del repositorio
 
@@ -26,10 +26,13 @@ En la raíz está el marketplace (`.claude-plugin/marketplace.json`), que apunta
 |---|---|---|
 | verde | ✓ | bien o terminado |
 | celeste | ● | en marcha |
-| ámbar | ◌ | en espera, en cola o requiere tu atención |
-| rojo | ✗ | fallo, detenido o peligro |
+| ámbar | ◌ | atención: en espera, en cola o pendiente de ti |
+| magenta | ✗ | fallo, detenido o peligro |
 
-El azul son títulos, el morado el modelo, el claro datos y el gris etiquetas: no indican estado.
+Las cifras con límite (contexto, límites y temperaturas) llevan verde, ámbar o magenta sin icono. El índigo marca
+títulos y modelo, la tinta los datos y el alga las etiquetas, también las de herramienta (la que falla, en magenta con
+✗): no indican estado. La paleta es la de [`docs/marca.md`](docs/marca.md): la clara si el tema de `/config` empieza
+por «light», la oscura en cualquier otro caso.
 
 ## Requisitos
 
@@ -99,7 +102,7 @@ claude plugin marketplace remove gvterm
 
 ## English
 
-GVTerm is a Claude Code mod: status line, `/gvterm` status panel, colored tool labels and highlighted prompts.
+GVTerm is a Claude Code mod: status line, `/gvterm` status panel, tool labels and highlighted prompts.
 Run `claude plugin marketplace add Zeldris/galivelop-terminal` (or the path of a local clone) and
 `claude plugin install gvterm@gvterm`. If you installed it with the repository root as the plugin, uninstall it, remove
 the marketplace and install again. Switch language with `/gvterm-lang en`.

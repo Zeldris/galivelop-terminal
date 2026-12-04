@@ -70,3 +70,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión de Q-74, leve): en `medir-pantalla.py`, si un caso lanza tras un FALLA, el contador se pierde y sale 2 en vez de 1; devolver 1 si ya hubo FALLA.
 - T7 (revisión de Q-74, leve): el test de `CASOS` no exige que los casos con Aplicar lleven `con_errores` (el `aplicar_tema` simulado siempre trae un error largo); añadir `all(c[8] for c in CASOS if c[7])`.
 - T8 (docs, leve): el `README.md` de la raíz dice que las temperaturas solo salen con sensores AMD (obsoleto desde T15) y que el Instalador está «todavía sin código» (obsoleto desde T7).
+- T9 (en pantalla, lo comprueba la persona): ni la paleta oscura ni la clara del Mod se han visto en una terminal; copiar el Mod a `~/.claude/mods/gvterm` y mirar Línea de estado, Panel, Etiquetas de herramienta y Recuadros con un tema oscuro y uno claro.
+- T9 (sin comprobar): no se sabe si cambiar el tema con `/theme` dispara `config.set`; solo está probado con un doble el cambio por `/config`. Si no, la paleta se pone al día en la sesión siguiente.
+- T9 (leve): la `description` de `mod/.claude-plugin/plugin.json` sigue diciendo «colored tool rows».
+- T9 (leve): `docs/marca.md` («Voz») solo admite como símbolos los iconos de Estado; el Mod usa además ◆ ⎇ ↻ ▰ ▱ ↑ ✚.
