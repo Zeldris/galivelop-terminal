@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T5-temas`, desde `origin/version/0.1.0` (PR #6 ya fusionado) |
-| **Fase / tarea** | T5 hecha, con Q-49 aplicada y revisada; PR a `version/0.1.0`. Presupuesto de compactaciones: 1 (llevamos 0) |
+| **Rama** | T6: rama nueva desde `origin/version/0.1.0` (PR #7 fusionado) |
+| **Fase / tarea** | T5 cerrada y fusionada en `version/0.1.0`. T6 sin empezar |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Fusionar el PR de T5 a `version/0.1.0` con el CI en verde y la confirmación de la persona. Q-50: límites de formato aceptados, se confirman en T13. Después, T6 |
+| **Siguiente paso** | Empezar T6 (ver `roadmap.py show T6`). Q-50: límites de formato aceptados, se confirman en T13 |
 | **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
 
 ## Para la próxima publicación
