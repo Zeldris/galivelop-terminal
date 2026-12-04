@@ -9,6 +9,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 - El Panel se abre a ventana entera con `/gvterm full`, y `/gvterm mini` pone un resumen de una fila sobre el prompt.
   Las columnas de la tabla miden su texto más largo, con las cifras a la derecha, y cada trabajo muestra su estado
   real (T21).
+- La Línea de estado dice qué espera la sesión: un permiso (con su herramienta), una pregunta, un diálogo, el límite de
+  uso con la hora a la que vuelve, o el trabajo en segundo plano que sigue en marcha (T11).
 
 ## 0.2.0 — Lenguaje y marca en el Mod
 
