@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T6-nucleo-instalador`, desde `origin/version/0.1.0` (con T15 ya fusionada, PR #8) |
-| **Fase / tarea** | T6: diseño cerrado (Q-51 a Q-57 contestadas: rustup + distrobox `gvterm-dev`, aplicar = copiar y activar con copia de seguridad, una elección oscuro/claro, versión publicada por la CLI, flatpak sí, quitar Tema sí); sin código |
+| **Fase / tarea** | T6: ficha en [`docs/tasks/T6.md`](tasks/T6.md) (paso 1 de 6 hecho); diseño cerrado (Q-51 a Q-57). Presupuesto de compactaciones: 2 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Escribir la ficha `docs/tasks/T6.md` siguiendo Tarkor (`app/nucleo` sin Tauri, rutas por variables de entorno inyectadas, tests con carpetas temporales) y empezar el núcleo en `installer/`. Contenedor listo: `distrobox enter gvterm-dev -- sh -c '. ~/.cargo/env; cargo …'` (gcc 16.2, cargo 1.100.1, webkit2gtk-4.1 2.54.4). Aquí el Mod está como `gvterm@inline`. Q-50: se confirma en T13 |
+| **Siguiente paso** | Paso 2 de la ficha: workspace `installer/` (crate `installer/nucleo`), `rust-toolchain.toml`, guion de `cargo` (directo o por `distrobox enter gvterm-dev`), check y `ciRustDirs` en la configuración del flujo; `Rutas` y detección con tests. Aquí el Mod está como `gvterm@inline`. Q-50: se confirma en T13 |
 | **Check** | `check` de `.claude/gw.json` (6 órdenes): verde (T15, `c5986f3`, CI incluido) |
 
 ## Para la próxima publicación
