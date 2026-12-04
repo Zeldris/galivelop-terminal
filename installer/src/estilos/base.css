@@ -32,7 +32,7 @@ body {
 
 /* Toda la ventana es papel: fondo plano y, encima, la retícula (regla `.papel-cuadriculado`). */
 .pantalla {
-  min-height: 100vh;
+  min-height: var(--alto-pantalla);
   background-color: var(--fondo);
 }
 
