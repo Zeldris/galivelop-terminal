@@ -13,6 +13,7 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
   cada token atado a sus colores y toda unidad de longitud (T16).
 - La medida de la pantalla del Instalador falla con los errores de JavaScript, conserva el sandbox de Chromium
   salvo como root o en un contenedor y explica qué hacer si Python no ve Playwright (T17).
+- El Mod muestra el nombre del repo como Proyecto también cuando la sesión está en un worktree (T18).
 
 ## 0.1.0 — Instalador
 

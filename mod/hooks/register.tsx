@@ -312,7 +312,11 @@ async function refrescarCI($: EngineInterface) {
 async function refrescarGit($: EngineInterface) {
   try {
     const raiz = await $.process.run(['git', 'rev-parse', '--show-toplevel'], { timeoutMs: 3000 })
-    const dir = raiz.exitCode === 0 ? raiz.stdout.trim() : await $.session.cwd()
+    // En un worktree la carpeta suele llamarse como la tarea: el Proyecto es el repo principal, dueño del `.git` común.
+    // Sin `.git` común (submódulo, repo desnudo, git antiguo), la raíz del árbol.
+    const comun = await $.process.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], { timeoutMs: 3000 })
+    const principal = comun.exitCode === 0 ? /^(.+)\/\.git$/.exec(comun.stdout.trim())?.[1] : undefined
+    const dir = principal ?? (raiz.exitCode === 0 ? raiz.stdout.trim() : await $.session.cwd())
     foto.proyecto = dir.split('/').filter(Boolean).pop() ?? dir
     const b = await $.process.run(['git', 'branch', '--show-current'], { timeoutMs: 3000 })
     foto.rama = b.exitCode === 0 ? b.stdout.trim() : ''

@@ -127,3 +127,27 @@ test('T2 round 1: wording, unpushed in amber and task ids only', async ($, on) =
   expect(await w.find({ type: 'Text', text: /^T8$/ })).toBeTruthy()
   await w.unmount()
 })
+
+test('project: in a linked worktree it is the main repo, not the task folder', async ($, on) => {
+  mock.clock(on)
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.panes', () => ({ value: [] }) as any)
+  on('agent.list', () => ({ value: [] }) as any)
+  on('process.run', (_, e: any) => {
+    const c = JSON.stringify(e)
+    const out = c.includes('--git-common-dir') ? '/x/mi-repo/.git\n'
+      : c.includes('--show-toplevel') ? '/x/mi-repo/.claude/worktrees/T18\n'
+      : c.includes('--show-current') ? 'agent/T18-arreglo' : ''
+    return { value: { exitCode: 0, stdout: out, stderr: '' } } as any
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('turn.complete', () => ({ text: '' }) as any)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.complete({ answer: '' } as any)
+  const v = await $.ui.mount(pane(160))
+  expect(await v.find({ type: 'Text', text: /^mi-repo$/ })).toBeTruthy()
+  expect(await v.find({ type: 'Text', text: /^T18$/ })).toBeTruthy()
+  await v.unmount()
+})

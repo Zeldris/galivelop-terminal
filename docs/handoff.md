@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
-| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y fusionada (PR #13, `6117b73`; 2 leves a pendientes; las paletas, sin ver en pantalla); T16 hecha y fusionada (PR #14, `184818d`; leves a pendientes); T17 hecha y fusionada (PR #15, `61ea30b`: cuatro arreglos y prueba de humo con Playwright en el CI, Q-82, con el sandbox de Chromium permitido en el runner, Q-83; leves a pendientes); T18 hecha en `agent/T18-proyecto-worktree` (`e46ea58`), sin revisar ni PR. Presupuesto de compactaciones: 0 (T17). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
+| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y fusionada (PR #13, `6117b73`; 2 leves a pendientes; las paletas, sin ver en pantalla); T16 hecha y fusionada (PR #14, `184818d`; leves a pendientes); T17 hecha y fusionada (PR #15, `61ea30b`: cuatro arreglos y prueba de humo con Playwright en el CI, Q-82, con el sandbox de Chromium permitido en el runner, Q-83; leves a pendientes); T18 hecha en `agent/T18-proyecto-worktree` (`e46ea58`), revisada en la sesión sin hallazgos y con PR a `version/0.2.0`. Presupuesto de compactaciones: 0 (T17). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
 | **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Revisar T18 (`agent/T18-proyecto-worktree`), traerle `version/0.2.0` y abrir su PR a ella |
-| **Check** | verde en `c28ad4f` (CI del PR #15) |
+| **Siguiente paso** | Esperar el CI del PR de T18 y, en verde, fusionarlo en `version/0.2.0`; con eso la 0.2 queda sin filas abiertas |
+| **Check** | T18: `claude plugin validate` y `claude plugin test mod` (9 tests) en verde tras traer `version/0.2.0`; el entero, en el CI del PR |
 
 ## Para la próxima publicación
 

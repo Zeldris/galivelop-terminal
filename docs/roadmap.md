@@ -51,6 +51,7 @@ El Mod habla el lenguaje del glosario y viste la marca.
 | T9 | Paleta Galivelop en el Mod: la de `docs/marca.md` en Estados, Niveles, títulos y modelo | hecho (2026-12-04) |
 | T16 | Barrido de `installer/src/marca.test.ts` (retro de T7, P3): `clip-path` que no sea `polygon`, `filter`, `mask` y `scroll-behavior`; estilos en línea por `el.style` o `setAttribute`; `PERMITIDOS` como mapa token → [claro, oscuro]; medidas negativas y otras unidades (los cuatro leves del paso 4A en `docs/records/pending.md`) | hecho (2026-12-04) |
 | T17 | Barrido de `installer/scripts/medir-pantalla.py` (retro de la 0.1.0, P4): `python3 -I` no ve el site del usuario (Playwright con `pip install --user`); `--no-sandbox` solo en contenedor o como root; los `error` de consola y `pageerror` cuentan en el veredicto; un caso que lanza tras un FALLA sale 1, no 2 (los cuatro leves de `medir-pantalla.py` en `docs/records/pending.md`) | hecho (2026-12-04) |
+| T18 | Fallo: en un worktree el Proyecto del Mod repite el id de la Tarea en curso; sale del repo principal | hecho (2026-12-04) |
 
 ## `0.3` — Saber qué se espera
 
