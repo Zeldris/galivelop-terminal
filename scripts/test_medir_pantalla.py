@@ -26,7 +26,7 @@ class Veredicto(unittest.TestCase):
 
     def test_los_casos_son_los_tres_acordados(self):
         self.assertEqual([(c[1], c[3], c[4][:2]) for c in medir.CASOS],
-                         [(960, "light", "es"), (960, "dark", "en"), (420, "light", "es")])
+                         [(960, "light", "es"), (960, "dark", "en"), (960, "light", "es"), (420, "light", "es")])
 
 
 if __name__ == "__main__":

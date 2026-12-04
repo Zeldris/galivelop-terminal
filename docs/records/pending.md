@@ -61,3 +61,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 4B, leve): `installer/dev.sh` no tiene prueba automática (como `npm.sh` y `cargo.sh`); se prueba a mano con `bash installer/dev.sh`.
 - T7 (icono, Q-66): el icono de `installer/src-tauri/icons/` es provisional («GVT» en Big Shoulders Display bold sobre índigo vivo, fuente `fuente.svg` con el texto en trazados); el monograma real de `galivelop-image-generator` lo sustituye (`bash installer/npm.sh run tauri icon <fuente>`).
 - T7 (revisión del paso 5, leve): la lista `apt` está copiada en `ciInstall` de `.claude/gw.json` y en `.github/workflows/paquetes.yml` sin un test que las ate; sacarla a un script común o compararlas en un test.
+- T7 (revisión de P2, leve): con `python3 -I` no se ve el site de usuario, así que `pip install --user playwright` da ImportError y el script sale 2 con el consejo equivocado; documentar que se corre sin `-I` o instalar en un venv.
+- T7 (revisión de P2, leve): `medir-pantalla.py` lanza Chromium siempre con `--no-sandbox`, que solo hace falta en contenedor o como root; ponerlo tras un flag o `os.geteuid() == 0`.
+- T7 (revisión de P2, leve): los mensajes `error` de la consola y las excepciones de página no cuentan en el veredicto: un error JS que deje la pantalla a medias pasa si `.ficha` existe.
+- T7 (revisión de P2, leve): el test de `veredicto` solo compara OK/FALLA, no el motivo (alto o ancho), y nada vigila el mock de `invoke` frente a `api.ts` y `comandos.rs`.
