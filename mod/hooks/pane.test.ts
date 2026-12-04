@@ -39,7 +39,7 @@ test('table: rows asked, states, effort, cost, narrow width, task mark and toast
   expect(asked.at(-1)).toBe(10) // four columns of 6, separator, header, two agents
   expect(await has(80, /tarea b/)).toBe(true)
   expect(await has(80, /^●$/)).toBe(true) // narrow: only the icon
-  for (const [status, re] of [['waiting', /◌ (espera|waiting)/], ['completed', /✓ (listo|done)/], ['failed', /✗ (falló|failed)/]] as const) {
+  for (const [status, re] of [['waiting', /◌ (espera|waiting)/], ['completed', /✓ (terminado|done)/], ['failed', /✗ (falló|failed)/]] as const) {
     st = status
     await turn()
     expect(await has(160, re)).toBe(true)
@@ -90,4 +90,40 @@ test('temperature: coretemp counts as CPU and radeon as GPU', async ($, on) => {
   expect(await v.find({ type: 'Text', text: /^71 °C$/ })).toBeTruthy()
   expect(await v.find({ type: 'Text', text: /^64 °C$/ })).toBeTruthy()
   await v.unmount()
+})
+
+test('T2 round 1: wording, unpushed in amber and task ids only', async ($, on) => {
+  mock.clock(on)
+  let marca = 'no es un id\n'
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.panes', () => ({ value: [] }) as any)
+  on('agent.list', () => ({ value: [] }) as any)
+  on('process.run', (_, e: any) => {
+    const c = JSON.stringify(e)
+    const out = c.includes('gw/current-task') && c.includes('rev-parse') ? '.git/gw/current-task'
+      : c.includes('"cat"') ? marca : c.includes('"log"') ? 'docs(readme): x' : c.includes('rev-list') ? '2'
+      : c.includes('--show-toplevel') ? '/repo' : c.includes('--show-current') ? 'trabajo' : ''
+    return { value: { exitCode: 0, stdout: out, stderr: '' } } as any
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('turn.complete', () => ({ text: '' }) as any)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.complete({ answer: '' } as any)
+  const v = await $.ui.mount(pane(160))
+  expect(await v.find({ type: 'Text', text: /^MÁQUINA$/ })).toBeTruthy()
+  expect(await v.find({ type: 'Text', text: /^Coste$/ })).toBeTruthy()
+  expect((await v.find({ type: 'Text', text: /↑2 sin subir/ }) as any)?.props.color).toBe('#e0af68')
+  expect(await v.find({ type: 'Text', text: /no es un id|^readme$/ })).toBeFalsy()
+  await v.unmount()
+  const linea = await $.ui.mount({ plugin: 'gvterm', component: 'StatusLine', surface: 'terminal', props: { isWorking: false } } as any)
+  expect(await linea.find({ type: 'Text', text: /^○ lista$/ })).toBeTruthy()
+  expect((await linea.find({ type: 'Text', text: /↑2 sin subir/ }) as any)?.props.color).toBe('#e0af68')
+  await linea.unmount()
+  marca = 'T8\n'
+  await $.turn.complete({ answer: '' } as any)
+  const w = await $.ui.mount(pane(160))
+  expect(await w.find({ type: 'Text', text: /^T8$/ })).toBeTruthy()
+  await w.unmount()
 })

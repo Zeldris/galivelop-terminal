@@ -47,7 +47,7 @@ El Mod habla el lenguaje del glosario y viste la marca.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en ámbar, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | pendiente |
+| T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en ámbar, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | hecho (2026-12-04) |
 | T9 | Paleta Galivelop en el Mod: la de `docs/marca.md` en Estados, Niveles, títulos y modelo | pendiente |
 | T16 | Barrido de `installer/src/marca.test.ts` (retro de T7, P3): `clip-path` que no sea `polygon`, `filter`, `mask` y `scroll-behavior`; estilos en línea por `el.style` o `setAttribute`; `PERMITIDOS` como mapa token → [claro, oscuro]; medidas negativas y otras unidades (los cuatro leves del paso 4A en `docs/records/pending.md`) | pendiente |
 | T17 | Barrido de `installer/scripts/medir-pantalla.py` (retro de la 0.1.0, P4): `python3 -I` no ve el site del usuario (Playwright con `pip install --user`); `--no-sandbox` solo en contenedor o como root; los `error` de consola y `pageerror` cuentan en el veredicto; un caso que lanza tras un FALLA sale 1, no 2 (los cuatro leves de `medir-pantalla.py` en `docs/records/pending.md`) | pendiente |
