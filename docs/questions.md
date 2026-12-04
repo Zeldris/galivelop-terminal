@@ -398,3 +398,318 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí
 - Answer: sí, tag v0.0.0
 - Answered: 2026-12-04
+
+## Q-45
+- Refs: T4
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Añadir ^(mod|installer|themes)/README\.md$ a content de .claude/gw.json? Hoy esos README cuentan como código y piden revisión.
+- Recommendation: Sí, a los tres README (son solo texto); LICENSE y mod/LICENSE, igual
+- Answer: sí
+- Answered: 2026-12-04
+
+## Q-46
+- Refs: T5
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué color de la marca va en cada ranura ANSI de color? La hoja da cinco tonos (magenta, verde, ámbar, celeste, índigo) para seis ranuras, sin rojo
+- Recommendation: Rojo=magenta (#e0559a / #a3135f), verde=verde, amarillo=ámbar, azul=índigo (#8f82ee / #5341c9), magenta=magenta (igual que rojo), cian=celeste (#1aa6df / #0072a8); oscuro / claro
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-47
+- Refs: T5
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Los 6 colores ANSI brillantes repiten el normal, o se añaden tonos nuevos a docs/marca.md?
+- Recommendation: Los brillantes repiten el color normal (salvo negro y blanco): sin colores fuera de la hoja
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-48
+- Refs: T5
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Negro, blanco, cursor y selección de los Temas de terminal?
+- Recommendation: Oscuro: negro=filete, negro brillante=alga, blanco y blanco brillante=tinta. Claro: negro=tinta, negro brillante, blanco y blanco brillante=alga. Cursor=índigo vivo #6C5CE7; selección=fondo filete con texto tinta
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-49
+- Refs: T5
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué color lleva el texto atenuado en Konsole y Alacritty? Hoy sale igual que el normal
+- Recommendation: alga en los dos modos (ya está en la hoja y se distingue del texto normal)
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-50
+- Refs: T5
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Se aceptan estos límites: Konsole sin color de selección, Windows Terminal sin color del texto seleccionado, un .profile de Konsole por modo para el cursor, y el texto bajo el cursor en color de fondo?
+- Recommendation: Sí: se aceptan como están; se confirman en T13
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-51
+- Refs: T6
+- Status: answered
+- Asked: 2026-12-04
+- Question: El núcleo del Instalador va en Rust (ADR 0003) y aquí no hay cargo ni node. ¿Cómo los ponemos? a) rustup en la carpeta personal; b) contenedor distrobox/podman; c) solo compilar y probar en el CI
+- Recommendation: a: rustup en la carpeta personal; sobrevive a las actualizaciones de SteamOS. La interfaz y sus librerías de sistema (T7) se deciden en T7
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-52
+- Refs: T6
+- Status: answered
+- Asked: 2026-12-04
+- Question: Q-51 no basta: aquí no hay compilador de C ni enlazador para Rust (cc/gcc) y falta webkit2gtk-4.1, que pide Tauri (T7). ¿Cómo? a) contenedor distrobox para compilar; b) pacman en SteamOS (hay que desactivar el modo solo lectura y se pierde en cada actualización); c) solo en el CI
+- Recommendation: a: un contenedor distrobox de Arch con gcc, pkg-config, webkit2gtk-4.1 y Node 22. Comparte la carpeta personal, así que rustup (~/.cargo) sigue siendo el de Q-51, y T7 lo necesitará igualmente
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-53
+- Refs: T6
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué significa «aplicar» un Tema de terminal? a) copiarlo a la carpeta del emulador y dejarlo activo (editar su configuración: include de Kitty, import de Alacritty, theme de Ghostty, perfil por defecto de Konsole, dconf de GNOME, esquema y colorScheme de Windows Terminal), con copia de seguridad antes; b) solo copiarlo y que la persona lo elija en el emulador
+- Recommendation: a: copiar el tema y dejarlo activo, con una copia de seguridad de cada archivo que se toca
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-54
+- Refs: T6
+- Status: answered
+- Asked: 2026-12-04
+- Question: Oscuro o claro: a) una elección para todos los emuladores marcados; b) una por emulador
+- Recommendation: a: una sola elección para todos; por emulador, más adelante si se pide
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-55
+- Refs: T6
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿De dónde sale la versión publicada del Mod? a) de la CLI de Claude Code (actualizar el marketplace y leer la lista de plugins disponibles); b) leer mod/.claude-plugin/plugin.json de GitHub directamente
+- Recommendation: a: con la propia CLI (claude plugin marketplace update y claude plugin list --available --json), sin código de red propio
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-56
+- Refs: T6
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Detectar también los emuladores instalados con flatpak (con su configuración en ~/.var/app/…)? a) sí; b) solo los del sistema
+- Recommendation: a: sí, también flatpak; en SteamOS es la forma normal de instalar programas
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-57
+- Refs: T6
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Quitar el Tema (restaurar la copia de seguridad) entra en T6? a) sí; b) más adelante
+- Recommendation: a: sí; restaurar la copia es poco código y hace que aplicar sea seguro
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-58
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Cómo se organiza la ventana? a) una sola pantalla con dos bloques: Mod (versión instalada frente a publicada; Instalar o Actualizar) y Temas de terminal (los emuladores con casilla, oscuro o claro, Aplicar y Quitar); b) un asistente por pasos, como Tarkor
+- Recommendation: a: una sola pantalla; son dos tareas independientes y cortas, un asistente obliga a pasar por las dos
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-59
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué emuladores se listan? a) los seis, cada uno con su estado: no encontrado (atenuado, sin casilla), encontrado, o con el Tema aplicado (✓ verde, leído de su copia de seguridad); b) solo los encontrados
+- Recommendation: a: los seis listados; ves qué admite el Instalador y cuál tiene ya el Tema
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-60
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué color llevan el botón principal, los enlaces y el foco? a) el índigo de GVTerm (hondo #5341c9 en claro, claro #8f82ee en oscuro) y el celeste solo para «en marcha»; b) como el Portal: celeste para foco, enlaces y botón, e índigo solo en títulos y monograma
+- Recommendation: a: índigo; en GVTerm el celeste es el Estado «en marcha», y usarlo para foco y enlaces le daría otro significado
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-61
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Claro u oscuro en el Instalador? a) sigue al sistema y, si no dice nada, claro; b) claro siempre, con un conmutador que se recuerda; c) los dos: sigue al sistema y hay conmutador
+- Recommendation: a: sigue al sistema; nada que recordar y cumple «claro por defecto»
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-62
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Idioma de la interfaz (español e inglés)? a) el del sistema: español si empieza por es, si no inglés, sin selector; b) el del sistema, con un selector en la ventana
+- Recommendation: a: idioma del sistema, sin selector; ui de .claude/gw.json ya fija español e inglés
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-63
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Entran los paquetes en T7? a) no: T7 deja la app que compila y corre, y AppImage, deb y NSIS van con la release en T14; b) sí: AppImage, deb y NSIS sin firma, con un workflow que los construye a petición (workflow_dispatch) y los deja como artefactos
+- Recommendation: b: T13 prueba en máquinas reales y necesita algo que instalar; la release y su firma quedan en T14
+- Answer: b
+- Answered: 2026-12-04
+
+## Q-64
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: No hay Node en la máquina ni en el contenedor gvterm-dev. a) instalo nodejs y npm dentro de gvterm-dev (pacman) y un guion installer/npm.sh como cargo.sh; b) lo instalas tú en la máquina (nvm, flatpak u otro)
+- Recommendation: a: Node y npm dentro de gvterm-dev, con installer/npm.sh como cargo.sh; SteamOS tiene el sistema de solo lectura
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-65
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué comprueba el check en la interfaz? a) los tokens de la marca en front.tokens (formato DTCG) con front.py, que genera tokens.css y un Stylelint que solo deja usar tokens, más vitest con testing-library; b) lo mismo y además Playwright con capturas visuales; c) solo vitest
+- Recommendation: a: tokens + Stylelint + vitest; la ventana real se mira en T13
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-66
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Icono de la app: a) pides el monograma GVT a galivelop-image-generator en otra sesión y uso uno provisional hasta tenerlo; b) provisional hasta T14
+- Recommendation: a: pedir el monograma GVT a galivelop-image-generator en otra sesión, y uno provisional (GVT en Big Shoulders sobre índigo, recto) hasta tenerlo
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-67
+- Refs: T7, T14
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Cómo se descarga el Instalador? a) GitHub Releases con AppImage, deb, el .exe de NSIS y SHA256SUMS, y en el README enlaces fijos por sistema (releases/latest/download/<nombre sin versión>); b) lo mismo y una página en GitHub Pages; c) lo mismo y Flathub y winget
+- Recommendation: a: Releases con enlaces fijos en el README; Pages, Flathub y winget después de la 1.0 (Flathub choca con el aislamiento: el Instalador escribe la configuración de otros programas y lanza claude)
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-68
+- Refs: T7, T14
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Dónde entra? a) en el paso 5 de T7, nombres de archivo fijos y que el workflow publique los paquetes en una release al subir un tag v*; en T14, la sección «Descargar» del README y la v1.0.0; b) una tarea nueva
+- Recommendation: a: en el paso 5 de T7 y en T14, que ya hacen eso
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-69
+- Refs: T7, T14
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Qué se publica antes de la 1.0 para probar en T13? a) una pre-release v0.1.0 en GitHub con los paquetes; b) solo los artefactos del workflow en Actions
+- Recommendation: a: pre-release v0.1.0; los artefactos de Actions piden sesión en GitHub y caducan a los 90 días
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-70
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Composición de la ventana del Instalador, que salió genérica (solo tokens): a) banda índigo como la portada del Portal, b) hoja de pasos 01 Mod / 02 Temas, c) dos columnas
+- Recommendation: a) Banda índigo: banda índigo hondo a sangre arriba con título y versiones del Mod en cifras grandes, Temas como fichas con chaflán debajo, sobre papel cuadriculado de 24 px
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-71
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Selector ES/EN en la cabecera: Q-62 decía sin selector y la composición de Q-70 lo trae. ¿Se mantiene o se quita?
+- Recommendation: Mantenerlo: no guarda nada, cambia el idioma solo mientras la ventana está abierta; arranca en el del sistema (Q-62)
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-72
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Titular de la banda índigo: ¿«Pon al día / tu Claude Code» u otro?
+- Recommendation: «Pon al día / tu Claude Code» (en: «Keep up to date / your Claude Code»), ya aplicado
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-73
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Orden de los botones de Temas de terminal: ¿Quitar y luego Aplicar?
+- Recommendation: Quitar a la izquierda y Aplicar a la derecha, la acción principal al final, ya aplicado
+- Answer: ok
+- Answered: 2026-12-04
+
+## Q-74
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Peor caso de la pantalla del Instalador a 960×720: con 6 emuladores sin errores cabe (692 px), pero con una ficha con error largo sube a 795 px y tras Aplicar con un resultado de error largo a 939 px. a) Recomendado: «sin scroll» vale para el estado normal (sin errores); un error puede pedir scroll. Se cambia marca.md y medir-pantalla.py mide sin scroll solo los casos sin error y da los otros como aviso. b) Compactar estilos para que también el peor caso quepa en 720 (otra ronda de diseño y revisión antes del PR).
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-75
+- Refs: T4
+- Status: answered
+- Asked: 2026-12-04
+- Question: Retro 0.1.0, P1: ¿check_changelog.py exige (T<n>) de cada fila hecha de la versión? (en esta rama, con test)
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-04
+
+## Q-76
+- Refs: T15
+- Status: answered
+- Asked: 2026-12-04
+- Question: Retro 0.1.0, P2: ¿proponer al flujo review-scope.py --unreviewed para commits de código sin revisión?
+- Recommendation: sí, al flujo
+- Answer: sí, al flujo
+- Answered: 2026-12-04
+
+## Q-77
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Retro 0.1.0, P3: ¿proponer al flujo que un cierre con diff trivial pida medium medium?
+- Recommendation: sí, al flujo
+- Answer: sí, al flujo
+- Answered: 2026-12-04
+
+## Q-78
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Retro 0.1.0, P4: ¿fila T17 para la 0.2 que barra los 4 leves de medir-pantalla.py?
+- Recommendation: sí, 0.2
+- Answer: sí, 0.2
+- Answered: 2026-12-04
+
+## Q-79
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: ¿Llevar la 0.1.0 a main por PR (reviewed.sh, descripción con pr, PR y, fusionado con CI verde, tag v0.1.0)?
+- Recommendation: sí, tras aplicar la retro
+- Answer: sí, tras aplicar la retro
+- Answered: 2026-12-04

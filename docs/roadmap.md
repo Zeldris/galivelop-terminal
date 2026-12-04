@@ -35,10 +35,11 @@ Instalar y actualizar el Mod y aplicar los Temas de terminal desde una aplicaci�
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T4 | Partir el repo en `mod/`, `installer/` y `themes/` ([ADR 0001](adr/0001-repo-en-mod-installer-themes.md)): marketplace en `./mod`, `plugin.json` a `0.0.0`, fuera los zips antiguos de `dist/` y el README al día | pendiente |
-| T5 | Temas de terminal Galivelop para Konsole, Kitty, Alacritty, Ghostty y GNOME Terminal (Linux) y Windows Terminal (Windows) | pendiente |
-| T6 | Núcleo del Instalador ([ADR 0002](adr/0002-terminal-es-el-emulador.md), [ADR 0003](adr/0003-instalador-con-tauri.md)): detectar los Emuladores de terminal, instalar y actualizar el Mod con `claude plugin`, versión instalada frente a publicada y aplicar los Temas marcados | pendiente |
-| T7 | Interfaz del Instalador con la marca Galivelop (Tauri v2, Linux y Windows) | pendiente |
+| T4 | Partir el repo en `mod/`, `installer/` y `themes/` ([ADR 0001](adr/0001-repo-en-mod-installer-themes.md)): marketplace en `./mod`, `plugin.json` a `0.0.0`, fuera los zips antiguos de `dist/` y el README al día | hecho (2026-12-04) |
+| T5 | Temas de terminal Galivelop para Konsole, Kitty, Alacritty, Ghostty y GNOME Terminal (Linux) y Windows Terminal (Windows) | hecho (2026-12-04) |
+| T6 | Núcleo del Instalador ([ADR 0002](adr/0002-terminal-es-el-emulador.md), [ADR 0003](adr/0003-instalador-con-tauri.md)): detectar los Emuladores de terminal, instalar y actualizar el Mod con `claude plugin`, versión instalada frente a publicada y aplicar los Temas marcados | hecho (2026-12-04) |
+| T15 | Temperatura de la Máquina también con `coretemp` (CPU Intel) y `radeon` (GPU AMD antiguas), no solo `k10temp` y `amdgpu` | hecho (2026-12-04) |
+| T7 | Interfaz del Instalador con la marca Galivelop (Tauri v2, Linux y Windows) | hecho (2026-12-04) |
 
 ## `0.2` — Lenguaje y marca en el mod
 
@@ -48,6 +49,8 @@ El Mod habla el lenguaje del glosario y viste la marca.
 |---|---|---|
 | T8 | Lo decidido en la ronda 1 de T2: «terminado» para el subagente, «Coste», «MÁQUINA», «sin subir» en ámbar, Tarea en curso solo con ids de tarea y los comentarios de los recuadros | pendiente |
 | T9 | Paleta Galivelop en el Mod: la de `docs/marca.md` en Estados, Niveles, títulos y modelo | pendiente |
+| T16 | Barrido de `installer/src/marca.test.ts` (retro de T7, P3): `clip-path` que no sea `polygon`, `filter`, `mask` y `scroll-behavior`; estilos en línea por `el.style` o `setAttribute`; `PERMITIDOS` como mapa token → [claro, oscuro]; medidas negativas y otras unidades (los cuatro leves del paso 4A en `docs/records/pending.md`) | pendiente |
+| T17 | Barrido de `installer/scripts/medir-pantalla.py` (retro de la 0.1.0, P4): `python3 -I` no ve el site del usuario (Playwright con `pip install --user`); `--no-sandbox` solo en contenedor o como root; los `error` de consola y `pageerror` cuentan en el veredicto; un caso que lanza tras un FALLA sale 1, no 2 (los cuatro leves de `medir-pantalla.py` en `docs/records/pending.md`) | pendiente |
 
 ## `0.3` — Saber qué se espera
 
@@ -65,8 +68,8 @@ Lo anterior, probado en máquinas reales y publicado.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina) | pendiente |
-| T14 | Publicación: README, `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
+| T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina; el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen) | pendiente |
+| T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema, que solo van desde la `v1.0.0`, y los avisos de paquetes sin firma, Q-67, y de que el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen), `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
 
 ## Ideas
 

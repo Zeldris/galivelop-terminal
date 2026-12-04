@@ -1,4 +1,4 @@
-.claude-plugin/types/
+mod/.claude-plugin/types/
 # galivelop-workflow:gitignore begin (managed block; rerun apply.py --init to refresh it)
 # common
 .env
@@ -14,3 +14,8 @@
 
 # Python bytecode left by the workflow scripts
 __pycache__/
+
+# Instalador: dependencias de npm, build de la interfaz y esquemas que genera tauri-build
+installer/node_modules/
+installer/dist/
+installer/src-tauri/gen/

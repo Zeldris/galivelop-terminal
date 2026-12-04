@@ -1,0 +1,14 @@
+# Galivelop Light. Generado por scripts/build_themes.py: no lo edites a mano.
+[/]
+visible-name='Galivelop Light'
+use-theme-colors=false
+background-color='#fbfcfd'
+foreground-color='#13212b'
+bold-color-same-as-fg=true
+cursor-colors-set=true
+cursor-background-color='#6c5ce7'
+cursor-foreground-color='#fbfcfd'
+highlight-colors-set=true
+highlight-background-color='#b9cbd6'
+highlight-foreground-color='#13212b'
+palette=['#13212b', '#a3135f', '#2e7d57', '#8a5a00', '#5341c9', '#a3135f', '#0072a8', '#5d7a6a', '#5d7a6a', '#a3135f', '#2e7d57', '#8a5a00', '#5341c9', '#a3135f', '#0072a8', '#5d7a6a']

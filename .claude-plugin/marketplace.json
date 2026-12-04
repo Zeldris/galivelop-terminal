@@ -1,5 +1,5 @@
 {
   "name": "gvterm",
   "owner": { "name": "Galivelop" },
-  "plugins": [{ "name": "gvterm", "source": "./" }]
+  "plugins": [{ "name": "gvterm", "source": "./mod" }]
 }

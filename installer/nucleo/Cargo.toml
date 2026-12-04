@@ -1,0 +1,17 @@
+[package]
+name = "gvterm-nucleo"
+description = "Núcleo del Instalador de Galivelop Terminal: rutas, detección de Emuladores y Mod"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+jsonc-parser = { version = "0.34.0", features = ["cst", "serde_json"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
+toml_edit = "0.25.21"
+
+[dev-dependencies]
+tempfile = "3"

@@ -70,11 +70,23 @@
   "pushToProtected": "pr",
   "install": [],
   "setup": [],
-  "ciInstall": ["npm install -g @anthropic-ai/claude-code@2.1.336"],
+  "ciInstall": [
+    "npm install -g @anthropic-ai/claude-code@2.1.336",
+    "sudo apt-get update",
+    "sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libgtk-3-dev"
+  ],
   "check": [
     "claude plugin validate .",
-    "claude plugin test .",
-    "python3 .claude/gw/scripts/ci-local.py --validate"
+    "claude plugin validate mod",
+    "claude plugin test mod",
+    "python3 .claude/gw/scripts/ci-local.py --validate",
+    "python3 scripts/check_changelog.py",
+    "python3 -m unittest discover -s scripts",
+    "bash installer/npm.sh test",
+    "bash installer/npm.sh run build",
+    "bash installer/cargo.sh fmt --all --check",
+    "bash installer/cargo.sh clippy -q --workspace --all-targets -- -D warnings",
+    "bash installer/cargo.sh test -q --workspace"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,
@@ -306,10 +318,8 @@
   "ciActionlint": "auto",
   "actionlintVersion": "1.7.12",
   "generated": [],
-  "ciNodeDirs": [
-    "."
-  ],
-  "ciRustDirs": [],
+  "ciNodeDirs": ["installer"],
+  "ciRustDirs": ["installer"],
   "ciIgnore": [],
   "releaseDocs": [],
   "marketingSheets": {
@@ -339,7 +349,7 @@
   "gitignoreStacks": [],
   "gitignoreCommon": true,
   "content": [
-    "^docs/",
+    "^(mod|installer|themes)/README\\.md$", "^(mod/)?LICENSE$", "^docs/",
     "^(README|GLOSSARY|REVIEW|CLAUDE|AGENTS|CHANGELOG|CREDITS)(\\.[a-z]{2})?\\.md$",
     "^\\.claude/skills/.*\\.md$",
     "^\\.agents/skills/.*\\.md$"
@@ -356,7 +366,10 @@
     "cases": []
   },
   "logSections": [],
-  "designReferences": [],
+  "designReferences": [
+    "docs/marca.md («Composición del Instalador»)",
+    "../Portal-Galivelop/src/estilos/ (base.css, componentes.css, inicio.css; solo lectura, con un subagente)"
+  ],
   "authorDeny": [],
   "protectedPaths": [],
   "staleRefs": [],

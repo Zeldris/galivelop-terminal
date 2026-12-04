@@ -8,23 +8,30 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T3-marca` (desde `main` en 370dd50) |
-| **Fase / tarea** | T3 hecha: `docs/marca.md` escrita con las recomendaciones de Q-34–Q-40 (aceptadas todas); `GLOSSARY.md` «Colores» pasa a ámbar y magenta (sin rojo); T8 dice «en ámbar». El README sigue describiendo el mod actual (amarillo y rojo) hasta T9. Monograma: GVT (glosario y roadmap), no el GT de Q-19. Presupuesto de compactaciones: 1 (llevamos 0) |
-| **Último punto estable** | PR #3 fusionado en `version/0.0.0` (97ed7b9, 2026-12-04, CI verde sobre 0cd0522); este commit, en `agent/T3-marca` |
-| **Siguiente paso** | 0.0.0 revisada y con retro aplicada: PR de `agent/T3-marca` a `version/0.0.0`, PR de `version/0.0.0` a `main` (fusión solo con confirmación y CI en verde) y tag `v0.0.0` sobre su fusión (Q-44). **Tras la fusión en `main`**, lo siguiente es T4 (partir el repo, `0.1`) en `agent/T4-…`, que entra por PR en `version/0.1.0` creada desde `main` |
-| **Check** | `claude plugin validate .`, `claude plugin test .`, `ci-local.py --validate`: verde |
+| **Rama** | `version/0.1.0` (PR #10 de T7 fusionado en `83918f1`) |
+| **Fase / tarea** | 0.1.0: todas sus filas hechas (T4, T5, T6, T15, T7). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
+| **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
+| **Siguiente paso** | Llevar la 0.1.0 a `main` (confirmado, Q-79). PR #11 abierto con CI en verde sobre la marca `f618a14`; luego hubo que subir las versiones a `0.1.0` (sin ello `paquetes.yml` rechaza el tag). Falta: check y marca nueva (`reviewed.sh`) sobre ese commit, push, CI del PR en verde, fusionar el PR #11 y tag anotado `v0.1.0` («0.1.0: Instalador») sobre el merge en `main` |
+| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `ad58f0d` y en el PR #10 |
 
 ## Para la próxima publicación
 
 - T1: instalación del workflow, fusionada en `main`.
 - T2: DDD del repo: glosario, ADR 0001-0005 y `docs/roadmap.md` (de la 0.0 a la 1.0, MVP), en `agent/T2-ddd`.
 - T3: `docs/marca.md`, la marca de Galivelop Terminal; 0.0.0 queda completa (`CHANGELOG.md`).
+- T4: repo partido en `mod/`, `installer/` y `themes/`, y check del `CHANGELOG.md`.
+- T5: Temas de terminal en `themes/`, oscuro y claro, para los 6 emuladores.
+- T15: temperatura de la Máquina también con `coretemp` y `radeon`.
+- T6: núcleo del Instalador (detección, Mod con la CLI, aplicar y quitar los Temas).
+- T7: interfaz Tauri del Instalador, con icono provisional y `paquetes.yml`.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
-2. 2026-12-03 — T2: DDD del repo (glosario, ADR 0001-0005, roadmap).
-3. 2026-12-03 — T1: instalado Galivelop-workflow v0.10.1 (`pr` a `main`, sin firmas de agentes, ids `T<n>`); revisado, retro aplicada, PR #1.
+1. 2026-12-04 — T7: interfaz Tauri del Instalador, PR #10 a `version/0.1.0`.
+2. 2026-12-04 — T6: núcleo del Instalador, PR #9 a `version/0.1.0`.
+3. 2026-12-04 — T15: temperatura con `coretemp` y `radeon`, PR #8 a `version/0.1.0`.
+4. 2026-12-04 — T5: generador y Temas de terminal en `themes/`, con tests.
+5. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
 
 ## Pendiente
 
@@ -33,6 +40,6 @@ Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade
 ## Comprobar el estado
 
 - Últimos commits: `git fetch origin <rama> && git log --oneline -5 origin/<rama>`.
-- El check: `claude plugin validate .`, `claude plugin test .`.
+- El check: `claude plugin validate .`, `claude plugin validate mod`, `claude plugin test mod`.
 - Flujo bien montado: `python3 .claude/gw/scripts/doctor.py`.
 - Estado de la bitácora tal como lo recibe una sesión nueva: `python3 .claude/gw/scripts/recover.py --state`.
