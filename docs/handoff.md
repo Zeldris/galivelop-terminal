@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T7-interfaz-instalador`, desde `origin/version/0.1.0` (`3f82b87`); vuelve a `version/0.1.0` por PR |
-| **Fase / tarea** | T7, interfaz Tauri del Instalador: diseño. Preguntas Q-58 a Q-66 abiertas en `docs/questions.md` (pantalla, emuladores listados, acento, claro/oscuro, idioma, paquetes, Node, check de la interfaz, icono). Base: Tarkor (`Instalador-WMF-Tarkor/app`: React 19, Vite, vitest, Tauri 2.12, `Channel` para progreso) y la marca del Portal. Presupuesto de compactaciones: 3 (la sesión lleva 1 al empezar T7) |
+| **Fase / tarea** | T7, interfaz Tauri del Instalador: ficha `docs/tasks/T7.md` escrita con Q-58 a Q-66 respondidas (las recomendaciones). Paso 2 de 6: herramientas (Node en `gvterm-dev`, `installer/npm.sh`, esqueleto Vite + React + `src-tauri`, check y CI). Presupuesto de compactaciones: 3 (la sesión lleva 1 al empezar T7) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Con las respuestas (`questions.py answer`), ficha `docs/tasks/T7.md` con criterios y plan por pasos, y repartirlo con `gw-orchestrate-dealer`. Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Cargo: `bash installer/cargo.sh test` |
+| **Siguiente paso** | Paso 2 de la ficha de T7, repartido con `gw-orchestrate-dealer`. Pendiente de la persona: pedir el monograma GVT a `galivelop-image-generator` (Q-66). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Cargo: `bash installer/cargo.sh test` |
 | **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `934fa57` y en el PR #9 |
 
 ## Para la próxima publicación
