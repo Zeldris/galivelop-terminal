@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T7-interfaz-instalador`, desde `origin/version/0.1.0` (`3f82b87`); vuelve a `version/0.1.0` por PR |
-| **Fase / tarea** | T7, interfaz Tauri del Instalador: pasos 1 a 4 hechos y revisados (comandos, pantalla, tokens, 42 tests de vitest); paso 5 hecho, revisión cerrada (Findings: 9): icono «GVT» provisional (Q-66), `bundle` de `tauri.conf.json` y `paquetes.yml` (lanzado una vez, run 47324415687 verde; el tag tiene que ser `vX.Y.Z` y casar con `tauri.conf.json`). Pendiente de la persona: el monograma real (Q-66). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
+| **Rama** | `version/0.1.0` (PR #10 de T7 fusionado en `83918f1`) |
+| **Fase / tarea** | 0.1.0: todas sus filas hechas (T4, T5, T6, T15, T7). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | T7 cerrada: marca de revisión y PR de `agent/T7-interfaz-instalador` a `version/0.1.0`; la persona pidió fusionarlo con el CI en verde. Después, siguiente fila de la 0.1 en `docs/roadmap.md` (`roadmap.py list 0.1`) |
-| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `934fa57` y en el PR #9 |
+| **Siguiente paso** | Llevar la 0.1.0 a `main`, **con la confirmación de la persona**: quitar «(en curso)» de `## 0.1.0` en `CHANGELOG.md`, las tres fases de «Antes de ir a `main`» (revisión del diff contra `origin/main` desde la última de bloque, `gw-opt-tokens` y `retro` presentadas, marca) y PR de `version/0.1.0` a `main`; después, tag `v0.1.0` (lanza `paquetes.yml`) |
+| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `ad58f0d` y en el PR #10 |
 
 ## Para la próxima publicación
 
@@ -22,14 +22,16 @@
 - T4: repo partido en `mod/`, `installer/` y `themes/`, y check del `CHANGELOG.md`.
 - T5: Temas de terminal en `themes/`, oscuro y claro, para los 6 emuladores.
 - T15: temperatura de la Máquina también con `coretemp` y `radeon`.
+- T6: núcleo del Instalador (detección, Mod con la CLI, aplicar y quitar los Temas).
+- T7: interfaz Tauri del Instalador, con icono provisional y `paquetes.yml`.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-04 — T15: temperatura con `coretemp` y `radeon`, PR #8 a `version/0.1.0`.
-2. 2026-12-04 — T5: generador y Temas de terminal en `themes/`, con tests.
-3. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
-4. 2026-12-04 — 0.0.0 en `main` (PR #4 y #5) y tag `v0.0.0`.
-5. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
+1. 2026-12-04 — T7: interfaz Tauri del Instalador, PR #10 a `version/0.1.0`.
+2. 2026-12-04 — T6: núcleo del Instalador, PR #9 a `version/0.1.0`.
+3. 2026-12-04 — T15: temperatura con `coretemp` y `radeon`, PR #8 a `version/0.1.0`.
+4. 2026-12-04 — T5: generador y Temas de terminal en `themes/`, con tests.
+5. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
 
 ## Pendiente
 
