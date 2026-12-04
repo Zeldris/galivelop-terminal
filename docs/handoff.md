@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T7-interfaz-instalador`, desde `origin/version/0.1.0` (`3f82b87`); vuelve a `version/0.1.0` por PR |
-| **Fase / tarea** | T7, interfaz Tauri del Instalador: pasos 1 a 4 hechos y revisados (comandos, pantalla, tokens, 42 tests de vitest); paso 5 en curso: icono provisional «GVT» (Q-66), `bundle` de `tauri.conf.json` (appimage, deb, nsis) y `.github/workflows/paquetes.yml`, aún sin lanzar una vez (criterio 8). Pendiente de la persona: el monograma real (Q-66). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
+| **Fase / tarea** | T7, interfaz Tauri del Instalador: pasos 1 a 4 hechos y revisados (comandos, pantalla, tokens, 42 tests de vitest); paso 5 hecho: icono provisional «GVT» (Q-66), `bundle` de `tauri.conf.json` (appimage, deb, nsis) y `.github/workflows/paquetes.yml`, lanzado una vez (run 47324415687, verde, tres nombres fijos y SHA256SUMS). Pendiente de la persona: el monograma real (Q-66). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Lanzar `paquetes.yml` a mano (`gh workflow run paquetes.yml --ref agent/T7-interfaz-instalador`), comprobar los tres nombres fijos y `SHA256SUMS`, marcar el paso 5 de la ficha y seguir con el paso 6 (revisión de bloque y cierre) |
+| **Siguiente paso** | Paso 6 de la ficha de T7: revisión de bloque y cierre. Nota: `workflow_dispatch` solo existe desde `main`; hasta entonces `paquetes.yml` se lanza por tag o con un disparo temporal por push a la rama |
 | **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `934fa57` y en el PR #9 |
 
 ## Para la próxima publicación
