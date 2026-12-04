@@ -1,10 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import BloqueMod from './BloqueMod'
 import BloqueTemas from './BloqueTemas'
-import { diccionarios, elegirIdioma } from './textos'
+import Cabecera from './Cabecera'
+import { diccionarios, elegirIdioma, type Idioma } from './textos'
 
 export default function App() {
-  const idioma = elegirIdioma(typeof navigator === 'undefined' ? undefined : navigator.language)
+  // El idioma parte del sistema (Q-62) y se cambia desde la cabecera; no se guarda.
+  const [idioma, setIdioma] = useState<Idioma>(() =>
+    elegirIdioma(typeof navigator === 'undefined' ? undefined : navigator.language),
+  )
   const t = diccionarios[idioma]
 
   useEffect(() => {
@@ -12,10 +16,12 @@ export default function App() {
   }, [idioma])
 
   return (
-    <main>
-      <h1>{t.cabecera.titulo}</h1>
-      <BloqueMod t={t} />
-      <BloqueTemas t={t} />
-    </main>
+    <div className="pantalla papel-cuadriculado">
+      <Cabecera t={t} idioma={idioma} alCambiar={setIdioma} />
+      <main>
+        <BloqueMod t={t} />
+        <BloqueTemas t={t} />
+      </main>
+    </div>
   )
 }

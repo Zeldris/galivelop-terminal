@@ -17,7 +17,7 @@ export default function ErrorTexto({
   children?: ReactNode
 }) {
   return (
-    <p role="alert">
+    <p role="alert" className="aviso">
       <Estado tono="fallo">{titulo ?? t.resultado.error}</Estado> {textoDeError(t, tipo)}
       {tipo === 'sin_claude' && <> {t.mod.sinClaude}</>}
       {mensaje && (

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { actualizarMod, estadoMod, instalarMod } from './api'
 import ErrorTexto, { datosDeError } from './ErrorTexto'
 import Estado from './Estado'
-import { rellenar, type Textos } from './textos'
+import type { Textos } from './textos'
 import type { EstadoMod } from './tipos'
 
 type Accion = 'instalando' | 'actualizando'
@@ -47,49 +47,78 @@ export default function BloqueMod({ t }: { t: Textos }) {
   }
 
   const instalada = estado && 'instalada' in estado ? estado.instalada : null
-  const version = (v: string | null) => (v ? rellenar(t.mod.version, { version: v }) : t.mod.sinVersion)
+  const version = (v: string | null) => v ?? t.mod.sinVersion
 
+  // La banda (docs/marca.md «Composición del Instalador»): antetítulo, titular con rótulo invertido, y bajo el filete las
+  // dos versiones en cifras grandes con el Estado en un chip de fondo de panel y la acción.
   return (
-    <section aria-labelledby="titulo-mod" className="panel">
-      <h2 id="titulo-mod">{t.mod.titulo}</h2>
-      {errorCarga && (
-        <ErrorTexto t={t} tipo={errorCarga.tipo} mensaje={errorCarga.mensaje} titulo={t.global.estadoMod}>
-          <button type="button" disabled={leyendo} onClick={() => void cargar()}>
-            {t.global.reintentar}
-          </button>
-        </ErrorTexto>
-      )}
-      {estado && (
-        <>
-          <dl>
-            <dt>{t.mod.instalada}</dt>
-            <dd className="dato">{version(instalada)}</dd>
-            <dt>{t.mod.publicada}</dt>
-            <dd className="dato">{version(estado.publicada)}</dd>
-          </dl>
-          <p>
-            {estado.estado === 'al_dia' && <Estado tono="bien">{t.mod.alDia}</Estado>}
-            {estado.estado === 'sin_instalar' && <Estado tono="atencion">{t.mod.sinInstalar}</Estado>}
-            {estado.estado === 'con_actualizacion' && <Estado tono="atencion">{t.mod.conActualizacion}</Estado>}
-          </p>
-          {estado.estado !== 'al_dia' && (
-            <button
-              type="button"
-              className="principal"
-              disabled={accion !== null || leyendo}
-              onClick={() => void lanzar(estado.estado === 'sin_instalar' ? 'instalando' : 'actualizando')}
-            >
-              {estado.estado === 'sin_instalar' ? t.mod.instalar : t.mod.actualizar}
+    <section aria-labelledby="titulo-mod" className="banda">
+      <div className="banda-contenido">
+        <p id="titulo-mod" className="antetitulo">
+          {t.mod.titulo}
+        </p>
+        <h2 className="titular">
+          {t.mod.titular} <span className="destacado">{t.mod.titularDestacado}</span>
+        </h2>
+        {errorCarga && (
+          <ErrorTexto t={t} tipo={errorCarga.tipo} mensaje={errorCarga.mensaje} titulo={t.global.estadoMod}>
+            <button type="button" disabled={leyendo} onClick={() => void cargar()}>
+              {t.global.reintentar}
             </button>
+          </ErrorTexto>
+        )}
+        <div className="banda-fila">
+          {estado && (
+            <>
+              <dl className="cifras">
+                <div>
+                  <dt>{t.mod.instalada}</dt>
+                  <dd>{version(instalada)}</dd>
+                </div>
+                <div>
+                  <dt>{t.mod.publicada}</dt>
+                  <dd>{version(estado.publicada)}</dd>
+                </div>
+              </dl>
+              <div className="banda-accion">
+                <p className="chip">
+                  {estado.estado === 'al_dia' && <Estado tono="bien">{t.mod.alDia}</Estado>}
+                  {estado.estado === 'sin_instalar' && <Estado tono="atencion">{t.mod.sinInstalar}</Estado>}
+                  {estado.estado === 'con_actualizacion' && <Estado tono="atencion">{t.mod.conActualizacion}</Estado>}
+                </p>
+                {estado.estado !== 'al_dia' && (
+                  <button
+                    type="button"
+                    className="principal"
+                    disabled={accion !== null || leyendo}
+                    onClick={() => void lanzar(estado.estado === 'sin_instalar' ? 'instalando' : 'actualizando')}
+                  >
+                    {estado.estado === 'sin_instalar' ? t.mod.instalar : t.mod.actualizar}
+                  </button>
+                )}
+              </div>
+            </>
           )}
-        </>
-      )}
-      <div role="status">
-        {accion && <Estado tono="marcha">{accion === 'instalando' ? t.marcha.instalando : t.marcha.actualizando}</Estado>}
-        {!accion && leyendo && <Estado tono="marcha">{t.marcha.comprobando}</Estado>}
-        {hecho && !accion && <Estado tono="bien">{t.resultado.ok}</Estado>}
+        </div>
+        <div role="status" className="banda-vivo">
+          {accion && (
+            <span className="chip">
+              <Estado tono="marcha">{accion === 'instalando' ? t.marcha.instalando : t.marcha.actualizando}</Estado>
+            </span>
+          )}
+          {!accion && leyendo && (
+            <span className="chip">
+              <Estado tono="marcha">{t.marcha.comprobando}</Estado>
+            </span>
+          )}
+          {hecho && !accion && (
+            <span className="chip">
+              <Estado tono="bien">{t.resultado.ok}</Estado>
+            </span>
+          )}
+        </div>
+        {fallo && <ErrorTexto t={t} tipo={fallo.tipo} mensaje={fallo.mensaje} />}
       </div>
-      {fallo && <ErrorTexto t={t} tipo={fallo.tipo} mensaje={fallo.mensaje} />}
     </section>
   )
 }

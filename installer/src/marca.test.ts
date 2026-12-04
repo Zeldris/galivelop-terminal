@@ -9,8 +9,19 @@ const rawCodigo = import.meta.glob(
 const rawHtml = import.meta.glob('../index.html', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 const quitaComentarios = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '')
+
+// La retícula del papel cuadriculado (Portal base.css:219-228) es el único degradado admitido: dos líneas de 1 px con
+// corte duro, en una regla con nombre y con este texto exacto. Cualquier otro `linear-gradient`, o este en otra regla,
+// sigue rechazado.
+// Anclada al inicio de regla (principio del archivo o tras `}` o `;`): `.x .papel-cuadriculado {…}` no cuenta. Y solo en
+// base.css: en cualquier otro CSS el degradado sigue rechazado.
+const REGLA_RETICULA =
+  /(^|[};])(\s*)\.papel-cuadriculado\s*{\s*background-image:\s*linear-gradient\(var\(--reticula\) 1px, transparent 1px\),\s*linear-gradient\(90deg, var\(--reticula\) 1px, transparent 1px\);\s*background-size:\s*var\(--paso-reticula\) var\(--paso-reticula\);\s*}/
+const sinReticula = (c: string) => c.replace(REGLA_RETICULA, '$1$2')
+const sinReticulaEn = (ruta: string, c: string) => (ruta.endsWith('estilos/base.css') ? sinReticula(c) : c)
+
 const estilos: Record<string, string> = Object.fromEntries(
-  Object.entries(rawCss).map(([ruta, texto]) => [ruta.replace(/^\.\//, ''), quitaComentarios(texto)]),
+  Object.entries(rawCss).map(([ruta, texto]) => [ruta.replace(/^\.\//, ''), sinReticulaEn(ruta, quitaComentarios(texto))]),
 )
 const archivosCss = Object.keys(estilos)
 const TOKENS = 'estilos/tokens.css'
@@ -35,6 +46,8 @@ const PERMITIDOS = new Set([
   // Portal-Galivelop/docs/marca.md (resumido en el encargo): panel, plano interior, borde de campo, texto secundario
   // y terciario, claro y oscuro. Fondo, filete y tinta del Portal coinciden con los de marca.md.
   '#ffffff', '#111f29', '#f1f6f9', '#16242e', '#6f8696', '#6b8798', '#4a5c69', '#9fb2bf', '#5a6d7a', '#7d919e',
+  // Portal-Galivelop `src/estilos/base.css:120` y `:158`: las líneas de la retícula del papel, claro y oscuro.
+  '#eef3f6', '#121e27',
 ])
 
 test('todo color de tokens.css está en marca.md o en la lista del Portal', () => {
@@ -64,6 +77,37 @@ test('en los CSS que no son tokens, todo color sale de un var(--…)', () => {
       expect(resto, `${f}: ${m[1]}`).toMatch(/^(?:\s|solid|none|inherit|0)*$/)
     }
   }
+})
+
+// Q-70: la retícula es la excepción de los degradados, y solo ella.
+test('la retícula del papel está en base.css y es el único degradado', () => {
+  const crudo = quitaComentarios(rawCss['./estilos/base.css'])
+  expect(crudo.match(REGLA_RETICULA), 'regla .papel-cuadriculado').not.toBeNull()
+  expect(crudo.match(/gradient/g)).toHaveLength(2)
+  expect(css(BASE)).not.toMatch(/gradient/)
+})
+
+test('la excepción de la retícula no deja pasar otros degradados', () => {
+  const reticula =
+    '.papel-cuadriculado { background-image: linear-gradient(var(--reticula) 1px, transparent 1px), linear-gradient(90deg, var(--reticula) 1px, transparent 1px); background-size: var(--paso-reticula) var(--paso-reticula); }'
+  // La misma retícula en la regla con nombre pasa.
+  expect(sinReticula(reticula)).not.toMatch(/gradient/)
+  // Un degradado suave, en esa regla o en otra, no pasa.
+  expect(sinReticula('.papel-cuadriculado { background-image: linear-gradient(var(--acento), var(--fondo)); }')).toMatch(/gradient/)
+  expect(sinReticula(reticula.replace(' 1px,', ' 12px,'))).toMatch(/gradient/)
+  expect(sinReticula(reticula.replace('.papel-cuadriculado', '.banda'))).toMatch(/gradient/)
+  // Anclada: la misma regla bajo otro selector (`.x .papel-cuadriculado`) no pasa, y tras otra regla sí.
+  expect(sinReticula(reticula.replace('.papel-cuadriculado', '.banda .papel-cuadriculado'))).toMatch(/gradient/)
+  expect(sinReticula(`.a { color: var(--tinta); } ${reticula}`)).not.toMatch(/gradient/)
+  expect(sinReticula(`@import 'x'; ${reticula}`)).not.toMatch(/gradient/)
+})
+
+test('la excepción de la retícula solo vale en base.css', () => {
+  const reticula =
+    '.papel-cuadriculado { background-image: linear-gradient(var(--reticula) 1px, transparent 1px), linear-gradient(90deg, var(--reticula) 1px, transparent 1px); background-size: var(--paso-reticula) var(--paso-reticula); }'
+  expect(sinReticulaEn('estilos/base.css', reticula)).not.toMatch(/gradient/)
+  expect(sinReticulaEn('estilos/tokens.css', reticula)).toMatch(/gradient/)
+  expect(sinReticulaEn('estilos/otra.css', reticula)).toMatch(/gradient/)
 })
 
 test('los CSS se leen enteros (no vacíos)', () => {
@@ -122,4 +166,45 @@ test('la etiqueta de una casilla desactivada no lleva opacity (4,5:1)', () => {
   expect(m, 'regla de la etiqueta desactivada').not.toBeNull()
   expect(m![0]).not.toMatch(/opacity/)
   expect(m![0]).toMatch(/color:\s*var\(--tinta-3\)/)
+})
+
+// Q-70, contraste de lo que va sobre la banda índigo: los números de tokens.css, medidos aquí con la fórmula de WCAG.
+const bloque = (texto: string) =>
+  Object.fromEntries([...texto.matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1], m[2].toLowerCase()]))
+const claro = bloque(/:root\s*{([^}]*)}/.exec(css(TOKENS))![1])
+const oscuro = { ...claro, ...bloque(/prefers-color-scheme:\s*dark\)\s*{\s*:root\s*{([^}]*)}/.exec(css(TOKENS))![1]) }
+const luz = (hex: string) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  const [r, g, b] = c.map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contraste = (a: string, b: string) => {
+  const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}
+
+test.each([
+  ['claro', claro],
+  ['oscuro', oscuro],
+])('banda índigo en %s: texto y botón a 4,5:1, chip legible y borde del chip visible', (_modo, v) => {
+  expect(v['--banda']).toBe('#5341c9')
+  expect(contraste(v['--sobre-banda'], v['--banda'])).toBeGreaterThanOrEqual(4.5)
+  expect(contraste(v['--banda'], v['--sobre-banda'])).toBeGreaterThanOrEqual(4.5)
+  for (const e of ['bien', 'marcha', 'atencion', 'fallo'])
+    expect(contraste(v[`--estado-${e}`], v['--panel']), e).toBeGreaterThanOrEqual(4.5)
+  expect(contraste(v['--tinta'], v['--panel'])).toBeGreaterThanOrEqual(4.5)
+  expect(contraste(v['--sobre-banda'], v['--banda'])).toBeGreaterThanOrEqual(3)
+  expect(contraste(v['--fondo'], v['--tinta']), 'rótulo').toBeGreaterThanOrEqual(4.5)
+  expect(contraste(v['--acento-vivo'], v['--panel']), 'monograma').toBeGreaterThanOrEqual(3)
+})
+
+// Revisión: el principal desactivado de la banda gana en especificidad al `button:disabled` general; tiene su propia regla.
+test('el principal desactivado de la banda cierra el chaflán con el filete, sin opacidad, y su texto llega a 4,5:1', () => {
+  const regla = css(BASE).match(/\.banda button\.principal:disabled\s*{[^}]*}/)
+  expect(regla, 'regla .banda button.principal:disabled').not.toBeNull()
+  expect(regla![0]).toMatch(/--borde-boton:\s*var\(--filete\)/)
+  expect(regla![0]).toMatch(/opacity:\s*1\s*;/)
+  expect(regla![0]).toMatch(/background:\s*var\(--plano\)/)
+  expect(regla![0]).toMatch(/color:\s*var\(--tinta-3\)/)
+  for (const v of [claro, oscuro]) expect(contraste(v['--tinta-3'], v['--plano'])).toBeGreaterThanOrEqual(4.5)
 })

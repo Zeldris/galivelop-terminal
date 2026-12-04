@@ -5,12 +5,18 @@
 export type Idioma = 'es' | 'en'
 
 const es = {
-  cabecera: { titulo: 'Galivelop Terminal' },
+  cabecera: {
+    titulo: 'Galivelop Terminal',
+    idioma: 'Idioma',
+    idiomaEs: 'Español',
+    idiomaEn: 'English',
+  },
   mod: {
-    titulo: 'Mod',
+    titulo: 'Mod de Claude Code',
+    titular: 'Pon al día',
+    titularDestacado: 'tu Claude Code',
     instalada: 'Instalada',
     publicada: 'Publicada',
-    version: 'Versión {version}',
     sinVersion: 'sin dato',
     instalar: 'Instalar',
     actualizar: 'Actualizar',
@@ -88,12 +94,18 @@ const es = {
 export type Textos = typeof es
 
 const en: Textos = {
-  cabecera: { titulo: 'Galivelop Terminal' },
+  cabecera: {
+    titulo: 'Galivelop Terminal',
+    idioma: 'Language',
+    idiomaEs: 'Español',
+    idiomaEn: 'English',
+  },
   mod: {
-    titulo: 'Mod',
+    titulo: 'Claude Code Mod',
+    titular: 'Keep up to date',
+    titularDestacado: 'your Claude Code',
     instalada: 'Installed',
     publicada: 'Published',
-    version: 'Version {version}',
     sinVersion: 'unknown',
     instalar: 'Install',
     actualizar: 'Update',

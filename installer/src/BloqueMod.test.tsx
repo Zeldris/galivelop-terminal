@@ -12,8 +12,8 @@ const t = diccionarios.es
 test('al día: las dos versiones, ✓ al día y ningún botón', async () => {
   simular({ estado_mod: ALDIA })
   render(<BloqueMod t={t} />)
-  expect(await screen.findByText(/al día/)).toBeTruthy()
-  expect(screen.getAllByText('Versión 0.10.0')).toHaveLength(2)
+  expect(await screen.findByText('al día')).toBeTruthy()
+  expect(screen.getAllByText('0.10.0')).toHaveLength(2)
   expect(screen.getByText('✓').textContent).toBe('✓')
   expect(screen.queryByRole('button')).toBeNull()
 })
@@ -22,9 +22,27 @@ test('con actualización: instalada y publicada distintas y botón Actualizar', 
   simular({ estado_mod: { estado: 'con_actualizacion', instalada: '0.9.0', publicada: '0.10.0' } })
   render(<BloqueMod t={t} />)
   expect(await screen.findByRole('button', { name: 'Actualizar' })).toBeTruthy()
-  expect(screen.getByText('Versión 0.9.0')).toBeTruthy()
-  expect(screen.getByText('Versión 0.10.0')).toBeTruthy()
+  expect(screen.getByText('0.9.0')).toBeTruthy()
+  expect(screen.getByText('0.10.0')).toBeTruthy()
   expect(screen.getByText('◌')).toBeTruthy()
+})
+
+// Q-70: la banda lleva cada cifra con su etiqueta (INSTALADA / PUBLICADA) y el titular con su rótulo.
+test('banda: cada versión bajo su etiqueta y el titular con su rótulo invertido', async () => {
+  simular({ estado_mod: { estado: 'con_actualizacion', instalada: '0.9.0', publicada: '0.10.0' } })
+  render(<BloqueMod t={t} />)
+  await screen.findByRole('button', { name: 'Actualizar' })
+  expect(screen.getByText(t.mod.instalada).closest('div')!.textContent).toBe(`${t.mod.instalada}0.9.0`)
+  expect(screen.getByText(t.mod.publicada).closest('div')!.textContent).toBe(`${t.mod.publicada}0.10.0`)
+  const titular = screen.getByRole('heading', { level: 2 })
+  expect(titular.textContent).toBe(`${t.mod.titular} ${t.mod.titularDestacado}`)
+  expect(titular.querySelector('.destacado')!.textContent).toBe(t.mod.titularDestacado)
+  // El antetítulo no es un título: es un párrafo que da nombre a la región y va antes del titular.
+  const antetitulo = screen.getByText(t.mod.titulo)
+  expect(antetitulo.tagName).toBe('P')
+  expect(antetitulo.className).toContain('antetitulo')
+  expect(screen.getByRole('region', { name: t.mod.titulo })).toBeTruthy()
+  expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
 })
 
 test('sin instalar: botón Instalar y la instalada sin dato', async () => {
@@ -71,7 +89,7 @@ test('instalar: «en marcha» y botón desactivado mientras la promesa está pen
   expect(screen.queryByText(t.marcha.instalando)).toBeNull()
   // Relee el estado tras la orden y la pantalla final es la nueva: al día, sin botón (revisión 4B, 13).
   expect(invocar.mock.calls.filter(([c]) => c === 'estado_mod')).toHaveLength(2)
-  expect(screen.getByText(/al día/)).toBeTruthy()
+  expect(screen.getByText('al día')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Instalar' })).toBeNull()
 })
 
@@ -102,7 +120,7 @@ test('si la lectura inicial falla hay Reintentar, que vuelve a leer', async () =
   expect(alerta.textContent).toContain(t.mod.sinClaude)
   expect(alerta.textContent).not.toContain('Instalar')
   fireEvent.click(screen.getByRole('button', { name: t.global.reintentar }))
-  expect(await screen.findByText(/al día/)).toBeTruthy()
+  expect(await screen.findByText('al día')).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
   expect(lecturas).toBe(2)
 })
