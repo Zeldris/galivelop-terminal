@@ -914,7 +914,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-102
 - Refs: T22
-- Status: open
+- Status: answered
 - Asked: 2026-12-04
 - Question: T22, qué hacen full y mini cuando no pueden hacer lo suyo. a) Recomendado: fuera de la pantalla completa (presentation.isFullscreen falso), /gvterm full abre el Panel donde quepa y lo dice; /gvterm mini cierra el Panel si está abierto y /gvterm quita el mini (nunca los dos a la vez). b) Solo el aviso de full; mini y Panel conviven.
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
