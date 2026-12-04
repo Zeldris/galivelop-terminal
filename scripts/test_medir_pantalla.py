@@ -299,5 +299,49 @@ class SalidaTrasExcepcion(ConDist):
         self.assertIn("disco lleno", err)
 
 
+spec_humo = importlib.util.spec_from_file_location(
+    "humo_medir_pantalla", os.path.join(os.path.dirname(__file__), "test_humo_medir_pantalla.py"))
+humo = importlib.util.module_from_spec(spec_humo)
+spec_humo.loader.exec_module(humo)
+
+
+class ArranqueDelHumo(unittest.TestCase):
+    """Cuándo la prueba de humo se omite y cuándo falla."""
+
+    def arrancar(self, modulos, en_ci):
+        entorno = {"GITHUB_ACTIONS": "true"} if en_ci else {}
+        with mock.patch.dict(sys.modules, modulos), mock.patch.dict(os.environ, entorno, clear=True):
+            humo.comprobar_navegador()
+
+    def navegador_que_no_arranca(self, error):
+        navegador = Navegador()
+
+        def launch(**opciones):
+            raise RuntimeError(error)
+
+        navegador.launch = launch
+        return navegador.modulos()
+
+    def assert_omite_en_local_y_falla_en_el_ci(self, modulos, motivo):
+        with self.assertRaisesRegex(unittest.SkipTest, "humo omitido: " + motivo):
+            self.arrancar(modulos, en_ci=False)
+        with self.assertRaisesRegex(AssertionError, "sin Chromium real en el CI: " + motivo):
+            self.arrancar(modulos, en_ci=True)
+
+    def test_sin_playwright(self):
+        self.assert_omite_en_local_y_falla_en_el_ci({"playwright": None, "playwright.sync_api": None},
+                                                    "falta Playwright")
+
+    def test_sin_su_chromium(self):
+        modulos = self.navegador_que_no_arranca("BrowserType.launch: Executable doesn't exist at /x/chrome")
+        self.assert_omite_en_local_y_falla_en_el_ci(modulos, "falta el Chromium de Playwright")
+
+    def test_chromium_que_no_arranca_falla_con_el_error_entero(self):
+        modulos = self.navegador_que_no_arranca("BrowserType.launch: cerrado\nBrowser logs:\nNo usable sandbox!")
+        for en_ci in (False, True):
+            with self.assertRaisesRegex(AssertionError, "(?s)no arranca.*No usable sandbox!"):
+                self.arrancar(modulos, en_ci)
+
+
 if __name__ == "__main__":
     unittest.main()

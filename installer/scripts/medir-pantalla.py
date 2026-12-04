@@ -152,6 +152,16 @@ def vigilar(pg):
     return errores
 
 
+def opciones_chromium(ruta=None):
+    """Con qué se arranca Chromium; la prueba de humo (`scripts/test_humo_medir_pantalla.py`) usa las mismas."""
+    quitar = sin_sandbox()
+    # Playwright añade `--no-sandbox` por su cuenta salvo que se pida `chromium_sandbox`.
+    opciones = {"chromium_sandbox": not quitar, "args": ["--no-sandbox"] if quitar else []}
+    if ruta:
+        opciones["executable_path"] = ruta
+    return opciones
+
+
 def servir(carpeta):
     class Callado(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a, **k):
@@ -200,12 +210,7 @@ def medir(args, url, fallos):
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
-        quitar = sin_sandbox()
-        # Playwright añade `--no-sandbox` por su cuenta salvo que se pida `chromium_sandbox`.
-        opciones = {"chromium_sandbox": not quitar, "args": ["--no-sandbox"] if quitar else []}
-        if args.chromium:
-            opciones["executable_path"] = args.chromium
-        b = p.chromium.launch(**opciones)
+        b = p.chromium.launch(**opciones_chromium(args.chromium))
         try:
             for nombre, w, h, esquema, idioma, mod, ems, aplicar, con_errores in CASOS:
                 ctx = b.new_context(viewport={"width": w, "height": h}, color_scheme=esquema, locale=idioma)

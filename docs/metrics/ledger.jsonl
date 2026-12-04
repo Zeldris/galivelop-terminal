@@ -414,3 +414,4 @@
 {"agent":"general-purpose","branch":"version/0.2.0","cacheRead":162928,"cacheWrite":64499,"date":"2026-12-04","input":10,"model":"claude-sonnet-5-5","output":8016,"recorded":"2026-12-04T15:59:20Z","refs":["T16"],"session":"d41090e9"}
 {"agent":"gw-reviewer","branch":"version/0.2.0","cacheRead":403343,"cacheWrite":51998,"date":"2026-12-04","input":18,"model":"claude-sonnet-5-5","output":11361,"recorded":"2026-12-04T15:59:20Z","refs":["T16"],"session":"d41090e9"}
 {"agent":"main","branch":"version/0.2.0","cacheRead":309090,"cacheWrite":11415,"date":"2026-12-04","input":10,"model":"claude-sonnet-5-5","output":3976,"recorded":"2026-12-04T15:59:20Z","refs":["T16"],"session":"d41090e9"}
+{"agent":"main","branch":"version/0.2.0","cacheRead":256683,"cacheWrite":5050,"date":"2026-12-04","input":10,"model":"claude-sonnet-5-5","output":2773,"recorded":"2026-12-04T16:18:35Z","refs":["T16"],"session":"d41090e9"}
