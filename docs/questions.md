@@ -659,3 +659,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Quitar a la izquierda y Aplicar a la derecha, la acción principal al final, ya aplicado
 - Answer: ok
 - Answered: 2026-12-04
+
+## Q-74
+- Refs: T7
+- Status: open
+- Asked: 2026-12-04
+- Question: Peor caso de la pantalla del Instalador a 960×720: con 6 emuladores sin errores cabe (692 px), pero con una ficha con error largo sube a 795 px y tras Aplicar con un resultado de error largo a 939 px. a) Recomendado: «sin scroll» vale para el estado normal (sin errores); un error puede pedir scroll. Se cambia marca.md y medir-pantalla.py mide sin scroll solo los casos sin error y da los otros como aviso. b) Compactar estilos para que también el peor caso quepa en 720 (otra ronda de diseño y revisión antes del PR).
+- Recommendation: a
