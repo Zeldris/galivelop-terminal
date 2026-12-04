@@ -404,3 +404,5 @@
 {"agent":"main","branch":"agent/T16-marca-test","cacheRead":199999,"cacheWrite":1179,"date":"2026-12-04","input":4,"model":"claude-sonnet-5-5","output":325,"recorded":"2026-12-04T15:29:44Z","refs":["T16"],"session":"21dc3e7d"}
 {"agent":"main","branch":"agent/T16-marca-test","cacheRead":100773,"cacheWrite":474,"date":"2026-12-04","input":4,"model":"claude-sonnet-5-5","output":124,"recorded":"2026-12-04T15:31:24Z","refs":["T16"],"session":"21dc3e7d"}
 {"agent":"main","branch":"agent/T16-marca-test","cacheRead":101247,"cacheWrite":504,"date":"2026-12-04","input":4,"model":"claude-sonnet-5-5","output":98,"recorded":"2026-12-04T15:31:36Z","refs":["T16"],"session":"21dc3e7d"}
+{"agent":"main","branch":"version/0.2.0","cacheRead":409710,"cacheWrite":2016,"date":"2026-12-04","input":10,"model":"claude-sonnet-5-5","output":1483,"recorded":"2026-12-04T15:42:34Z","refs":["T16"],"session":"21dc3e7d"}
+{"agent":"main","branch":"version/0.2.0","cacheRead":275934,"cacheWrite":49932,"date":"2026-12-04","input":16,"model":"claude-sonnet-5-5","output":4839,"recorded":"2026-12-04T15:44:09Z","refs":["T16"],"session":"d41090e9"}

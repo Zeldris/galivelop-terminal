@@ -11,6 +11,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
   alga (la que falla, en magenta con ✗) y todo color de Estado lleva su icono (T9).
 - El test de marca del Instalador cierra huecos: más propiedades CSS prohibidas, estilos en línea desde el código,
   cada token atado a sus colores y toda unidad de longitud (T16).
+- La medida de la pantalla del Instalador falla con los errores de JavaScript, conserva el sandbox de Chromium
+  salvo como root o en un contenedor y explica qué hacer si Python no ve Playwright (T17).
 
 ## 0.1.0 — Instalador
 
