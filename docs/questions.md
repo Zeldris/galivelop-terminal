@@ -623,3 +623,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: pre-release v0.1.0; los artefactos de Actions piden sesión en GitHub y caducan a los 90 días
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-70
+- Refs: T7
+- Status: answered
+- Asked: 2026-12-04
+- Question: Composición de la ventana del Instalador, que salió genérica (solo tokens): a) banda índigo como la portada del Portal, b) hoja de pasos 01 Mod / 02 Temas, c) dos columnas
+- Recommendation: a) Banda índigo: banda índigo hondo a sangre arriba con título y versiones del Mod en cifras grandes, Temas como fichas con chaflán debajo, sobre papel cuadriculado de 24 px
+- Answer: a
+- Answered: 2026-12-04
