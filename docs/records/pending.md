@@ -74,3 +74,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T9 (sin comprobar): no se sabe si cambiar el tema con `/theme` dispara `config.set`; solo está probado con un doble el cambio por `/config`. Si no, la paleta se pone al día en la sesión siguiente.
 - T9 (leve): la `description` de `mod/.claude-plugin/plugin.json` sigue diciendo «colored tool rows».
 - T9 (leve): `docs/marca.md` («Voz») solo admite como símbolos los iconos de Estado; el Mod usa además ◆ ⎇ ↻ ▰ ▱ ↑ ✚.
+- T9 (revisión, leve): el test «shows a magenta cross» de `mod/hooks/pane.test.ts` solo busca el texto `CI ✗`; comprobar el color (`#e0559a`, y alga cuando el CI es de otro commit).
+- T9 (revisión, leve): sin tests de los Recuadros con ◌ en ámbar, «◌ fría», «◌ ✚n sin commit», los Estados de la Tabla de subagentes ni el magenta claro `#a3135f`; las Etiquetas de herramienta solo se prueban en oscuro.
+- T9 (revisión, observación): con el CI de otro commit, el icono de Estado del CI sale en alga, sin su color.

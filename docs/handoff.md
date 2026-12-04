@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
-| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha en `agent/T9-paleta-mod`, sin revisar ni PR; T16 y T17, sin empezar. Presupuesto de compactaciones: 0 (T9). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
+| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y revisada en `agent/T9-paleta-mod` (2 leves a pendientes), PR a `version/0.2.0` sin fusionar; T16 y T17, sin empezar. Presupuesto de compactaciones: 0 (T9). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
 | **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Revisión de T9 y PR a `version/0.2.0` |
+| **Siguiente paso** | Fusionar el PR de T9 a `version/0.2.0` (CI en verde y confirmación de la persona); luego T16 (`python3 .claude/gw/scripts/roadmap.py show T16`) |
 | **Check** | verde en `agent/T9-paleta-mod` (local con `check.sh`) |
 
 ## Para la próxima publicación
