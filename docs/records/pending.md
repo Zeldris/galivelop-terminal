@@ -60,3 +60,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 4B, leve): `StrictMode` en `main.tsx` corre dos veces el efecto de carga en `tauri dev`: dos `claude plugin marketplace update` a la vez contra el `claude` real.
 - T7 (revisión del paso 4B, leve): «no había nada que quitar» sale con ✓ verde igual que un cambio real; marca.md pide ✓ para «bien o terminado».
 - T7 (revisión del paso 4B, leve): `installer/dev.sh` no tiene prueba automática (como `npm.sh` y `cargo.sh`); se prueba a mano con `bash installer/dev.sh`.
+- T7 (icono, Q-66): el icono de `installer/src-tauri/icons/` es provisional («GVT» en Big Shoulders Display bold sobre índigo vivo, fuente `fuente.svg` con el texto en trazados); el monograma real de `galivelop-image-generator` lo sustituye (`bash installer/npm.sh run tauri icon <fuente>`).

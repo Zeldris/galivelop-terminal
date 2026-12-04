@@ -1,0 +1,138 @@
+# Paquetes del Instalador (T7, Q-63, Q-67 a Q-69): AppImage y deb en Linux, NSIS en Windows, sin firma, con nombre fijo
+# (sin versión) para que `releases/latest/download/<nombre>` sea un enlace estable, y un SHA256SUMS. A mano
+# (`gh workflow run paquetes.yml --ref <rama>`) los deja como artefactos; con un tag `v*` crea además la release
+# (pre-release si el tag lleva `-` o su versión mayor es 0).
+# Linux se compila en ubuntu-22.04 por la versión de glibc. Las bibliotecas de sistema son las de `ciInstall` de
+# .claude/gw.json (las de Tauri v2 en Linux); AppImage corre con APPIMAGE_EXTRACT_AND_RUN=1, así que no pide libfuse2.
+name: Paquetes
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: lts/*
+      - name: Rust (installer/rust-toolchain.toml)
+        working-directory: installer
+        run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: installer
+      - name: Bibliotecas de sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libgtk-3-dev
+      - name: npm ci
+        working-directory: installer
+        run: npm ci --no-audit --no-fund
+      - name: Paquetes (AppImage y deb)
+        working-directory: installer
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: npx tauri build --bundles appimage,deb
+      - name: Nombres fijos
+        run: |
+          mkdir -p salida
+          cp installer/target/release/bundle/appimage/*.AppImage salida/galivelop-terminal-linux.AppImage
+          cp installer/target/release/bundle/deb/*.deb salida/galivelop-terminal-linux.deb
+          ls -l salida
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquetes-linux
+          path: salida/*
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: lts/*
+      - name: Rust (installer/rust-toolchain.toml)
+        working-directory: installer
+        run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: installer
+      - name: npm ci
+        working-directory: installer
+        run: npm ci --no-audit --no-fund
+      - name: Paquete (NSIS)
+        working-directory: installer
+        run: npx tauri build --bundles nsis
+      - name: Nombre fijo
+        run: |
+          mkdir -p salida
+          cp installer/target/release/bundle/nsis/*-setup.exe salida/galivelop-terminal-windows.exe
+          ls -l salida
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquetes-windows
+          path: salida/*
+          if-no-files-found: error
+
+  sumas:
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: paquetes-*
+          path: salida
+          merge-multiple: true
+      - name: SHA256SUMS
+        working-directory: salida
+        run: |
+          sha256sum galivelop-terminal-linux.AppImage galivelop-terminal-linux.deb galivelop-terminal-windows.exe > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquetes
+          path: salida/*
+          if-no-files-found: error
+
+  release:
+    # Solo con un tag `v*`; es el único trabajo con permiso de escritura.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: sumas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: paquetes
+          path: salida
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        working-directory: salida
+        run: |
+          version="${TAG#v}"
+          flags=()
+          # Pre-release: el tag lleva prelanzamiento (`-`) o es anterior a la 1.0.
+          if [[ "$version" == *-* || "${version%%.*}" == 0 ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG" "${flags[@]}" --verify-tag --title "$TAG" --notes "Paquetes del Instalador de Galivelop Terminal. Sin firma; comprueba la descarga con SHA256SUMS." \
+            galivelop-terminal-linux.AppImage galivelop-terminal-linux.deb galivelop-terminal-windows.exe SHA256SUMS

@@ -25,6 +25,37 @@
     }
   },
   "bundle": {
-    "active": false
+    "active": true,
+    "targets": [
+      "appimage",
+      "deb",
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "DeveloperTool",
+    "shortDescription": "Instalador de Galivelop Terminal",
+    "longDescription": "Instala y actualiza el Mod Galivelop Terminal de Claude Code y aplica su Tema a los emuladores de terminal del sistema.",
+    "publisher": "Galivelop",
+    "linux": {
+      "deb": {
+        "section": "devel",
+        "priority": "optional"
+      }
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "Spanish",
+          "English"
+        ],
+        "displayLanguageSelector": false
+      }
+    }
   }
 }
