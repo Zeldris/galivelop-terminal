@@ -63,5 +63,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 5, leve): la lista `apt` está copiada en `ciInstall` de `.claude/gw.json` y en `.github/workflows/paquetes.yml` sin un test que las ate; sacarla a un script común o compararlas en un test.
 - T7 (revisión de P2, leve): con `python3 -I` no se ve el site de usuario, así que `pip install --user playwright` da ImportError y el script sale 2 con el consejo equivocado; documentar que se corre sin `-I` o instalar en un venv.
 - T7 (revisión de P2, leve): `medir-pantalla.py` lanza Chromium siempre con `--no-sandbox`, que solo hace falta en contenedor o como root; ponerlo tras un flag o `os.geteuid() == 0`.
-- T7 (revisión de P2, leve): los mensajes `error` de la consola y las excepciones de página no cuentan en el veredicto: un error JS que deje la pantalla a medias pasa si `.ficha` existe.
+- T7 (revisión de P2 y de Q-74, leve): los mensajes `error` de la consola y las excepciones de página (`pageerror`) no cuentan en el veredicto: un error JS que deje la pantalla a medias pasa si `.ficha` existe.
 - T7 (revisión de P2, leve): nada vigila el mock de `invoke` frente a `api.ts` y `comandos.rs`.
+- T7 (revisión de Q-74, leve): en `medir-pantalla.py`, si un caso lanza tras un FALLA, el contador se pierde y sale 2 en vez de 1; devolver 1 si ya hubo FALLA.
+- T7 (revisión de Q-74, leve): el test de `CASOS` no exige que los casos con Aplicar lleven `con_errores` (el `aplicar_tema` simulado siempre trae un error largo); añadir `all(c[8] for c in CASOS if c[7])`.
