@@ -11,6 +11,9 @@ Casos límite:
 - `## 0.1.0` no vale con `## 0.1.01`, `## 10.1.0`, `### 0.1.0`, `## 0.1.0-rc1` ni una mención en el texto;
 - sin CHANGELOG.md falla;
 - el mensaje de fallo nombra el título que falta;
+- tareas hechas de docs/roadmap.md (sección `X.Y`): cada id tiene que estar en la sección `## X.Y.Z` del CHANGELOG,
+  el mensaje nombra los que faltan; una fila pendiente no se exige; `T1` no lo satisface `T15`; un id en otra
+  sección no cuenta; sin roadmap o sin sección de la versión pasa;
 - si git no puede decir la rama, falla (no pasa en silencio).
 """
 
@@ -172,6 +175,78 @@ class Heading(Base):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("no existe CHANGELOG.md", r.stderr)
         self.assertIn("`## 0.1.0`", r.stderr)
+
+
+ROADMAP = """# Roadmap
+
+## `0.1` — Instalador
+
+| Id | Tarea | Estado |
+|----|-------|--------|
+| T1 | Uno | hecho (2026-01-01) |
+| T15 | Quince | hecho (2026-01-02) |
+| T9 | Nueve | pendiente |
+
+## `0.2` — Otra
+
+| Id | Tarea | Estado |
+|----|-------|--------|
+| T20 | Veinte | hecho (2026-02-01) |
+"""
+
+
+class DoneTasks(Base):
+    ENV = dict(GITHUB_EVENT_NAME="push", GITHUB_REF_NAME="version/0.1.0")
+
+    def roadmap(self, text=ROADMAP):
+        os.makedirs(os.path.join(self.root, "docs"))
+        with open(os.path.join(self.root, "docs", "roadmap.md"), "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def assert_lacks(self, *ids):
+        r = self.run_check(**self.ENV)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("le faltan las tareas hechas " + ", ".join(ids) + " de docs/roadmap.md", r.stderr)
+        self.assertIn("`## 0.1.0`", r.stderr)
+
+    def test_missing_done_task_fails(self):
+        self.roadmap()
+        self.changelog("## 0.1.0\n\n- uno (T1)\n")
+        self.assert_lacks("T15")
+
+    def test_all_present_passes(self):
+        self.roadmap()
+        self.changelog("## 0.1.0\n\n- uno (T1, T15)\n\n## 0.0.0\n")
+        self.assert_passes(**self.ENV)
+
+    def test_pending_row_is_not_required(self):
+        self.roadmap()
+        self.changelog("## 0.1.0\n\n- (T1)\n- (T15)\n")
+        self.assert_passes(**self.ENV)
+
+    def test_other_minor_version_is_not_required(self):
+        self.roadmap()
+        self.changelog("## 0.1.0\n\n- (T1)\n- (T15)\n")  # sin T20 de la 0.2
+        self.assert_passes(**self.ENV)
+
+    def test_id_prefix_does_not_count(self):
+        self.roadmap()
+        self.changelog("## 0.1.0\n\n- quince (T15)\n")
+        self.assert_lacks("T1")
+
+    def test_id_in_other_section_does_not_count(self):
+        self.roadmap()
+        self.changelog("## 0.1.0\n\n- uno (T1)\n\n## 0.0.0\n\n- (T15)\n")
+        self.assert_lacks("T15")
+
+    def test_without_roadmap_passes(self):
+        self.changelog("## 0.1.0\n")
+        self.assert_passes(**self.ENV)
+
+    def test_roadmap_without_version_section_passes(self):
+        self.roadmap("# Roadmap\n\n## `0.2` — x\n\n| T20 | x | hecho (2026-01-01) |\n")
+        self.changelog("## 0.1.0\n")
+        self.assert_passes(**self.ENV)
 
 
 if __name__ == "__main__":

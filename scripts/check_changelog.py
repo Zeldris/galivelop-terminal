@@ -3,6 +3,10 @@
 
 La rama sale de las variables de GitHub Actions (push: GITHUB_REF_NAME; pull_request: GITHUB_HEAD_REF y
 GITHUB_BASE_REF) y, fuera del CI, de git. Con HEAD separado no hay rama y no se exige nada.
+
+Además, cada fila de la versión `X.Y` marcada como hecha en docs/roadmap.md (última columna que empieza por
+`hecho`) tiene que aparecer, como id de tarea entero (`T1` no casa con `T15`), dentro de la sección `## X.Y.Z` del
+CHANGELOG (hasta el siguiente `## `). Sin docs/roadmap.md, o sin sección de esa versión, solo se exige el título.
 """
 
 import argparse
@@ -60,9 +64,36 @@ def check(root):
             text = fh.read()
     except FileNotFoundError:
         raise CheckError(f"no existe CHANGELOG.md: {needed}; créalo con esa entrada") from None
-    if not re.search(rf"^## {re.escape(version)}(?=\s|$)", text, re.MULTILINE):
+    heading = re.search(rf"^## {re.escape(version)}(?=\s|$)", text, re.MULTILINE)
+    if not heading:
         raise CheckError(f"CHANGELOG.md: {needed}; añade esa entrada")
+    section = re.split(r"^## ", text[heading.end():], maxsplit=1, flags=re.MULTILINE)[0]
+    missing = [t for t in done_tasks(root, version.rsplit(".", 1)[0])
+               if not re.search(rf"(?<![A-Za-z0-9]){t}(?![A-Za-z0-9])", section)]
+    if missing:
+        raise CheckError(f"CHANGELOG.md: a `## {version}` le faltan las tareas hechas {', '.join(missing)} de "
+                         "docs/roadmap.md; añade una línea por cada una")
     return f"CHANGELOG.md tiene `## {version}`"
+
+
+def done_tasks(root, minor):
+    """Ids de las filas hechas de la versión `minor` (X.Y) en docs/roadmap.md; vacío si no hay roadmap o sección."""
+    try:
+        with open(os.path.join(root, "docs", "roadmap.md"), encoding="utf-8") as fh:
+            text = fh.read()
+    except FileNotFoundError:
+        return []
+    start = re.search(rf"^## `{re.escape(minor)}`(?=\s|$)", text, re.MULTILINE)
+    if not start:
+        return []
+    section = re.split(r"^## ", text[start.end():], maxsplit=1, flags=re.MULTILINE)[0]
+    ids = []
+    for line in section.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.lstrip().startswith("|") and len(cells) >= 3 and cells[-1].startswith("hecho") \
+                and re.fullmatch(r"T[0-9]+", cells[0]):
+            ids.append(cells[0])
+    return ids
 
 
 def main():
