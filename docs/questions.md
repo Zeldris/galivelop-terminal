@@ -857,3 +857,66 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-96
+- Refs: T11
+- Status: answered
+- Asked: 2026-12-04
+- Question: T11, de dónde sale la Espera. a) Recomendado: del evento `session.state` de la API de mods (busy / waiting / idle y, en espera, `waitingFor`: permiso, pregunta, diálogo…), que el motor emite al cambiar; el nombre de la herramienta del permiso, de `classic.PermissionRequest` (`tool_name`). b) Deducirla de cuándo se dibujan los recuadros `Ask` y `AskUserQuestion` (solo se sabe mientras se dibujan; no dice cuándo se responden).
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-97
+- Refs: T11
+- Status: answered
+- Asked: 2026-12-04
+- Question: T11, qué dice la Espera que pide algo a la persona (ámbar, ◌). a) Recomendado: una palabra por cada `waitingFor`: «◌ espera: permiso Bash» (waiting: Bash permission), «◌ espera: pregunta» (question), «◌ espera: diálogo» (dialog), «◌ espera: objetivo» (goal), «◌ espera: sandbox» (sandbox), «◌ espera: compañero» (teammate, un `worker request`). b) Solo permiso con su herramienta y pregunta; el resto, «◌ espera: tú» (waiting: you).
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-98
+- Refs: T11
+- Status: answered
+- Asked: 2026-12-04
+- Question: T11, Espera por trabajo en segundo plano (el turno acabó, pero sigue corriendo algo que lanzó la sesión). a) Recomendado: en celeste, porque no pide nada a la persona: «● espera: 2.º plano (3)» (waiting: background (3)), en lugar de «✓ lista»; mientras el turno trabaja, «● trabajando +3»; y desaparece «● +2 subagentes» junto al modelo (Q-89), porque ese +N ya cuenta todo el segundo plano (subagentes, shells, monitores, workflows; las tareas programadas no cuentan). b) En ámbar ◌ como las demás esperas, y «● +N subagentes» se queda junto al modelo.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-99
+- Refs: T11
+- Status: answered
+- Asked: 2026-12-04
+- Question: T11, Espera por Límite de uso. La API no avisa de «límite alcanzado»: se sabe porque un Límite (5 h, semana o gasto) está al 100 % o más, o porque el último turno acabó con `StopFailure` `rate_limit`. a) Recomendado: «◌ espera: límite 5 h · 14:30» (hora de `resetsAt`, local) en ámbar; se va al pasar esa hora, al bajar del 100 % o al empezar otro turno. b) Lo mismo en magenta ✗ («✗ límite 5 h · 14:30»), como un fallo.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-100
+- Refs: T11
+- Status: answered
+- Asked: 2026-12-04
+- Question: T11, prioridad cuando hay varias a la vez. a) Recomendado: lo que pide a la persona (permiso, pregunta, diálogo…) > límite > trabajando (+N) > 2.º plano > lista; la misma Espera en la Línea de estado y en el primer trozo de `/gvterm mini`. b) Límite primero, porque mientras dura no sirve de nada responder.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-101
+- Refs: T22
+- Status: answered
+- Asked: 2026-12-04
+- Question: T22 (Related: T21), cómo descubrir los argumentos de /gvterm. a) Recomendado: argumentHint «[full|mini]» y además /gvterm-full y /gvterm-mini como comandos propios, que salen al autocompletar; /gvterm full y /gvterm mini siguen. b) Solo argumentHint. c) Dejarlo como está.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-102
+- Refs: T22
+- Status: answered
+- Asked: 2026-12-04
+- Question: T22, qué hacen full y mini cuando no pueden hacer lo suyo. a) Recomendado: fuera de la pantalla completa (presentation.isFullscreen falso), /gvterm full abre el Panel donde quepa y lo dice; /gvterm mini cierra el Panel si está abierto y /gvterm quita el mini (nunca los dos a la vez). b) Solo el aviso de full; mini y Panel conviven.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04

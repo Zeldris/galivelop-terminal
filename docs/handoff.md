@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.3.0` (creada desde `main` en `7f79c6d`); T11 empieza en una rama nueva `agent/T11-…` desde ella |
-| **Fase / tarea** | 0.3 — Saber qué se espera: T10 fusionado en `version/0.3.0` (PR #18, `b6fc9d0`) y T21 fusionado (PR #19, `2d2e502`; spec `docs/tasks/T21.md`, Q-91…Q-95 «a»; la persona lo vio en pantalla en WezTerm el 2026-12-04 y pidió fusionar el #19); T11, T12, T19 y T20 sin empezar. Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de las releases en máquinas reales. Presupuesto de compactaciones: 1 (T10) |
+| **Rama** | `agent/T11-espera` (desde `version/0.3.0` en `130ac74`; `version/0.3.0` creada desde `main` en `7f79c6d`) |
+| **Fase / tarea** | 0.3 — Saber qué se espera: T10 (PR #18) y T21 (PR #19) fusionados en `version/0.3.0`. T11 hecho en `agent/T11-espera` (spec `docs/tasks/T11.md`, Q-96…Q-100 «a», visto en pantalla el 2026-12-04, revisión con `Findings: 4` en `bf707e2`), en PR a `version/0.3.0`. T22 nuevo (`/gvterm` descubrible y honesto, Q-101 y Q-102 «a»). T12, T19 y T20 sin empezar. Pendiente de la persona: el monograma real (Q-66); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales. Presupuesto de compactaciones: 1 (T11) |
 | **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | T11 (Espera en la Línea de estado: permiso, pregunta, trabajo en segundo plano o límite): rama `agent/T11-…` desde `version/0.3.0`, spec en `docs/tasks/T11.md` con sus preguntas; el mini de `/gvterm mini` (T21) muestra la Espera provisional («● trabajando» / «✓ lista») y T11 la cambia por la real |
-| **Check** | CI verde en `c3a09a0` (PR #19: `check` y `versions`); local en la fusión de `agent/T21-arreglos`: `claude plugin test mod` 66 pass, validate mod y ., unittest OK |
+| **Siguiente paso** | Fusionar el PR de T11 a `version/0.3.0` con el CI en verde (la persona lo pide). Luego T22: rama `agent/T22-…` desde `version/0.3.0`; `argumentHint` `[full|mini]`, `/gvterm-full` y `/gvterm-mini` (Q-101); fuera de la disposición fullscreen (`presentation.isFullscreen`), `full` lo dice; el mini y el Panel nunca a la vez (Q-102). En tmux se vio que `full` abre donde `/gvterm` |
+| **Check** | local en `bf707e2`: `claude plugin test mod` 81 pass, validate mod y ., unittest OK; CI verde en `cafa50f` |
 
 ## Para la próxima publicación
 

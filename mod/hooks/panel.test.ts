@@ -216,10 +216,10 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
   const m = montar($, on)
   await m.preparar()
   await m.orden('mini')
-  const COMPLETO = '● trabajando │ ● 2 subagentes  ● 2 shells  ● 1 monitor  ◌ 1 programada │ ctx ▰▰▰▱▱▱ 54% │ $3.21'
+  const COMPLETO = '● trabajando +5 │ ● 2 subagentes  ● 2 shells  ● 1 monitor  ◌ 1 programada │ ctx ▰▰▰▱▱▱ 54% │ $3.21'
   const SIN_COSTE = COMPLETO.slice(0, COMPLETO.lastIndexOf(SEP_MINI))
   const SIN_CTX = SIN_COSTE.slice(0, SIN_COSTE.lastIndexOf(SEP_MINI))
-  const SOLO_PRIMERO = '● trabajando'
+  const SOLO_PRIMERO = '● trabajando +5'
   const dibujado = async (cols: number, isWorking = true) => {
     const v = await $.ui.mount(banda(cols, isWorking))
     const out = (await textos(v)).join('')
@@ -227,15 +227,15 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
     await v.unmount()
     return { out, alto: raiz.props.height }
   }
-  for (const [cols, esperado] of [[160, COMPLETO], [120, COMPLETO], [anchoTexto(COMPLETO), COMPLETO], [96, COMPLETO],
-    [anchoTexto(COMPLETO) - 1, SIN_COSTE], [anchoTexto(SIN_COSTE) - 1, SIN_CTX], [anchoTexto(SIN_CTX) - 1, SOLO_PRIMERO],
-    [80, SIN_CTX], [12, SOLO_PRIMERO], [11, '● trabajan…']] as [number, string][]) {
+  for (const [cols, esperado] of [[160, COMPLETO], [120, COMPLETO], [anchoTexto(COMPLETO), COMPLETO], [anchoTexto(COMPLETO) - 1, SIN_COSTE], [96, SIN_COSTE],
+    [anchoTexto(SIN_COSTE) - 1, SIN_CTX], [anchoTexto(SIN_CTX) - 1, SOLO_PRIMERO],
+    [80, SIN_CTX], [15, SOLO_PRIMERO], [12, '● trabajand…'], [11, '● trabajan…']] as [number, string][]) {
     const d = await dibujado(cols)
     expect(d.out).toBe(esperado)
     expect(anchoTexto(d.out)).toBeLessThanOrEqual(cols)
     expect(d.alto).toBe(1)
   }
-  expect((await dibujado(160, false)).out).toBe(COMPLETO.replace('● trabajando', '✓ lista'))
+  expect((await dibujado(160, false)).out).toBe(COMPLETO.replace('● trabajando +5', '● espera: 2.º plano (5)'))
   // Los colores: el separador en alga, el Nivel del contexto en verde, en marcha en celeste y programada en ámbar.
   const v = await $.ui.mount(banda(160))
   const color = async (re: RegExp) => ((await v.find({ type: 'Text', text: re })) as any)?.props.color
@@ -256,6 +256,6 @@ test('el mini, sin segundo plano ni cifras, solo dice la espera; en inglés, con
   await m.preparar()
   await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
   const w = await $.ui.mount(banda(160))
-  expect((await textos(w)).join('')).toBe('● working │ ● 2 shells  ● 1 monitor  ◌ 1 scheduled')
+  expect((await textos(w)).join('')).toBe('● working +3 │ ● 2 shells  ● 1 monitor  ◌ 1 scheduled')
   await w.unmount()
 })
