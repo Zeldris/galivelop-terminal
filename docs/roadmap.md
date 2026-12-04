@@ -39,7 +39,7 @@ Instalar y actualizar el Mod y aplicar los Temas de terminal desde una aplicaci�
 | T5 | Temas de terminal Galivelop para Konsole, Kitty, Alacritty, Ghostty y GNOME Terminal (Linux) y Windows Terminal (Windows) | hecho (2026-12-04) |
 | T6 | Núcleo del Instalador ([ADR 0002](adr/0002-terminal-es-el-emulador.md), [ADR 0003](adr/0003-instalador-con-tauri.md)): detectar los Emuladores de terminal, instalar y actualizar el Mod con `claude plugin`, versión instalada frente a publicada y aplicar los Temas marcados | hecho (2026-12-04) |
 | T15 | Temperatura de la Máquina también con `coretemp` (CPU Intel) y `radeon` (GPU AMD antiguas), no solo `k10temp` y `amdgpu` | hecho (2026-12-04) |
-| T7 | Interfaz del Instalador con la marca Galivelop (Tauri v2, Linux y Windows) | pendiente |
+| T7 | Interfaz del Instalador con la marca Galivelop (Tauri v2, Linux y Windows) | hecho (2026-12-04) |
 
 ## `0.2` — Lenguaje y marca en el mod
 
