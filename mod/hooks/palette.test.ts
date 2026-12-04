@@ -49,8 +49,7 @@ async function expectPalette($: any, p: typeof DARK) {
   expect(await colour($, pane, /^repo$/)).toBe(p.tinta)
   expect(await colour($, pane, /^● 1 en marcha$/)).toBe(p.celeste)
   expect(await colour($, pane, /◌ ↑2 sin subir/)).toBe(p.ambar)
-  expect(await colour($, statusLine, /^✓ lista$/)).toBe(p.verde)
-  expect(await colour($, statusLine, /● \+1 subagente/)).toBe(p.celeste)
+  expect(await colour($, statusLine, /^● espera: 2\.º plano \(1\)$/)).toBe(p.celeste)
   expect(await colour($, statusLine, /◆ repo/)).toBe(p.acento)
 }
 

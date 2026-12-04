@@ -14,7 +14,15 @@ const TXT = {
     ya: 'ya',
     v5h: '5 h', vSemana: 'semana', vGasto: 'gasto',
     trabajando: '● trabajando', listo: '✓ lista',
-    subagentes: (n: number) => ` ● +${n} subagente${n === 1 ? '' : 's'}`,
+    esperaPide: {
+      'permission prompt': '◌ espera: permiso', 'input needed': '◌ espera: pregunta', 'dialog open': '◌ espera: diálogo',
+      'goal proposal': '◌ espera: objetivo', 'sandbox request': '◌ espera: sandbox', 'worker request': '◌ espera: compañero',
+    } as Record<string, string>,
+    esperaPermiso: (tool: string) => `◌ espera: permiso ${tool}`,
+    esperaLimite: '◌ espera: límite',
+    esperaLimiteDe: (v: string) => `◌ espera: límite ${v}`,
+    esperaPlano: (n: number) => `● espera: 2.º plano (${n})`,
+    dias: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
     sinSubir: (n: number) => `◌ ↑${n} sin subir`,
     sinCommit: (n: number) => `◌ ✚${n} sin commit`,
     alDia: '✓ al día',
@@ -55,7 +63,15 @@ const TXT = {
     ya: 'now',
     v5h: '5 h', vSemana: 'week', vGasto: 'spend',
     trabajando: '● working', listo: '✓ ready',
-    subagentes: (n: number) => ` ● +${n} subagent${n === 1 ? '' : 's'}`,
+    esperaPide: {
+      'permission prompt': '◌ waiting: permission', 'input needed': '◌ waiting: question', 'dialog open': '◌ waiting: dialog',
+      'goal proposal': '◌ waiting: goal', 'sandbox request': '◌ waiting: sandbox', 'worker request': '◌ waiting: teammate',
+    } as Record<string, string>,
+    esperaPermiso: (tool: string) => `◌ waiting: ${tool} permission`,
+    esperaLimite: '◌ waiting: limit',
+    esperaLimiteDe: (v: string) => `◌ waiting: ${v} limit`,
+    esperaPlano: (n: number) => `● waiting: background (${n})`,
+    dias: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     sinSubir: (n: number) => `◌ ↑${n} unpushed`,
     sinCommit: (n: number) => `◌ ✚${n} uncommitted`,
     alDia: '✓ up to date',
@@ -718,6 +734,69 @@ async function refrescar($: EngineInterface) {
   await ajustarPanel($)
 }
 
+// ── Espera (T11) ────────────────────────────────────────────────────────────────────────
+
+export type DatosEspera = {
+  status?: 'busy' | 'waiting' | 'idle'
+  waitingFor?: string
+  herramienta?: string
+  limites: { kind: string; percentUsed: number; resetsAt?: string }[]
+  marcaLimite: boolean
+  trabajando: boolean
+  segundoPlano: number
+}
+export type EsperaElegida = { texto: string; color: string }
+
+// Elige la Espera de la Línea de estado y del mini: pide algo a la persona > límite > trabajando > 2.º plano > lista.
+export function espera(d: DatosEspera, ahora: number): EsperaElegida {
+  const T = t()
+  if (d.status === 'waiting' && d.waitingFor && T.esperaPide[d.waitingFor]) {
+    const texto = d.waitingFor === 'permission prompt' && d.herramienta ? T.esperaPermiso(d.herramienta) : T.esperaPide[d.waitingFor]
+    return { texto, color: C.ambar }
+  }
+  const topados = d.limites.filter(l => {
+    if (l.percentUsed < 100) return false
+    const ms = l.resetsAt ? Date.parse(l.resetsAt) : NaN
+    return !Number.isFinite(ms) || ms > ahora
+  }).sort((a, b) => b.percentUsed - a.percentUsed)
+  if (topados.length > 0) {
+    const l = topados[0]
+    const ms = l.resetsAt ? Date.parse(l.resetsAt) : NaN
+    let hora = ''
+    if (Number.isFinite(ms)) {
+      const f = new Date(ms)
+      hora = `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`
+      if (ms - ahora > 86_400_000) hora = `${T.dias[f.getDay()]} ${hora}`
+    }
+    return { texto: T.esperaLimiteDe(ventana(l.kind)) + (hora ? ` · ${hora}` : ''), color: C.ambar }
+  }
+  if (d.marcaLimite) return { texto: T.esperaLimite, color: C.ambar }
+  if (d.trabajando) return { texto: T.trabajando + (d.segundoPlano > 0 ? ` +${d.segundoPlano}` : ''), color: C.celeste }
+  if (d.segundoPlano > 0) return { texto: T.esperaPlano(d.segundoPlano), color: C.celeste }
+  return { texto: T.listo, color: C.verde }
+}
+
+// Lo que la sesión dijo con `session.state` y `classic.*`; la Espera se calcula al dibujar.
+const sesion: { status?: 'busy' | 'waiting' | 'idle'; waitingFor?: string; herramienta?: string; marcaLimite: boolean } = { marcaLimite: false }
+
+function anotarEstado(s: { status: 'busy' | 'waiting' | 'idle'; waitingFor?: string } | undefined) {
+  if (!s) return
+  sesion.status = s.status
+  sesion.waitingFor = s.status === 'waiting' ? s.waitingFor : undefined
+  if (s.status !== 'waiting') sesion.herramienta = undefined
+  if (s.status === 'busy') sesion.marcaLimite = false
+}
+
+// Trabajo en segundo plano en marcha: subagentes activos, shells, monitores y workflows (las programadas no cuentan).
+function nSegundoPlano(): number {
+  const enMarcha = foto.trabajos.filter(x => x.estado === 'running' && !x.oculto && x.tipo !== 'programada').length
+  return activos().length + enMarcha
+}
+
+function esperaAhora(trabajando: boolean): EsperaElegida {
+  return espera({ ...sesion, limites: foto.usage?.rateLimits ?? [], trabajando, segundoPlano: nSegundoPlano() }, foto.ahora)
+}
+
 // Cifras ya calculadas que comparten el pie y el panel.
 function cifras() {
   const u = foto.usage
@@ -868,7 +947,8 @@ function segundoPlanoMini(): Parte[] {
 function trozosMini(trabajando: boolean): Parte[][] {
   const T = t()
   const { u, ctxPct } = cifras()
-  const trozos: Parte[][] = [[trabajando ? { texto: T.trabajando, color: C.celeste } : { texto: T.listo, color: C.verde }]]
+  const esp = esperaAhora(trabajando)
+  const trozos: Parte[][] = [[{ texto: esp.texto, color: esp.color }]]
   const plano = segundoPlanoMini()
   if (plano.length > 0) trozos.push(plano)
   if (ctxPct !== undefined) trozos.push([{ texto: `ctx ${barra(ctxPct, 6)} ${Math.round(ctxPct)}%`, color: colorPorciento(ctxPct) }])
@@ -932,6 +1012,7 @@ export const register: Register = on => {
     await cargarTema($)
     await registrarComandos($)
     await refrescarGit($)
+    try { anotarEstado((await $.session.info()).state) } catch { /* sin estado todavía */ }
     await refrescar($)
     $.clock.every(10_000, () => { void refrescar($) })
     $.clock.every(30_000, () => { void refrescarGit($).then(() => refrescar($)) })
@@ -1017,6 +1098,25 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // La Espera: lo que la sesión espera de la persona. Solo se observa; el resultado no cambia.
+  on('session.state', async ($, e, next) => {
+    anotarEstado(e)
+    $.ui.invalidate('ui.render')
+    return next(e)
+  })
+  on('classic.PermissionRequest', async ($, e, next) => {
+    if (e.tool_name) sesion.herramienta = e.tool_name
+    $.ui.invalidate('ui.render')
+    return next(e)
+  })
+  on('classic.StopFailure', async ($, e, next) => {
+    if (e.error === 'rate_limit') {
+      sesion.marcaLimite = true
+      $.ui.invalidate('ui.render')
+    }
+    return next(e)
+  })
+
   on('session.measure', async ($, e, next) => {
     await refrescar($)
     return next(e)
@@ -1030,16 +1130,15 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
     const { ctxPct, limites } = cifras()
     const sep = <Text color={C.alga}> │ </Text>
-    const n = activos().length
+    const esp = esperaAhora(e.props.isWorking)
     return (
       <Box flexDirection="row" height={1} overflow="hidden">
         <Text bold color={C.acento}>◆ {foto.proyecto}</Text>
         {foto.rama ? <Text color={C.tinta}> ⎇ {foto.rama}</Text> : null}
         {sep}
-        {e.props.isWorking ? <Text color={C.celeste}>{t().trabajando}</Text> : <Text color={C.verde}>{t().listo}</Text>}
+        <Text color={esp.color}>{esp.texto}</Text>
         {sep}
         <Text color={C.acento}>{nombreModelo(foto.modelo)}</Text>
-        {n > 0 ? <Text color={C.celeste}>{t().subagentes(n)}</Text> : null}
         {ctxPct !== undefined ? sep : null}
         {ctxPct !== undefined ? <Text color={colorPorciento(ctxPct)}>ctx {Math.round(ctxPct)}%</Text> : null}
         {limites.map(l => (
