@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
-| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y fusionada (PR #13, `6117b73`; 2 leves a pendientes; las paletas, sin ver en pantalla); T16 hecha y fusionada (PR #14, `184818d`; leves a pendientes); T17 hecha en `agent/T17-medir-pantalla` (`c2d0d60`: cuatro arreglos y prueba de humo con Playwright en el CI, Q-82; leves a pendientes), con PR a `version/0.2.0` sin fusionar. Presupuesto de compactaciones: 0 (T17). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
+| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9 hecha y fusionada (PR #13, `6117b73`; 2 leves a pendientes; las paletas, sin ver en pantalla); T16 hecha y fusionada (PR #14, `184818d`; leves a pendientes); T17 hecha en `agent/T17-medir-pantalla` (`c2d0d60`: cuatro arreglos y prueba de humo con Playwright en el CI, Q-82; leves a pendientes), con el PR #15 a `version/0.2.0` sin fusionar y el CI en rojo: `ubuntu-latest` bloquea el sandbox de Chromium (AppArmor) y falla la prueba de humo. Presupuesto de compactaciones: 0 (T17). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
 | **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Mirar el CI del PR de T17 (primera vez que el humo corre con Chromium real) y, en verde, fusionarlo en `version/0.2.0`; con T17 la 0.2 queda sin filas abiertas |
-| **Check** | verde en `c2d0d60` en local (humo omitido: no hay Playwright); CI del PR pendiente |
+| **Siguiente paso** | Con la respuesta a la última pregunta de T17 en `docs/questions.md`: aplicarla, esperar el CI del PR #15 y, en verde, fusionarlo en `version/0.2.0` |
+| **Check** | rojo en el CI del PR #15 (`7992f42`, prueba de humo); verde en local en `c2d0d60` con el humo omitido |
 
 ## Para la próxima publicación
 
