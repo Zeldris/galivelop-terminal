@@ -35,7 +35,16 @@ const TXT = {
     panelCerrado: 'Panel de GVTerm cerrado.',
     panelAbierto: 'Panel de GVTerm abierto.',
     panelEspera: 'El panel se abrirá cuando la terminal sea más ancha.',
-    descPanel: 'GVTerm: abre o cierra el panel de estado',
+    descPanel: 'GVTerm: abre o cierra el panel de estado (full: a ventana entera; mini: una fila sobre el prompt)',
+    panelLleno: 'Panel de GVTerm a ventana entera (Esc lo devuelve a su sitio).',
+    miniPuesto: 'Resumen de GVTerm sobre el prompt.',
+    miniQuitado: 'Resumen de GVTerm quitado.',
+    argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full o /gvterm mini.`,
+    miniSubagentes: (n: number) => `${n} subagente${n === 1 ? '' : 's'}`,
+    miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
+    miniMonitores: (n: number) => `${n} monitor${n === 1 ? '' : 'es'}`,
+    miniWorkflows: (n: number) => `${n} workflow${n === 1 ? '' : 's'}`,
+    miniProgramadas: (n: number) => `${n} programada${n === 1 ? '' : 's'}`,
     descIdioma: 'GVTerm: idioma de la interfaz (es | en)',
     idiomaPuesto: 'GVTerm en castellano.',
     idiomaActual: 'GVTerm está en castellano. Cambia con /gvterm-lang en (inglés) o /gvterm-lang es (castellano).',
@@ -67,7 +76,16 @@ const TXT = {
     panelCerrado: 'GVTerm panel closed.',
     panelAbierto: 'GVTerm panel opened.',
     panelEspera: 'The panel opens once the terminal is wider.',
-    descPanel: 'GVTerm: open or close the status panel',
+    descPanel: 'GVTerm: open or close the status panel (full: whole window; mini: one row above the prompt)',
+    panelLleno: 'GVTerm panel in the whole window (Esc puts it back).',
+    miniPuesto: 'GVTerm summary above the prompt.',
+    miniQuitado: 'GVTerm summary removed.',
+    argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full or /gvterm mini.`,
+    miniSubagentes: (n: number) => `${n} subagent${n === 1 ? '' : 's'}`,
+    miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
+    miniMonitores: (n: number) => `${n} monitor${n === 1 ? '' : 's'}`,
+    miniWorkflows: (n: number) => `${n} workflow${n === 1 ? '' : 's'}`,
+    miniProgramadas: (n: number) => `${n} scheduled`,
     descIdioma: 'GVTerm: interface language (es | en)',
     idiomaPuesto: 'GVTerm in English.',
     idiomaActual: 'GVTerm is in English. Switch with /gvterm-lang es (Spanish) or /gvterm-lang en (English).',
@@ -703,6 +721,71 @@ function cifras() {
   return { u, ctx, ctxPct, limites, cache }
 }
 
+// ── Anchos de la tabla y trozos del mini (funciones puras, T21) ─────────────────────────
+
+// Ancho en celdas de un texto: 2 para los caracteres anchos (CJK, emoji), 1 para el resto.
+export function anchoTexto(s: string): number {
+  let n = 0
+  for (const ch of s) {
+    const c = ch.codePointAt(0) ?? 0
+    const ancho = (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3)
+      || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe6f) || (c >= 0xff00 && c <= 0xff60)
+      || (c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1f64f) || (c >= 0x1f900 && c <= 0x1f9ff)
+    n += ancho ? 2 : 1
+  }
+  return n
+}
+
+// Corta un texto a `ancho` celdas con «…» al final.
+export function cortar(s: string, ancho: number): string {
+  if (anchoTexto(s) <= ancho) return s
+  if (ancho <= 0) return ''
+  let out = ''
+  for (const ch of s) {
+    if (anchoTexto(out + ch) > ancho - 1) break
+    out += ch
+  }
+  return out + '…'
+}
+
+// Las columnas de la tabla de segundo plano, en orden, y las que van alineadas a la derecha.
+export const COLUMNAS = ['desc', 'tipo', 'modelo', 'tokens', 'estado', 'tiempo', 'coste'] as const
+export type Columna = typeof COLUMNAS[number]
+export type Celdas = Record<Columna, string>
+export type AnchosTabla = Record<Columna, number>
+export const A_LA_DERECHA: readonly Columna[] = ['tokens', 'tiempo', 'coste']
+// Espacios entre columnas y mínimo de la descripción.
+export const HUECO = 2
+export const DESC_MIN = 12
+
+// Anchos de cada columna para un Panel de `ancho` columnas. Cada columna mide su texto más largo entre la
+// cabecera y las filas; una sin texto (el Tipo con poco ancho) mide 0 y no sale, ni su hueco. La descripción
+// se queda con el resto (mínimo DESC_MIN); si no cabe, se acorta el Modelo. Columnas más huecos ≤ ancho − 2.
+export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number): AnchosTabla {
+  const dentro = Math.max(0, ancho - 2)
+  const w = { desc: 0 } as AnchosTabla
+  for (const k of COLUMNAS) w[k] = Math.max(...[cab, ...filas].map(f => anchoTexto(f[k] ?? '')))
+  const resto = () => COLUMNAS.filter(k => k !== 'desc').reduce((n, k) => n + (w[k] > 0 ? w[k] + HUECO : 0), 0)
+  w.desc = dentro - resto()
+  if (w.desc < DESC_MIN) {
+    w.modelo = Math.max(0, w.modelo - (DESC_MIN - w.desc))
+    w.desc = Math.max(DESC_MIN, dentro - resto())
+  }
+  return w
+}
+
+// Separador de los trozos del mini.
+export const SEP_MINI = ' │ '
+
+// Qué trozos del mini caben en `ancho` columnas: se quitan desde el final; si ni el primero cabe,
+// se corta con «…». Devuelve cuántos trozos salen y el texto del primero (cortado si hizo falta).
+export function elegirTrozos(textos: string[], ancho: number): { n: number; primero: string } {
+  if (textos.length === 0) return { n: 0, primero: '' }
+  let n = textos.length
+  while (n > 1 && anchoTexto(textos.slice(0, n).join(SEP_MINI)) > ancho) n--
+  return { n, primero: n === 1 ? cortar(textos[0], ancho) : textos[0] }
+}
+
 // ── Panel y comandos ────────────────────────────────────────────────────────────────────
 
 const PANEL = 'gvterm'
@@ -710,6 +793,11 @@ const PANEL = 'gvterm'
 // Ancho del último dibujo del panel y filas pedidas la última vez que se abrió.
 let anchoVisto = 0
 let filasPedidas = 0
+// Si la fila de /gvterm mini está puesta.
+let miniPuesto = false
+
+// Un trozo de texto con su color.
+type Parte = { texto: string; color: string }
 
 // Columnas de arriba por línea: cuatro, dos o una.
 const porLineaDe = (ancho: number) => ancho >= 96 ? 4 : ancho >= 62 ? 2 : 1
@@ -729,9 +817,10 @@ function filasPanel(): number {
   return Math.min(255, Math.max(6, filas))
 }
 
-async function abrirPanel($: EngineInterface) {
+// `lleno`: a ventana entera (`placement: 'full'`); sin pedirlo, el Panel se queda donde esté (un `full` que ya tenía lo conserva).
+async function abrirPanel($: EngineInterface, lleno = false) {
   filasPedidas = filasPanel()
-  return $.ui.open({ id: PANEL, title: t().tituloPanel, rows: filasPedidas })
+  return $.ui.open({ id: PANEL, title: t().tituloPanel, rows: filasPedidas, ...(lleno ? { placement: 'full' as const } : {}) })
 }
 
 // Con el panel abierto, lo vuelve a pedir cuando cambia lo que ocupa.
@@ -740,6 +829,33 @@ async function ajustarPanel($: EngineInterface) {
     if (filasPanel() === filasPedidas) return
     if ((await $.ui.panes()).some(p => p.id === PANEL)) await abrirPanel($)
   } catch { /* sin panel */ }
+}
+
+// Lo que está en marcha, por tipo, para el mini: subagentes, shells, monitores, workflows y programadas.
+function segundoPlanoMini(): Parte[] {
+  const T = t()
+  const en = (tipo: Trabajo['tipo']) => foto.trabajos.filter(x => x.tipo === tipo && x.estado === 'running' && !x.oculto).length
+  const programadas = foto.trabajos.filter(x => x.estado === 'scheduled' && !x.oculto).length
+  const grupos: [number, (n: number) => string, string, string][] = [
+    [activos().length, T.miniSubagentes, '●', C.celeste],
+    [en('shell'), T.miniShells, '●', C.celeste],
+    [en('monitor'), T.miniMonitores, '●', C.celeste],
+    [en('workflow'), T.miniWorkflows, '●', C.celeste],
+    [programadas, T.miniProgramadas, '◌', C.ambar],
+  ]
+  return grupos.filter(g => g[0] > 0).map((g, i) => ({ texto: (i > 0 ? '  ' : '') + `${g[2]} ${g[1](g[0])}`, color: g[3] }))
+}
+
+// Los trozos del mini, en su orden: espera, segundo plano por tipo, contexto y coste. El que no tiene datos no sale.
+function trozosMini(trabajando: boolean): Parte[][] {
+  const T = t()
+  const { u, ctxPct } = cifras()
+  const trozos: Parte[][] = [[trabajando ? { texto: T.trabajando, color: C.celeste } : { texto: T.listo, color: C.verde }]]
+  const plano = segundoPlanoMini()
+  if (plano.length > 0) trozos.push(plano)
+  if (ctxPct !== undefined) trozos.push([{ texto: `ctx ${barra(ctxPct, 6)} ${Math.round(ctxPct)}%`, color: colorPorciento(ctxPct) }])
+  if (u?.cost) trozos.push([{ texto: `$${u.cost.usd.toFixed(2)}${u.cost.hasUnknownPrice ? '+' : ''}`, color: C.tinta }])
+  return trozos
 }
 
 async function alternarPanel($: EngineInterface): Promise<string> {
@@ -752,6 +868,23 @@ async function alternarPanel($: EngineInterface): Promise<string> {
   const r = await abrirPanel($)
   $.ui.invalidate('ui.render')
   return r.isPlaced ? t().panelAbierto : t().panelEspera
+}
+
+// `/gvterm full` abre el Panel a ventana entera; `/gvterm mini` pone o quita la fila sobre el prompt.
+async function ordenPanel($: EngineInterface, args: string): Promise<string> {
+  const a = args.trim().toLowerCase()
+  if (a === '') return alternarPanel($)
+  if (a === 'full') {
+    const r = await abrirPanel($, true)
+    $.ui.invalidate('ui.render')
+    return r.isPlaced ? t().panelLleno : t().panelEspera
+  }
+  if (a === 'mini') {
+    miniPuesto = !miniPuesto
+    $.ui.invalidate('ui.render')
+    return miniPuesto ? t().miniPuesto : t().miniQuitado
+  }
+  return t().argPanelMal(args.trim())
 }
 
 async function registrarComandos($: EngineInterface) {
@@ -799,7 +932,7 @@ export const register: Register = on => {
     return r
   })
 
-  on('command.run', { command: 'gvterm' }, async $ => ({ text: await alternarPanel($) }))
+  on('command.run', { command: 'gvterm' }, async ($, e) => ({ text: await ordenPanel($, e.args) }))
   on('command.run', { command: 'gvterm-lang' }, async ($, e) => ({ text: await cambiarIdioma($, e.args) }))
 
   // La sesión (o un subagente) para y dice qué sigue en vuelo: lo que falta del registro ha acabado.
@@ -909,6 +1042,23 @@ export const register: Register = on => {
     )
   })
 
+  // /gvterm mini: una fila sobre el prompt con la espera, el segundo plano por tipo, el contexto y el coste.
+  // Se quitan trozos desde el final si no caben; la Línea de estado sigue debajo del prompt.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (!miniPuesto || e.plugin !== 'gvterm' || e.props.hasSurvey) return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    const trozos = trozosMini(e.props.isWorking)
+    const ancho = e.props.bodyColumns || e.viewport?.columns || 80
+    const { n, primero } = elegirTrozos(trozos.map(tr => tr.map(p => p.texto).join('')), ancho)
+    const dibujo = n === 1
+      ? [<Text key="t0" color={trozos[0][0].color}>{primero}</Text>]
+      : trozos.slice(0, n).flatMap((tr, i) => [
+        ...(i > 0 ? [<Text key={'s' + i} color={C.alga}>{SEP_MINI}</Text>] : []),
+        ...tr.map((p, j) => <Text key={`t${i}-${j}`} color={p.color}>{p.texto}</Text>),
+      ])
+    return <Box flexDirection="row" height={1} overflow="hidden">{dibujo}</Box>
+  })
+
   // Panel: cuatro columnas (sesión, uso, límites, máquina) y, debajo, la tabla de subagentes.
   // Con poco ancho, las columnas pasan a la línea siguiente en vez de apretarse.
   on('ui.render', { component: 'Pane', requestId: PANEL }, async ($, e) => {
@@ -997,23 +1147,26 @@ export const register: Register = on => {
 
     const tabla = filasTabla(ancho >= 96)
     if (tabla.length > 0) {
-      // Con ancho, la tabla cae bajo las columnas de arriba (cada cuarto); con poco, sin tipo
-      // y con el estado reducido a su icono.
+      // Variante A (T21): 2 espacios entre columnas, cada una mide su texto más largo, la descripción se queda con el
+      // resto y Coste acaba en el borde. Con poco ancho, sin tipo y con el estado reducido a su icono.
       const dentro = ancho - 2
-      const q = Math.floor(dentro / 4)
       const amplia = ancho >= 96
-      // Tipo, solo lo que ocupa su texto más largo (con un cuarto como tope): el resto es para la descripción.
-      const tipoAncho = Math.min(q, Math.max(...[T.tipo, ...tabla.map(f => f.tipo)].map(s => [...(s ?? '')].length)) + 1)
-      const w = amplia
-        ? { desc: 0, tipo: tipoAncho, modelo: q - 7, tokens: 7, estado: 14, tiempo: 11, coste: Math.max(7, q - 25) }
-        : { desc: 0, tipo: 0, modelo: 11, tokens: 6, estado: 3, tiempo: 10, coste: 7 }
-      // Tiempo y Estado caben «↻ in 1h05» y «◌ programada»; la descripción se queda con el resto.
-      w.desc = Math.max(12, dentro - (w.tipo + w.modelo + w.tokens + w.estado + w.tiempo + w.coste))
-      const col = (key: string, ancha: number, hijo: RenderChildren) => ancha > 0
-        ? <Box key={key} width={ancha} flexShrink={0} paddingRight={1}>{hijo}</Box>
-        : null
-      const celda = (key: string, ancha: number, texto: string, color: string, bold = false) =>
-        col(key, ancha, <Text color={color} bold={bold} wrap="truncate-end">{texto}</Text>)
+      const cab: Celdas = {
+        desc: T.subagentesT, tipo: amplia ? T.tipo : '', modelo: amplia ? T.modeloT : T.modelo, tokens: T.tokens,
+        estado: amplia ? T.estado : '', tiempo: T.tiempo, coste: T.coste,
+      }
+      const celdas = (f: Fila): Celdas => ({
+        desc: f.desc, tipo: amplia ? f.tipo : '', modelo: f.modelo, tokens: f.tokens,
+        estado: amplia ? `${f.estado.icono} ${f.estado.texto}` : f.estado.icono, tiempo: f.tiempo, coste: f.coste,
+      })
+      const w = anchosTabla(cab, tabla.map(celdas), ancho)
+      const columnas = COLUMNAS.filter(k => w[k] > 0)
+      const celda = (k: Columna, texto: string, color: string, bold = false, dim = false) => (
+        <Box key={k} width={w[k]} flexShrink={0} marginLeft={k === columnas[0] ? 0 : HUECO}
+          justifyContent={A_LA_DERECHA.includes(k) ? 'flex-end' : 'flex-start'}>
+          <Text color={color} bold={bold} dimColor={dim} wrap="truncate-end">{texto}</Text>
+        </Box>
+      )
       // El separador lleva la leyenda de colores: no gasta una fila más.
       const leyenda = (['running', 'waiting', 'completed', 'failed'] as const).map(estado)
       const usado = leyenda.reduce((n, e) => n + e.texto.length + 4, 2)
@@ -1024,25 +1177,17 @@ export const register: Register = on => {
           <Text color={C.alga}>{'─'.repeat(Math.max(0, dentro - usado))}</Text>
         </Box>,
         <Box key="cab" flexDirection="row">
-          {celda('h0', w.desc, T.subagentesT, C.acento, true)}
-          {celda('h1', w.tipo, T.tipo, C.alga)}
-          {celda('h2', w.modelo, amplia ? T.modeloT : T.modelo, C.alga)}
-          {celda('h3', w.tokens, T.tokens, C.alga)}
-          {celda('h4', w.estado, amplia ? T.estado : '', C.alga)}
-          {celda('h5', w.tiempo, T.tiempo, C.alga)}
-          {celda('h6', w.coste, T.coste, C.alga)}
+          {columnas.map(k => celda(k, cab[k], k === 'desc' ? C.acento : C.alga, k === 'desc'))}
         </Box>,
       )
       for (const f of tabla) {
+        const c = celdas(f)
+        const color: Record<Columna, string> = {
+          desc: C.tinta, tipo: C.alga, modelo: C.acento, tokens: C.tinta, estado: f.estado.color, tiempo: C.tinta, coste: C.tinta,
+        }
         partes.push(
           <Box key={f.id} flexDirection="row">
-            {celda('c0', w.desc, f.desc, C.tinta)}
-            {celda('c1', w.tipo, f.tipo, C.alga)}
-            {celda('c2', w.modelo, f.modelo, C.acento)}
-            {celda('c3', w.tokens, f.tokens, C.tinta)}
-            {celda('c4', w.estado, amplia ? `${f.estado.icono} ${f.estado.texto}` : f.estado.icono, f.estado.color)}
-            {celda('c5', w.tiempo, f.tiempo, C.tinta)}
-            {celda('c6', w.coste, f.coste, C.tinta)}
+            {columnas.map(k => celda(k, c[k], color[k], false, k === 'tipo'))}
           </Box>,
         )
       }

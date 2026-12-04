@@ -1,0 +1,244 @@
+import { expect, test, mock } from 'claude-code/testing'
+import { anchoTexto, anchosTabla, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
+import type { Celdas } from './register'
+
+// T21: la tabla de segundo plano del Panel (variante A), `/gvterm full` y `/gvterm mini` (M1).
+// Las filas son las del prototipo con el que se eligió el diseño.
+
+const ANCHOS = [80, 96, 120, 160]
+
+// desc, tipo, modelo, esfuerzo, tokens, estado, tiempo, coste
+const FILAS: [string, string, string, string, string, string, string, string][] = [
+  ['Arreglos de la revisión de T10 (4 hallazgos)', 'gw-worker', 'Sonnet 5.5', 'med', '45k', '● trabaja', '4m10', '$0.21'],
+  ['Revisión del diff de T10 contra origin/main', 'gw-reviewer', 'Opus 5.5', 'high', '182k', '✓ terminado', '11m32', '$2.47'],
+  ['Buscar dónde se dibuja la banda del prompt', 'Explore', 'Haiku 5.5', '', '9k', '✓ terminado', '38s', '$0.01'],
+  ['claude plugin test mod', 'shell', '', '', '', '● trabaja', '1m05', ''],
+  ['CI del PR #18', 'monitor', '', '', '', '● trabaja', '6m40', ''],
+  ['↳ bash .claude/gw/scripts/push.sh agent/T10-segundo-plano', 'shell', '', '', '', '✗ falló', '12s', ''],
+  ['Mirar el CI de version/0.3.0', 'programada', '', '', '', '◌ programada', '↻ en 12m', ''],
+  ['Tarea b7f3e2 lanzada antes de cargar el mod', 'desconocido', '', '', '', '? desconocido', '0s', ''],
+]
+
+// Las celdas como las pinta el Panel: con ≥96 columnas, Tipo, «Modelo · esfuerzo» y Estado con texto.
+function celdas(ancho: number): { cab: Celdas; filas: Celdas[] } {
+  const amplia = ancho >= 96
+  const cab: Celdas = { desc: 'SEGUNDO PLANO', tipo: amplia ? 'Tipo' : '', modelo: amplia ? 'Modelo · esfuerzo' : 'Modelo',
+    tokens: 'Tokens', estado: amplia ? 'Estado' : '', tiempo: 'Tiempo', coste: 'Coste' }
+  const filas = FILAS.map(([desc, tipo, modelo, ef, tokens, estado, tiempo, coste]): Celdas => ({
+    desc, tipo: amplia ? tipo : '', modelo: modelo + (amplia && ef ? ' · ' + ef : ''), tokens,
+    estado: amplia ? estado : estado[0], tiempo, coste,
+  }))
+  return { cab, filas }
+}
+
+// Ancho que ocupa la tabla: columnas más 2 espacios entre las que salen.
+const ocupa = (w: Record<string, number>) => {
+  const s = COLUMNAS.filter(k => w[k] > 0)
+  return s.reduce((n, k) => n + w[k], 0) + HUECO * (s.length - 1)
+}
+
+test('anchosTabla: nunca pasa de ancho − 2 y, con descripción larga, Coste acaba en el borde', () => {
+  for (const ancho of ANCHOS) {
+    const { cab, filas } = celdas(ancho)
+    const w = anchosTabla(cab, filas, ancho)
+    expect(ocupa(w)).toBeLessThanOrEqual(ancho - 2)
+    expect(w.desc).toBeGreaterThanOrEqual(DESC_MIN)
+    expect(ocupa(w)).toBe(ancho - 2) // la descripción se queda con el resto: Coste llega al borde derecho
+  }
+})
+
+test('anchosTabla: cada columna mide su texto más largo, con la cabecera', () => {
+  const { cab, filas } = celdas(160)
+  const w = anchosTabla(cab, filas, 160)
+  expect(w.tipo).toBe('desconocido'.length)
+  expect(w.modelo).toBe('Modelo · esfuerzo'.length)
+  expect(w.tokens).toBe('Tokens'.length)
+  expect(w.estado).toBe('? desconocido'.length)
+  expect(w.tiempo).toBe('↻ en 12m'.length)
+  expect(w.coste).toBe('Coste'.length)
+})
+
+test('anchosTabla: con menos de 96 columnas no sale Tipo y Estado es solo el icono', () => {
+  for (const ancho of [80, 62]) {
+    const { cab, filas } = celdas(ancho)
+    const w = anchosTabla(cab, filas, ancho)
+    expect(w.tipo).toBe(0)
+    expect(w.estado).toBe(1)
+    expect(ocupa(w)).toBeLessThanOrEqual(ancho - 2)
+  }
+  const { cab, filas } = celdas(96)
+  expect(anchosTabla(cab, filas, 96).tipo).toBeGreaterThan(0)
+})
+
+test('anchosTabla: si la descripción ya está en 12 y no cabe, se corta el Modelo', () => {
+  const { cab, filas } = celdas(160)
+  const natural = anchosTabla(cab, filas, 160)
+  const ancho = 2 + ocupa({ ...natural, desc: DESC_MIN }) - 5 // 5 celdas menos de las que hacen falta
+  const w = anchosTabla(cab, filas, ancho)
+  expect(w.desc).toBe(DESC_MIN)
+  expect(w.modelo).toBe(natural.modelo - 5)
+  expect(ocupa(w)).toBe(ancho - 2)
+  expect({ ...w, modelo: natural.modelo }).toEqual({ ...natural, desc: DESC_MIN })
+})
+
+test('anchoTexto cuenta los caracteres anchos por dos', () => {
+  expect(anchoTexto('◌ programada')).toBe(12)
+  expect(anchoTexto('日本')).toBe(4)
+})
+
+test('elegirTrozos: cae desde el final y, si ni el primero cabe, lo corta con «…»', () => {
+  const textos = ['● trabajando', '● 2 subagentes  ● 2 shells', 'ctx ▰▰▰▱▱▱ 54%', '$3.21']
+  const junto = (n: number) => textos.slice(0, n).join(SEP_MINI)
+  expect(elegirTrozos(textos, 200).n).toBe(4)
+  expect(elegirTrozos(textos, anchoTexto(junto(4))).n).toBe(4)
+  expect(elegirTrozos(textos, anchoTexto(junto(4)) - 1).n).toBe(3) // primero se va el coste
+  expect(elegirTrozos(textos, anchoTexto(junto(3)) - 1).n).toBe(2) // luego el contexto
+  expect(elegirTrozos(textos, anchoTexto(junto(2)) - 1).n).toBe(1) // luego el segundo plano
+  expect(elegirTrozos(textos, 12)).toEqual({ n: 1, primero: '● trabajando' })
+  expect(elegirTrozos(textos, 11)).toEqual({ n: 1, primero: '● trabajan…' })
+  expect(elegirTrozos([], 10).n).toBe(0)
+})
+
+// ── Con el motor ───────────────────────────────────────────────────────────────────────
+
+const pane = (cols: number) => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
+  props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'inline', scroll: { offset: 0, bodyRows: 30 }, view: {} } }) as any
+const banda = (cols: number, isWorking = true) => ({ plugin: 'gvterm', component: 'AbovePrompt', surface: 'terminal',
+  props: { hasSurvey: false, isCollapsed: false, isWorking, maxRows: 5, bodyColumns: cols, scroll: { offset: 0, bodyRows: 5 }, view: {} } }) as any
+
+const T0 = 1_000_000
+
+// Una sesión con dos subagentes, dos shells, un monitor y una programada en marcha, contexto al 54 % y $3.21.
+// `vacia`: sin subagentes ni cifras.
+function montar($: any, on: any, vacia = false) {
+  mock.clock(on, { now: T0 })
+  const abiertos: any[] = []
+  let abierto = false
+  const agente = (id: string, tipo: string, modelo: string) => ({ id, description: 'tarea ' + id, label: id, type: tipo, status: 'running',
+    taskStatus: 'running', model: modelo, effort: 'medium', tokenCount: 45_000, startTime: T0 - 250_000, cost: { usd: 0.21 } })
+  const salidas: Record<string, any> = { 'sleep 1': { backgroundTaskId: 'b1' }, 'sleep 2': { backgroundTaskId: 'b2' },
+    'gh run watch': { taskId: 'm1' }, 'cron': { id: 'c1', recurring: false, nextFireAt: T0 + 12 * 60_000 } }
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('ui.open', (_: any, e: any) => { abiertos.push(e); abierto = true; return { value: { isPlaced: true } } })
+  on('ui.panes', () => ({ value: abierto ? [{ id: 'gvterm' }] : [] }) as any)
+  on('ui.close', () => { abierto = false; return { value: undefined } as any })
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.toast', () => ({ value: undefined }) as any)
+  on('agent.list', () => ({ value: vacia ? [] : [agente('a', 'gw-worker', 'claude-sonnet-5-5'), agente('b', 'gw-reviewer', 'claude-opus-5-5')] }) as any)
+  on('session.usage', () => {
+    if (vacia) throw new Error('sin cifras')
+    return { value: { context: { percent: 54, tokens: 86_000, window: 160_000 }, cost: { usd: 3.21 }, rateLimits: [] } } as any
+  })
+  on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }) as any)
+  on('turn.complete', () => ({ text: '' }) as any)
+  on('tool.call', (_: any, e: any) => ({ result: salidas[e.command] ?? {} }) as any)
+  const preparar = async () => {
+    await $.tool.call({ tool: 'Bash', command: 'sleep 1', description: 'claude plugin test mod', run_in_background: true } as any)
+    await $.tool.call({ tool: 'Bash', command: 'sleep 2', description: 'push de la rama', run_in_background: true } as any)
+    await $.tool.call({ tool: 'Monitor', command: 'gh run watch', description: 'CI del PR #18' } as any)
+    await $.tool.call({ tool: 'CronCreate', command: 'cron', cron: '* * * * *', prompt: 'Mirar el CI de version/0.3.0' } as any)
+    await $.turn.complete({ answer: '' } as any)
+  }
+  const orden = (args: string) => $.command.run({ command: 'gvterm', args } as any)
+  return { abiertos, preparar, orden }
+}
+
+const textos = async (v: any) => ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
+
+test('la tabla: 2 espacios entre columnas, cifras a la derecha, Tipo atenuado, Modelo en acento, a 80, 96, 120 y 160', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  for (const ancho of ANCHOS) {
+    const v = await $.ui.mount(pane(ancho))
+    const caja = async (k: string) => (await v.find({ key: k } as any)) as any
+    const anchos: Record<string, number> = {}
+    for (const k of COLUMNAS) anchos[k] = (await caja(k))?.props.width ?? 0
+    expect(ocupa(anchos)).toBe(ancho - 2) // nunca más ancha que ancho − 2 y Coste en el borde derecho
+    for (const k of COLUMNAS.filter(k => anchos[k] > 0)) {
+      expect((await caja(k)).props.marginLeft ?? 0).toBe(k === 'desc' ? 0 : HUECO)
+      expect((await caja(k)).props.justifyContent ?? 'flex-start').toBe(A_LA_DERECHA.includes(k) ? 'flex-end' : 'flex-start')
+    }
+    expect((await v.find({ type: 'Text', text: /^gw-worker$/ }) as any)?.props.dimColor).toBe(ancho >= 96 ? true : undefined)
+    expect(anchos.tipo > 0).toBe(ancho >= 96)
+    expect(!!(await v.find({ type: 'Text', text: /^Tipo$/ }))).toBe(ancho >= 96)
+    expect(!!(await v.find({ type: 'Text', text: /^● trabaja$/ }))).toBe(ancho >= 96)
+    expect(anchos.estado).toBe(ancho >= 96 ? '◌ programada'.length : 1)
+    expect((await v.find({ type: 'Text', text: /^Sonnet 5\.5/ }) as any)?.props.color).toBe('#8f82ee')
+    await v.unmount()
+  }
+})
+
+test('/gvterm full abre el Panel a ventana entera; /gvterm sin argumento lo deja como estaba', async ($, on) => {
+  const m = montar($, on)
+  expect((await m.orden('full')).text).toBe('Panel de GVTerm a ventana entera (Esc lo devuelve a su sitio).')
+  expect(m.abiertos.at(-1).placement).toBe('full')
+  expect((await m.orden('')).text).toBe('Panel de GVTerm cerrado.') // abierto, /gvterm lo cierra
+  expect((await m.orden('')).text).toBe('Panel de GVTerm abierto.')
+  expect(m.abiertos.at(-1).placement).toBeUndefined()
+  expect((await m.orden('otra')).text).toContain('/gvterm full o /gvterm mini')
+})
+
+test('/gvterm mini pone y quita la fila sobre el prompt', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  const sinFila = await $.ui.mount(banda(160))
+  expect(await textos(sinFila)).toEqual([])
+  await sinFila.unmount()
+  expect((await m.orden('mini')).text).toBe('Resumen de GVTerm sobre el prompt.')
+  const v = await $.ui.mount(banda(160))
+  expect((await textos(v)).join('')).toContain('$3.21')
+  await v.unmount()
+  expect((await m.orden('mini')).text).toBe('Resumen de GVTerm quitado.')
+  const otra = await $.ui.mount(banda(160))
+  expect(await textos(otra)).toEqual([])
+  await otra.unmount()
+})
+
+test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  await m.orden('mini')
+  const COMPLETO = '● trabajando │ ● 2 subagentes  ● 2 shells  ● 1 monitor  ◌ 1 programada │ ctx ▰▰▰▱▱▱ 54% │ $3.21'
+  const SIN_COSTE = COMPLETO.slice(0, COMPLETO.lastIndexOf(SEP_MINI))
+  const SIN_CTX = SIN_COSTE.slice(0, SIN_COSTE.lastIndexOf(SEP_MINI))
+  const SOLO_PRIMERO = '● trabajando'
+  const dibujado = async (cols: number, isWorking = true) => {
+    const v = await $.ui.mount(banda(cols, isWorking))
+    const out = (await textos(v)).join('')
+    const raiz: any = await v.drawn()
+    await v.unmount()
+    return { out, alto: raiz.props.height }
+  }
+  for (const [cols, esperado] of [[160, COMPLETO], [120, COMPLETO], [anchoTexto(COMPLETO), COMPLETO], [96, COMPLETO],
+    [anchoTexto(COMPLETO) - 1, SIN_COSTE], [anchoTexto(SIN_COSTE) - 1, SIN_CTX], [anchoTexto(SIN_CTX) - 1, SOLO_PRIMERO],
+    [80, SIN_CTX], [12, SOLO_PRIMERO], [11, '● trabajan…']] as [number, string][]) {
+    const d = await dibujado(cols)
+    expect(d.out).toBe(esperado)
+    expect(anchoTexto(d.out)).toBeLessThanOrEqual(cols)
+    expect(d.alto).toBe(1)
+  }
+  expect((await dibujado(160, false)).out).toBe(COMPLETO.replace('● trabajando', '✓ lista'))
+  // Los colores: el separador en alga, el Nivel del contexto en verde, en marcha en celeste y programada en ámbar.
+  const v = await $.ui.mount(banda(160))
+  const color = async (re: RegExp) => ((await v.find({ type: 'Text', text: re })) as any)?.props.color
+  expect(await color(/^ │ $/)).toBe('#8fb09e')
+  expect(await color(/^ctx /)).toBe('#3fb27f')
+  expect(await color(/^● 2 subagentes$/)).toBe('#1aa6df')
+  expect(await color(/^ {2}◌ 1 programada$/)).toBe('#e0a526')
+  await v.unmount()
+})
+
+test('el mini, sin segundo plano ni cifras, solo dice la espera; en inglés, con sus palabras', async ($, on) => {
+  const m = montar($, on, true)
+  await $.turn.complete({ answer: '' } as any)
+  await m.orden('mini')
+  const v = await $.ui.mount(banda(160, false))
+  expect((await textos(v)).join('')).toBe('✓ lista')
+  await v.unmount()
+  await m.preparar()
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  const w = await $.ui.mount(banda(160))
+  expect((await textos(w)).join('')).toBe('● working │ ● 2 shells  ● 1 monitor  ◌ 1 scheduled')
+  await w.unmount()
+})
