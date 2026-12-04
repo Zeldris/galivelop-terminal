@@ -77,7 +77,10 @@
     "claude plugin test mod",
     "python3 .claude/gw/scripts/ci-local.py --validate",
     "python3 scripts/check_changelog.py",
-    "python3 -m unittest discover -s scripts"
+    "python3 -m unittest discover -s scripts",
+    "bash installer/cargo.sh fmt --all --check",
+    "bash installer/cargo.sh clippy -q --workspace --all-targets -- -D warnings",
+    "bash installer/cargo.sh test -q --workspace"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,
@@ -312,7 +315,7 @@
   "ciNodeDirs": [
     "."
   ],
-  "ciRustDirs": [],
+  "ciRustDirs": ["installer"],
   "ciIgnore": [],
   "releaseDocs": [],
   "marketingSheets": {

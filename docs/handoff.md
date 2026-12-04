@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T15-temperaturas` (PR a `version/0.1.0`); T6 sigue en `agent/T6-nucleo-instalador` |
-| **Fase / tarea** | T15 hecha (coretemp y radeon en la temperatura de la Máquina). T6: diseño cerrado (Q-51 a Q-57), sin código |
+| **Rama** | `agent/T6-nucleo-instalador`, desde `origin/version/0.1.0` (con T15 ya fusionada, PR #8) |
+| **Fase / tarea** | T6 hecha: ficha en [`docs/tasks/T6.md`](tasks/T6.md), los 6 pasos cerrados; núcleo del Instalador en `installer/nucleo` (Rutas, detección, Mod con la CLI, aplicar y quitar el Tema en los 6 Emuladores; 62 tests); dos revisiones de bloque sin nada grave ni medio, lo leve en `docs/records/pending.md`. Presupuesto de compactaciones: 2 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | PR de T15 a `version/0.1.0`; luego volver a `agent/T6-nucleo-instalador`: comprobar el contenedor `gvterm-dev` y escribir `docs/tasks/T6.md`. Q-50: se confirma en T13 |
-| **Check** | `check` de `.claude/gw.json` (6 órdenes): verde |
+| **Siguiente paso** | PR #9 (`agent/T6-nucleo-instalador` → `version/0.1.0`) abierto el 2026-12-04 con la confirmación de la persona: fusionarlo con el CI del PR en verde (`ci-status.py`) y luego T7, interfaz Tauri del Instalador (`python3 .claude/gw/scripts/roadmap.py show T7`). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Cargo: `bash installer/cargo.sh test` |
+| **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde en local; CI verde en `583f233` (paso 5) |
 
 ## Para la próxima publicación
 
@@ -25,11 +25,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-04 — T5: generador y Temas de terminal en `themes/`, con tests.
-2. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
-3. 2026-12-04 — 0.0.0 en `main` (PR #4 y #5) y tag `v0.0.0`.
-4. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
-5. 2026-12-03 — T2: DDD del repo (glosario, ADR 0001-0005, roadmap).
+1. 2026-12-04 — T15: temperatura con `coretemp` y `radeon`, PR #8 a `version/0.1.0`.
+2. 2026-12-04 — T5: generador y Temas de terminal en `themes/`, con tests.
+3. 2026-12-04 — T4: repo partido y check del `CHANGELOG.md`, PR #6 a `version/0.1.0`.
+4. 2026-12-04 — 0.0.0 en `main` (PR #4 y #5) y tag `v0.0.0`.
+5. 2026-12-03 — T3: marca en `docs/marca.md`, PR #3 a `version/0.0.0`.
 
 ## Pendiente
 
