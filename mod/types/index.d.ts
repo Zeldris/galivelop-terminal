@@ -18,6 +18,8 @@ export type Trabajo = {
   conAgente?: boolean
   // Ya se avisó de su fin.
   avisado?: boolean
+  // Terminada hace más de un rato: sigue en el registro (para un aviso tardío) pero no se pinta.
+  oculto?: boolean
 }
 
 declare module 'claude-code' {

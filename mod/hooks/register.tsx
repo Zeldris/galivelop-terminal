@@ -399,20 +399,32 @@ function estado(s: AgentInfo['status']): { icono: string; texto: string; color: 
 // Se cambia el tag de forma si cambian los campos de Trabajo (lo guardado con otro tag se lee vacío).
 const registro = atom({ plugin: 'gvterm', key: 'trabajos' } as const, [], { shape: 'trabajos-1' })
 
-async function anotar($: EngineInterface, cambio: (lista: Trabajo[]) => Trabajo[]) {
+// Dice si el registro cambió (no si la función devolvió otra lista con lo mismo).
+async function anotar($: EngineInterface, cambio: (lista: Trabajo[]) => Trabajo[]): Promise<boolean> {
+  let cambio_ = false
   try {
-    await update($, registro, cambio)
-  } catch { /* sin registro */ }
+    await update($, registro, l => {
+      const n = cambio(l)
+      cambio_ = n.length !== l.length || n.some((x, i) => x !== l[i])
+      return cambio_ ? n : l
+    })
+  } catch { return false }
+  return cambio_
 }
 
 const primeraLinea = (x: unknown, tope = 80) => typeof x === 'string' ? x.trim().split('\n')[0].slice(0, tope) : ''
 
 // Altas y bajas por lo que devolvió la herramienta (la salida llega sin cambiar).
-async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida: any) {
-  if (!salida || typeof salida !== 'object') return
+// Devuelve true solo si dio de alta, de baja o cambió algo del registro.
+async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida: any): Promise<boolean> {
+  if (!salida || typeof salida !== 'object') return false
   const ahora = await $.clock.now()
   const agente = typeof e.agentId === 'string' && e.agentId ? e.agentId : undefined
-  const alta = (t: Pick<Trabajo, 'id' | 'tipo' | 'desc' | 'estado'> & Partial<Trabajo>) =>
+  let cambio = false
+  const alta = async (t: Pick<Trabajo, 'id' | 'tipo' | 'desc' | 'estado'> & Partial<Trabajo>) => {
+    cambio = (await altaEn(t)) || cambio
+  }
+  const altaEn = (t: Pick<Trabajo, 'id' | 'tipo' | 'desc' | 'estado'> & Partial<Trabajo>) =>
     anotar($, l => [...l.filter(x => x.id !== t.id), { inicio: ahora, fin: null, agente, ...t }])
   const texto = (x: unknown) => typeof x === 'string' && x !== ''
   switch (e.tool) {
@@ -441,26 +453,24 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
       break
     case 'ScheduleWakeup':
       if (salida.stopped === true) {
-        await anotar($, l => l.filter(x => !x.despertar))
+        cambio = (await anotar($, l => l.filter(x => !x.despertar))) || cambio
       } else if (typeof salida.scheduledFor === 'number') {
         await alta({ id: `despertar-${salida.scheduledFor}`, tipo: 'programada', estado: 'scheduled',
           desc: primeraLinea(e.reason), repite: false, salta: salida.scheduledFor, despertar: true })
       }
       break
     case 'CronDelete':
-      if (texto(salida.id)) await anotar($, l => l.filter(x => x.id !== salida.id))
+      if (texto(salida.id)) cambio = (await anotar($, l => l.filter(x => x.id !== salida.id))) || cambio
       break
     case 'TaskStop':
       if (texto(salida.task_id)) {
-        await anotar($, l => l.map(x => x.id === salida.task_id && x.estado === 'running'
-          ? { ...x, estado: 'killed', fin: ahora } : x))
+        cambio = (await anotar($, l => l.map(x => x.id === salida.task_id && x.estado === 'running'
+          ? { ...x, estado: 'killed', fin: ahora } : x))) || cambio
       }
       break
   }
+  return cambio
 }
-
-// Las herramientas que dan de alta o de baja Trabajo en segundo plano; las demás no refrescan nada.
-const HERRAMIENTAS_FONDO = new Set(['Bash', 'Monitor', 'Workflow', 'CronCreate', 'ScheduleWakeup', 'CronDelete', 'TaskStop'])
 
 const ESTADO_AVISO: Record<string, Trabajo['estado']> = {
   completed: 'completed', failed: 'failed', killed: 'killed', stopped: 'killed',
@@ -476,13 +486,16 @@ async function oirAviso($: EngineInterface, texto: string) {
   const estado = ESTADO_AVISO[campo(texto, 'status')]
   if (!id || !estado) return
   let agentes: AgentInfo[] = []
-  try { agentes = await $.agent.list() } catch { /* sin agentes */ }
+  let sabeAgentes = true
+  try { agentes = await $.agent.list() } catch { sabeAgentes = false }
   if (agentes.some(a => a.id === id)) return
+  // Un subagente que ya no sale en la lista pero se vio: no es un trabajo desconocido.
+  const noCrear = !sabeAgentes || vistos.has(id)
   const ahora = await $.clock.now()
   const resumen = campo(texto, 'summary')
   await anotar($, l => {
     const q = l.find(x => x.id === id)
-    if (!q) return [...l, { id, tipo: 'desconocido', desc: resumen || id, estado, inicio: ahora, fin: ahora }]
+    if (!q) return noCrear ? l : [...l, { id, tipo: 'desconocido', desc: resumen || id, estado, inicio: ahora, fin: ahora }]
     return q.estado === 'running' || q.estado === 'scheduled'
       ? l.map(x => x === q ? { ...x, estado, fin: ahora } : x)
       : l
@@ -490,11 +503,12 @@ async function oirAviso($: EngineInterface, texto: string) {
 }
 
 // Los shells que acaban con la respuesta final de su subagente: lo dice la API, no se deduce.
+// El motor los corta ahí, así que quedan detenidos, no terminados.
 async function oirFinDeAgente($: EngineInterface, agentId: string | undefined) {
   if (!agentId) return
   const ahora = await $.clock.now()
   await anotar($, l => l.some(x => x.conAgente && x.agente === agentId && x.estado === 'running')
-    ? l.map(x => x.conAgente && x.agente === agentId && x.estado === 'running' ? { ...x, estado: 'completed', fin: ahora } : x)
+    ? l.map(x => x.conAgente && x.agente === agentId && x.estado === 'running' ? { ...x, estado: 'killed', fin: ahora } : x)
     : l)
 }
 
@@ -505,18 +519,22 @@ async function limpiarRegistro($: EngineInterface, ahora: number): Promise<{ tab
   try {
     tabla = await update($, registro, l => {
       recien = []
-      const sigue = l.filter(x => {
-        if (x.fin !== null) return ahora - x.fin < RESTO_MS
+      // Las terminadas no se borran (un aviso tardío no debe crear otra fila): pasado RESTO_MS quedan ocultas.
+      const nueva = l.map(x => {
+        if (x.oculto) return x
+        if (x.fin !== null) {
+          if (ahora - x.fin >= RESTO_MS) return { ...x, oculto: true }
+          if (x.avisado) return x
+          recien.push(x)
+          return { ...x, avisado: true }
+        }
         // Una de un salto desaparece cuando pasa su hora; una que se repite sigue hasta CronDelete.
-        return !(x.estado === 'scheduled' && !x.repite && x.salta !== undefined && ahora >= x.salta)
+        return x.estado === 'scheduled' && !x.repite && x.salta !== undefined && ahora >= x.salta
+          ? { ...x, fin: ahora, oculto: true } : x
       })
-      const nueva = sigue.map(x => {
-        if (x.fin === null || x.avisado) return x
-        recien.push(x)
-        return { ...x, avisado: true }
-      })
-      return nueva.length === l.length && recien.length === 0 ? l : nueva
+      return nueva.some((x, i) => x !== l[i]) ? nueva : l
     })
+    tabla = tabla.filter(x => !x.oculto)
   } catch { /* sin registro */ }
   return { tabla, recien }
 }
@@ -770,10 +788,8 @@ export const register: Register = on => {
   // Altas y bajas del Trabajo en segundo plano: se oye la salida de la herramienta sin cambiarla.
   on('tool.call', async ($, e, next) => {
     const r = await next(e)
-    if (!HERRAMIENTAS_FONDO.has(e.tool)) return r
     try {
-      await oirHerramienta($, e as Record<string, any>, r.result)
-      void refrescar($).catch(() => {})
+      if (await oirHerramienta($, e as Record<string, any>, r.result)) void refrescar($).catch(() => {})
     } catch { /* sin registro */ }
     return r
   })

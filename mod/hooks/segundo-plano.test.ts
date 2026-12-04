@@ -26,8 +26,14 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   on('ui.close', () => ({ value: undefined }) as any)
   on('ui.invalidate', () => ({ value: undefined }) as any)
   on('ui.toast', (_: any, e: any) => { toasts.push(e); return { value: undefined } as any })
-  on('agent.list', () => ({ value: agentes }) as any)
-  on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }) as any)
+  const llamadas = { agentes: 0, procesos: 0 }
+  const lista = { falla: false }
+  on('agent.list', () => {
+    llamadas.agentes++
+    if (lista.falla) throw new Error('sin lista')
+    return { value: agentes } as any
+  })
+  on('process.run', () => { llamadas.procesos++; return { value: { exitCode: 0, stdout: '', stderr: '' } } as any })
   on('turn.complete', () => ({ text: '' }) as any)
   on('tool.call', (_: any, e: any) => ({ result: salidas[e.tool] ?? {} }) as any)
   on('prompt.submit', (_: any, e: any) => ({ text: e.text }) as any)
@@ -41,7 +47,7 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   }
   const abrir = () => $.command.run({ command: 'gvterm', args: '' } as any)
   const fin = (text: string) => $.prompt.submit({ text, origin: { kind: 'task-notification' } } as any)
-  return { reloj, asked, toasts, turno, texto, abrir, fin }
+  return { reloj, asked, toasts, llamadas, lista, turno, texto, abrir, fin }
 }
 
 test('un shell en segundo plano sale con su descripción, tipo, estado y celdas vacías', async ($, on) => {
@@ -196,7 +202,7 @@ test('TaskStop deja el trabajo detenido', async ($, on) => {
   expect(await m.texto(160, /^✗ detenido$/)).toBeTruthy()
 })
 
-test('backgroundEndsWithFinalResponse: acaba con el turno de su subagente, no con el de la sesión', async ($, on) => {
+test('backgroundEndsWithFinalResponse: el motor lo corta con el turno de su subagente (detenido), no con el de la sesión', async ($, on) => {
   const m = montar($, on, { Bash: { backgroundTaskId: 'b1', backgroundEndsWithFinalResponse: true } })
   await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno', agentId: 'ag7' } as any)
   await m.turno()
@@ -204,7 +210,8 @@ test('backgroundEndsWithFinalResponse: acaba con el turno de su subagente, no co
   await m.turno({ agentId: 'otro' })
   expect(await m.texto(160, /^● trabaja$/)).toBeTruthy()
   await m.turno({ agentId: 'ag7' })
-  expect(await m.texto(160, /^✓ terminado$/)).toBeTruthy()
+  expect(await m.texto(160, /^✗ detenido$/)).toBeTruthy()
+  expect(await m.texto(160, /^✓ terminado$/)).toBeFalsy()
 })
 
 test('el trabajo de un subagente lleva «↳ » delante', async ($, on) => {
@@ -283,4 +290,59 @@ test('en inglés, la programada dice «in 1h05» y «scheduled»', async ($, on)
   expect(await m.texto(160, /^in 1h05$/)).toBeTruthy()
   expect(await m.texto(160, /^◌ scheduled$/)).toBeTruthy()
   expect(await m.texto(160, /^BACKGROUND$/)).toBeTruthy()
+})
+
+test('un aviso tardío de un trabajo ya oculto no crea otra fila ni otro aviso', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' }, TaskStop: { task_id: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
+  await $.tool.call({ tool: 'TaskStop', task_id: 'b1' } as any)
+  await m.turno()
+  expect(m.toasts.length).toBe(1)
+  await m.reloj.advance(3 * MIN)
+  await m.turno()
+  expect(await m.texto(160, /^Uno$/)).toBeFalsy()
+  await m.fin(aviso('b1', 'killed', 'Background command "a" was stopped'))
+  await m.turno()
+  expect(await m.texto(160, /desconocido|was stopped/)).toBeFalsy()
+  expect(await m.texto(160, /SEGUNDO PLANO/)).toBeFalsy()
+  expect(m.toasts.length).toBe(1)
+})
+
+test('el aviso de un subagente visto que ya no sale en la lista no crea «desconocido»', async ($, on) => {
+  const ag = { id: 'a1', description: 'sub', label: 'a1', type: 'gw-worker', status: 'running', model: 'x', tokenCount: 0, startTime: 0 }
+  const agentes = [ag]
+  const m = montar($, on, {}, agentes)
+  await m.turno()
+  agentes.length = 0
+  await m.reloj.advance(5 * MIN)
+  await m.fin(aviso('a1', 'completed', 'Agent "sub" completed'))
+  await m.turno()
+  expect(await m.texto(160, /desconocido/)).toBeFalsy()
+})
+
+test('si agent.list lanza, un aviso de un id sin fila no crea «desconocido»', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
+  m.lista.falla = true
+  await m.fin(aviso('zz9', 'completed', 'Algo'))
+  // Con la lista caída, el aviso de una fila del registro sí la cierra.
+  await m.fin(aviso('b1', 'completed', 'ok'))
+  m.lista.falla = false
+  await m.turno()
+  expect(await m.texto(160, /desconocido/)).toBeFalsy()
+  expect(await m.texto(160, /^Algo$/)).toBeFalsy()
+  expect(await m.texto(160, /^✓ terminado$/)).toBeTruthy()
+})
+
+test('un Bash sin backgroundTaskId no refresca; con backgroundTaskId sí', async ($, on) => {
+  const salidas: Record<string, any> = { Bash: { stdout: 'hola' } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'Bash', command: 'ls' } as any)
+  await m.reloj.advance(1)
+  expect(m.llamadas.agentes).toBe(0)
+  expect(m.llamadas.procesos).toBe(0)
+  salidas.Bash = { backgroundTaskId: 'b1' }
+  await $.tool.call({ tool: 'Bash', command: 'sleep 9' } as any)
+  await m.reloj.advance(1)
+  expect(m.llamadas.agentes).toBeGreaterThan(0)
 })
