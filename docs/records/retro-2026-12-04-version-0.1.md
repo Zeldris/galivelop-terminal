@@ -2,7 +2,9 @@
 
 **Fecha:** 2026-12-04 · **Rama:** `version/0.1.0` · **Antes de:** PR a `main`
 
-**Estado:** pendiente de la persona.
+**Estado:** aprobada por la persona el 2026-12-04 (P1 a P4, Q-75 a Q-78). Aplicadas en la rama: P1
+(`scripts/check_changelog.py` exige el id de cada tarea hecha de la versión, con sus tests) y P4 (T17 en el roadmap,
+para la 0.2). P2 y P3, para el flujo, en «For Galivelop-workflow».
 
 ## Medidas (gw-opt-tokens)
 

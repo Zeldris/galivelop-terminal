@@ -11,7 +11,7 @@
 | **Rama** | `version/0.1.0` (PR #10 de T7 fusionado en `83918f1`) |
 | **Fase / tarea** | 0.1.0: todas sus filas hechas (T4, T5, T6, T15, T7). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Presupuesto de compactaciones: 3 |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Llevar la 0.1.0 a `main`, **con la confirmación de la persona**. Fase 1 hecha (`84f9b8d`). Fase 2: `gw-opt-tokens` y retro escritas en `docs/records/retro-2026-12-04-version-0.1.md`, presentadas; esperan la decisión de la persona en Q-75 a Q-78 (y Q-79: ir a `main`). Con la decisión: aplicar lo aprobado, poner el `**Estado:**` de la retro, fase 3 (`reviewed.sh`, descripción con `pr`) y PR a `main`; tras fusionar, tag `v0.1.0` |
+| **Siguiente paso** | Llevar la 0.1.0 a `main` (confirmado por la persona, Q-79). Fases 1 y 2 hechas; la persona aprobó la retro (Q-75 a Q-78). Hecho: T17 en el roadmap (P4), estado de la retro y notas de `gw-opt-tokens`. En curso: P1, `scripts/check_changelog.py` exige el id de cada tarea hecha de la versión (subagente `gw-worker`; si se cortó, `git status` y rehacer desde la P1 de la retro). Falta: revisar y subir P1, fase 3 (`reviewed.sh`, descripción con `pr`), PR a `main` y, fusionado con CI en verde, tag `v0.1.0` |
 | **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `ad58f0d` y en el PR #10 |
 
 ## Para la próxima publicación

@@ -40,3 +40,5 @@ las crea una vez; desde entonces son del proyecto.
   total 3,91 M de entrada.
 - 2026-12-04, T7 entera: principal 173 llamadas, contexto medio 114k, 19,8 M; subagentes 21 (417 llamadas), 26,5 M;
   total 46,2 M de entrada.
+- 2026-12-04, cierre de la 0.1.0 (fase 1 y retro): principal 18 llamadas, contexto medio 48k, 0,87 M; ~5 llamadas
+  para hallar a mano un commit sin revisar (T15), que P2 de su retro propone al flujo como `review-scope.py --unreviewed`.
