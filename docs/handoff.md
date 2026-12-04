@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
-| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha (rama `agent/T8-ronda1-mod`, PR a `version/0.2.0`); T9, T16 y T17, sin empezar. Presupuesto de compactaciones: 0 (T8). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
+| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8 hecha y fusionada (PR #12, `cb97767`); T9, T16 y T17, sin empezar. Presupuesto de compactaciones: 0 (T8). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
 | **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Fusionar el PR de T8 en `version/0.2.0` y seguir con T9 (`python3 .claude/gw/scripts/roadmap.py show T9`), rama `agent/T9-…`; cada tarea hecha añade su línea `(T<n>)` bajo `## 0.2.0` en `CHANGELOG.md` |
-| **Check** | verde en la rama de T8 (local, `check.sh`) |
+| **Siguiente paso** | Seguir con T9 (`python3 .claude/gw/scripts/roadmap.py show T9`), rama `agent/T9-…` desde `version/0.2.0` y PR a ella; cada tarea hecha añade su línea `(T<n>)` bajo `## 0.2.0` en `CHANGELOG.md` |
+| **Check** | verde en `1251137` (local con `check.sh` y CI del PR #12) |
 
 ## Para la próxima publicación
 
