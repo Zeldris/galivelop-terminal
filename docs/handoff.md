@@ -11,7 +11,7 @@
 | **Rama** | `agent/T7-interfaz-instalador`, desde `origin/version/0.1.0` (`3f82b87`); vuelve a `version/0.1.0` por PR |
 | **Fase / tarea** | T7, interfaz Tauri del Instalador: paso 2 de 6 hecho (Node en `gvterm-dev`, `installer/npm.sh`, esqueleto Vite + React + vitest y `installer/src-tauri` con ventana vacía, `check`, `ciInstall` y `ciNodeDirs`); falta confirmar el CI. Presupuesto de compactaciones: 3 (la sesión lleva 1 al empezar T7) |
 | **Último punto estable** | 0.0.0 en `main` (PR #5, 7dfa275) con tag `v0.0.0` subido |
-| **Siguiente paso** | Paso 3 de la ficha de T7: comandos Tauri sobre el núcleo (`estado_mod`, `instalar_mod`, `actualizar_mod`, `emuladores`, `aplicar_tema`, `quitar_tema`), con `gvterm-nucleo` como dependencia de `src-tauri`. Pendiente de la persona: pedir el monograma GVT a `galivelop-image-generator` (Q-66). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd`. Interfaz: `bash installer/npm.sh test`; Rust: `bash installer/cargo.sh test` |
+| **Siguiente paso** | Paso 3 de la ficha de T7 (comandos Tauri sobre el núcleo), repartido con `gw-orchestrate-dealer`; su encargo lleva lo leve de la revisión del paso 2 que le toca (`serde` sin uso, `core:default` más ancho de lo mínimo). Paso 4 lleva `style-src` frente a `style=""` de React, `devCsp` y `cleanup` en los tests. Pendiente de la persona: el monograma GVT (Q-66) y si se queda `shellcheck` en `gvterm-dev`. Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows y `claude.cmd` |
 | **Check** | `check` de la configuración del flujo (9 órdenes, con `cargo fmt`, `clippy` y `test` de `installer/`): verde; CI verde en `934fa57` y en el PR #9 |
 
 ## Para la próxima publicación

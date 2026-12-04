@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [react()],
   clearScreen: false,
   server: { port: 1420, strictPort: true },
-  build: { target: 'es2022', outDir: 'dist', sourcemap: false },
+  // assetsInlineLimit 0: ningún recurso (fuentes incluidas) como `data:`, que la CSP de tauri.conf.json no admite.
+  build: { target: 'es2022', outDir: 'dist', sourcemap: false, assetsInlineLimit: 0 },
   test: { environment: 'jsdom' },
 })
