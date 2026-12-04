@@ -543,3 +543,6 @@
 {"agent":"main","branch":"agent/T21-diseno-panel","cacheRead":230190,"cacheWrite":19094,"date":"2026-12-04","input":12,"model":"claude-opus-5-5","output":1639,"recorded":"2026-12-04T21:34:26Z","refs":["T21"],"session":"2dc9b355"}
 {"agent":"main","branch":"agent/T21-diseno-panel","cacheRead":222538,"cacheWrite":4233,"date":"2026-12-04","input":8,"model":"claude-opus-5-5","output":971,"recorded":"2026-12-04T21:37:20Z","refs":["T21"],"session":"2dc9b355"}
 {"agent":"main","branch":"agent/T21-diseno-panel","cacheRead":580193,"cacheWrite":12369,"date":"2026-12-04","input":16,"model":"claude-opus-5-5","output":3294,"recorded":"2026-12-04T21:38:20Z","refs":["T21"],"session":"2dc9b355"}
+{"agent":"main","branch":"agent/T21-diseno-panel","cacheRead":457728,"cacheWrite":3196,"date":"2026-12-04","input":12,"model":"claude-opus-5-5","output":2656,"recorded":"2026-12-04T21:40:50Z","refs":["T21"],"session":"2dc9b355"}
+{"agent":"main","branch":"agent/T21-diseno-panel","cacheRead":282750,"cacheWrite":1381,"date":"2026-12-04","input":6,"model":"claude-opus-5-5","output":713,"recorded":"2026-12-04T21:40:57Z","refs":["T21"],"session":"2dc9b355"}
+{"agent":"main","branch":"agent/T21-diseno-panel","cacheRead":191171,"cacheWrite":584,"date":"2026-12-04","input":6,"model":"claude-opus-5-5","output":287,"recorded":"2026-12-04T21:43:38Z","refs":["T21"],"session":"2dc9b355"}
