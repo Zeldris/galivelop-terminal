@@ -11,8 +11,8 @@
 | **Rama** | `agent/T14-publicacion`, desde `version/1.0.0` |
 | **Fase / tarea** | 1.0 — MVP: T14 a medias (2026-12-05): README, CHANGELOG y versiones `1.0.0` preparados; faltan PR a `version/1.0.0`, cierre y `main`, tag `v1.0.0` y release. Presupuesto de compactaciones: 0. T13 (prueba en máquinas reales, la hace la persona) abierta. Pendiente de la persona: el monograma real (Q-66); ver en pantalla los Modelos de IA locales con un Ollama real (T23, T24), las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales |
 | **Último punto estable** | 0.3.0 en `main` (PR #26 y PR #27 con la versión, `2532479`) con tag `v0.3.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | PR de T14 a `version/1.0.0`; antes de `main` y del tag `v1.0.0`, la persona decide si espera a T13 |
-| **Check** | T14: ver el último commit |
+| **Siguiente paso** | Fusionar el PR de T14 en `version/1.0.0` (CI en verde). Decidido por la persona (2026-12-05): `main`, tag `v1.0.0` y release solo después de T13, que hace con los artefactos de `paquetes.yml` lanzado a mano sobre la rama |
+| **Check** | T14: check completo en local y CI en verde en `ee081ef` |
 
 ## Para la próxima publicación
 
