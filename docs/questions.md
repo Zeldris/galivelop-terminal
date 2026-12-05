@@ -992,3 +992,59 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) No sale en /gvterm mini: el mini se queda como lo dejó T21. b) Un trozo más al final del mini, con las preguntas abiertas
 - Answer: a
 - Answered: 2026-12-05
+
+## Q-111
+- Refs: T23
+- Status: open
+- Asked: 2026-12-05
+- Question: ¿Qué servidores de IA local se detectan?
+- Recommendation: Ollama, llama.cpp (llama-server) y LM Studio, cada uno en su puerto por omisión (11434, 8080, 1234); vLLM y otros, más adelante
+
+## Q-112
+- Refs: T23
+- Status: open
+- Asked: 2026-12-05
+- Question: ¿Cómo se sabe qué modelos están en marcha?
+- Recommendation: a) Preguntar a la API HTTP local de cada servidor con curl por $.process.run (Ollama /api/ps; llama-server /props y /slots; LM Studio /api/v0/models), con 1 s de límite
+
+## Q-113
+- Refs: T23
+- Status: open
+- Asked: 2026-12-05
+- Question: ¿Cuántas filas salen por servidor?
+- Recommendation: a) Una fila por modelo cargado; un servidor en marcha sin modelo cargado no sale
+
+## Q-114
+- Refs: T23
+- Status: open
+- Asked: 2026-12-05
+- Question: ¿Qué son en el glosario y cómo cuentan?
+- Recommendation: a) Término nuevo «Modelo de IA local», que no es Trabajo en segundo plano: sale en la misma tabla, debajo, pero no cuenta como activo, ni como Espera, ni en «Agentes» de MÁQUINA
+
+## Q-115
+- Refs: T23
+- Status: open
+- Asked: 2026-12-05
+- Question: ¿Qué muestra cada columna de su fila?
+- Recommendation: a) Tipo: el servidor (ollama, llama.cpp, lm studio); Modelo: el nombre del modelo; Estado: «● trabajando» si una llamada de la sesión lo está usando, si no «◌ reposo»; Tiempo: desde que la sesión lo usó por última vez, o vacío; Tokens y coste: vacíos
+
+## Q-116
+- Refs: T23
+- Status: open
+- Asked: 2026-12-05
+- Question: ¿Qué acción de la sesión se le asocia?
+- Recommendation: a) Cuentan las llamadas Bash de la sesión o de sus subagentes cuyo comando usa ese servidor (ollama run/generate, curl a su puerto, llama-cli no); la Descripción muestra el prompt si se lee del comando, si no el comando, recortado, con «↳ » si vino de un subagente; sin llamada de la sesión, vacía
+
+## Q-117
+- Refs: T23
+- Status: open
+- Asked: 2026-12-05
+- Question: ¿Cada cuánto se pregunta a los servidores?
+- Recommendation: a) Con el reloj de 10 s; un servidor que no contesta se vuelve a mirar cada 60 s, para no gastar con nada instalado
+
+## Q-118
+- Refs: T23
+- Status: open
+- Asked: 2026-12-05
+- Question: ¿Hay Aviso cuando cambia un modelo?
+- Recommendation: a) Ninguno: los avisos de fin ya los da la fila del shell que lanzó la llamada
