@@ -60,6 +60,8 @@ const TXT = {
     idiomaPuesto: 'GVTerm en castellano.',
     idiomaActual: 'GVTerm está en castellano. Cambia con /gvterm-lang en (inglés) o /gvterm-lang es (castellano).',
     idiomaMal: (a: string) => `No conozco el idioma «${a}». Usa /gvterm-lang es o /gvterm-lang en.`,
+    flujo: 'FLUJO', siguiente: 'Siguiente', preguntasF: 'Preguntas', compactF: 'Compact.', revision: 'Revisión',
+    marca: 'marca', lineasU: 'l.', modoPreguntas: 'preguntas', restrictivo: 'restrictivo', guia: 'guía',
   },
   en: {
     leer: 'READ', editar: 'EDIT', shell: 'SHELL', agente: 'AGENT', web: 'WEB', skill: 'SKILL', mcp: 'MCP', otra: 'OTHER',
@@ -112,6 +114,8 @@ const TXT = {
     idiomaPuesto: 'GVTerm in English.',
     idiomaActual: 'GVTerm is in English. Switch with /gvterm-lang es (Spanish) or /gvterm-lang en (English).',
     idiomaMal: (a: string) => `Unknown language "${a}". Use /gvterm-lang es or /gvterm-lang en.`,
+    flujo: 'WORKFLOW', siguiente: 'Next step', preguntasF: 'Questions', compactF: 'Compact.', revision: 'Review',
+    marca: 'mark', lineasU: 'l.', modoPreguntas: 'questions', restrictivo: 'restrictive', guia: 'guide',
   },
 }
 
@@ -273,6 +277,8 @@ type Foto = {
   tope: number | null
   temp: { cpu: number | null; gpu: number | null }
   ci: { estado: EstadoCI; actual: boolean } | null
+  // T12: lo leído de los archivos del flujo; null si el repo no usa Galivelop-workflow.
+  flujo: LecturaFlujo | null
 }
 
 type EstadoCI = 'ok' | 'fallo' | 'marcha' | 'cola'
@@ -280,7 +286,7 @@ type EstadoCI = 'ok' | 'fallo' | 'marcha' | 'cola'
 const foto: Foto = {
   proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, tope: null,
-  temp: { cpu: null, gpu: null }, ci: null,
+  temp: { cpu: null, gpu: null }, ci: null, flujo: null,
 }
 let firma = ''
 let ultimoTope = 0
@@ -370,6 +376,7 @@ async function refrescarGit($: EngineInterface) {
     foto.sinCommit = st.exitCode === 0 ? st.stdout.split('\n').filter(l => l.trim()).length : 0
     const ad = await $.process.run(['git', 'rev-list', '--count', '@{upstream}..HEAD'], { timeoutMs: 3000 })
     foto.sinSubir = ad.exitCode === 0 ? Number(ad.stdout.trim()) : null
+    await refrescarFlujo($, raiz.exitCode === 0 ? raiz.stdout.trim() : '')
   } catch {
     // Sin git: se queda lo último que hubo.
   }
@@ -888,6 +895,181 @@ export function elegirTrozos(textos: string[], ancho: number): { n: number; prim
   return { n, primero: n === 1 ? cortar(textos[0], ancho) : textos[0] }
 }
 
+// ── Columna FLUJO (funciones puras, T12) ────────────────────────────────────────────────
+
+// Lo que se lee de los archivos del flujo (`.claude/gw.json` y los que nombra).
+export type LecturaFlujo = {
+  siguiente: string
+  preguntas: { n: number; primera: string } | null
+  presupuesto: number | null
+  lineas: number | null
+  bloque: number
+  marca: boolean
+  modos: string
+}
+// Lo que se dibuja: la lectura más las compactaciones de la sesión.
+export type DatosFlujo = LecturaFlujo & { compactaciones: number }
+export type Tono = 'verde' | 'ambar' | 'magenta' | 'tinta' | 'alga'
+export type TrozoFlujo = { texto: string; tono: Tono }
+
+const sinMarcado = (s: string) => s.replace(/[*`]/g, '').trim()
+
+// El siguiente paso: con `logRows`, la fila de la bitácora cuya primera celda nombra la rama; si no, la fila
+// «Siguiente paso» (o «Next step»); sin ninguna, lo que sigue a «Siguiente:» (o «Next:») en el cuerpo del último commit.
+// Sin nada, ''.
+export function siguientePaso(bitacora: string, rama: string, logRows: boolean, cuerpoCommit: string): string {
+  const filas = bitacora.split('\n').filter(l => l.trim().startsWith('|')).map(l => {
+    const c = l.trim().replace(/^\||\|$/g, '').split('|').map(x => x.trim())
+    return { clave: sinMarcado(c[0] ?? ''), valor: sinMarcado(c.slice(1).join('|')) }
+  })
+  if (logRows && rama) {
+    const f = filas.find(x => x.clave === rama || x.clave.endsWith(' · ' + rama))
+    if (f?.valor) return f.valor
+  }
+  const f = filas.find(x => /^(Siguiente paso|Next step)$/i.test(x.clave))
+  if (f?.valor) return f.valor
+  return /^(?:Siguiente|Next)\s*:\s*(.+)$/im.exec(cuerpoCommit)?.[1]?.trim() ?? ''
+}
+
+// Las entradas `## Q-<n>` con `- Status: open`: cuántas y la de número más bajo («Q-103»).
+export function preguntasAbiertas(texto: string): { n: number; primera: string } {
+  const abiertas: number[] = []
+  for (const trozo of texto.split(/^(?=## Q-\d+\s*$)/m)) {
+    const id = /^## Q-(\d+)\s*$/m.exec(trozo)?.[1]
+    if (id && /^- Status:\s*open\s*$/m.test(trozo)) abiertas.push(Number(id))
+  }
+  return { n: abiertas.length, primera: abiertas.length ? 'Q-' + Math.min(...abiertas) : '' }
+}
+
+// El presupuesto de compactaciones de la bitácora (la expresión de `handoff.py`): la primera que aparezca.
+export function presupuesto(bitacora: string): number | null {
+  const m = /(Compaction budget|Presupuesto de compactaciones)\s*:\s*(\d+)/i.exec(bitacora)
+  return m ? Number(m[2]) : null
+}
+
+// Las compactaciones de un transcript (JSON por línea): las entradas `compact_boundary`.
+export function contarCompactaciones(transcript: string): number {
+  let n = 0
+  for (const l of transcript.split('\n')) {
+    if (!l.includes('compact_boundary')) continue
+    try {
+      if (JSON.parse(l)?.subtype === 'compact_boundary') n++
+    } catch { /* línea cortada o ajena */ }
+  }
+  return n
+}
+
+// Verde por debajo del presupuesto, ámbar al llegar, magenta al pasarlo; sin presupuesto, tinta.
+export function nivelCompactaciones(n: number, presu: number | null): Tono {
+  return presu === null ? 'tinta' : n < presu ? 'verde' : n === presu ? 'ambar' : 'magenta'
+}
+
+// Los modos de `.claude/gw.json`: `careful` solo si es true; `questions` siempre.
+export function modosFlujo(gw: any, lang: Idioma): string {
+  const T = TXT[lang]
+  const modos = gw?.modes
+  const preg = `${T.modoPreguntas}: ${modos?.questions === true ? T.restrictivo : T.guia}`
+  return modos?.careful === true ? `careful · ${preg}` : preg
+}
+
+// Los trozos de la fila 2, en su orden; cada uno, con partes de su tono. El que no tiene datos de revisión no sale.
+export function trozosFlujo(d: DatosFlujo, lang: Idioma): TrozoFlujo[][] {
+  const T = TXT[lang]
+  const trozos: TrozoFlujo[][] = []
+  trozos.push([{ texto: T.preguntasF + ' ', tono: 'alga' }, !d.preguntas
+    ? { texto: '—', tono: 'alga' }
+    : d.preguntas.n === 0
+      ? { texto: '✓ 0', tono: 'verde' }
+      : { texto: `◌ ${d.preguntas.n} · ${d.preguntas.primera}`, tono: 'ambar' }])
+  trozos.push([{ texto: T.compactF + ' ', tono: 'alga' }, {
+    texto: d.presupuesto === null ? String(d.compactaciones) : `${d.compactaciones}/${d.presupuesto}`,
+    tono: nivelCompactaciones(d.compactaciones, d.presupuesto),
+  }])
+  if (d.lineas !== null) {
+    const rev: TrozoFlujo[] = [{ texto: T.revision + ' ', tono: 'alga' }]
+    if (d.marca) rev.push({ texto: `✓ ${T.marca} `, tono: 'verde' })
+    rev.push({ texto: `${d.lineas} ${T.lineasU}`, tono: d.lineas > d.bloque ? 'ambar' : 'tinta' })
+    trozos.push(rev)
+  }
+  trozos.push([{ texto: d.modos, tono: 'alga' }])
+  return trozos
+}
+
+// Lee un archivo de texto; lo que falta o no se puede leer, ''.
+async function leerTexto($: EngineInterface, ruta: string): Promise<string> {
+  try { return await $.fs.read(ruta) } catch { return '' }
+}
+
+// Un comando de git: su salida sin espacios sobrantes, o '' si falla.
+async function git($: EngineInterface, args: string[]): Promise<string> {
+  try {
+    const r = await $.process.run(['git', ...args], { timeoutMs: 5000 })
+    return r.exitCode === 0 ? r.stdout.trim() : ''
+  } catch { return '' }
+}
+
+// Lee los datos de la columna FLUJO. Solo si hay `.claude/gw.json` en la raíz; un dato que no se lee queda en
+// «—» (null) y nunca rompe el refresco.
+async function refrescarFlujo($: EngineInterface, raiz: string) {
+  try {
+    const bruto = raiz ? await leerTexto($, `${raiz}/.claude/gw.json`) : ''
+    if (!bruto) { foto.flujo = null; return }
+    const gw = JSON.parse(bruto)
+    const ruta = (r: unknown, defecto: string) => `${raiz}/${typeof r === 'string' && r ? r : defecto}`
+    const bitacora = await leerTexto($, ruta(gw.log, 'docs/handoff.md'))
+    const bloque = Number(gw.changeSize?.block)
+    const rama = await git($, ['branch', '--show-current'])
+    const cuerpo = await git($, ['log', '-1', '--format=%B'])
+    const preguntasTxt = await leerTexto($, ruta(gw.questions?.path, 'docs/questions.md'))
+
+    // Revisión: líneas cambiadas desde el último commit con `Findings:` o, sin él, desde la base con origin/main.
+    let lineas: number | null = null
+    const base = await git($, ['log', '-1', '--format=%H', '--grep=^Findings:', '-E'])
+      || await git($, ['merge-base', 'HEAD', 'origin/main'])
+    if (base) {
+      const num = await $.process.run(['git', 'diff', '--numstat', `${base}..HEAD`], { timeoutMs: 5000 })
+      if (num.exitCode === 0) {
+        lineas = num.stdout.split('\n').reduce((n, l) => {
+          const [a, b] = l.split('\t')
+          return n + (Number(a) || 0) + (Number(b) || 0)
+        }, 0)
+      }
+    }
+    const marcaSha = (await leerTexto($, ruta(gw.reviewMark, 'docs/records/reviewed.txt'))).split('\n')[0]?.trim() ?? ''
+    const head = await git($, ['rev-parse', 'HEAD'])
+    const padre = await git($, ['rev-parse', 'HEAD^'])
+
+    foto.flujo = {
+      siguiente: siguientePaso(bitacora, rama, gw.logRows === true, cuerpo),
+      preguntas: preguntasTxt ? preguntasAbiertas(preguntasTxt) : null,
+      presupuesto: presupuesto(bitacora),
+      lineas, bloque: Number.isFinite(bloque) && bloque > 0 ? bloque : 1000,
+      marca: marcaSha !== '' && (marcaSha === head || marcaSha === padre),
+      modos: modosFlujo(gw, idioma),
+    }
+  } catch {
+    foto.flujo = null
+  }
+}
+
+// Compactaciones de esta sesión: las del transcript al cargar (una vez) y +1 por cada `session.compact` hecho.
+let compactaciones = 0
+
+async function contarTranscript($: EngineInterface) {
+  try {
+    const { transcriptPath } = await $.session.info()
+    if (!transcriptPath) return
+    const { size } = await $.fs.stat(transcriptPath)
+    // Se lee por tramos (una lectura admite 4 MiB), con tope de 64 MiB.
+    const TRAMO = 4 * 1024 * 1024
+    let texto = ''
+    for (let off = 0; off < Math.min(size, 16 * TRAMO); off += TRAMO) {
+      texto += await $.fs.read(transcriptPath, { offset: off, length: TRAMO })
+    }
+    compactaciones = contarCompactaciones(texto)
+  } catch { /* sin transcript: se cuenta desde ahora */ }
+}
+
 // ── Panel y comandos ────────────────────────────────────────────────────────────────────
 
 const PANEL = 'gvterm'
@@ -905,6 +1087,9 @@ type Parte = { texto: string; color: string }
 const porLineaDe = (ancho: number) => ancho >= 96 ? 4 : ancho >= 62 ? 2 : 1
 const anchoColumna = (ancho: number) => Math.floor((ancho - 2) / porLineaDe(ancho))
 
+// FLUJO sale solo si el repo usa el flujo (T12); no en el mini.
+const flujoSale = () => foto.flujo !== null
+
 // Filas que necesita el panel: las columnas (que bajan de línea con poco ancho) y la tabla de segundo plano (subagentes y registro).
 // Sin pedirlas, la terminal recorta por abajo y las filas de los agentes no se ven.
 function filasPanel(): number {
@@ -914,6 +1099,7 @@ function filasPanel(): number {
   const altos = [6, 5, 1 + Math.max(1, foto.usage?.rateLimits.length ?? 0), 4]
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
+  if (flujoSale()) filas += 3 // título, siguiente paso y la fila de datos
   const n = foto.agentes.length + foto.trabajos.length
   if (n > 0) filas += 2 + n // separador, cabecera y una por agente
   return Math.min(255, Math.max(6, filas))
@@ -1025,6 +1211,7 @@ export const register: Register = on => {
     await cargarIdioma($)
     await cargarTema($)
     await registrarComandos($)
+    await contarTranscript($)
     await refrescarGit($)
     try { anotarEstado((await $.session.info()).state) } catch { /* sin estado todavía */ }
     await refrescar($)
@@ -1145,6 +1332,16 @@ export const register: Register = on => {
       $.ui.invalidate('ui.render')
     }
     return next(e)
+  })
+
+  // Una compactación hecha (no la que se vetó, ni la que solo se precalcula, ni la de un subagente) suma una.
+  on('session.compact', async ($, e, next) => {
+    const r = await next(e)
+    if (e.trigger !== 'precompute' && !e.agentId && !r.skip) {
+      compactaciones++
+      $.ui.invalidate('ui.render')
+    }
+    return r
   })
 
   on('session.measure', async ($, e, next) => {
@@ -1285,6 +1482,29 @@ export const register: Register = on => {
     const partes: RenderChildren[] = [
       <Box key="cols" flexDirection="row" flexWrap="wrap">{[sesion, uso, lim, maquina]}</Box>,
     ]
+
+    if (foto.flujo) {
+      // T12: a todo el ancho, debajo de las columnas. Fila 1: el siguiente paso, cortado con «…»;
+      // fila 2: los trozos separados por 3 espacios, quitando desde el final los que no caben.
+      const dentro = ancho - 2
+      const etiqueta = T.siguiente + '  '
+      const trozos = trozosFlujo({ ...foto.flujo, compactaciones }, idioma)
+      const { n, primero } = elegirTrozos(trozos.map(tr => tr.map(p => p.texto).join('')), dentro)
+      const dibujo = n === 1
+        ? [<Text key="t0" color={C[trozos[0][0].tono]}>{primero}</Text>]
+        : trozos.slice(0, n).flatMap((tr, i) => [
+          ...(i > 0 ? [<Text key={'s' + i}>{'   '}</Text>] : []),
+          ...tr.map((p, j) => <Text key={`t${i}-${j}`} color={C[p.tono]}>{p.texto}</Text>),
+        ])
+      partes.push(
+        <Text key="flujo-t" bold color={C.acento}>{T.flujo}</Text>,
+        <Box key="flujo-1" flexDirection="row" height={1} overflow="hidden">
+          <Text color={C.alga}>{etiqueta}</Text>
+          <Text color={C.tinta}>{foto.flujo.siguiente ? cortar(foto.flujo.siguiente, Math.max(1, dentro - anchoTexto(etiqueta))) : '—'}</Text>
+        </Box>,
+        <Box key="flujo-2" flexDirection="row" height={1} overflow="hidden">{dibujo}</Box>,
+      )
+    }
 
     const tabla = filasTabla(ancho >= 96)
     if (tabla.length > 0) {
