@@ -923,56 +923,72 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-103
 - Refs: T12
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿De dónde lee el Mod los datos de FLUJO?
 - Recommendation: a) El Mod lee los archivos él mismo (docs/handoff.md, docs/questions.md, .claude/gw.json, docs/records/reviewed.txt, git log): rápido, sin Python (sirve en Windows). b) Llamar a los scripts del flujo: siguen sus cambios de formato, pero cuestan medio segundo por refresco y piden python3
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-104
 - Refs: T12
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Qué es el «siguiente paso»?
 - Recommendation: a) La fila «Siguiente paso» de la bitácora (con logRows, la fila de la rama); sin ella, el trailer «Siguiente:» del último commit. b) Solo el trailer del último commit
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-105
 - Refs: T12
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Cómo se muestran las preguntas abiertas?
 - Recommendation: a) Número de preguntas en estado open, en ámbar, con la más antigua: «◌ 2 · Q-103»; sin ninguna, «✓ 0» en verde. b) Solo el número
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-106
 - Refs: T12
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Qué compactaciones y frente a qué presupuesto?
 - Recommendation: a) Las compactaciones de esta sesión (las cuenta el Mod) frente a «Presupuesto de compactaciones: N» de la bitácora: «1/2», en ámbar al llegar al presupuesto y en magenta al pasarlo; sin presupuesto, solo el número. b) Contar desde que empezó la tarea, como recover.py, leyendo los transcripts
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-107
 - Refs: T12
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Qué es «revisión pendiente»?
 - Recommendation: a) Líneas cambiadas desde la última revisión de bloque (el último commit con «Findings:»), en ámbar al pasar changeSize.block, y «✓ marca» si docs/records/reviewed.txt es HEAD. b) Solo la marca de revisión: «✓» si es HEAD, «◌ sin marca» si no
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-108
 - Refs: T12
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Cómo se muestran los modos?
 - Recommendation: a) careful y questions como los dice mode.py line, en una línea: «careful · preguntas: guía»; un modo apagado no sale. b) Los dos siempre, con on/off
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-109
 - Refs: T12
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Dónde va FLUJO en el Panel?
 - Recommendation: a) FLUJO a todo el ancho debajo de las cuatro columnas, en dos filas: el siguiente paso cortado con «…» y, debajo, preguntas · compactaciones · revisión · modos. b) Quinta columna en la misma fila (con 120 o más; si no, baja de línea), con el siguiente paso cortado al ancho de la columna (unos 23 caracteres a 120)
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-110
 - Refs: T12
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿FLUJO sale en /gvterm mini?
 - Recommendation: a) No sale en /gvterm mini: el mini se queda como lo dejó T21. b) Un trozo más al final del mini, con las preguntas abiertas
+- Answer: a
+- Answered: 2026-12-05
