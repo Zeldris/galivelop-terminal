@@ -33,7 +33,7 @@ const TXT = {
     agentes: 'Agentes', enMarcha: (n: number) => `● ${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
-    programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow',
+    programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ PREGUNTA PARA TI' : `◌ ${n} PREGUNTAS PARA TI`,
     avisoContexto: (pct: number, tope: string) =>
@@ -87,7 +87,7 @@ const TXT = {
     agentes: 'Agents', enMarcha: (n: number) => `● ${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
-    programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow',
+    programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ A QUESTION FOR YOU' : `◌ ${n} QUESTIONS FOR YOU`,
     avisoContexto: (pct: number, tope: string) =>
@@ -271,6 +271,8 @@ type Foto = {
   agentes: AgentInfo[]
   trabajos: Trabajo[]
   ahora: number
+  // T23: los Modelos de IA locales cargados, de lo último que contestaron los servidores. No son Trabajo en segundo plano.
+  ia: ModeloIA[]
   tarea: string
   sinCommit: number
   sinSubir: number | null
@@ -284,7 +286,7 @@ type Foto = {
 type EstadoCI = 'ok' | 'fallo' | 'marcha' | 'cola'
 
 const foto: Foto = {
-  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ahora: 0,
+  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, tope: null,
   temp: { cpu: null, gpu: null }, ci: null, flujo: null,
 }
@@ -660,6 +662,87 @@ const TIPO_TRABAJO = (x: Trabajo) => {
   return { shell: T.tShell, monitor: T.tMonitor, workflow: T.tWorkflow, programada: T.programada, desconocido: T.desconocido }[x.tipo]
 }
 
+// ── Modelos de IA locales (T23, parte 1) ────────────────────────────────────────────────
+
+export type ServidorIA = 'ollama' | 'llama.cpp' | 'lm studio'
+export type ModeloIA = { servidor: ServidorIA; modelo: string }
+const ORDEN_IA: readonly ServidorIA[] = ['llama.cpp', 'lm studio', 'ollama']
+// Un servidor que no contesta se vuelve a mirar a los 60 s (el reloj del Panel es de 10 s).
+const REINTENTO_IA = 60_000
+
+// La URL base de Ollama desde OLLAMA_HOST: «host:puerto», «http://host:puerto», «host» (puerto 11434) o
+// «0.0.0.0» (que es esta máquina, 127.0.0.1). Vacío o ausente: 127.0.0.1:11434.
+export function hostOllama(valor: string | undefined): string {
+  let v = (valor ?? '').trim().replace(/\/+$/, '')
+  if (!v) return 'http://127.0.0.1:11434'
+  const esquema = /^(https?):\/\//i.exec(v)?.[1].toLowerCase() ?? 'http'
+  v = v.replace(/^https?:\/\//i, '')
+  const puerto = /:(\d+)$/.exec(v)?.[1]
+  let host = puerto ? v.slice(0, -(puerto.length + 1)) : v
+  if (host === '0.0.0.0') host = '127.0.0.1'
+  return `${esquema}://${host}:${puerto ?? '11434'}`
+}
+
+// Los modelos cargados que dice la respuesta de un servidor; null si no se entiende (JSON roto o de otra forma).
+export function modelosDe(servidor: ServidorIA, salida: string): string[] | null {
+  let j: any
+  try { j = JSON.parse(salida) } catch { return null }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null
+  const lista = (x: unknown): any[] | null => Array.isArray(x) ? x : null
+  const cadenas = (xs: any[], campo: string) => xs.map(m => m?.[campo]).filter((n): n is string => typeof n === 'string' && n !== '')
+  if (servidor === 'ollama') { const l = lista(j.models); return l && cadenas(l, 'name') }
+  const l = lista(j.data)
+  if (!l) return null
+  if (servidor === 'llama.cpp') return cadenas(l.slice(0, 1), 'id')
+  return cadenas(l.filter(m => m?.state === 'loaded'), 'id')
+}
+
+const ultimoIA = new Map<ServidorIA, ModeloIA[]>()
+const proximoIA = new Map<ServidorIA, number>()
+
+async function sondearIA($: EngineInterface, servidor: ServidorIA, ahora: number): Promise<void> {
+  if (ahora < (proximoIA.get(servidor) ?? 0)) return
+  let modelos: string[] | null = null
+  try {
+    let url: string
+    if (servidor === 'ollama') {
+      let host: string | undefined
+      try { host = await $.env.get('OLLAMA_HOST') } catch { /* sin entorno */ }
+      url = hostOllama(host) + '/api/ps'
+    } else {
+      url = servidor === 'llama.cpp' ? 'http://127.0.0.1:8080/v1/models' : 'http://127.0.0.1:1234/api/v0/models'
+    }
+    const r = await $.process.run(['curl', '-s', '-m', '1', url], { timeoutMs: 2000 })
+    if (r.exitCode === 0) modelos = modelosDe(servidor, r.stdout)
+  } catch { /* sin curl */ }
+  if (modelos === null) proximoIA.set(servidor, ahora + REINTENTO_IA)
+  ultimoIA.set(servidor, (modelos ?? []).map(modelo => ({ servidor, modelo })))
+}
+
+async function refrescarIA($: EngineInterface, ahora: number) {
+  await Promise.all(ORDEN_IA.map(s => sondearIA($, s, ahora)))
+  foto.ia = ORDEN_IA.flatMap(s => ultimoIA.get(s) ?? [])
+}
+
+// Las filas de la tabla de los modelos: por servidor y modelo, en reposo y con lo demás vacío. La parte 2 pasará
+// aquí la última acción de la sesión por modelo (descripción, tiempo y «trabajando»).
+export function filasIA(
+  modelos: ModeloIA[],
+  ctx: { tipo: (s: ServidorIA) => string; reposo: { icono: string; texto: string; color: string } },
+): Fila[] {
+  const orden = (a: ModeloIA, b: ModeloIA) =>
+    ORDEN_IA.indexOf(a.servidor) - ORDEN_IA.indexOf(b.servidor) || (a.modelo < b.modelo ? -1 : a.modelo > b.modelo ? 1 : 0)
+  return [...modelos].sort(orden).map((m): Fila => ({
+    id: 'ia' + m.servidor + '/' + m.modelo, desc: '', tipo: ctx.tipo(m.servidor), modelo: m.modelo, tokens: '',
+    estado: ctx.reposo, tiempo: '', coste: '',
+  }))
+}
+
+const TIPO_IA = (s: ServidorIA) => {
+  const T = t()
+  return { ollama: T.tOllama, 'llama.cpp': T.tLlama, 'lm studio': T.tLmStudio }[s]
+}
+
 function filasTabla(amplia: boolean): Fila[] {
   const agentes = foto.agentes.map((a): Fila => {
     const ef = amplia ? esfuerzo(a.effort) : ''
@@ -670,7 +753,8 @@ function filasTabla(amplia: boolean): Fila[] {
     id: 'tr' + x.id, desc: (x.agente ? '↳ ' : '') + x.desc, tipo: TIPO_TRABAJO(x), estado: estadoTrabajo(x),
     modelo: '', tokens: '', tiempo: tiempoTrabajo(x), coste: '',
   }))
-  return [...agentes, ...trabajos]
+  const ia = filasIA(foto.ia, { tipo: TIPO_IA, reposo: estado('idle') })
+  return [...agentes, ...trabajos, ...ia]
 }
 
 const CI = {
@@ -707,6 +791,7 @@ async function refrescar($: EngineInterface) {
   foto.ahora = await $.clock.now()
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla
+  await refrescarIA($, foto.ahora)
   for (const x of reg.recien) {
     if (x.tipo === 'programada') continue
     const e = estadoTrabajo(x)
@@ -736,6 +821,7 @@ async function refrescar($: EngineInterface) {
       Math.floor((foto.ahora - a.startTime) / 10_000)]),
     foto.trabajos.map(x => [x.id, x.estado, x.desc, x.fin, x.repite, x.salta && Math.floor(Math.max(0, x.salta - foto.ahora) / 60000),
       Math.floor((foto.ahora - x.inicio) / 10_000)]),
+    foto.ia.map(m => [m.servidor, m.modelo]),
     foto.ci,
     Math.floor(foto.ahora / 60000),
   ])
