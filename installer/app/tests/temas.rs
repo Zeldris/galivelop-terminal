@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -10,6 +11,7 @@ use freya_testing::prelude::*;
 use gvterm::ordenes::use_ocupado;
 use gvterm::textos::Idioma;
 use gvterm::{Entorno, tema};
+use gvterm_nucleo::acciones::ErrorComando;
 use gvterm_nucleo::ejecutor::{Ejecutor, ErrorEjecutar, Salida};
 use gvterm_nucleo::rutas::{Rutas, Sistema};
 use tempfile::TempDir;
@@ -80,10 +82,20 @@ fn ejecutable(ruta: &Path) {
 }
 
 fn abrir(falso: &Arc<Falso>, rutas: &Rutas) -> TestingRunner {
+    abrir_en(falso, Ok(rutas.clone()), Sistema::Linux, "Konsole")
+}
+
+/// La pantalla sobre ese equipo, ya asentada cuando se ve `senal`.
+fn abrir_en(
+    falso: &Arc<Falso>,
+    rutas: Result<Rutas, ErrorComando>,
+    sistema: Sistema,
+    senal: &str,
+) -> TestingRunner {
     let app = gvterm::app_con(Entorno {
         ejecutor: Arc::new(Compartido(falso.clone())),
-        rutas: Ok(rutas.clone()),
-        sistema: Sistema::Linux,
+        rutas,
+        sistema,
         idioma: Idioma::Es,
     });
     // Alta: así todo el bloque queda a la vista y se puede pulsar.
@@ -91,7 +103,7 @@ fn abrir(falso: &Arc<Falso>, rutas: &Rutas) -> TestingRunner {
     let (mut prueba, ()) = TestingRunner::new(app, tam.into(), |_| {}, 1.0);
     prueba.sync_and_update();
     esperar(&mut prueba, "TEMAS DE TERMINAL");
-    esperar(&mut prueba, "Konsole");
+    esperar(&mut prueba, senal);
     asentar(&mut prueba);
     prueba
 }
@@ -323,4 +335,140 @@ fn el_resultado_de_la_orden_no_espera_a_la_relectura() {
     esperar(&mut prueba, "orden en curso");
     drop(retenida);
     esperar(&mut prueba, "orden relectura libre");
+}
+
+#[test]
+fn aplicar_manda_solo_lo_marcado_y_en_el_modo_elegido() {
+    let (_t, rutas) = equipo(&["kitty", "konsole", "alacritty"]);
+    let mut prueba = abrir(&Arc::new(Falso::default()), &rutas);
+    let conf = || fs::read_to_string(rutas.config.join("kitty").join("kitty.conf")).unwrap();
+    pulsar(&mut prueba, "Kitty");
+    pulsar(&mut prueba, "APLICAR");
+    esperar(&mut prueba, "✓ Kitty: hecho");
+    asentar(&mut prueba);
+    // Sin tocar el modo, oscuro.
+    assert!(conf().contains("include galivelop-dark.conf"), "{}", conf());
+    pulsar(&mut prueba, "claro");
+    pulsar(&mut prueba, "APLICAR");
+    esperar(&mut prueba, "✓ Kitty: hecho");
+    asentar(&mut prueba);
+    assert!(
+        conf().contains("include galivelop-light.conf"),
+        "{}",
+        conf()
+    );
+    assert!(!conf().contains("galivelop-dark"), "{}", conf());
+    // Alacritty está, pero sin marcar: ni cambia ni da resultado.
+    assert!(!rutas.config.join("alacritty").exists());
+    let salen = textos(&prueba);
+    assert!(!salen.iter().any(|t| t.contains("Alacritty:")), "{salen:?}");
+}
+
+#[test]
+fn lo_marcado_que_desaparece_se_desmarca_al_releer() {
+    let (_t, rutas) = equipo(&["kitty", "konsole", "alacritty"]);
+    let mut prueba = abrir(&Arc::new(Falso::default()), &rutas);
+    pulsar(&mut prueba, "Kitty");
+    pulsar(&mut prueba, "Alacritty");
+    fs::remove_file(rutas.path[0].join("kitty")).unwrap();
+    pulsar(&mut prueba, "APLICAR");
+    esperar(
+        &mut prueba,
+        "✗ Kitty: Este emulador ya no está en el sistema.",
+    );
+    esperar(&mut prueba, "✓ aplicado");
+    asentar(&mut prueba);
+    assert!(desactivado(&prueba, "Kitty"));
+    assert!(!marcado(&prueba, "Kitty"));
+    assert!(marcado(&prueba, "Alacritty"));
+}
+
+#[test]
+fn una_copia_ilegible_se_dice_en_su_ficha() {
+    let (_t, rutas) = equipo(&["kitty", "konsole"]);
+    let copia = rutas.datos.join("copias").join("kitty");
+    fs::create_dir_all(&copia).unwrap();
+    fs::write(copia.join("manifiesto.json"), "{").unwrap();
+    let prueba = abrir(&Arc::new(Falso::default()), &rutas);
+    let salen = textos(&prueba);
+    let en = salen
+        .iter()
+        .position(|t| t == "✗ No se puede leer la configuración del emulador.")
+        .unwrap_or_else(|| panic!("{salen:?}"));
+    assert!(salen[en + 1].contains("manifiesto.json"), "{salen:?}");
+    // En la ficha de Kitty, y las demás siguen.
+    let ficha = |nombre: &str| salen.iter().position(|t| t == nombre).unwrap();
+    assert!(ficha("Kitty") < en && en < ficha("Alacritty"), "{salen:?}");
+    assert!(!desactivado(&prueba, "Kitty") && !desactivado(&prueba, "Konsole"));
+}
+
+#[test]
+fn flatpak_y_preview_se_distinguen_en_su_nombre() {
+    let (_t, rutas) = equipo(&["konsole"]);
+    fs::create_dir_all(rutas.flatpak_sistema.join("app").join("org.kde.konsole")).unwrap();
+    let prueba = abrir(&Arc::new(Falso::default()), &rutas);
+    assert!(!desactivado(&prueba, "Konsole"));
+    assert!(!desactivado(&prueba, "Konsole (flatpak)"));
+
+    let (t, mut rutas) = equipo(&[]);
+    let local = t.path().join("local");
+    let paquete = "Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe";
+    fs::create_dir_all(local.join("Packages").join(paquete).join("LocalState")).unwrap();
+    rutas.local_app_data = Some(local);
+    let prueba = abrir_en(
+        &Arc::new(Falso::default()),
+        Ok(rutas),
+        Sistema::Windows,
+        "Windows Terminal Preview",
+    );
+    assert!(!desactivado(&prueba, "Windows Terminal Preview"));
+    assert!(textos(&prueba).iter().any(|t| t.contains("colorScheme")));
+}
+
+/// Reintentar vuelve a leer. La lectura solo falla sin carpeta personal y no toca el `Ejecutor`: para verla en
+/// marcha, el test se repite en un proceso con un solo hilo de `blocking` y lo ocupa.
+#[test]
+fn si_la_lista_no_se_lee_reintentar_vuelve_a_leer() {
+    const NOMBRE: &str = "si_la_lista_no_se_lee_reintentar_vuelve_a_leer";
+    if std::env::var("BLOCKING_MAX_THREADS").as_deref() != Ok("1") {
+        let hijo = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", NOMBRE])
+            .env("BLOCKING_MAX_THREADS", "1")
+            .output()
+            .unwrap();
+        let salida = String::from_utf8_lossy(&hijo.stdout);
+        assert!(
+            hijo.status.success() && salida.contains("1 passed"),
+            "{salida}"
+        );
+        return;
+    }
+    let sin_casa = ErrorComando::new("sin_carpeta_personal", "HOME vacío");
+    let aviso = "✗ No se pudo leer la lista de emuladores.";
+    let mut prueba = abrir_en(
+        &Arc::new(Falso::default()),
+        Err(sin_casa),
+        Sistema::Linux,
+        aviso,
+    );
+    assert!(se_ve(&prueba, "No encuentro tu carpeta personal."));
+    assert!(textos(&prueba).iter().any(|t| t.contains("HOME vacío")));
+    assert!(!se_ve(&prueba, "Konsole"));
+    assert!(!desactivado(&prueba, "REINTENTAR"));
+
+    static HILO: Mutex<()> = Mutex::new(());
+    let retenido = HILO.lock().unwrap();
+    blocking::unblock(|| drop(HILO.lock())).detach();
+    pulsar(&mut prueba, "REINTENTAR");
+    assert!(se_ve(&prueba, "● Comprobando el estado…"));
+    assert!(desactivado(&prueba, "REINTENTAR"));
+    drop(retenido);
+    let desde = Instant::now();
+    while se_ve(&prueba, "● Comprobando el estado…") {
+        assert!(desde.elapsed() < Duration::from_secs(10), "no acaba");
+        prueba.poll_n(Duration::from_millis(5), 1);
+        prueba.sync_and_update();
+    }
+    asentar(&mut prueba);
+    assert!(se_ve(&prueba, aviso) && !desactivado(&prueba, "REINTENTAR"));
 }
