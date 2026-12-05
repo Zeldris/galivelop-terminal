@@ -1,9 +1,0 @@
-{
-  "$schema": "../gen/schemas/desktop-schema.json",
-  "identifier": "default",
-  "description": "Ventana principal: sin permisos del núcleo de Tauri; los comandos propios del Instalador no los necesitan.",
-  "windows": [
-    "principal"
-  ],
-  "permissions": []
-}
