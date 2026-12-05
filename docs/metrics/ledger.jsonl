@@ -719,3 +719,6 @@
 {"agent":"gw-worker","branch":"agent/T24-usoia-sondeo","cacheRead":197283,"cacheWrite":1302,"date":"2026-12-05","input":6,"model":"claude-sonnet-5-5","output":607,"recorded":"2026-12-05T14:25:22Z","refs":["T24"],"session":"34abcbcf"}
 {"agent":"main","branch":"agent/T24-usoia-sondeo","cacheRead":356320,"cacheWrite":4414,"date":"2026-12-05","input":8,"model":"claude-sonnet-5-5","output":1053,"recorded":"2026-12-05T14:25:22Z","refs":["T24"],"session":"34abcbcf"}
 {"agent":"main","branch":"agent/T24-usoia-sondeo","cacheRead":121664,"cacheWrite":650,"date":"2026-12-05","input":2,"model":"claude-sonnet-5-5","output":54,"recorded":"2026-12-05T14:25:27Z","refs":["T24"],"session":"34abcbcf"}
+{"agent":"main","branch":"agent/T24-usoia-sondeo","cacheRead":624566,"cacheWrite":6003,"date":"2026-12-05","input":16,"model":"claude-sonnet-5-5","output":3225,"recorded":"2026-12-05T14:35:56Z","refs":["T24"],"session":"34abcbcf"}
+{"agent":"main","branch":"agent/T24-usoia-sondeo","cacheRead":129057,"cacheWrite":329,"date":"2026-12-05","input":2,"model":"claude-sonnet-5-5","output":183,"recorded":"2026-12-05T14:35:58Z","refs":["T24"],"session":"34abcbcf"}
+{"agent":"main","branch":"version/1.0.0","cacheRead":653066,"cacheWrite":2815,"date":"2026-12-05","input":12,"model":"claude-sonnet-5-5","output":1295,"recorded":"2026-12-05T14:44:25Z","refs":[],"session":"34abcbcf"}

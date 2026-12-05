@@ -1,6 +1,30 @@
 # GVTerm (Galivelop Terminal)
 
-Mod para Claude Code, en castellano o inglés:
+Mod para Claude Code, Temas de terminal y un Instalador para Linux y Windows que los pone por ti.
+
+## Descargar
+
+El Instalador instala y actualiza el Mod y aplica un Tema a los Emuladores de terminal que marques.
+
+| Sistema | Descarga |
+|---|---|
+| Linux (AppImage) | [`galivelop-terminal-linux.AppImage`](https://github.com/Zeldris/galivelop-terminal/releases/latest/download/galivelop-terminal-linux.AppImage) |
+| Linux (Debian, Ubuntu) | [`galivelop-terminal-linux.deb`](https://github.com/Zeldris/galivelop-terminal/releases/latest/download/galivelop-terminal-linux.deb) |
+| Windows | [`galivelop-terminal-windows.exe`](https://github.com/Zeldris/galivelop-terminal/releases/latest/download/galivelop-terminal-windows.exe) |
+
+- **Los paquetes no llevan firma.** Windows puede avisar de que el editor es desconocido. Comprueba antes la descarga
+  con [`SHA256SUMS`](https://github.com/Zeldris/galivelop-terminal/releases/latest/download/SHA256SUMS), en la carpeta
+  de la descarga: `sha256sum -c --ignore-missing SHA256SUMS` en Linux; en Windows (PowerShell),
+  `Get-FileHash .\galivelop-terminal-windows.exe` y compara con su línea.
+- **El AppImage pide `libfuse2`**, que Ubuntu 22.04 y posteriores no traen: instálalo
+  (`sudo apt install libfuse2`; desde Ubuntu 24.04, `libfuse2t64`) o usa el `.deb`. Dale permiso de ejecución:
+  `chmod +x galivelop-terminal-linux.AppImage`.
+
+Sin el Instalador: [instala el Mod a mano](#instalar) y [aplica un Tema a mano](themes/README.md).
+
+## El Mod
+
+El Mod va en castellano o inglés:
 
 - Línea de estado bajo el prompt: proyecto, rama, modelo, contexto, límites, temperaturas y commits sin subir.
 - Panel de estado con `/gvterm` (incluye la tabla de subagentes). `/gvterm full` lo abre a ventana entera (Esc lo
@@ -19,7 +43,7 @@ Mod para Claude Code, en castellano o inglés:
 | Carpeta | Contiene |
 |---|---|
 | `mod/` | el Mod: el plugin de Claude Code |
-| `installer/` | el Instalador (todavía sin código) |
+| `installer/` | el Instalador; cómo compilarlo, en [`installer/README.md`](installer/README.md) |
 | `themes/` | los Temas de terminal; cómo aplicarlos, en [`themes/README.md`](themes/README.md) |
 
 En la raíz está el marketplace (`.claude-plugin/marketplace.json`), que apunta a `./mod`: instalar copia solo el Mod.
@@ -46,6 +70,8 @@ por «light», la oscura en cualquier otro caso.
 - Temperaturas: solo en Linux con CPU y GPU AMD (sensores `k10temp` y `amdgpu`). En otros equipos no salen; el resto funciona.
 
 ## Instalar
+
+El Mod, sin el Instalador.
 
 Desde GitHub:
 
@@ -105,6 +131,9 @@ claude plugin marketplace remove gvterm
 ```
 
 ## English
+
+Download the installer (Linux AppImage or deb, Windows exe) from the links in [Descargar](#descargar). Packages are
+unsigned: check them against `SHA256SUMS`. The AppImage needs `libfuse2`, which Ubuntu 22.04 and later do not ship.
 
 GVTerm is a Claude Code mod: status line, `/gvterm` status panel (`/gvterm full` or `/gvterm-full` for the whole window, `/gvterm mini` or `/gvterm-mini` for a one-row summary above the prompt), tool labels and highlighted prompts.
 Run `claude plugin marketplace add Zeldris/galivelop-terminal` (or the path of a local clone) and
