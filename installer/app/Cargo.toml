@@ -43,3 +43,41 @@ windows-sys = { version = "=0.61.2", features = ["Win32_UI_WindowsAndMessaging"]
 freya-testing = "=0.5.4"
 # Carpetas temporales para las rutas falsas de los Temas (la misma que usa `nucleo`).
 tempfile = "3"
+
+# Paquetes (T25, Q-132): AppImage y deb en Linux, NSIS por usuario en Windows. Los lee `cargo packager`
+# (.github/workflows/paquetes.yml). La versión sale de `version.workspace` (installer/Cargo.toml), el único sitio de la
+# versión de la aplicación; el nombre, el binario y la descripción, de [package] y [[bin]]. Lo que sigue es lo que
+# `cargo packager` no saca de ahí, tomado de lo que declaraba src-tauri/tauri.conf.json.
+[package.metadata.packager]
+product-name = "Galivelop Terminal"
+identifier = "io.github.zeldris.gvterm"
+publisher = "Galivelop"
+category = "DeveloperTool"
+long-description = "Instala y actualiza el Mod Galivelop Terminal de Claude Code y aplica su Tema a los emuladores de terminal del sistema."
+icons = ["iconos/32x32.png", "iconos/64x64.png", "iconos/128x128.png", "iconos/icon.png", "iconos/icon.ico"]
+formats = ["appimage", "deb", "nsis"]
+
+# Las bibliotecas que Freya (Skia y winit) carga en Linux: las de `ciInstall` de .claude/gw.json (paquetes -dev de
+# Ubuntu 22.04) en su forma de ejecución. Se comprueba con `ldd` sobre el binario (ver paquetes.yml).
+[package.metadata.packager.deb]
+section = "devel"
+priority = "optional"
+depends = [
+  "libc6",
+  "libfontconfig1",
+  "libfreetype6",
+  "libxkbcommon0",
+  "libwayland-client0",
+  "libwayland-cursor0",
+  "libx11-6",
+  "libxcursor1",
+  "libxi6",
+  "libxrandr2",
+  "libgl1",
+  "libegl1",
+]
+
+[package.metadata.packager.nsis]
+install-mode = "currentUser"
+languages = ["Spanish", "English"]
+display-language-selector = false
