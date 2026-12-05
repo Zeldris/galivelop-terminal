@@ -2517,6 +2517,7 @@ dependencies = [
  "freya-testing",
  "gvterm-nucleo",
  "sys-locale",
+ "tempfile",
 ]
 
 [[package]]

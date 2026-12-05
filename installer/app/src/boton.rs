@@ -22,6 +22,8 @@ pub struct Boton {
     nombre: Option<String>,
     clase: Clase,
     desactivado: bool,
+    id: Option<AccessibilityId>,
+    autofoco: bool,
     al_pulsar: EventHandler<()>,
 }
 
@@ -32,6 +34,8 @@ pub fn boton(texto: &str, clase: Clase, mut al_pulsar: impl FnMut() + 'static) -
         nombre: None,
         clase,
         desactivado: false,
+        id: None,
+        autofoco: false,
         al_pulsar: EventHandler::new(move |()| al_pulsar()),
     }
 }
@@ -46,6 +50,18 @@ impl Boton {
     /// Desactivado guarda su sitio y el foco, y pulsarlo no hace nada.
     pub fn desactivado(mut self, desactivado: bool) -> Self {
         self.desactivado = desactivado;
+        self
+    }
+
+    /// Con un identificador dado, quien lo crea puede devolverle el foco.
+    pub fn id(mut self, id: AccessibilityId) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Toma el foco al aparecer.
+    pub fn autofoco(mut self) -> Self {
+        self.autofoco = true;
         self
     }
 }
@@ -76,7 +92,14 @@ fn colores(
 
 impl Component for Boton {
     fn render(&self) -> impl IntoElement {
-        let a11y_id = use_a11y();
+        let propio = use_a11y();
+        let a11y_id = self.id.unwrap_or(propio);
+        let autofoco = self.autofoco;
+        use_hook(move || {
+            if autofoco {
+                a11y_id.request_focus();
+            }
+        });
         let foco = use_focus(a11y_id);
         let p = tema::paleta_del_sistema();
         let (relleno, borde, tinta, anillo) = colores(p, self.clase, self.desactivado);

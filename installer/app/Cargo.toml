@@ -27,3 +27,5 @@ sys-locale = "=0.3.2"
 
 [dev-dependencies]
 freya-testing = "=0.5.4"
+# Carpetas temporales para las rutas falsas de los Temas (la misma que usa `nucleo`).
+tempfile = "3"

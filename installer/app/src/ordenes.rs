@@ -83,4 +83,26 @@ impl<M: Copy + 'static> Ocupado<M> {
             en_curso.set(None);
         });
     }
+
+    /// Como [`Self::lanzar`], con una relectura detrás: `vuelta` recibe el resultado de la orden sin esperar a la
+    /// relectura, y la orden sigue en curso hasta que esta llega.
+    pub fn lanzar_y_releer<R: Send + 'static, S: Send + 'static>(
+        self,
+        cual: M,
+        trabajo: impl FnOnce() -> R + Send + 'static,
+        vuelta: impl FnOnce(R) + 'static,
+        relectura: impl FnOnce() -> S + Send + 'static,
+        vuelta_relectura: impl FnOnce(S) + 'static,
+    ) {
+        let mut en_curso = self.0;
+        if en_curso.peek().is_some() {
+            return;
+        }
+        en_curso.set(Some(cual));
+        spawn_in_window(async move {
+            vuelta(blocking::unblock(trabajo).await);
+            vuelta_relectura(blocking::unblock(relectura).await);
+            en_curso.set(None);
+        });
+    }
 }

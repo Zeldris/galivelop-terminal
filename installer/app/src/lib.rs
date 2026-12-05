@@ -1,15 +1,17 @@
-//! La interfaz del Instalador de Galivelop Terminal en Freya, sobre el núcleo (`gvterm-nucleo`): la cabecera y la
-//! banda del Mod sobre papel cuadriculado (T25).
+//! La interfaz del Instalador de Galivelop Terminal en Freya, sobre el núcleo (`gvterm-nucleo`): la cabecera, la
+//! banda del Mod y los Temas de terminal sobre papel cuadriculado (T25).
 
 use freya::prelude::*;
 
 pub mod boton;
 mod cabecera;
 pub mod desplazable;
+pub mod marca_opcion;
 mod mod_banda;
 pub mod ordenes;
 pub mod piezas;
 pub mod tema;
+mod temas_bloque;
 pub mod textos;
 
 pub use ordenes::Entorno;
@@ -46,7 +48,10 @@ pub fn app_con(entorno: Entorno) -> impl Fn() -> Element + 'static {
         lienzo()
             .child(cabecera::Cabecera { idioma })
             .child(desplazable::Desplazable {
-                hijos: vec![mod_banda::BandaMod { idioma }.into_element()],
+                hijos: vec![
+                    mod_banda::BandaMod { idioma }.into_element(),
+                    temas_bloque::BloqueTemas { idioma }.into_element(),
+                ],
             })
             .into()
     }

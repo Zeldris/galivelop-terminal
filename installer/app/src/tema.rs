@@ -221,6 +221,8 @@ pub const ANCHO_FILA_MOD: f32 = 640.0;
 pub const ANCHO_VENTANA: f64 = 960.0;
 pub const ALTO_VENTANA: f64 = 720.0;
 pub const ANCHO_FICHA: f32 = 256.0;
+/// Desde este ancho, el modo del Tema y sus botones caben en una fila.
+pub const ANCHO_FILA_TEMAS: f32 = 600.0;
 
 /// Dónde empieza cada línea del papel a lo largo de `largo`: cada [`PASO_RETICULA`] desde 0.
 pub fn lineas_reticula(largo: f32) -> impl Iterator<Item = f32> {
