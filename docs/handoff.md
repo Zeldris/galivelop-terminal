@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.0` |
-| **Fase / tarea** | 1.0 — MVP: T14 a medias: contenido de la 1.0.0 en `version/1.0.0` (PR #29); faltan `main`, tag `v1.0.0` y release, después de T13 (decisión de la persona, 2026-12-05). Presupuesto de compactaciones: 0. T13 (prueba en máquinas reales, la hace la persona) abierta. Pendiente de la persona: el monograma real (Q-66); ver en pantalla los Modelos de IA locales con un Ollama real (T23, T24), las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales |
+| **Fase / tarea** | 1.0 — MVP: T14 a medias: contenido de la 1.0.0 en `version/1.0.0` (PR #29); faltan `main`, tag `v1.0.0` y release, después de T13 (decisión de la persona, 2026-12-05). Presupuesto de compactaciones: 0. T13 (prueba en máquinas reales, la hace la persona) abierta: en SteamOS (Linux) probada y bien (2026-12-05, lo dice la persona); falta Windows. Pendiente de la persona: el monograma real (Q-66); ver en pantalla los Modelos de IA locales con un Ollama real (T23, T24), las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: Windows (paquete, Instalador, Windows Terminal y `claude.cmd`; la persona avisa), y GNOME Terminal con `dconf` real y el `.deb`, que SteamOS no cubre |
 | **Último punto estable** | 0.3.0 en `main` (PR #26 y PR #27 con la versión, `2532479`) con tag `v0.3.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | La persona hace T13 con los paquetes `1.0.0` de la ejecución 47535083942 de `paquetes.yml` (artefacto `paquetes`); lo que falle se arregla sobre `version/1.0.0`. Después, cerrar T14: las tres fases, `main`, tag `v1.0.0` y release |
+| **Siguiente paso** | La persona termina T13 en Windows con los paquetes `1.0.0` de la ejecución 47535083942 de `paquetes.yml` (artefacto `paquetes`); lo que falle se arregla sobre `version/1.0.0`. Después, cerrar T14: las tres fases, `main`, tag `v1.0.0` y release |
 | **Check** | T14: check completo en local en `ee081ef` y CI en verde en el PR #29 |
 
 ## Para la próxima publicación
