@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T20-check-revision` (sale de `version/0.3.0`) |
-| **Fase / tarea** | 0.3 — Saber qué se espera: T10, T21, T11, T22, T12 y T19 fusionados en `version/0.3.0` (T12: PR #22, `9b56afe`, spec `docs/tasks/T12.md`). T19: PR #23, `5dc4e32`. T20 hecho en su rama, sin revisar ni PR. Pendiente de la persona: el monograma real (Q-66); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales. Presupuesto de compactaciones: 0 (T20) |
+| **Fase / tarea** | 0.3 — Saber qué se espera: T10, T21, T11, T22, T12 y T19 fusionados en `version/0.3.0` (T12: PR #22, `9b56afe`, spec `docs/tasks/T12.md`). T19: PR #23, `5dc4e32`. T20 hecho y revisado (3 leves a pendientes), en PR a `version/0.3.0`. Pendiente de la persona: el monograma real (Q-66); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales. Presupuesto de compactaciones: 0 (T20) |
 | **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Revisión del diff de T20 contra `origin/version/0.3.0`, commit `Findings:` y PR a `version/0.3.0` |
+| **Siguiente paso** | PR de T20 a `version/0.3.0`: CI en verde y fusión; después T23 (`python3 .claude/gw/scripts/roadmap.py show T23`) |
 | **Check** | T20: `check.sh` en verde en local (árbol `e4a3cca`) |
 
 ## Para la próxima publicación
@@ -22,11 +22,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-05 — T12: columna FLUJO en el Panel (PR #22 a `version/0.3.0`).
-2. 2026-12-04 — 0.2.0 publicada: PR #17 a `main`, tag `v0.2.0` y release con los paquetes.
-3. 2026-12-04 — T18: el Proyecto del Mod sale del repo principal también en un worktree (PR #16 a `version/0.2.0`).
-4. 2026-12-04 — T17: barrido de `medir-pantalla.py` y humo con Playwright en el CI (PR #15 a `version/0.2.0`).
-5. 2026-12-04 — T16: barrido del test de marca del Instalador (PR #14 a `version/0.2.0`).
+1. 2026-12-05 — T20: check de `Findings:` en los PR a `version/*`.
+2. 2026-12-05 — T12: columna FLUJO en el Panel (PR #22 a `version/0.3.0`).
+3. 2026-12-04 — 0.2.0 publicada: PR #17 a `main`, tag `v0.2.0` y release con los paquetes.
+4. 2026-12-04 — T18: el Proyecto del Mod sale del repo principal también en un worktree (PR #16 a `version/0.2.0`).
+5. 2026-12-04 — T17: barrido de `medir-pantalla.py` y humo con Playwright en el CI (PR #15 a `version/0.2.0`).
 
 ## Pendiente
 

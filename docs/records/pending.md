@@ -106,3 +106,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T22 (leve, revisión): «needs Claude Code fullscreen layout» → «needs Claude Code's fullscreen layout» (`mod/hooks/register.tsx`, `panelSinLleno`).
 - T12 (leve, revisión en sesión): las compactaciones de FLUJO no vuelven a 0 tras un `/clear` si el Mod no se recarga (`compactaciones` en `mod/hooks/register.tsx`); mirar si `session.load` sirve para reiniciarlas.
 - T12 (leve, revisión en sesión): las líneas de Revisión cuentan también lo que `changeSize.exclude` deja fuera (p. ej. `docs/metrics/ledger.jsonl`), a diferencia del `commit-msg`.
+- T20 (leve, revisión): rojo falso posible si un PR solo de documentación fusionó `main` y la rama de versión cambió el mismo archivo de código: el commit de merge de GitHub en `HEAD` lo lista como propio; recorrer desde `HEAD^2` y probar ese merge (`scripts/check_reviewed_pr.py`).
+- T20 (leve, revisión, para el flujo): `ci-local.py` pone siempre `GITHUB_BASE_REF` a la rama protegida, así que el CI en local de un PR a `version/*` pasa sin exigir `Findings:`.
+- T20 (leve, revisión): falta el test de `origin/<protectedBranch>` ausente, y el evento debería compararse con `== "pull_request"` (`scripts/check_reviewed_pr.py`).
