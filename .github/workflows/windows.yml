@@ -1,10 +1,14 @@
-# Build de Windows del workspace de installer/: clippy y tests en cada pull request (T25). El job de Linux es check.yml.
+# Build de Windows del workspace de installer/: clippy y tests en cada pull request y en cada push fuera de main que
+# toque installer/ o este archivo (T25). El job de Linux es check.yml.
 # `installer/src-tauri` incrusta `installer/dist` al compilar (tauri.conf.json, `frontendDist`), así que antes se
 # construye la interfaz; Node sale de aquí cuando salga Tauri (paso 7 de docs/tasks/T25.md).
 name: Windows
 
 on:
   pull_request:
+  push:
+    branches-ignore: [main]
+    paths: ["installer/**", ".github/workflows/windows.yml"]
 
 permissions:
   contents: read

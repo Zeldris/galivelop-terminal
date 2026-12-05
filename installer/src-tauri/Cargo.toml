@@ -1,15 +1,21 @@
 [package]
-name = "gvterm"
+name = "gvterm-tauri"
 description = "Instalador de Galivelop Terminal: aplicación de escritorio (Tauri v2)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+# El paquete `gvterm` es el de installer/app; el binario de los paquetes de Tauri sigue llamándose `gvterm`.
+default-run = "gvterm"
 
 [lib]
 name = "gvterm_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "gvterm"
+path = "src/main.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

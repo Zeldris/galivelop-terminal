@@ -1,0 +1,22 @@
+[package]
+name = "gvterm"
+description = "Instalador de Galivelop Terminal: aplicación de escritorio (Freya)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "galivelop-terminal"
+path = "src/main.rs"
+
+[dependencies]
+# Versión exacta (Q-136, ADR 0006): actualizar Freya es una tarea.
+freya = "=0.5.4"
+
+[dev-dependencies]
+freya-testing = "=0.5.4"
