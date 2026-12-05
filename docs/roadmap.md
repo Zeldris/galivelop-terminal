@@ -74,8 +74,9 @@ Lo anterior, probado en máquinas reales y publicado.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina; el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen) | pendiente |
+| T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina; el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen). El Instalador se vuelve a probar con el de Freya (T25): la prueba en SteamOS del de Tauri ya no vale para él | pendiente |
 | T24 | Barrido de `usoIA` y el sondeo de modelos de IA en `mod/hooks/register.tsx` (retro de la 0.3.0, P3): `--think` con valor por omisión, `palabrasDe` dentro de un heredoc, envoltorios con opciones (`timeout 60`, `env X=y`, `nice -n 5`, `sudo -u x`), palabras entre comillas que empiezan por `<` o `>`, `hostOllama` con host vacío, `::1` y `[::]`, y un sondeo lento que borra las filas 60 s; cada uno con su test en rojo sin el arreglo (los leves de T23 en `docs/records/pending.md`) | hecho (2026-12-05) |
+| T25 | Instalador en Freya (Rust), como `galivelop-ade`, en lugar de Tauri v2 y React (decisión de la persona, 2026-12-05, Q-131): nuevo ADR que sustituye al [ADR 0003](adr/0003-instalador-con-tauri.md); se reaprovecha `installer/nucleo`; se rehacen la interfaz, sus tests (marca, textos, pantalla) y los comandos de `src-tauri`; empaquetado para Linux y Windows (hoy lo da Tauri) y qué pasa en máquinas sin GPU utilizable (Freya no tiene renderizado por software, ADR 0006 de `galivelop-ade`); Tauri y React salen cuando Freya lo cubre todo; empieza por su diseño | pendiente |
 | T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema, que solo van desde la `v1.0.0`, y los avisos de paquetes sin firma, Q-67, y de que el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen), `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
 
 ## Ideas
@@ -84,9 +85,3 @@ Mejoras sin versión ni id todavía; cuando se decide hacer una, pasa a una vers
 
 - Que el Instalador se actualice a sí mismo.
 - macOS en el Instalador y en los Temas.
-- Rehacer el Instalador en Freya (Rust), como `galivelop-ade`, en lugar de Tauri v2 y React. Pedido por la persona
-  (2026-12-05), versión por fijar. Se reaprovecha `installer/nucleo` (sin interfaz); hay que rehacer la interfaz, sus
-  tests (marca, textos, pantalla) y los comandos de `src-tauri`, resolver el empaquetado (hoy lo da Tauri y
-  `galivelop-ade` no tiene ninguno) y cubrir máquinas sin GPU utilizable (Freya renderiza con GPU, sin alternativa por
-  software, según el ADR 0006 de `galivelop-ade`). Sustituiría al [ADR 0003](adr/0003-instalador-con-tauri.md) con uno
-  nuevo.

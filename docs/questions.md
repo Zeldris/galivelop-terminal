@@ -1175,7 +1175,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-131
 - Refs: T14
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Cuándo se rehace el Instalador en Freya? a) en la 1.1, tras publicar la 1.0.0 con Tauri; b) antes de la 1.0.0
 - Recommendation: a: publicar la 1.0.0 con Tauri y rehacer el Instalador en Freya en la 1.1
+- Answer: b: fuera Tauri; la 1.0.0 sale ya con el Instalador en Freya (lo decide la persona, 2026-12-05)
+- Answered: 2026-12-05
