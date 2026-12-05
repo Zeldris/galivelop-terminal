@@ -2,8 +2,10 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
-## 1.0.0 — MVP (en curso)
+## 1.0.0 — MVP
 
+- Primera versión publicada: el README trae las descargas del Instalador por sistema, y el Instalador y el Mod pasan
+  a la 1.0.0 (T14).
 - Los Modelos de IA locales reconocen más formas de usarlos (tras `timeout`, `env`, `nice` o `sudo` con opciones, `--think`, `OLLAMA_HOST` sin host o en IPv6), no cuentan el texto de un heredoc ni pierden un prompt que empieza por `<`, y sus filas aguantan un sondeo fallido (T24).
 
 ## 0.3.0 — Saber qué se espera
