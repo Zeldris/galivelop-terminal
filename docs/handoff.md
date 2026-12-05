@@ -11,8 +11,8 @@
 | **Rama** | `version/1.0.0` |
 | **Fase / tarea** | 1.0 — MVP: T25: paso 2 a medias (la lógica de los comandos ya está en `nucleo::acciones`); diseño cerrado (ficha `docs/tasks/T25.md`, ADR 0006; Instalador en Freya en lugar de Tauri v2 y React, en la 1.0.0; Q-131). Presupuesto de compactaciones: 3 (implementación). T14 a medias (PR #29 en `version/1.0.0`): faltan `main`, tag `v1.0.0` y release, después de T25 y T13. T13 (la hace la persona): Temas y Mod probados en SteamOS; el Instalador se prueba de nuevo con el de Freya en Linux y Windows; falta GNOME Terminal con `dconf` real y el paquete de Debian/Ubuntu. Pendiente de la persona: monograma real (Q-66); ver en pantalla T23/T24 con Ollama, paletas del Mod (T9) y Proyecto en un worktree (T18) |
 | **Último punto estable** | 0.3.0 en `main` (PR #26 y PR #27 con la versión, `2532479`) con tag `v0.3.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Arreglar el check: `installer/src/textos.test.ts` (líneas 2 y 3) tiene que importar `../nucleo/src/acciones/mod.rs?raw` y `../nucleo/src/acciones/errores.rs?raw`, y el comentario de `installer/src/tipos.ts` y la línea de T7 en `pending.md` nombran las rutas viejas. Después, segunda mitad del paso 2 de T25 (`docs/tasks/T25.md`): esqueleto `installer/app`, bibliotecas de Freya, `ciInstall` y job de Windows. En Windows, la persona puede probar ya los Temas y el Mod, no el Instalador |
-| **Check** | ROJO (WIP, T25): falla `npm.sh test` porque `textos.test.ts` importa `src-tauri/src/comandos.rs` y `errores.rs`, ya movidos; pasan por separado el build de la interfaz y fmt, clippy y tests de `installer/`. T14: CI en verde en el PR #29 |
+| **Siguiente paso** | Segunda mitad del paso 2 de T25 (`docs/tasks/T25.md`): esqueleto `installer/app`, bibliotecas de Freya, `ciInstall` y job de Windows. En Windows, la persona puede probar ya los Temas y el Mod, no el Instalador |
+| **Check** | T25 (`nucleo::acciones`): check completo en local con `check.sh`. T14: CI en verde en el PR #29 |
 
 ## Para la próxima publicación
 

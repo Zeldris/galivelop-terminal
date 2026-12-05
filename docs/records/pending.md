@@ -57,7 +57,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7 (revisión del paso 4B, leve): `installer/dev.sh` no tiene prueba automática (como `npm.sh` y `cargo.sh`); se prueba a mano con `bash installer/dev.sh`.
 - T7 (icono, Q-66): el icono de `installer/src-tauri/icons/` es provisional («GVT» en Big Shoulders Display bold sobre índigo vivo, fuente `fuente.svg` con el texto en trazados); el monograma real de `galivelop-image-generator` lo sustituye (`bash installer/npm.sh run tauri icon <fuente>`).
 - T7 (revisión del paso 5, leve): la lista `apt` está copiada en `ciInstall` de `.claude/gw.json` y en `.github/workflows/paquetes.yml` sin un test que las ate; sacarla a un script común o compararlas en un test.
-- T7 (revisión de P2, leve): nada vigila el mock de `invoke` frente a `api.ts` y `comandos.rs`.
+- T7 (revisión de P2, leve): nada vigila el mock de `invoke` frente a `api.ts` y `src-tauri/src/lib.rs`.
 - T7 (revisión de Q-74, leve): el test de `CASOS` no exige que los casos con Aplicar lleven `con_errores` (el `aplicar_tema` simulado siempre trae un error largo); añadir `all(c[8] for c in CASOS if c[7])`.
 - T8 (docs, leve): el `README.md` de la raíz dice que las temperaturas solo salen con sensores AMD (obsoleto desde T15) y que el Instalador está «todavía sin código» (obsoleto desde T7).
 - T9 (en pantalla, lo comprueba la persona): ni la paleta oscura ni la clara del Mod se han visto en una terminal; copiar el Mod a `~/.claude/mods/gvterm` y mirar Línea de estado, Panel, Etiquetas de herramienta y Recuadros con un tema oscuro y uno claro.

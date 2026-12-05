@@ -1,4 +1,4 @@
-// Espejo de lo que serializan los comandos de `src-tauri/src/comandos.rs` y `errores.rs`.
+// Espejo de lo que serializan los comandos de `src-tauri/src/lib.rs` (tipos en `src-tauri/src/dto.rs`).
 // Convención: los campos se llaman igual que en Rust (minúsculas con guion bajo, sin conversión) y los valores de
 // los enums van en snake_case. Si cambia uno, cambia el otro.
 
