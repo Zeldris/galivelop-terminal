@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { filasIA, hostOllama, modelosDe } from './register'
+import { filasIA, hostOllama, modelosDe, palabrasDe, usoIA } from './register'
 
 // T23 parte 1: los Modelos de IA locales (Ollama, llama.cpp, LM Studio) en la Tabla de trabajo en segundo plano.
 
@@ -34,7 +34,9 @@ function montar($: any, on: any, servidores: Record<string, Resp>, env: Record<s
     return { value: { exitCode: r.exitCode ?? 0, stdout: r.stdout ?? '', stderr: '' } } as any
   })
   on('turn.complete', () => ({ text: '' }) as any)
-  on('tool.call', () => ({ result: {} }) as any)
+  const herr: { espera: Promise<void> | null; result: any } = { espera: null, result: {} }
+  on('tool.call', async () => { if (herr.espera) await herr.espera; return { result: herr.result } as any })
+  on('prompt.submit', (_: any, e: any) => ({ text: e.text }) as any)
   const turno = () => $.turn.complete({ answer: '' } as any)
   const texto = async (re: RegExp) => {
     const v = await $.ui.mount(pane())
@@ -43,7 +45,9 @@ function montar($: any, on: any, servidores: Record<string, Resp>, env: Record<s
     return found
   }
   const abrir = () => $.command.run({ command: 'gvterm', args: '' } as any)
-  return { reloj, urls, turno, texto, abrir }
+  const fin = (id: string) => $.prompt.submit({ origin: { kind: 'task-notification' }, text:
+    `<task-notification>\n<task-id>${id}</task-id>\n<tool-use-id>toolu_1</tool-use-id>\n<output-file>/tmp/x</output-file>\n<status>completed</status>\n<summary>ok</summary>\n</task-notification>` } as any)
+  return { reloj, urls, turno, texto, abrir, herr, fin }
 }
 
 const OLLAMA = { stdout: JSON.stringify({ models: [{ name: 'llama3:8b' }, { name: 'qwen2.5:7b' }] }) }
@@ -178,4 +182,148 @@ test('filasIA ordena por servidor y modelo y deja vacío lo que no es suyo', () 
   ], { tipo: s => s, reposo: { icono: '◌', texto: 'reposo', color: 'c' } })
   expect(f.map(x => x.tipo + '/' + x.modelo)).toEqual(['llama.cpp/q', 'lm studio/b', 'ollama/a', 'ollama/z'])
   expect(f[0]).toMatchObject({ desc: '', tiempo: '', tokens: '', coste: '', estado: { texto: 'reposo' } })
+})
+
+// ── Parte 2: la acción de la sesión ─────────────────────────────────────────────────────
+
+test('palabrasDe: comillas, && ; | y saltos de línea', () => {
+  expect(palabrasDe(`cd x && ollama run m "hola mundo" ; echo 'a b'`)).toEqual([['cd', 'x'], ['ollama', 'run', 'm', 'hola mundo'], ['echo', 'a b']])
+  expect(palabrasDe('a | b\nc')).toEqual([['a'], ['b'], ['c']])
+  expect(palabrasDe(`x "a \\"b\\" c"`)).toEqual([['x', 'a "b" c']])
+  expect(palabrasDe(`echo ''`)).toEqual([['echo', '']])
+})
+
+test('usoIA: ollama run y generate, con prompt, con flags, tras cd y con env', () => {
+  expect(usoIA('ollama run llama3 "di hola"')).toEqual({ servidor: 'ollama', modelo: 'llama3', prompt: 'di hola' })
+  expect(usoIA('cd /tmp && ollama generate qwen2.5:7b hola mundo')).toEqual({ servidor: 'ollama', modelo: 'qwen2.5:7b', prompt: 'hola mundo' })
+  expect(usoIA('ollama run --keepalive 5m --verbose m1')).toEqual({ servidor: 'ollama', modelo: 'm1', prompt: null })
+  expect(usoIA("OLLAMA_HOST=x /usr/bin/ollama run m2 'p'")).toEqual({ servidor: 'ollama', modelo: 'm2', prompt: 'p' })
+  expect(usoIA('sudo ollama run m3')?.modelo).toBe('m3')
+})
+
+test('usoIA: curl a un puerto de servidor con JSON: modelo y prompt', () => {
+  const ol = usoIA(`curl -s localhost:11434/api/generate -d '{"model":"llama3","prompt":"hola"}'`)
+  expect(ol).toEqual({ servidor: 'ollama', modelo: 'llama3', prompt: 'hola' })
+  const chat = usoIA(`curl http://127.0.0.1:1234/v1/chat/completions -H 'Content-Type: application/json' --data-raw '{"model":"qwen","messages":[{"role":"user","content":"a"},{"role":"assistant","content":"b"},{"role":"user","content":"ultimo"}]}'`)
+  expect(chat).toEqual({ servidor: 'lm studio', modelo: 'qwen', prompt: 'ultimo' })
+  const ll = usoIA(`curl http://localhost:8080/completion --json '{"prompt":"x"}'`)
+  expect(ll).toEqual({ servidor: 'llama.cpp', modelo: null, prompt: 'x' })
+  expect(usoIA(`curl http://localhost:8080/v1/chat/completions -d='{"messages":[{"content":[{"type":"text","text":"partes"}]}]}'`)?.prompt).toBe(null)
+  expect(usoIA(`curl http://localhost:8080/v1/chat/completions --data='{"messages":[{"content":[{"type":"text","text":"partes"}]}]}'`)?.prompt).toBe('partes')
+})
+
+test('usoIA: el puerto de Ollama sale de OLLAMA_HOST', () => {
+  expect(usoIA(`curl http://h:9999/api/generate -d '{"model":"m"}'`, 9999)?.servidor).toBe('ollama')
+  expect(usoIA(`curl http://h:9999/api/generate -d '{"model":"m"}'`)).toBeNull()
+})
+
+test('usoIA: lo que no es de IA no cuenta', () => {
+  expect(usoIA('echo ollama run llama3')).toBeNull()
+  expect(usoIA('ollama list')).toBeNull()
+  expect(usoIA('ollama run')).toBeNull()
+  expect(usoIA(`curl http://localhost:3000/api -d '{"model":"m"}'`)).toBeNull()
+  expect(usoIA('curl https://example.com')).toBeNull()
+  expect(usoIA('ls -la')).toBeNull()
+  expect(usoIA(`curl localhost:11434/api/generate -d 'no json'`)).toEqual({ servidor: 'ollama', modelo: null, prompt: null })
+})
+
+const llamar = ($: any, command: string, extra: any = {}) => $.tool.call({ tool: 'Bash', command, ...extra } as any)
+
+test('Bash a un modelo cargado: su prompt en Descripción, Tiempo, y en reposo al volver', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await m.turno()
+  await llamar($, 'ollama run llama3:8b "resume esto"')
+  await m.reloj.advance(75_000)
+  await m.turno()
+  expect(await m.texto(/^resume esto$/)).toBeTruthy()
+  expect(await m.texto(/^1m15$/)).toBeTruthy()
+  expect(await m.texto(/^◌ reposo$/)).toBeTruthy()
+  expect(await m.texto(/^● trabaja$/)).toBeFalsy()
+})
+
+test('sin prompt en el comando, la Descripción es el comando', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await m.turno()
+  await llamar($, 'ollama run llama3:8b < entrada.txt')
+  await m.turno()
+  expect(await m.texto(/^ollama run llama3:8b < entrada\.txt$/)).toBeTruthy()
+})
+
+test('«trabaja» mientras dura la llamada en primer plano', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await m.turno()
+  let suelta!: () => void
+  m.herr.espera = new Promise<void>(r => { suelta = r })
+  const p = llamar($, 'ollama run llama3:8b "largo"')
+  await m.reloj.advance(1)
+  await m.turno()
+  expect((await m.texto(/^● trabaja$/))?.props.color).toBe('#1aa6df')
+  suelta()
+  await p
+  await m.turno()
+  expect(await m.texto(/^● trabaja$/)).toBeFalsy()
+  expect(await m.texto(/^largo$/)).toBeTruthy()
+})
+
+test('un subagente lleva «↳ » y la llamada sin modelo conocido no toca ninguna fila', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await m.turno()
+  await llamar($, 'ollama run qwen2.5:7b "desde un agente"', { agentId: 'ag1' })
+  await llamar($, `curl localhost:11434/api/generate -d '{"prompt":"sin modelo"}'`)
+  await llamar($, 'ollama run otro-no-cargado "x"')
+  await m.turno()
+  expect(await m.texto(/^↳ desde un agente$/)).toBeTruthy()
+  expect(await m.texto(/sin modelo|otro-no-cargado|^x$/)).toBeFalsy()
+})
+
+test('llama-server: sin "model" en el JSON, el único que sirve', async ($, on) => {
+  const m = montar($, on, { ':8080/v1/models': { stdout: JSON.stringify({ data: [{ id: 'gemma.gguf' }] }) } })
+  await m.turno()
+  await llamar($, `curl http://127.0.0.1:8080/completion -d '{"prompt":"hola gemma"}'`)
+  await m.turno()
+  expect(await m.texto(/^hola gemma$/)).toBeTruthy()
+})
+
+test('en segundo plano: «trabaja» mientras su fila del registro siga en marcha', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await m.turno()
+  m.herr.result = { backgroundTaskId: 'b9' }
+  await llamar($, 'ollama run llama3:8b "tarea larga" &')
+  await m.turno()
+  expect(await m.texto(/^● trabaja$/)).toBeTruthy()
+  expect(await m.texto(/^shell$/)).toBeTruthy() // Q-119: el shell sigue saliendo como shell
+  await m.fin('b9')
+  await m.turno()
+  expect(await m.texto(/^● trabaja$/)).toBeFalsy()
+  expect(await m.texto(/^tarea larga$/)).toBeTruthy()
+})
+
+test('la acción de un modelo no cargado no pinta fila, y vuelve si se carga', async ($, on) => {
+  const srv: Record<string, Resp> = { ':11434/api/ps': { stdout: '{"models":[]}' } }
+  const m = montar($, on, srv)
+  await m.turno()
+  await llamar($, 'ollama run llama3:8b "guardada"')
+  await m.turno()
+  expect(await m.texto(/guardada/)).toBeFalsy()
+  srv[':11434/api/ps'] = OLLAMA
+  await m.reloj.advance(10_000); await m.turno()
+  expect(await m.texto(/^guardada$/)).toBeTruthy()
+})
+
+test('la acción guardada sobrevive: «llama3» y «llama3:latest» son el mismo modelo de Ollama', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': { stdout: '{"models":[{"name":"llama3:latest"}]}' } })
+  await m.turno()
+  await llamar($, 'ollama run llama3 "corto"')
+  await m.turno()
+  expect(await m.texto(/^corto$/)).toBeTruthy()
+})
+
+test('filasIA con acción: descripción, «↳ », tiempo y estado trabajando', () => {
+  const ctx = { tipo: (s: string) => s, reposo: { icono: '◌', texto: 'reposo', color: 'r' }, trabajando: { icono: '●', texto: 'trabaja', color: 't' },
+    ahora: 5000, duracion: (ms: number) => ms + 'ms', trabaja: (a: any) => a.fin === null }
+  const f = filasIA([{ servidor: 'ollama', modelo: 'a:1' }, { servidor: 'ollama', modelo: 'b:1' }], { ...ctx, acciones: [
+    { servidor: 'ollama', modelo: 'a:1', desc: 'p', agente: 'x', inicio: 1000, fin: null },
+    { servidor: 'ollama', modelo: 'b:1', desc: 'q', inicio: 2000, fin: 3000 }] })
+  expect(f[0]).toMatchObject({ desc: '↳ p', tiempo: '4000ms', estado: { texto: 'trabaja' } })
+  expect(f[1]).toMatchObject({ desc: 'q', tiempo: '3000ms', estado: { texto: 'reposo' } })
 })

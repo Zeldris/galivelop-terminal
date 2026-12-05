@@ -2,7 +2,7 @@
 // y preguntas y confirmaciones destacadas, en castellano o en inglés (/gvterm-lang es|en).
 import { atom, update } from 'claude-code'
 import type { AgentInfo, CommandPresentation, EngineInterface, Register, RenderChildren, SessionUsage } from 'claude-code'
-import type { Trabajo } from '../types'
+import type { AccionIA, Trabajo } from '../types'
 
 // ── Idioma ──────────────────────────────────────────────────────────────────────────────
 
@@ -273,6 +273,7 @@ type Foto = {
   ahora: number
   // T23: los Modelos de IA locales cargados, de lo último que contestaron los servidores. No son Trabajo en segundo plano.
   ia: ModeloIA[]
+  acciones: AccionIA[]
   tarea: string
   sinCommit: number
   sinSubir: number | null
@@ -286,7 +287,7 @@ type Foto = {
 type EstadoCI = 'ok' | 'fallo' | 'marcha' | 'cola'
 
 const foto: Foto = {
-  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], ahora: 0,
+  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, tope: null,
   temp: { cpu: null, gpu: null }, ci: null, flujo: null,
 }
@@ -726,18 +727,185 @@ async function refrescarIA($: EngineInterface, ahora: number) {
   foto.ia = ORDEN_IA.flatMap(s => ultimoIA.get(s) ?? [])
 }
 
-// Las filas de la tabla de los modelos: por servidor y modelo, en reposo y con lo demás vacío. La parte 2 pasará
-// aquí la última acción de la sesión por modelo (descripción, tiempo y «trabajando»).
+// ── La acción de la sesión sobre un modelo (T23, parte 2) ───────────────────────────────
+
+// Lo que el comando Bash pide a un servidor de IA local. `modelo` null si no se ve (llama-server sirve uno solo).
+export type UsoIA = { servidor: ServidorIA; modelo: string | null; prompt: string | null }
+
+// Trozos de un comando de shell: parte en `&&`, `||`, `;`, `|`, `&` y saltos de línea, y quita comillas. Sin
+// expansiones: no es un parser de shell completo, solo lo que hace falta para ver `ollama run` y `curl`.
+export function palabrasDe(comando: string): string[][] {
+  const trozos: string[][] = []
+  let pal: string[] = []
+  let cur = ''
+  let hay = false
+  const cierraPal = () => { if (hay) pal.push(cur); cur = ''; hay = false }
+  const cierraTrozo = () => { cierraPal(); if (pal.length) trozos.push(pal); pal = [] }
+  for (let i = 0; i < comando.length; i++) {
+    const c = comando[i]
+    if (c === "'") {
+      hay = true
+      const f = comando.indexOf("'", i + 1)
+      cur += comando.slice(i + 1, f < 0 ? undefined : f)
+      i = f < 0 ? comando.length : f
+    } else if (c === '"') {
+      hay = true
+      for (i++; i < comando.length && comando[i] !== '"'; i++) {
+        if (comando[i] === '\\' && '"\\$`'.includes(comando[i + 1] ?? '')) i++
+        cur += comando[i]
+      }
+    } else if (c === '\\') {
+      hay = true
+      if (comando[i + 1] === '\n') i++
+      else { cur += comando[i + 1] ?? ''; i++ }
+    } else if (c === ' ' || c === '\t') cierraPal()
+    else if (c === '\n' || c === ';' || c === '|' || c === '&') cierraTrozo()
+    else { cur += c; hay = true }
+  }
+  cierraTrozo()
+  return trozos
+}
+
+const SIN_VALOR_OLLAMA = new Set(['--keepalive', '--format', '--dimensions', '--think'])
+const DATOS_CURL = new Set(['-d', '--data', '--data-raw', '--data-binary', '--data-ascii', '--json'])
+
+// El prompt de un cuerpo JSON de la API: `prompt`, o el último `content` de `messages` (texto o partes con `text`).
+function promptDeJson(j: any): string | null {
+  if (typeof j?.prompt === 'string') return j.prompt
+  if (Array.isArray(j?.messages)) {
+    for (let i = j.messages.length - 1; i >= 0; i--) {
+      const c = j.messages[i]?.content
+      if (typeof c === 'string') return c
+      if (Array.isArray(c)) {
+        const x = c.map((p: any) => typeof p === 'string' ? p : typeof p?.text === 'string' ? p.text : '').join(' ').trim()
+        if (x) return x
+      }
+    }
+  }
+  return null
+}
+
+// Reconoce, en un comando Bash, `ollama run|generate <modelo> [prompt]` y `curl` a un puerto de servidor de IA con un
+// cuerpo `-d`/`--data…`/`--json` en JSON. `puertoOllama` sale de OLLAMA_HOST. Otra cosa (`echo ollama run`, otro puerto): null.
+export function usoIA(comando: string, puertoOllama = 11434): UsoIA | null {
+  for (const bruto of palabrasDe(comando)) {
+    // Fuera las redirecciones («< f», «>f», «2>&1»): no son argumentos.
+    const p: string[] = []
+    for (let k = 0; k < bruto.length; k++) {
+      const m = /^\d*[<>]+(.*)$/.exec(bruto[k] ?? '')
+      if (!m) p.push(bruto[k] ?? '')
+      else if (m[1] === '') k++
+    }
+    let i = 0
+    while (i < p.length && (/^\w+=/.test(p[i] ?? '') || ['sudo', 'time', 'nohup', 'exec', 'command'].includes(p[i] ?? '')) ) i++
+    const cmd = (p[i] ?? '').split('/').pop()
+    const resto = p.slice(i + 1)
+    if (cmd === 'ollama' && (resto[0] === 'run' || resto[0] === 'generate')) {
+      const pos: string[] = []
+      for (let k = 1; k < resto.length; k++) {
+        const w = resto[k] ?? ''
+        if (w === '--') { pos.push(...resto.slice(k + 1)); break }
+        if (w.startsWith('-')) { if (SIN_VALOR_OLLAMA.has(w)) k++; continue }
+        pos.push(w)
+      }
+      if (pos.length === 0) continue
+      return { servidor: 'ollama', modelo: pos[0] ?? '', prompt: pos.length > 1 ? pos.slice(1).join(' ') : null }
+    }
+    if (cmd === 'curl') {
+      let puerto = 0
+      let cuerpo: string | null = null
+      for (let k = 0; k < resto.length; k++) {
+        const a = resto[k] ?? ''
+        const u = /^(?:https?:\/\/)?(?:\[[^\]]*\]|[^\/:\s]+):(\d+)(?:\/|$)/.exec(a)
+        if (u && !a.startsWith('-')) puerto = Number(u[1] ?? 0)
+        else if (DATOS_CURL.has(a)) cuerpo = resto[++k] ?? null
+        else if (/^--(data|data-raw|data-binary|data-ascii|json)=/.test(a)) cuerpo = a.slice(a.indexOf('=') + 1)
+        else if (/^-d./.test(a)) cuerpo = a.slice(2)
+      }
+      const servidor: ServidorIA | null = puerto === puertoOllama ? 'ollama' : puerto === 8080 ? 'llama.cpp' : puerto === 1234 ? 'lm studio' : null
+      if (!servidor) continue
+      let j: any = null
+      try { j = cuerpo === null ? null : JSON.parse(cuerpo) } catch { /* cuerpo que no es JSON */ }
+      const modelo = typeof j?.model === 'string' && j.model ? j.model : null
+      return { servidor, modelo, prompt: promptDeJson(j) }
+    }
+  }
+  return null
+}
+
+// La misma clave para el modelo de la acción y el del sondeo: Ollama llama «x» a «x:latest».
+const claveIA = (servidor: ServidorIA, modelo: string) =>
+  servidor + '/' + (servidor === 'ollama' && !modelo.includes(':') ? modelo + ':latest' : modelo)
+
+const accionesIA = atom({ plugin: 'gvterm', key: 'accionesIA' } as const, [], { shape: 'accionesIA-1' })
+
+async function anotarAccion($: EngineInterface, cambio: (l: AccionIA[]) => AccionIA[]): Promise<void> {
+  try { await update($, accionesIA, cambio) } catch { /* sin estado */ }
+}
+
+// Al empezar una llamada Bash: si usa un modelo conocido, se apunta como acción en curso. Devuelve su inicio y clave.
+async function empezarAccion($: EngineInterface, e: Record<string, any>): Promise<{ clave: string; inicio: number } | null> {
+  if (e.tool !== 'Bash' || typeof e.command !== 'string') return null
+  let puerto = 11434
+  try { puerto = Number(/:(\d+)$/.exec(hostOllama(await $.env.get('OLLAMA_HOST')))?.[1]) || 11434 } catch { /* sin entorno */ }
+  const uso = usoIA(e.command, puerto)
+  if (!uso) return null
+  let modelo = uso.modelo
+  if (modelo === null && uso.servidor === 'llama.cpp') {
+    const unico = foto.ia.filter(m => m.servidor === 'llama.cpp')
+    if (unico.length === 1) modelo = unico[0].modelo
+  }
+  if (modelo === null) return null
+  const inicio = await $.clock.now()
+  const agente = typeof e.agentId === 'string' && e.agentId ? e.agentId : undefined
+  const clave = claveIA(uso.servidor, modelo)
+  const accion: AccionIA = { servidor: uso.servidor, modelo, inicio, fin: null, agente,
+    desc: primeraLinea(uso.prompt ?? e.command) }
+  await anotarAccion($, l => [...l.filter(x => claveIA(x.servidor, x.modelo) !== clave), accion])
+  return { clave, inicio }
+}
+
+// Al volver la llamada: en primer plano acaba; en segundo plano sigue mientras viva su fila del registro.
+async function terminarAccion($: EngineInterface, a: { clave: string; inicio: number }, salida: any): Promise<void> {
+  const ahora = await $.clock.now()
+  const tarea = typeof salida?.backgroundTaskId === 'string' && salida.backgroundTaskId ? salida.backgroundTaskId : undefined
+  await anotarAccion($, l => l.map(x => claveIA(x.servidor, x.modelo) === a.clave && x.inicio === a.inicio && x.fin === null
+    ? (tarea ? { ...x, tarea } : { ...x, fin: ahora }) : x))
+}
+
+async function leerAcciones($: EngineInterface) {
+  try { foto.acciones = await update($, accionesIA, l => l) } catch { /* sin estado */ }
+}
+
+// Las filas de la tabla de los modelos: por servidor y modelo, en reposo y con lo demás vacío; con una acción de la
+// sesión sobre el modelo, su descripción («↳ » si fue de un subagente), el tiempo desde ella y, mientras dure, «trabajando».
 export function filasIA(
   modelos: ModeloIA[],
-  ctx: { tipo: (s: ServidorIA) => string; reposo: { icono: string; texto: string; color: string } },
+  ctx: {
+    tipo: (s: ServidorIA) => string
+    reposo: { icono: string; texto: string; color: string }
+    acciones?: AccionIA[]
+    trabaja?: (a: AccionIA) => boolean
+    trabajando?: { icono: string; texto: string; color: string }
+    ahora?: number
+    duracion?: (ms: number) => string
+  },
 ): Fila[] {
   const orden = (a: ModeloIA, b: ModeloIA) =>
     ORDEN_IA.indexOf(a.servidor) - ORDEN_IA.indexOf(b.servidor) || (a.modelo < b.modelo ? -1 : a.modelo > b.modelo ? 1 : 0)
-  return [...modelos].sort(orden).map((m): Fila => ({
-    id: 'ia' + m.servidor + '/' + m.modelo, desc: '', tipo: ctx.tipo(m.servidor), modelo: m.modelo, tokens: '',
-    estado: ctx.reposo, tiempo: '', coste: '',
-  }))
+  return [...modelos].sort(orden).map((m): Fila => {
+    const clave = claveIA(m.servidor, m.modelo)
+    const a = ctx.acciones?.find(x => claveIA(x.servidor, x.modelo) === clave)
+    const fila: Fila = {
+      id: 'ia' + m.servidor + '/' + m.modelo, desc: '', tipo: ctx.tipo(m.servidor), modelo: m.modelo, tokens: '',
+      estado: ctx.reposo, tiempo: '', coste: '',
+    }
+    if (!a) return fila
+    fila.desc = (a.agente ? '↳ ' : '') + a.desc
+    if (ctx.ahora !== undefined && ctx.duracion) fila.tiempo = ctx.duracion(ctx.ahora - a.inicio)
+    if (ctx.trabaja?.(a) && ctx.trabajando) fila.estado = ctx.trabajando
+    return fila
+  })
 }
 
 const TIPO_IA = (s: ServidorIA) => {
@@ -755,7 +923,10 @@ function filasTabla(amplia: boolean): Fila[] {
     id: 'tr' + x.id, desc: (x.agente ? '↳ ' : '') + x.desc, tipo: TIPO_TRABAJO(x), estado: estadoTrabajo(x),
     modelo: '', tokens: '', tiempo: tiempoTrabajo(x), coste: '',
   }))
-  const ia = filasIA(foto.ia, { tipo: TIPO_IA, reposo: estado('idle') })
+  const ia = filasIA(foto.ia, {
+    tipo: TIPO_IA, reposo: estado('idle'), acciones: foto.acciones, trabajando: estado('running'), ahora: foto.ahora, duracion,
+    trabaja: a => a.tarea ? foto.trabajos.some(x => x.id === a.tarea && x.estado === 'running') : a.fin === null,
+  })
   return [...agentes, ...trabajos, ...ia]
 }
 
@@ -794,6 +965,7 @@ async function refrescar($: EngineInterface) {
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla
   await refrescarIA($, foto.ahora)
+  await leerAcciones($)
   for (const x of reg.recien) {
     if (x.tipo === 'programada') continue
     const e = estadoTrabajo(x)
@@ -824,6 +996,8 @@ async function refrescar($: EngineInterface) {
     foto.trabajos.map(x => [x.id, x.estado, x.desc, x.fin, x.repite, x.salta && Math.floor(Math.max(0, x.salta - foto.ahora) / 60000),
       Math.floor((foto.ahora - x.inicio) / 10_000)]),
     foto.ia.map(m => [m.servidor, m.modelo]),
+    foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
+    foto.ia.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
     foto.ci,
     Math.floor(foto.ahora / 60000),
   ])
@@ -1364,10 +1538,26 @@ export const register: Register = on => {
 
   // Altas y bajas del Trabajo en segundo plano: se oye la salida de la herramienta sin cambiarla.
   on('tool.call', async ($, e, next) => {
-    const r = await next(e)
+    let accion: { clave: string; inicio: number } | null = null
     try {
-      if (await oirHerramienta($, e as Record<string, any>, r.result)) void refrescar($).catch(() => {})
+      accion = await empezarAccion($, e as Record<string, any>)
+      if (accion) void refrescar($).catch(() => {})
+    } catch { accion = null }
+    let r
+    try {
+      r = await next(e)
+    } catch (x) {
+      if (accion) await terminarAccion($, accion, null).catch(() => {})
+      throw x
+    }
+    let cambio = false
+    try {
+      cambio = await oirHerramienta($, e as Record<string, any>, r.result)
     } catch { /* sin registro */ }
+    try {
+      if (accion) { await terminarAccion($, accion, r.result); cambio = true }
+    } catch { /* sin estado */ }
+    if (cambio) void refrescar($).catch(() => {})
     return r
   })
 

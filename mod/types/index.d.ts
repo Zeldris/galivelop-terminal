@@ -1,4 +1,4 @@
-// Contrato de GVTerm: lo que guarda en $.state (el registro del Trabajo en segundo plano que no es un subagente).
+// Contrato de GVTerm: lo que guarda en $.state (el registro del Trabajo en segundo plano que no es un subagente y las acciones sobre modelos de IA locales).
 
 export type Trabajo = {
   id: string
@@ -23,8 +23,23 @@ export type Trabajo = {
   oculto?: boolean
 }
 
+// T23: la última acción de la sesión (o de un subagente) sobre un Modelo de IA local, una por modelo.
+export type AccionIA = {
+  servidor: 'ollama' | 'llama.cpp' | 'lm studio'
+  modelo: string
+  // El prompt si se leyó del comando; si no, el comando.
+  desc: string
+  // La llamada venía de un subagente (id), para el «↳ » de la tabla.
+  agente?: string
+  inicio: number
+  // Cuándo acabó la llamada en primer plano; null mientras dura.
+  fin: number | null
+  // Llamada lanzada en segundo plano: el id de su fila del registro; trabaja mientras esa fila siga `running`.
+  tarea?: string
+}
+
 declare module 'claude-code' {
   interface PluginState {
-    gvterm: { trabajos: Shaped<Trabajo[]> }
+    gvterm: { trabajos: Shaped<Trabajo[]>; accionesIA: Shaped<AccionIA[]> }
   }
 }
