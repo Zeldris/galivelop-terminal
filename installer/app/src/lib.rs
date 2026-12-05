@@ -4,8 +4,7 @@
 use freya::prelude::*;
 
 pub mod tema;
-
-const TITULO: &str = "Galivelop Terminal";
+pub mod textos;
 
 /// Componente raíz de la ventana.
 pub fn app() -> Element {
@@ -26,7 +25,7 @@ pub fn app() -> Element {
 /// La ventana principal, con su tamaño de diseño.
 pub fn ventana() -> WindowConfig {
     WindowConfig::new(app)
-        .with_title(TITULO)
+        .with_title(textos::PRODUCTO)
         .with_size(tema::ANCHO_VENTANA, tema::ALTO_VENTANA)
 }
 
