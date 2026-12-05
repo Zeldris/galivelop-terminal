@@ -669,6 +669,7 @@ export type ModeloIA = { servidor: ServidorIA; modelo: string }
 const ORDEN_IA: readonly ServidorIA[] = ['llama.cpp', 'lm studio', 'ollama']
 // Un servidor que no contesta se vuelve a mirar a los 60 s (el reloj del Panel es de 10 s).
 const REINTENTO_IA = 60_000
+const PERIODO_IA = 10_000
 
 // La URL base de Ollama desde OLLAMA_HOST: «host:puerto», «http://host:puerto», «host» (puerto 11434) o
 // «0.0.0.0» (que es esta máquina, 127.0.0.1). Vacío o ausente: 127.0.0.1:11434.
@@ -715,7 +716,8 @@ async function sondearIA($: EngineInterface, servidor: ServidorIA, ahora: number
     const r = await $.process.run(['curl', '-s', '-m', '1', url], { timeoutMs: 2000 })
     if (r.exitCode === 0) modelos = modelosDe(servidor, r.stdout)
   } catch { /* sin curl */ }
-  if (modelos === null) proximoIA.set(servidor, ahora + REINTENTO_IA)
+  // Como mucho una vez cada 10 s por servidor (refrescar corre con muchos eventos, no solo con el reloj); 60 s si no contesta.
+  proximoIA.set(servidor, ahora + (modelos === null ? REINTENTO_IA : PERIODO_IA))
   ultimoIA.set(servidor, (modelos ?? []).map(modelo => ({ servidor, modelo })))
 }
 

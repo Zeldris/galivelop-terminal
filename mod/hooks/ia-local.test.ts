@@ -117,6 +117,16 @@ test('un servidor que contesta se mira en cada refresco', async ($, on) => {
   expect(m.urls.filter(u => u.includes(':11434')).length).toBe(2)
 })
 
+test('refrescos seguidos con el mismo reloj: un solo curl por servidor', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await m.turno()
+  await m.turno()
+  await m.turno()
+  expect(m.urls.filter(u => u.includes(':11434')).length).toBe(1)
+  expect(m.urls.length).toBe(3) // uno por servidor
+  expect(await m.texto(/^llama3:8b$/)).toBeTruthy() // lo último sigue pintado
+})
+
 test('un modelo que el siguiente sondeo ya no devuelve desaparece', async ($, on) => {
   const srv: Record<string, Resp> = { ':11434/api/ps': OLLAMA }
   const m = montar($, on, srv)
