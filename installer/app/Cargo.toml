@@ -78,6 +78,6 @@ depends = [
 ]
 
 [package.metadata.packager.nsis]
-install-mode = "currentUser"
+installer-mode = "currentUser"
 languages = ["Spanish", "English"]
 display-language-selector = false
