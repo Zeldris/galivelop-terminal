@@ -10,6 +10,7 @@ pub mod marca_opcion;
 mod mod_banda;
 pub mod ordenes;
 pub mod piezas;
+pub mod sin_gpu;
 pub mod tema;
 mod temas_bloque;
 pub mod textos;
@@ -64,11 +65,13 @@ pub fn ventana() -> WindowConfig {
         .with_size(tema::ANCHO_VENTANA, tema::ALTO_VENTANA)
 }
 
-/// El arranque: la ventana principal, con la tipografía del cuerpo por defecto (las carga el componente raíz).
-pub fn lanzamiento() -> LaunchConfig {
-    LaunchConfig::new()
+/// El arranque: la ventana principal, con la tipografía del cuerpo por defecto (las carga el componente raíz), y la
+/// `guardia` pendiente de su primera pantalla pintada.
+pub fn lanzamiento(guardia: &sin_gpu::Guardia) -> LaunchConfig {
+    let config = LaunchConfig::new()
         .with_default_font(tema::FUENTE_CUERPO)
-        .with_window(ventana())
+        .with_window(ventana());
+    sin_gpu::vigilar(config, guardia)
 }
 
 #[cfg(test)]

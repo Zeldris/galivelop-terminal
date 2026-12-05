@@ -14,16 +14,30 @@ path = "src/lib.rs"
 name = "galivelop-terminal"
 path = "src/main.rs"
 
+# Abre una ventana de verdad y necesita el hilo principal: sin el arnés de tests.
+[[test]]
+name = "ventana"
+harness = false
+
 [dependencies]
 # Versión exacta (Q-136, ADR 0006): actualizar Freya es una tarea.
 # `engine` expone Skia: las tipografías en su test y, en la pantalla, los dibujos de `tema.rs`.
 freya = { version = "=0.5.4", features = ["engine"] }
+# Los avisos de presentación para la marca de «primera pantalla pintada» (`sin_gpu.rs`): `freya` no los reexporta. La
+# misma versión que Freya; sus características las pone `freya`. Fijada el 2026-12-05:
+# https://crates.io/crates/freya-winit/0.5.4
+freya-winit = { version = "=0.5.4", default-features = false }
 gvterm-nucleo = { path = "../nucleo" }
 # Las órdenes del núcleo bloquean: corren fuera del hilo de la ventana (`ordenes.rs`).
 blocking = "1"
 # El idioma del sistema (Linux y Windows), sin dependencias en los dos. Versión fijada el 2026-12-05:
 # https://crates.io/crates/sys-locale/0.3.2
 sys-locale = "=0.3.2"
+
+# El cuadro nativo del aviso sin GPU (`sin_gpu.rs`); una versión que ya traen las dependencias. Fijada el 2026-12-05:
+# https://crates.io/crates/windows-sys/0.61.2
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 freya-testing = "=0.5.4"

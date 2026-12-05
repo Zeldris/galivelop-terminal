@@ -2515,9 +2515,11 @@ dependencies = [
  "blocking",
  "freya",
  "freya-testing",
+ "freya-winit",
  "gvterm-nucleo",
  "sys-locale",
  "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
