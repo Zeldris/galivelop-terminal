@@ -2,7 +2,7 @@
 // Convención: los campos se llaman igual que en Rust (minúsculas con guion bajo, sin conversión) y los valores de
 // los enums van en snake_case. Si cambia uno, cambia el otro.
 
-/** Estado del Mod frente al marketplace (`EstadoMod` del núcleo, etiquetado con `estado`). */
+/** Estado del Mod frente al marketplace (`EstadoMod` del núcleo; `src-tauri/src/dto.rs` lo etiqueta con `estado`). */
 export type EstadoMod =
   | { estado: 'sin_instalar'; publicada: string | null }
   | { estado: 'al_dia'; instalada: string; publicada: string }

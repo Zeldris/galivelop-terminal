@@ -278,7 +278,7 @@ test('un resultado ok:false sin error es un fallo desconocido, no un «hecho»',
   expect(screen.queryByText('kitty: hecho')).toBeNull()
 })
 
-// Revisión 4B, 8: el tipo que da comandos.rs tiene su texto en pantalla.
+// Revisión 4B, 8: el tipo que da installer/nucleo/src/acciones/mod.rs tiene su texto en pantalla.
 test('un Emulador que desapareció (emulador_no_encontrado) sale con su texto, no como desconocido', async () => {
   simular({
     emuladores: LISTA,

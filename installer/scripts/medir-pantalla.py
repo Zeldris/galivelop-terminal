@@ -13,7 +13,8 @@ Necesita Playwright (`pip install --user playwright && python3 -m playwright ins
 sale de `--chromium`, de la variable GVT_CHROMIUM o del que instala Playwright. Un Playwright instalado con
 `--user` no se ve con `python3 -I` (ni con `-s` o PYTHONNOUSERSITE): se corre sin ellos, o se instala en un venv.
 El sandbox de Chromium solo se quita (`--no-sandbox`) como root o dentro de un contenedor. `invoke` de Tauri se
-simula con los nombres y campos de `installer/src/api.ts` y `installer/src-tauri/src/comandos.rs`.
+simula con los nombres y campos de `installer/src/api.ts` (comandos en
+`installer/src-tauri/src/lib.rs`, campos en `installer/src-tauri/src/dto.rs`).
 Salida: una línea por caso (OK, AVISO <motivo> o FALLA <motivo>). Sale en 0 sin FALLA (los AVISO no cuentan), 1 si
 algún caso FALLA (aunque después otro no se pueda medir), 2 si falta algo para medir y no ha habido ningún FALLA.
 """
