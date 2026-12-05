@@ -79,6 +79,7 @@ def konsole_scheme(t):
 
 def konsole_profile(t):
     # El esquema de Konsole no lleva el cursor: va en un perfil. La selección no se puede fijar en ninguno de los dos.
+    # Dato que caduca, del 2026-12-04 (Konsole 26.04.3); fuente: https://docs.kde.org/stable_kf6/en/konsole/konsole/
     return HEADER.format(**t) + (
         f"[Appearance]\nColorScheme={t['name'].replace(' ', '')}\n\n"
         f"[Cursor Options]\nCustomCursorColor={rgb(t['cursor'])}\n"
@@ -101,6 +102,8 @@ def kitty(t):
 
 
 def alacritty(t):
+    # `[general] import` es de Alacritty 0.14.0 o posterior (dato que caduca, del 2026-12-04);
+    # fuente: https://alacritty.org/config-alacritty.html y https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md
     def table(name, entries):
         return f"\n[colors.{name}]\n" + "".join(f'{key} = "{value}"\n' for key, value in entries)
 
@@ -153,6 +156,7 @@ def gnome_terminal(t):
 
 def windows_terminal(t):
     # Windows Terminal llama purple al magenta y no admite el color del texto seleccionado. JSON no lleva comentarios.
+    # Dato que caduca, del 2026-12-04; fuente: https://learn.microsoft.com/windows/terminal/customize-settings/color-schemes
     names = ["purple" if name == "magenta" else name for name in ANSI_NAMES]
     scheme = {
         "name": t["name"],
@@ -199,11 +203,18 @@ def check(themes, files):
     return problems + [f"sobra: {path}" for path in extras(themes, files)]
 
 
+class ThemeWriteError(Exception):
+    pass
+
+
 def write(themes, files):
     for name, content in files.items():
         path = themes / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        except OSError as error:
+            raise ThemeWriteError(f"no se pudo escribir {path}: {error.strerror or error}") from error
     return [f"sobra: {path}" for path in extras(themes, files)]
 
 
@@ -214,7 +225,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     themes = args.themes.resolve()
     files = build()
-    problems = check(themes, files) if args.check else write(themes, files)
+    try:
+        problems = check(themes, files) if args.check else write(themes, files)
+    except ThemeWriteError as error:
+        print(error, file=sys.stderr)
+        return 1
     for problem in problems:
         print(problem, file=sys.stderr)
     if problems:

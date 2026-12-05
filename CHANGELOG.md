@@ -2,6 +2,26 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 0.3.0 — Saber qué se espera
+
+- La tabla del Panel pasa a «SEGUNDO PLANO»: además de los subagentes lleva los shells, monitores, workflows y tareas
+  programadas, con su aviso al terminar, y el trabajo de un subagente sale con «↳ » (T10).
+- El Panel se abre a ventana entera con `/gvterm full`, y `/gvterm mini` pone un resumen de una fila sobre el prompt.
+  Las columnas de la tabla miden su texto más largo, con las cifras a la derecha, y cada trabajo muestra su estado
+  real (T21).
+- La Línea de estado dice qué espera la sesión: un permiso (con su herramienta), una pregunta, un diálogo, el límite de
+  uso con la hora a la que vuelve, o el trabajo en segundo plano que sigue en marcha (T11).
+- `/gvterm-full` y `/gvterm-mini` salen al autocompletar; sin pantalla completa, `full` lo dice y abre el Panel donde
+  quepa, y el mini y el Panel nunca están a la vez (T22).
+- En un repo con Galivelop-workflow, el Panel muestra FLUJO: el siguiente paso, las preguntas abiertas, las
+  compactaciones frente a su presupuesto, las líneas desde la última revisión y los modos (T12).
+- Los Temas de terminal fechan y dan fuente de los límites de cada emulador, y el generador da un error claro si no puede escribir un tema (T19).
+- El CI sale en rojo si un pull request a una rama de versión cambia código sin un commit de revisión (`Findings:`)
+  (T20).
+- La tabla del Panel muestra los Modelos de IA locales cargados en Ollama, llama.cpp (`llama-server`) o LM Studio, con
+  su modelo y, si la sesión los usó desde un shell, el prompt o la orden y «● trabaja» mientras dura; no cuentan como
+  trabajo de la sesión (T23).
+
 ## 0.2.0 — Lenguaje y marca en el Mod
 
 - El Mod habla como el glosario: el Subagente acabado dice «terminado», la Sesión libre «lista», el rótulo «Gasto»

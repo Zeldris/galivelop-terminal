@@ -749,3 +749,426 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a
 - Answered: 2026-12-04
+
+## Q-84
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, columna «Tipo» de la Tabla de trabajo en segundo plano (hoy dice el tipo de agente, como gw-worker). a) Recomendado: dice el tipo de Trabajo: «shell», «monitor», «workflow», «programada»; en un subagente, su tipo de agente como hoy (gw-worker, Explore), que ya lo distingue. b) Siempre el tipo de Trabajo («subagente», «shell»…) y el tipo de agente pasa a la descripción.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-85
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, celdas que un tipo no tiene (modelo, tokens y coste de un shell, un monitor, un workflow o una tarea programada). a) Recomendado: vacías, sin texto, para que la tabla no se llene de rayas. b) «—» en alga.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-86
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, tareas programadas (CronCreate, ScheduleWakeup, /loop) en la tabla. a) Recomendado: Estado «◌ programada» en ámbar; Tiempo dice cuánto falta para que salte («en 12m»), con ↻ delante si se repite; la descripción es el principio de su prompt; desaparece al borrarla o, si no se repite, al saltar. b) No salen en la tabla: solo se cuentan en la Línea de estado (T11).
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-87
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, «desconocido» (ADR 0004: nunca se deduce). Casos: un aviso de fin de un trabajo que el registro no tiene (lanzado antes de cargar el mod) y un trabajo cuyo final no llega nunca. a) Recomendado: el primero sale como fila terminada con Tipo «desconocido» y lo que diga el aviso; el segundo sigue «● trabajando» hasta que llegue su aviso o empiece otra sesión (el registro vive en la sesión, sobrevive a recargar el mod y se vacía al reanudar otra). b) Además, un trabajo sin aviso tras 1 h pasa a «? desconocido».
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-88
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, Avisos al terminar (hoy solo los subagentes, 6 s si acaba bien y 15 s si falla o se detiene). a) Recomendado: igual para shells, monitores y workflows; las tareas programadas no avisan (al saltar ya empieza un turno). b) Solo avisan los que fallan o se detienen, y los workflows siempre.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-89
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, título y cuenta. a) Recomendado: la cabecera de la tabla pasa de «SUBAGENTES» a «SEGUNDO PLANO» (BACKGROUND), y en la Línea de estado «● +2 subagentes» sigue igual hasta T11, que decide la Espera allí. b) Además, ya en T10, la Línea de estado cuenta todo el trabajo: «● +3 en 2.º plano».
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-90
+- Refs: T10
+- Status: answered
+- Asked: 2026-12-04
+- Question: T10, trabajo que lanza un subagente (un shell en segundo plano de un gw-worker, por ejemplo). a) Recomendado: sale en la tabla como el de la sesión, con «↳» delante de la descripción. b) Solo sale el que lanza la sesión principal.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-91
+- Refs: T21
+- Status: answered
+- Asked: 2026-12-04
+- Question: T21, dónde se pone el Panel. La API de mods no deja elegir izquierda ni arriba: Claude Code lo pone a la derecha (pantalla completa y 110 columnas o más), si no encima del prompt, y el mod solo puede pedir «ventana entera» (placement full; Esc lo devuelve a su sitio) o dibujar una fila en la banda sobre el prompt. a) Recomendado: /gvterm sigue igual, /gvterm full lo abre a ventana entera y /gvterm mini pone un resumen de una fila sobre el prompt (Espera, contexto, coste, segundo plano). b) Solo /gvterm full. c) Nada: se explica en el README cómo cambia de sitio.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-92
+- Refs: T21
+- Status: answered
+- Asked: 2026-12-04
+- Question: T21, separación de columnas de la tabla de segundo plano (Tipo y Modelo se confunden). a) Recomendado: 2 espacios entre columnas, Tipo en alga atenuado y Modelo en acento, y las cifras (tokens, tiempo, coste) alineadas a la derecha. b) Un separador fino «│» entre columnas. c) Solo más espacio.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-93
+- Refs: T21
+- Status: answered
+- Asked: 2026-12-04
+- Question: T21, cómo se diseña. a) Recomendado: un prototipo (skill prototype) que pinta la tabla y las columnas del Panel en texto a 80, 96, 120 y 160 columnas con filas reales, eliges, y lo elegido queda como reglas en docs/tasks/T21.md con tests que comprueban anchos, huecos y alineación. b) Se cambia directamente y se mira en pantalla.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-94
+- Refs: T21
+- Status: answered
+- Asked: 2026-12-04
+- Question: T21, tabla de segundo plano (prototipo mod/prototype-T21-panel.py). a) Recomendado: A — 2 espacios entre columnas, cifras a la derecha, cada columna mide su texto más largo y la descripción se queda con el resto, así Coste acaba siempre en el borde derecho. b) B — igual, pero la descripción también mide su texto: la tabla queda junta a la izquierda y lo que sobra, vacío a la derecha (a 160 columnas se lee más fácil de un vistazo).
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-95
+- Refs: T21
+- Status: answered
+- Asked: 2026-12-04
+- Question: T21, /gvterm mini (una fila sobre el prompt; debajo ya está la Línea de estado). a) Recomendado: M1 — Espera («◌ espera: permiso Bash»), segundo plano contado por tipo («● 2 subagentes ● 2 shells ● 1 monitor ◌ 1 programada»), contexto con barra y coste; si no cabe, se caen coste y luego contexto. b) M2 — Espera corta y el segundo plano por nombre con su tiempo («● gw-worker 4m10 ● test mod 1m05 …»), luego ctx y coste.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-96
+- Refs: T11
+- Status: answered
+- Asked: 2026-12-04
+- Question: T11, de dónde sale la Espera. a) Recomendado: del evento `session.state` de la API de mods (busy / waiting / idle y, en espera, `waitingFor`: permiso, pregunta, diálogo…), que el motor emite al cambiar; el nombre de la herramienta del permiso, de `classic.PermissionRequest` (`tool_name`). b) Deducirla de cuándo se dibujan los recuadros `Ask` y `AskUserQuestion` (solo se sabe mientras se dibujan; no dice cuándo se responden).
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-97
+- Refs: T11
+- Status: answered
+- Asked: 2026-12-04
+- Question: T11, qué dice la Espera que pide algo a la persona (ámbar, ◌). a) Recomendado: una palabra por cada `waitingFor`: «◌ espera: permiso Bash» (waiting: Bash permission), «◌ espera: pregunta» (question), «◌ espera: diálogo» (dialog), «◌ espera: objetivo» (goal), «◌ espera: sandbox» (sandbox), «◌ espera: compañero» (teammate, un `worker request`). b) Solo permiso con su herramienta y pregunta; el resto, «◌ espera: tú» (waiting: you).
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-98
+- Refs: T11
+- Status: answered
+- Asked: 2026-12-04
+- Question: T11, Espera por trabajo en segundo plano (el turno acabó, pero sigue corriendo algo que lanzó la sesión). a) Recomendado: en celeste, porque no pide nada a la persona: «● espera: 2.º plano (3)» (waiting: background (3)), en lugar de «✓ lista»; mientras el turno trabaja, «● trabajando +3»; y desaparece «● +2 subagentes» junto al modelo (Q-89), porque ese +N ya cuenta todo el segundo plano (subagentes, shells, monitores, workflows; las tareas programadas no cuentan). b) En ámbar ◌ como las demás esperas, y «● +N subagentes» se queda junto al modelo.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-99
+- Refs: T11
+- Status: answered
+- Asked: 2026-12-04
+- Question: T11, Espera por Límite de uso. La API no avisa de «límite alcanzado»: se sabe porque un Límite (5 h, semana o gasto) está al 100 % o más, o porque el último turno acabó con `StopFailure` `rate_limit`. a) Recomendado: «◌ espera: límite 5 h · 14:30» (hora de `resetsAt`, local) en ámbar; se va al pasar esa hora, al bajar del 100 % o al empezar otro turno. b) Lo mismo en magenta ✗ («✗ límite 5 h · 14:30»), como un fallo.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-100
+- Refs: T11
+- Status: answered
+- Asked: 2026-12-04
+- Question: T11, prioridad cuando hay varias a la vez. a) Recomendado: lo que pide a la persona (permiso, pregunta, diálogo…) > límite > trabajando (+N) > 2.º plano > lista; la misma Espera en la Línea de estado y en el primer trozo de `/gvterm mini`. b) Límite primero, porque mientras dura no sirve de nada responder.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-101
+- Refs: T22
+- Status: answered
+- Asked: 2026-12-04
+- Question: T22 (Related: T21), cómo descubrir los argumentos de /gvterm. a) Recomendado: argumentHint «[full|mini]» y además /gvterm-full y /gvterm-mini como comandos propios, que salen al autocompletar; /gvterm full y /gvterm mini siguen. b) Solo argumentHint. c) Dejarlo como está.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-102
+- Refs: T22
+- Status: answered
+- Asked: 2026-12-04
+- Question: T22, qué hacen full y mini cuando no pueden hacer lo suyo. a) Recomendado: fuera de la pantalla completa (presentation.isFullscreen falso), /gvterm full abre el Panel donde quepa y lo dice; /gvterm mini cierra el Panel si está abierto y /gvterm quita el mini (nunca los dos a la vez). b) Solo el aviso de full; mini y Panel conviven.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-04
+
+## Q-103
+- Refs: T12
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿De dónde lee el Mod los datos de FLUJO?
+- Recommendation: a) El Mod lee los archivos él mismo (docs/handoff.md, docs/questions.md, .claude/gw.json, docs/records/reviewed.txt, git log): rápido, sin Python (sirve en Windows). b) Llamar a los scripts del flujo: siguen sus cambios de formato, pero cuestan medio segundo por refresco y piden python3
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-104
+- Refs: T12
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué es el «siguiente paso»?
+- Recommendation: a) La fila «Siguiente paso» de la bitácora (con logRows, la fila de la rama); sin ella, el trailer «Siguiente:» del último commit. b) Solo el trailer del último commit
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-105
+- Refs: T12
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cómo se muestran las preguntas abiertas?
+- Recommendation: a) Número de preguntas en estado open, en ámbar, con la más antigua: «◌ 2 · Q-103»; sin ninguna, «✓ 0» en verde. b) Solo el número
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-106
+- Refs: T12
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué compactaciones y frente a qué presupuesto?
+- Recommendation: a) Las compactaciones de esta sesión (las cuenta el Mod) frente a «Presupuesto de compactaciones: N» de la bitácora: «1/2», en ámbar al llegar al presupuesto y en magenta al pasarlo; sin presupuesto, solo el número. b) Contar desde que empezó la tarea, como recover.py, leyendo los transcripts
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-107
+- Refs: T12
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué es «revisión pendiente»?
+- Recommendation: a) Líneas cambiadas desde la última revisión de bloque (el último commit con «Findings:»), en ámbar al pasar changeSize.block, y «✓ marca» si docs/records/reviewed.txt es HEAD. b) Solo la marca de revisión: «✓» si es HEAD, «◌ sin marca» si no
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-108
+- Refs: T12
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cómo se muestran los modos?
+- Recommendation: a) careful y questions como los dice mode.py line, en una línea: «careful · preguntas: guía»; un modo apagado no sale. b) Los dos siempre, con on/off
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-109
+- Refs: T12
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Dónde va FLUJO en el Panel?
+- Recommendation: a) FLUJO a todo el ancho debajo de las cuatro columnas, en dos filas: el siguiente paso cortado con «…» y, debajo, preguntas · compactaciones · revisión · modos. b) Quinta columna en la misma fila (con 120 o más; si no, baja de línea), con el siguiente paso cortado al ancho de la columna (unos 23 caracteres a 120)
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-110
+- Refs: T12
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿FLUJO sale en /gvterm mini?
+- Recommendation: a) No sale en /gvterm mini: el mini se queda como lo dejó T21. b) Un trozo más al final del mini, con las preguntas abiertas
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-111
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué servidores de IA local se detectan?
+- Recommendation: Ollama, llama.cpp (llama-server) y LM Studio, cada uno en su puerto por omisión (11434, 8080, 1234); vLLM y otros, más adelante
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-112
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cómo se sabe qué modelos están en marcha?
+- Recommendation: a) Preguntar a la API HTTP local de cada servidor con curl por $.process.run (Ollama /api/ps; llama-server /props y /slots; LM Studio /api/v0/models), con 1 s de límite
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-113
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cuántas filas salen por servidor?
+- Recommendation: a) Una fila por modelo cargado; un servidor en marcha sin modelo cargado no sale
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-114
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué son en el glosario y cómo cuentan?
+- Recommendation: a) Término nuevo «Modelo de IA local», que no es Trabajo en segundo plano: sale en la misma tabla, debajo, pero no cuenta como activo, ni como Espera, ni en «Agentes» de MÁQUINA
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-115
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué muestra cada columna de su fila?
+- Recommendation: a) Tipo: el servidor (ollama, llama.cpp, lm studio); Modelo: el nombre del modelo; Estado: «● trabajando» si una llamada de la sesión lo está usando, si no «◌ reposo»; Tiempo: desde que la sesión lo usó por última vez, o vacío; Tokens y coste: vacíos
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-116
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué acción de la sesión se le asocia?
+- Recommendation: a) Cuentan las llamadas Bash de la sesión o de sus subagentes cuyo comando usa ese servidor (ollama run/generate, curl a su puerto, llama-cli no); la Descripción muestra el prompt si se lee del comando, si no el comando, recortado, con «↳ » si vino de un subagente; sin llamada de la sesión, vacía
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-117
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cada cuánto se pregunta a los servidores?
+- Recommendation: a) Con el reloj de 10 s; un servidor que no contesta se vuelve a mirar cada 60 s, para no gastar con nada instalado
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-118
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Hay Aviso cuando cambia un modelo?
+- Recommendation: a) Ninguno: los avisos de fin ya los da la fila del shell que lanzó la llamada
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-119
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Un shell en segundo plano que llama a Ollama sale dos veces?
+- Recommendation: a) Las dos se quedan: la del shell sigue siendo el Trabajo en segundo plano (con su comando y sus avisos) y la del Modelo de IA local dice qué le pidió la sesión
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-120
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cómo se asocia una llamada a una fila de Modelo de IA local?
+- Recommendation: a) Por el servidor (puerto o programa) y el nombre del modelo del comando (ollama run <m>, "model" del JSON); llama-server tiene uno solo, así que basta el puerto; si no se sabe el modelo, la llamada no se asocia a ninguna fila
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-121
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cuándo está «trabajando» un Modelo de IA local?
+- Recommendation: a) «● trabajando» mientras dura la llamada Bash en primer plano o mientras la fila del shell en segundo plano siga trabajando
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-122
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Y si el servidor no está en su puerto por omisión?
+- Recommendation: a) Se lee OLLAMA_HOST si está; los demás, solo su puerto por omisión; puertos a medida, más adelante
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-123
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cómo se detecta en Windows y macOS?
+- Recommendation: a) Con curl en las tres plataformas (Windows 10+ lo trae); si falta curl, no sale nada; probarlo en Windows y macOS queda pendiente con T13
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-124
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué pasa con la fila cuando un modelo se descarga?
+- Recommendation: a) Desaparecen en el siguiente sondeo que no los devuelve, sin los 30 s de lo terminado (no han terminado nada)
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-125
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué se guarda entre recargas del mod?
+- Recommendation: a) La última acción de la sesión por modelo se guarda en $.state (sobrevive a recargar el mod, empieza vacía en cada sesión); lo detectado no se guarda
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-126
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Dónde más salen?
+- Recommendation: a) No salen en /gvterm mini ni en la Línea de estado; solo en la tabla del Panel, que se muestra si hay alguna fila
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-127
+- Refs: retro-0.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: P1 retro 0.3: ¿diseño e implementación en dos sesiones (al cerrar la spec, /clear y Sonnet para implementar)?
+- Recommendation: aplicar: línea en .claude/gw/gw-selector.md
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-128
+- Refs: retro-0.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: P2 retro 0.3: ¿revisión de fase 1 con /code-review desde la sesión tras /clear, sin gw-reviewer?
+- Recommendation: aplicar: línea en gw-opt-tokens.md
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-129
+- Refs: retro-0.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: P3 retro 0.3: ¿barrido T24 de usoIA/hostOllama/sondeo (6 leves de T23) para la 1.0?
+- Recommendation: aplicar: fila T24 en la 1.0 del roadmap
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-130
+- Refs: retro-0.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: P4 retro 0.3: ¿proponer al flujo que ci-status.py --wait en primer plano avise o lo rechace un gancho?
+- Recommendation: aplicar: queda en «For Galivelop-workflow»
+- Answer: ok
+- Answered: 2026-12-05

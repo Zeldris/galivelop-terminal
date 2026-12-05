@@ -8,25 +8,26 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.2.0`, creada desde `main` en `25b2005` (fusión de la 0.1.0) |
-| **Fase / tarea** | 0.2 — Lenguaje y marca en el Mod: T8, T9, T16, T17 y T18 hechas y fusionadas en `version/0.2.0` (PR #12 a #16; leves a pendientes; las paletas y el Proyecto en un worktree, sin ver en pantalla). La 0.2 no tiene filas abiertas. Presupuesto de compactaciones: 0 (T17). Pendiente de la persona: el monograma real (Q-66; el icono «GVT» es provisional). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal en Windows, `claude.cmd` y los paquetes de la release `v0.1.0` en máquinas reales |
-| **Último punto estable** | 0.1.0 en `main` (PR #11, `25b2005`) con tag `v0.1.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | 0.2.0 a `main`, confirmado por la persona el 2026-12-04: fases 1 y 2 hechas (5 leves a pendientes; retro aprobada: T19 y T20 a la 0.3); `reviewed.sh`, PR de `version/0.2.0` a `main` y fusión con el CI en verde; versiones a 0.2.0, tag `v0.2.0` sobre la fusión (la release la crea `paquetes.yml`), confirmado por la persona |
-| **Check** | verde en `798a14f` (CI del PR #16) |
+| **Rama** | `version/0.3.0` |
+| **Fase / tarea** | 0.3 — Saber qué se espera: T10, T21, T11, T22, T12, T19 y T20 fusionados en `version/0.3.0` (T12: PR #22, `9b56afe`, spec `docs/tasks/T12.md`). T19: PR #23, `5dc4e32`. T20: PR #24, `06d0f87`. T23: PR #25, `4227377` (spec `docs/tasks/T23.md`); en pantalla con un Ollama real lo mira la persona. Todas las filas de la 0.3 hechas. Pendiente de la persona: el monograma real (Q-66); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales. Presupuesto de compactaciones: 1 (T23) |
+| **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
+| **Siguiente paso** | Cierre de la 0.3: fases 1 y 2 hechas (retro aprobada, `docs/records/retro-2026-12-05-version-0.3.md`), CHANGELOG cerrado y marca de revisión; falta, con confirmación de la persona, crear el PR de `version/0.3.0` a `main`, fusionarlo con el CI en verde, y tag y release `v0.3.0` |
+| **Check** | T23: CI en verde en el PR #25 (`cae733d`) |
 
 ## Para la próxima publicación
 
 - T8: textos del glosario en el Mod; en pantalla lo mira la persona.
 - T9: paleta Galivelop en el Mod; las dos, oscura y clara, las mira la persona.
 - T18: Proyecto con el nombre del repo en una sesión abierta en un worktree; en pantalla lo mira la persona.
+- T23: Modelos de IA locales en el Panel; con un Ollama real en pantalla lo mira la persona.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-04 — T18: el Proyecto del Mod sale del repo principal también en un worktree (PR #16 a `version/0.2.0`).
-2. 2026-12-04 — T17: barrido de `medir-pantalla.py` y humo con Playwright en el CI (PR #15 a `version/0.2.0`).
-3. 2026-12-04 — T16: barrido del test de marca del Instalador (PR #14 a `version/0.2.0`).
-4. 2026-12-04 — T9: paleta Galivelop en el Mod, oscura o clara según el tema (PR #13 a `version/0.2.0`).
-5. 2026-12-04 — T8: ronda 1 de T2 en el Mod (textos, «sin subir» en ámbar, Tarea en curso solo con ids).
+1. 2026-12-05 — Cierre de la 0.3: revisión de fase 1 (T19 revisado en sesión, sin hallazgos) y retro aprobada (P1 a P4; T24 a la 1.0).
+2. 2026-12-05 — T23: Modelos de IA locales en la Tabla de trabajo en segundo plano (PR #25 a `version/0.3.0`).
+3. 2026-12-05 — T20: check de `Findings:` en los PR a `version/*`.
+4. 2026-12-05 — T12: columna FLUJO en el Panel (PR #22 a `version/0.3.0`).
+5. 2026-12-04 — 0.2.0 publicada: PR #17 a `main`, tag `v0.2.0` y release con los paquetes.
 
 ## Pendiente
 

@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Falla si un pull request a `version/*` cambia código y ninguno de sus commits lleva el trailer `Findings:`.
+
+Solo actúa en un pull request de GitHub Actions (GITHUB_EVENT_NAME y GITHUB_BASE_REF); fuera no exige nada.
+Los commits del PR son los de HEAD que no están en la rama base ni en la protegida: lo traído con un merge de `main`
+ya pasó su revisión y no cuenta, ni como código ni como `Findings:`. Qué es código lo decide
+`.claude/gw/scripts/is-code.sh` con la lista `content` de `.claude/gw.json`.
+"""
+
+import argparse
+import os
+import subprocess
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class CheckError(Exception):
+    pass
+
+
+def run(command):
+    # Sin GIT_DIR y compañía: un gancho los hereda y git miraría otro checkout.
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR")}
+    return subprocess.run(command, capture_output=True, text=True, env=env)
+
+
+def output(command, hint):
+    r = run(command)
+    if r.returncode != 0:
+        raise CheckError(f"{r.stderr.strip()}\n{hint}")
+    return r.stdout
+
+
+def check(root):
+    base = os.environ.get("GITHUB_BASE_REF", "")
+    if not os.environ.get("GITHUB_EVENT_NAME", "").startswith("pull_request") or not base.startswith("version/"):
+        return "no es un PR a version/*; nada que exigir"
+    scripts = os.path.join(root, ".claude", "gw", "scripts")
+    config = os.path.join(scripts, "config.py")
+    protected = output([sys.executable, config, "--root", root, "get", "protectedBranch"],
+                       f"revisa: python3 {config} validate").strip()
+    excluded = []
+    for branch in (base, protected):
+        ref = f"refs/remotes/origin/{branch}"
+        output(["git", "-C", root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+               f"falta origin/{branch} en el clon; tráela: git fetch origin {branch}")
+        excluded.append(f"^{ref}")
+    log = ["git", "-C", root, "-c", "core.quotePath=false", "log", "HEAD", *excluded]
+    hint = "no se pueden leer los commits del PR; con un clon parcial: git fetch --unshallow origin"
+    # De un merge solo salen los archivos que difieren de todos sus padres: los conflictos resueltos.
+    changed = output([*log, "--format=", "--name-only", "--no-renames", "--diff-merges=dense-combined"], hint)
+    files = sorted({line for line in changed.splitlines() if line})
+    code = []
+    if files:
+        classifier = os.path.join(scripts, "is-code.sh")
+        code = output(["bash", classifier, "--list", *files], f"revisa: bash {classifier} --explain <ruta>").split("\n")
+        code = [line for line in code if line]
+    if not code:
+        return f"el PR a {base} no cambia código"
+    if output([*log, "--format=%(trailers:key=Findings,valueonly)"], hint).strip():
+        return f"el PR a {base} cambia código y lleva `Findings:`"
+    raise CheckError(f"el PR a {base} cambia código y ningún commit lleva `Findings:`:\n  " + "\n  ".join(code)
+                     + "\nRevisa el diff (/code-review) y haz un commit con el trailer `Findings: <n aceptados>` "
+                       "(`Findings: 0` si no hay) en el último párrafo")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", default=REPO, help="carpeta que se comprueba (por defecto, este repo)")
+    args = parser.parse_args()
+    try:
+        print(f"check_reviewed_pr: {check(args.root)}")
+    except CheckError as exc:
+        print(f"check_reviewed_pr: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

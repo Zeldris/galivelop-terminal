@@ -33,6 +33,9 @@ las crea una vez; desde entonces son del proyecto.
 - Encargos de pantalla: llevan la composición (`designReferences`), no solo los tokens; rehacer la de T7 costó ~8,5 M
   (retro de T7, P1).
 
+- Revisión de fase 1 de una tarea: `/code-review --max-findings all` desde la sesión principal tras el `/clear` de
+  cierre, no con un `gw-reviewer`, que solo lanza otro subagente y paga la revisión dos veces (~0,9 M en T23; retro de
+  la 0.3.0, P2). Vale hasta que el flujo arregle F1.
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.
 
 ## Referencias medidas
@@ -46,3 +49,6 @@ las crea una vez; desde entonces son del proyecto.
   para hallar a mano un commit sin revisar (T15), que P2 de su retro propone al flujo como `review-scope.py --unreviewed`.
 - 2026-12-04, cierre de la 0.2.0 (fusión de T17 y T18, fase 1 y retro): principal 51 llamadas, contexto medio 75k,
   3,84 M; revisión 24 llamadas, 1,45 M; ~6 llamadas para sortear el ledger sin commit al traer la rama (P1).
+- 2026-12-05, T23 entera (diseño e implementación en una sesión): principal 88 llamadas, contexto medio 113k,
+  9,94 M; subagentes 3 (87 llamadas), 6,25 M; total 16,2 M de entrada. Cierre de la 0.3.0 (fases 1 y 2): principal
+  ~25 llamadas, contexto medio ~60k.
