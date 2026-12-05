@@ -1238,14 +1238,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-138
 - Refs: T25
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: T25: Freya 0.5.4 sí dibuja por software, al revés de lo que suponían Q-134 y el ADR 0006: a) corregir el ADR y mantener el aviso sin GPU y el del README (T14), con un texto que no prometa que la causa sea la GPU (también sale si no se puede abrir la ventana por otra cosa); b) corregir solo el ADR y dejar el texto del aviso como está
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-139
 - Refs: T25
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: T25: los fallos sin pánico (ventana en blanco al presentar, caída del controlador) no dan aviso: a) dejarlo apuntado en pendientes; b) añadir ahora un proceso vigilante o un plazo para cubrirlos
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-05

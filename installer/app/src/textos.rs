@@ -337,7 +337,7 @@ pub const ES: Textos = Textos {
         desconocido: "Error desconocido.",
     },
     sin_gpu: TextosSinGpu {
-        causa: "La ventana no se puede abrir: no hay una GPU utilizable o su controlador falla.",
+        causa: "La ventana no se puede abrir. Puede que no haya una GPU utilizable, que su controlador falle o que el sistema no permita crear la ventana.",
         a_mano: "Puedes instalar los Temas de terminal y el Mod a mano: {enlace}",
     },
 };
@@ -428,7 +428,7 @@ pub const EN: Textos = Textos {
         desconocido: "Unknown error.",
     },
     sin_gpu: TextosSinGpu {
-        causa: "The window cannot open: there is no usable GPU or its driver fails.",
+        causa: "The window cannot open. There may be no usable GPU, its driver may be failing, or the system may not allow creating the window.",
         a_mano: "You can install the Terminal themes and the Mod by hand: {enlace}",
     },
 };

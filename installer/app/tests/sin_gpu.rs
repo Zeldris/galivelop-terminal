@@ -18,14 +18,14 @@ fn el_aviso_dice_que_pasa_y_como_seguir_en_cada_idioma() {
     assert_eq!(
         mensaje(Idioma::Es),
         format!(
-            "La ventana no se puede abrir: no hay una GPU utilizable o su controlador falla.\n\
+            "La ventana no se puede abrir. Puede que no haya una GPU utilizable, que su controlador falle o que el sistema no permita crear la ventana.\n\
              Puedes instalar los Temas de terminal y el Mod a mano: {ENLACE}"
         )
     );
     assert_eq!(
         mensaje(Idioma::En),
         format!(
-            "The window cannot open: there is no usable GPU or its driver fails.\n\
+            "The window cannot open. There may be no usable GPU, its driver may be failing, or the system may not allow creating the window.\n\
              You can install the Terminal themes and the Mod by hand: {ENLACE}"
         )
     );

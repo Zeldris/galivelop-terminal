@@ -18,9 +18,10 @@ actualización del propio Instalador queda para más adelante.
 
 ## Consecuencias
 
-- **GPU:** Freya pinta con Skia sobre la GPU y no trae renderizado por software. En una máquina sin GPU utilizable el
-  Instalador no abre; lo dice con un mensaje claro (en la terminal y, en Windows, en un cuadro nativo) y el README lo
-  avisa (Q-134). Un renderizado por software queda como idea.
+- **GPU:** Freya pinta con Skia: prueba Vulkan, OpenGL y, si fallan, su propio dibujo por software (comprobado en
+  `freya-winit` 0.5.4 el 2026-12-05, Q-138; el texto anterior de este ADR decía que no lo traía). Si aun así la ventana
+  no llega a pintarse, el Instalador lo dice (en la terminal y, en Windows, en un cuadro nativo) sin asegurar que la
+  causa sea la GPU, y el README lo avisa (Q-134, Q-138). Los fallos que no entran en pánico no dan aviso (Q-139).
 - **Empaquetado:** lo que daba Tauri lo da cargo-packager, con los mismos paquetes y nombres fijos: AppImage y `.deb`
   (el AppImage sigue pidiendo `libfuse2`) y el instalador NSIS de Windows (Q-132).
 - **Tipografías:** van dentro del binario (OFL), porque `galivelop-ade` las pide por nombre y aquí tienen que verse
