@@ -78,6 +78,15 @@ jobs:
         run: |
           ldd installer/target/release/galivelop-terminal
           ! ldd installer/target/release/galivelop-terminal | grep "not found"
+      - name: AppRun ejecutable para todos
+        # cargo-packager 0.11.8 guarda el AppRun con modo 0764 (sin ejecución para otros usuarios) y appimagetool lo rechaza (fallo del run 47583178121).
+        # Solo lo descarga si no existe: lo dejamos antes, de la misma URL, con modo 0755.
+        run: |
+          d="$HOME/.cache/.cargo-packager/AppImage"
+          mkdir -p "$d"
+          curl -fsSL --retry 3 -o "$d/AppRun-x86_64" \
+            https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          chmod 755 "$d/AppRun-x86_64"
       - name: Paquetes (AppImage y deb)
         working-directory: installer/app
         # APPIMAGE_EXTRACT_AND_RUN solo afecta a linuxdeploy en el runner, que no tiene FUSE. El AppImage que sale sigue
