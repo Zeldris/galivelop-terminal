@@ -2,7 +2,9 @@
 
 **Fecha:** 2026-12-05 · **Rama:** `version/0.3.0` · **Antes de:** PR a `main`
 
-**Estado:** pendiente de la persona.
+**Estado:** aprobada por la persona el 2026-12-05 (P1 a P4, Q-127 a Q-130). Aplicadas en la rama: P1 en
+`.claude/gw/gw-selector.md`, P2 en `.claude/gw/gw-opt-tokens.md` y P3 como T24 en la 1.0 del roadmap. P4, para el
+flujo, en «For Galivelop-workflow».
 
 ## Medidas (gw-opt-tokens)
 
