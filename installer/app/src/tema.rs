@@ -1,7 +1,11 @@
 //! Los tokens de la marca (docs/marca.md) como valores de Freya: **único sitio con colores** (`tests/marca.rs`).
 //! Claro y oscuro, tipografías, tamaños, espaciados, grosores y medidas de la pantalla.
 
-use freya::prelude::{Color, Label, TextStyleExt, label};
+use freya::engine::prelude::{Canvas, Paint, PathBuilder, SkRect};
+use freya::prelude::{
+    Color, Fill, FillRenderContext, Label, Platform, PreferredTheme, RenderCallback, RenderTarget,
+    TextStyleExt, label,
+};
 
 /// Los colores de un modo. Los de Estado son privados: solo salen con su icono, por [`Paleta::senal`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -77,6 +81,20 @@ pub const OSCURO: Paleta = Paleta {
     estado_fallo: Color::from_rgb(0xe0, 0x55, 0x9a),
     ..CLARO
 };
+
+/// La paleta que toca según lo que pide el sistema.
+pub const fn paleta(preferido: PreferredTheme) -> Paleta {
+    match preferido {
+        PreferredTheme::Light => CLARO,
+        PreferredTheme::Dark => OSCURO,
+    }
+}
+
+/// La paleta de la ventana en curso, desde un componente: leerla lo suscribe, y si el sistema cambia se repinta.
+/// Freya 0.5.4 saca el tema de winit 0.30, que en Linux no lo da: allí sale siempre el claro.
+pub fn paleta_del_sistema() -> Paleta {
+    paleta(*Platform::get().current_window().preferred_theme.read())
+}
 
 /// Los Estados de la marca. «En marcha» es un ● fijo: nada se mueve.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -195,3 +213,92 @@ pub const FILETE_ANTETITULO: f32 = 28.0;
 pub const ANCHO_VENTANA: f64 = 960.0;
 pub const ALTO_VENTANA: f64 = 720.0;
 pub const ANCHO_FICHA: f32 = 256.0;
+
+/// Dónde empieza cada línea del papel a lo largo de `largo`: cada [`PASO_RETICULA`] desde 0.
+pub fn lineas_reticula(largo: f32) -> impl Iterator<Item = f32> {
+    // `as` satura: un largo negativo o que no es número da cero líneas.
+    let lineas = (largo / PASO_RETICULA).ceil() as u32;
+    (0..lineas).map(|n| n as f32 * PASO_RETICULA)
+}
+
+/// Los vértices, en el sentido del reloj desde arriba a la izquierda, de un rectángulo de `ancho`×`alto` con la
+/// esquina de arriba a la derecha cortada `corte` px a 45°, metido `dentro` px por todos sus lados (el interior de su
+/// borde). El corte no pasa del lado más corto.
+pub fn contorno_chaflan(ancho: f32, alto: f32, corte: f32, dentro: f32) -> [(f32, f32); 5] {
+    let (ancho, alto) = (ancho.max(0.0), alto.max(0.0));
+    let dentro = dentro.min(ancho / 2.0).min(alto / 2.0).max(0.0);
+    let (derecha, abajo) = (ancho - dentro, alto - dentro);
+    // Para que la diagonal interior quede también a `dentro` px de la exterior.
+    let corte = (corte - dentro * (2.0 - std::f32::consts::SQRT_2))
+        .min(derecha - dentro)
+        .min(abajo - dentro)
+        .max(0.0);
+    [
+        (dentro, dentro),
+        (derecha - corte, dentro),
+        (derecha, dentro + corte),
+        (derecha, abajo),
+        (dentro, abajo),
+    ]
+}
+
+fn pintura(color: Color, suave: bool) -> Paint {
+    let mut pintura = Paint::default();
+    pintura.set_anti_alias(suave);
+    pintura.set_color(color);
+    pintura
+}
+
+/// Un fondo dibujado a mano: Freya da el lienzo ya recortado al elemento, con su origen y en medidas lógicas.
+fn dibujo(pinta: impl Fn(&Canvas, f32, f32) + 'static) -> Fill {
+    Fill::Callback(RenderCallback::new(
+        move |contexto: &mut FillRenderContext| {
+            let (ancho, alto) = (contexto.size.width, contexto.size.height);
+            if let RenderTarget::Background { canvas, .. } = &contexto.target {
+                pinta(canvas, ancho, alto);
+            }
+        },
+    ))
+}
+
+/// El papel cuadriculado: el fondo de la paleta con sus líneas de [`GROSOR_FILETE`] cada [`PASO_RETICULA`].
+pub fn papel(paleta: Paleta) -> Fill {
+    dibujo(move |lienzo, ancho, alto| {
+        lienzo.draw_rect(SkRect::from_wh(ancho, alto), &pintura(paleta.fondo, false));
+        let linea = pintura(paleta.reticula, false);
+        for x in lineas_reticula(ancho) {
+            lienzo.draw_rect(SkRect::from_xywh(x, 0.0, GROSOR_FILETE, alto), &linea);
+        }
+        for y in lineas_reticula(alto) {
+            lienzo.draw_rect(SkRect::from_xywh(0.0, y, ancho, GROSOR_FILETE), &linea);
+        }
+    })
+}
+
+fn poligono(lienzo: &Canvas, vertices: [(f32, f32); 5], color: Color) {
+    let [primero, resto @ ..] = vertices;
+    let mut trazo = PathBuilder::new();
+    trazo.move_to(primero);
+    for vertice in resto {
+        trazo.line_to(vertice);
+    }
+    trazo.close();
+    lienzo.draw_path(&trazo.detach(), &pintura(color, true));
+}
+
+/// El fondo de un panel, un botón o la banda: `relleno` con el chaflán de `corte` ([`CHAFLAN_PANEL`],
+/// [`CHAFLAN_BOTON`] o [`CHAFLAN_BANDA`]) y, si lo lleva, su borde de [`GROSOR_FILETE`], diagonal incluida. Por la
+/// esquina cortada se ve lo de detrás. El elemento no pone además `border`: dibujaría la esquina entera.
+pub fn chaflan(corte: f32, relleno: Color, borde: Option<Color>) -> Fill {
+    dibujo(move |lienzo, ancho, alto| {
+        let fuera = contorno_chaflan(ancho, alto, corte, 0.0);
+        match borde {
+            Some(borde) => {
+                poligono(lienzo, fuera, borde);
+                let dentro = contorno_chaflan(ancho, alto, corte, GROSOR_FILETE);
+                poligono(lienzo, dentro, relleno);
+            }
+            None => poligono(lienzo, fuera, relleno),
+        }
+    })
+}

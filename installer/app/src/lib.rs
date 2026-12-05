@@ -1,5 +1,5 @@
 //! La interfaz del Instalador de Galivelop Terminal en Freya, sobre el núcleo (`gvterm-nucleo`). Por ahora, la
-//! ventana vacía (T25).
+//! ventana vacía sobre papel cuadriculado (T25).
 
 use freya::prelude::*;
 
@@ -15,7 +15,12 @@ pub fn app() -> Element {
             Platform::get().load_font(familia, datos);
         }
     });
-    rect().expanded().into()
+    let paleta = tema::paleta_del_sistema();
+    rect()
+        .expanded()
+        .background(tema::papel(paleta))
+        .color(paleta.tinta)
+        .into()
 }
 
 /// La ventana principal, con su tamaño de diseño.
