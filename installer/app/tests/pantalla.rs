@@ -19,6 +19,10 @@ struct Falso {
     sin_claude: Mutex<bool>,
     /// Las órdenes que cambian el Mod fallan.
     falla: bool,
+    /// Las lecturas fallan.
+    no_lee: Mutex<bool>,
+    /// Líneas de más en el motivo de un fallo.
+    lineas: usize,
     /// Con ella tomada, las órdenes que lleven este texto no acaban.
     compuerta: Mutex<()>,
     retiene: &'static str,
@@ -65,11 +69,12 @@ impl Ejecutor for Compartido {
         }
         let cambia =
             orden.starts_with("claude plugin install") || orden.starts_with("claude plugin update");
-        if cambia && falso.falla {
+        let lectura_rota = orden.contains("list") && *falso.no_lee.lock().unwrap();
+        if lectura_rota || (cambia && falso.falla) {
             return Ok(Salida {
                 codigo: Some(1),
                 stdout: String::new(),
-                stderr: "disco lleno".into(),
+                stderr: format!("{}disco lleno", "una línea más\n".repeat(falso.lineas)),
             });
         }
         if cambia {
@@ -321,6 +326,116 @@ fn el_idioma_se_cambia_en_la_cabecera() {
     assert!(se_ve(&prueba, "INSTALL") && !se_ve(&prueba, "INSTALAR"));
     // Cambiar de idioma no vuelve a leer el estado.
     assert_eq!(falso.veces("claude plugin list --json"), 1);
+}
+
+/// El rectángulo del único texto igual a `texto`: izquierda, arriba, derecha y abajo.
+fn area(prueba: &TestingRunner, texto: &str) -> [f32; 4] {
+    let halladas = prueba.find_many(|nodo, elemento| {
+        Label::try_downcast(elemento)
+            .filter(|l| l.text == texto)
+            .map(|_| {
+                let a = nodo.layout().area;
+                [a.min_x(), a.min_y(), a.max_x(), a.max_y()]
+            })
+    });
+    assert_eq!(halladas.len(), 1, "{texto}: {halladas:?}");
+    halladas[0]
+}
+
+fn abrir_a(falso: &Arc<Falso>, idioma: Idioma, ancho: f32) -> TestingRunner {
+    let app = gvterm::app_con(entorno(falso, idioma));
+    let tam = (ancho, tema::ALTO_VENTANA as f32);
+    let (mut prueba, ()) = TestingRunner::new(app, tam.into(), |_| {}, 1.0);
+    prueba.sync_and_update();
+    prueba
+}
+
+#[test]
+fn en_una_ventana_estrecha_la_accion_baja_bajo_las_cifras() {
+    for (idioma, chip, boton) in [
+        (Idioma::Es, "◌ Hay una versión nueva.", "ACTUALIZAR"),
+        (Idioma::En, "◌ A new version is available.", "UPDATE"),
+    ] {
+        let mut prueba = abrir_a(&Arc::new(Falso::con(Some("0.1.0"))), idioma, 420.);
+        esperar(&mut prueba, chip);
+        asentar(&mut prueba);
+        let cifra = area(&prueba, "0.2.0");
+        let estado = area(&prueba, chip);
+        let accion = area(&prueba, boton);
+        assert!(estado[1] >= cifra[3], "{chip} {estado:?} sobre {cifra:?}");
+        assert!(
+            estado[3] - estado[1] < 2. * tema::TAM_DATOS * 1.4,
+            "{chip} partido: {estado:?}"
+        );
+        for a in [cifra, estado, accion] {
+            assert!(a[0] >= 0. && a[2] <= 420., "desborda: {a:?}");
+        }
+    }
+}
+
+#[test]
+fn en_la_ventana_de_diseno_la_accion_va_a_la_derecha_de_las_cifras() {
+    let mut prueba = abrir(&Arc::new(Falso::con(Some("0.1.0"))), Idioma::Es);
+    esperar(&mut prueba, "ACTUALIZAR");
+    asentar(&mut prueba);
+    let cifra = area(&prueba, "0.2.0");
+    let accion = area(&prueba, "ACTUALIZAR");
+    assert!(
+        accion[1] < cifra[3] + tema::ESP_32,
+        "{accion:?} bajo {cifra:?}"
+    );
+    assert!(accion[0] > tema::ANCHO_VENTANA as f32 / 2., "{accion:?}");
+}
+
+#[test]
+fn un_detalle_largo_se_alcanza_con_la_rueda_y_las_teclas() {
+    let falso = Arc::new(Falso {
+        lineas: 80,
+        ..Falso::con(None)
+    });
+    *falso.no_lee.lock().unwrap() = true;
+    let mut prueba = abrir(&falso, Idioma::Es);
+    esperar(&mut prueba, "REINTENTAR");
+    asentar(&mut prueba);
+    let alto = tema::ALTO_VENTANA as f32;
+    let cabecera = area(&prueba, "GALIVELOP TERMINAL");
+    let arriba = area(&prueba, "REINTENTAR");
+    assert!(arriba[1] > alto, "el caso no desborda: {arriba:?}");
+
+    let girar = |prueba: &mut TestingRunner, cuanto: f64| {
+        prueba.scroll((400., 400.), (0., cuanto));
+        asentar(prueba);
+    };
+    let pulsar_tecla = |prueba: &mut TestingRunner, tecla: NamedKey| {
+        prueba.press_key(Key::Named(tecla));
+        asentar(prueba);
+    };
+    pulsar_tecla(&mut prueba, NamedKey::PageDown);
+    assert!(area(&prueba, "REINTENTAR")[1] < arriba[1], "AvPág");
+    pulsar_tecla(&mut prueba, NamedKey::Home);
+    assert_eq!(area(&prueba, "REINTENTAR"), arriba, "Inicio");
+    pulsar_tecla(&mut prueba, NamedKey::ArrowDown);
+    assert_eq!(area(&prueba, "REINTENTAR")[1], arriba[1] - tema::PASO_TECLA);
+    pulsar_tecla(&mut prueba, NamedKey::ArrowUp);
+    assert_eq!(area(&prueba, "REINTENTAR"), arriba, "arriba");
+
+    girar(&mut prueba, -100_000.);
+    let abajo = area(&prueba, "REINTENTAR");
+    assert!(abajo[1] > cabecera[3] && abajo[3] < alto, "{abajo:?}");
+    // No pasa del final, y la cabecera no se mueve.
+    pulsar_tecla(&mut prueba, NamedKey::End);
+    assert_eq!(area(&prueba, "REINTENTAR"), abajo);
+    assert_eq!(area(&prueba, "GALIVELOP TERMINAL"), cabecera);
+    girar(&mut prueba, 100_000.);
+    assert_eq!(area(&prueba, "REINTENTAR"), arriba, "no pasa del principio");
+
+    girar(&mut prueba, -100_000.);
+    *falso.no_lee.lock().unwrap() = false;
+    pulsar(&mut prueba, "REINTENTAR");
+    esperar(&mut prueba, "◌ sin instalar");
+    asentar(&mut prueba);
+    // Sin el error, el contenido vuelve a caber y a su sitio.
+    assert!(area(&prueba, "PON AL DÍA")[1] > cabecera[3]);
 }
 
 const MUESTRA: &str = "GALIVELOP Terminal 0123456789 iiii";

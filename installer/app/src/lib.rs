@@ -5,6 +5,7 @@ use freya::prelude::*;
 
 pub mod boton;
 mod cabecera;
+pub mod desplazable;
 mod mod_banda;
 pub mod ordenes;
 pub mod piezas;
@@ -44,7 +45,9 @@ pub fn app_con(entorno: Entorno) -> impl Fn() -> Element + 'static {
         let idioma = use_state(move || inicial);
         lienzo()
             .child(cabecera::Cabecera { idioma })
-            .child(mod_banda::BandaMod { idioma })
+            .child(desplazable::Desplazable {
+                hijos: vec![mod_banda::BandaMod { idioma }.into_element()],
+            })
             .into()
     }
 }

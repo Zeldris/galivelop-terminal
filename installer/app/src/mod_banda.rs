@@ -146,6 +146,7 @@ impl Component for BandaMod {
         let entorno = use_consume::<Entorno>();
         let ocupado = use_ocupado::<Orden>();
         let sabido = use_state(Sabido::default);
+        let mut ancho = use_state(|| 0.0_f32);
         use_hook(|| leer(&entorno, ocupado, sabido));
 
         let p = tema::paleta_del_sistema();
@@ -170,6 +171,8 @@ impl Component for BandaMod {
                 Some(reintentar.into()),
             )
         });
+
+        let en_linea = *ancho.read() - 2.0 * tema::ESP_24 >= tema::ANCHO_FILA_MOD;
 
         let fila = sabido_ahora.estado.as_ref().map(|estado| {
             let (instalada, publicada, cual, texto, accion) = match estado {
@@ -208,11 +211,16 @@ impl Component for BandaMod {
                 })
                 .desactivado(!libre)
             });
-            rect()
-                .horizontal()
-                .width(Size::fill())
-                .main_align(Alignment::SpaceBetween)
-                .cross_align(Alignment::End)
+            // Sin sitio para las dos cosas, la acción baja bajo las cifras.
+            let fila = if en_linea {
+                rect()
+                    .horizontal()
+                    .main_align(Alignment::SpaceBetween)
+                    .cross_align(Alignment::End)
+            } else {
+                rect().spacing(tema::ESP_16)
+            };
+            fila.width(Size::fill())
                 .child(
                     rect()
                         .horizontal()
@@ -257,6 +265,7 @@ impl Component for BandaMod {
 
         rect()
             .width(Size::fill())
+            .on_sized(move |e: Event<SizedEventData>| ancho.set_if_modified(e.area.width()))
             .padding((tema::ESP_16, tema::ESP_24, tema::ESP_20, tema::ESP_24))
             .spacing(tema::ESP_12)
             .color(p.sobre_banda)
