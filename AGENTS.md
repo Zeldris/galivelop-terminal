@@ -52,7 +52,8 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 
 - **El check del proyecto:** `claude plugin validate .`, `claude plugin validate mod`, `claude plugin test mod`,
   `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 scripts/check_changelog.py` (en una rama `version/X.Y.0`, o
-  en su PR a `main`, exige `## X.Y.Z` en `CHANGELOG.md`), `python3 -m unittest discover -s scripts`. `.githooks/pre-push` lo
+  en su PR a `main`, exige `## X.Y.Z` en `CHANGELOG.md`), `python3 scripts/check_reviewed_pr.py` (solo actúa en el CI de un PR a
+  `version/*`: si cambia código, algún commit lleva `Findings:`), `python3 -m unittest discover -s scripts`. `.githooks/pre-push` lo
   corre sobre el commit que se sube a `main` o que cambia el entorno; a otra rama, solo los tests relacionados
   (`branchCheck`). El CI (`.github/workflows/check.yml`) lo corre entero en cada pull request y, salvo con `ciOnPush: false`,
   en cada push fuera de `main`.
