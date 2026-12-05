@@ -273,7 +273,6 @@ fn modos(p: Paleta, t: &Textos, elegido: Modo, bloqueado: bool, mut sabido: Stat
     };
     rect()
         .horizontal()
-        .content(Content::wrap_spacing(tema::ESP_4))
         .cross_align(Alignment::Center)
         .spacing(tema::ESP_16)
         .child(datos(t.temas.modo.to_uppercase()).color(p.tinta_2))
