@@ -13,6 +13,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
   uso con la hora a la que vuelve, o el trabajo en segundo plano que sigue en marcha (T11).
 - `/gvterm-full` y `/gvterm-mini` salen al autocompletar; sin pantalla completa, `full` lo dice y abre el Panel donde
   quepa, y el mini y el Panel nunca están a la vez (T22).
+- En un repo con Galivelop-workflow, el Panel muestra FLUJO: el siguiente paso, las preguntas abiertas, las
+  compactaciones frente a su presupuesto, las líneas desde la última revisión y los modos (T12).
 
 ## 0.2.0 — Lenguaje y marca en el Mod
 
