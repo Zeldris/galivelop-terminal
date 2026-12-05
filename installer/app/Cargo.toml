@@ -18,7 +18,11 @@ path = "src/main.rs"
 # Versión exacta (Q-136, ADR 0006): actualizar Freya es una tarea.
 # `engine` expone Skia: las tipografías en su test y, en la pantalla, los dibujos de `tema.rs`.
 freya = { version = "=0.5.4", features = ["engine"] }
-# El idioma del sistema (Linux y Windows), sin dependencias en los dos. Versión fijada el 2026-12-05.
+gvterm-nucleo = { path = "../nucleo" }
+# Las órdenes del núcleo bloquean: corren fuera del hilo de la ventana (`ordenes.rs`).
+blocking = "1"
+# El idioma del sistema (Linux y Windows), sin dependencias en los dos. Versión fijada el 2026-12-05:
+# https://crates.io/crates/sys-locale/0.3.2
 sys-locale = "=0.3.2"
 
 [dev-dependencies]

@@ -208,6 +208,9 @@ pub const CHAFLAN_BOTON: f32 = 10.0;
 pub const CHAFLAN_PANEL: f32 = 14.0;
 pub const CHAFLAN_BANDA: f32 = 28.0;
 pub const FILETE_ANTETITULO: f32 = 28.0;
+/// El monograma provisional: su lado y el corte, en la proporción del contorno de la familia (28 de 128).
+pub const LADO_MONOGRAMA: f32 = ESP_36;
+pub const CHAFLAN_MONOGRAMA: f32 = LADO_MONOGRAMA * 28.0 / 128.0;
 
 /// La ventana de diseño y la ficha mínima de la rejilla (3 por fila a 960, 1 por debajo de unos 580).
 pub const ANCHO_VENTANA: f64 = 960.0;
