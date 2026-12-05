@@ -10,6 +10,7 @@ use std::thread::{self, ThreadId};
 
 use freya::prelude::LaunchConfig;
 use freya_winit::plugins::{FreyaPlugin, PluginEvent, PluginHandle};
+use freya_winit::renderer::{NativeEvent, NativeWindowEvent, NativeWindowEventAction};
 
 use crate::textos::{Idioma, PRODUCTO, rellenar};
 
@@ -72,31 +73,69 @@ impl Guardia {
     }
 }
 
-/// Sigue los fotogramas de la ventana: hay pantalla pintada cuando se presenta lo dibujado. Freya anuncia la
-/// presentación también cuando no llegó a dibujar (la cadena de Vulkan caducada, el búfer de software que no sale).
+/// Por dónde va el último fotograma.
+#[derive(Default, PartialEq)]
+enum Paso {
+    #[default]
+    SinDibujar,
+    Dibujado,
+    Presentado,
+    Cerrado,
+}
+
+/// Sigue los fotogramas de la ventana: hay pantalla pintada cuando se presenta lo dibujado y Freya sigue adelante sin
+/// rehacer el controlador gráfico. Freya anuncia la presentación también si falla (`freya-winit` 0.5.4,
+/// `renderer.rs`): rehace entonces el controlador justo después de cerrar el fotograma, y solo lo anuncia si lo
+/// consigue; un pánico ahí tiene que dar el aviso. Por eso el fotograma cerrado se da por bueno en el evento
+/// siguiente. Lo que OpenGL (`swap_buffers`) y el dibujo por software (`buffer.present()`) solo dejan en el registro
+/// no se puede saber desde aquí: esos fotogramas cuentan como pintados.
 pub struct Fotograma {
     guardia: Guardia,
-    dibujado: bool,
+    paso: Paso,
 }
 
 impl Fotograma {
     pub fn nuevo(guardia: &Guardia) -> Fotograma {
         Fotograma {
             guardia: guardia.clone(),
-            dibujado: false,
+            paso: Paso::default(),
         }
     }
 
     /// El árbol está dibujado en la superficie de la ventana, sin presentar todavía.
     pub fn dibujado(&mut self) {
-        self.dibujado = true;
+        self.paso = Paso::Dibujado;
     }
 
-    /// Freya ha pasado de la presentación.
+    /// Freya ha pasado de la presentación, haya salido bien o no.
     pub fn presentado(&mut self) {
-        if std::mem::take(&mut self.dibujado) {
+        if self.paso == Paso::Dibujado {
+            self.paso = Paso::Presentado;
+        }
+    }
+
+    /// Freya ha acabado con el fotograma; si la presentación falló, ahora rehace el controlador. Dice si queda un
+    /// fotograma por dar por bueno, para pedir el evento que lo haga aunque la ventana se quede quieta.
+    pub fn cerrado(&mut self) -> bool {
+        let presentado = self.paso == Paso::Presentado;
+        if presentado {
+            self.paso = Paso::Cerrado;
+        }
+        presentado
+    }
+
+    /// Freya sigue con otra cosa: si el fotograma estaba cerrado, no hubo que rehacer nada.
+    pub fn sigue(&mut self) {
+        if self.paso == Paso::Cerrado {
+            self.paso = Paso::SinDibujar;
             self.guardia.marcar_pintada();
         }
+    }
+
+    /// Freya ha rehecho el controlador: lo anterior no cuenta y el nuevo aún no ha pintado nada.
+    pub fn recuperado(&mut self) {
+        self.paso = Paso::SinDibujar;
+        self.guardia.pintada.store(false, Ordering::SeqCst);
     }
 }
 
@@ -105,10 +144,21 @@ impl FreyaPlugin for Fotograma {
         "gvterm-sin-gpu"
     }
 
-    fn on_event(&mut self, event: &mut PluginEvent, _handle: PluginHandle) {
+    fn on_event(&mut self, event: &mut PluginEvent, handle: PluginHandle) {
+        if let PluginEvent::GraphicsDriverChanged { .. } = event {
+            return self.recuperado();
+        }
+        self.sigue();
         match event {
             PluginEvent::BeforePresenting { .. } => self.dibujado(),
             PluginEvent::AfterPresenting { .. } => self.presentado(),
+            PluginEvent::AfterRedraw { window, .. } if self.cerrado() => {
+                // Se atiende en la vuelta siguiente del bucle, ya pasada la recuperación.
+                handle.send_event_loop_event(NativeEvent::Window(NativeWindowEvent {
+                    window_id: window.id(),
+                    action: NativeWindowEventAction::PollRunner,
+                }));
+            }
             _ => {}
         }
     }

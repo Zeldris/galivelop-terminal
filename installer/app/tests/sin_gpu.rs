@@ -1,7 +1,8 @@
 //! El aviso «sin GPU utilizable»: su texto en cada idioma y que solo sale antes de la primera pantalla pintada. La
 //! marca puesta por una ventana de verdad se comprueba en `ventana.rs`.
 //!
-//! Casos: pánico antes y después de la primera pantalla; presentación sin dibujo; pánico en otro hilo (como los de
+//! Casos: pánico antes y después de la primera pantalla; presentación sin dibujo; presentación que falla y obliga a
+//! rehacer el controlador; controlador rehecho con la ventana ya pintada; pánico en otro hilo (como los de
 //! `blocking`) antes de pintar; un segundo pánico después de avisar; idioma desconocido o ausente.
 
 use std::panic;
@@ -43,15 +44,52 @@ fn un_idioma_desconocido_o_ausente_da_el_aviso_en_ingles() {
 }
 
 #[test]
-fn la_pantalla_esta_pintada_al_presentar_lo_dibujado() {
+fn la_pantalla_esta_pintada_al_seguir_tras_presentar_lo_dibujado() {
     let guardia = Guardia::nueva();
     let mut fotograma = Fotograma::nuevo(&guardia);
     fotograma.presentado();
+    assert!(!fotograma.cerrado(), "presentar sin dibujar no pinta");
+    fotograma.sigue();
     assert!(!guardia.pintada(), "presentar sin dibujar no pinta");
     fotograma.dibujado();
+    fotograma.sigue();
     assert!(!guardia.pintada(), "dibujar sin presentar no pinta");
     fotograma.presentado();
-    assert!(guardia.pintada(), "presentar lo dibujado pinta");
+    fotograma.sigue();
+    assert!(
+        !guardia.pintada(),
+        "los eventos entre la presentación y el cierre no bastan"
+    );
+    assert!(fotograma.cerrado(), "queda un fotograma por dar por bueno");
+    assert!(!guardia.pintada(), "al cerrar aún puede fallar");
+    fotograma.sigue();
+    assert!(guardia.pintada(), "seguir tras el cierre pinta");
+}
+
+/// El orden de Freya cuando falla la presentación: presentado, cerrado, se rehace el controlador (donde puede entrar
+/// en pánico) y, solo si lo consigue, lo anuncia.
+#[test]
+fn una_presentacion_que_obliga_a_rehacer_el_controlador_no_cuenta() {
+    let guardia = Guardia::nueva();
+    let mut fotograma = Fotograma::nuevo(&guardia);
+    fotograma.dibujado();
+    fotograma.presentado();
+    fotograma.cerrado();
+    assert!(
+        !guardia.pintada(),
+        "un pánico al rehacer el controlador tiene que dar el aviso"
+    );
+    fotograma.recuperado();
+    fotograma.sigue();
+    assert!(!guardia.pintada(), "el fotograma fallido se descarta");
+
+    fotograma.dibujado();
+    fotograma.presentado();
+    fotograma.cerrado();
+    fotograma.sigue();
+    assert!(guardia.pintada(), "el controlador nuevo pinta");
+    fotograma.recuperado();
+    assert!(!guardia.pintada(), "otro controlador, aún sin pintar");
 }
 
 /// Un solo test para el `panic` hook, que es del proceso entero. Los pánicos de otros tests van en otros hilos y no
