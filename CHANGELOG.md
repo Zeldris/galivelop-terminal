@@ -18,6 +18,9 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 - Los Temas de terminal fechan y dan fuente de los límites de cada emulador, y el generador da un error claro si no puede escribir un tema (T19).
 - El CI sale en rojo si un pull request a una rama de versión cambia código sin un commit de revisión (`Findings:`)
   (T20).
+- La tabla del Panel muestra los Modelos de IA locales cargados en Ollama, llama.cpp (`llama-server`) o LM Studio, con
+  su modelo y, si la sesión los usó desde un shell, el prompt o la orden y «● trabaja» mientras dura; no cuentan como
+  trabajo de la sesión (T23).
 
 ## 0.2.0 — Lenguaje y marca en el Mod
 
