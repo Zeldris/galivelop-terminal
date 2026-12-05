@@ -2,6 +2,8 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 1.0.0 — MVP (en curso)
+
 ## 0.3.0 — Saber qué se espera
 
 - La tabla del Panel pasa a «SEGUNDO PLANO»: además de los subagentes lleva los shells, monitores, workflows y tareas
