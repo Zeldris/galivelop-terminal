@@ -11,8 +11,8 @@
 | **Rama** | `version/1.0.0` |
 | **Fase / tarea** | 1.0 — MVP: T25: pasos 1 y 2 hechos (`nucleo::acciones`, `installer/app`, bibliotecas de Freya, `ciInstall` y `windows.yml`); diseño cerrado (ficha `docs/tasks/T25.md`, ADR 0006; Instalador en Freya en lugar de Tauri v2 y React, en la 1.0.0; Q-131). Presupuesto de compactaciones: 3 (implementación). T14 a medias (PR #29 en `version/1.0.0`): faltan `main`, tag `v1.0.0` y release, después de T25 y T13. T13 (la hace la persona): Temas y Mod probados en SteamOS; el Instalador se prueba de nuevo con el de Freya en Linux y Windows; falta GNOME Terminal con `dconf` real y el paquete de Debian/Ubuntu. Pendiente de la persona: monograma real (Q-66); ver en pantalla T23/T24 con Ollama, paletas del Mod (T9) y Proyecto en un worktree (T18) |
 | **Último punto estable** | 0.3.0 en `main` (PR #26 y PR #27 con la versión, `2532479`) con tag `v0.3.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Paso 3 de T25 (`docs/tasks/T25.md`): tema, tipografías, retícula y chaflán, con el test de marca. En Windows, la persona puede probar ya los Temas y el Mod, no el Instalador |
-| **Check** | T25 (paso 2): check completo en local con `check.sh`; en 8daa192 `check.yml` y `windows.yml` en verde. T14: CI en verde en el PR #29 |
+| **Siguiente paso** | `/clear` y `/model sonnet`; paso 3 de T25 (`docs/tasks/T25.md`): tema, tipografías, retícula y chaflán, con el test de marca. En Windows, la persona puede probar ya los Temas y el Mod, no el Instalador |
+| **Check** | T25 (paso 2): check completo en local con `check.sh`; en 8daa192 `check.yml` y `windows.yml` en verde; revisión corta de los pasos 2a y 2b sin graves ni medios (leves en pendientes). T14: CI en verde en el PR #29 |
 
 ## Para la próxima publicación
 
