@@ -27,7 +27,7 @@ la configuración que vayas a tocar.
 2. Abre Konsole y elige el perfil «Galivelop Dark».
 
 El perfil pone los colores y el cursor. Parte de los ajustes de fábrica de Konsole. Si prefieres tu perfil, elige en su
-apariencia el esquema «Galivelop Dark» y pon tú el cursor en `#6c5ce7`. Konsole no deja fijar el color de la selección (comprobado el 2026-12-04 en <https://docs.kde.org/stable_kf6/en/konsole/konsole/>).
+apariencia el esquema «Galivelop Dark» y pon tú el cursor en `#6c5ce7`. Konsole no deja fijar el color de la selección (dato del 2026-12-04; fuente: <https://docs.kde.org/stable_kf6/en/konsole/konsole/>).
 
 ### Kitty
 
@@ -47,8 +47,8 @@ import = ["~/.config/alacritty/galivelop-dark.toml"]
 Si ya tienes la tabla `[general]`, no la repitas: un TOML con dos no se lee. Pon la línea `import` dentro de la tuya o,
 si ya tienes un `import`, añade la ruta a su lista.
 
-`[general] import` existe desde Alacritty 0.14.0. Comprobado el 2026-12-04 en
-<https://alacritty.org/config-alacritty.html> (historial en el
+`[general] import` existe desde Alacritty 0.14.0 (dato del 2026-12-04; fuente:
+<https://alacritty.org/config-alacritty.html> y su
 [CHANGELOG](https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md)).
 
 ### Ghostty
@@ -74,7 +74,7 @@ La orden cambia los colores y el nombre de ese perfil.
 2. Pega el contenido de `windows-terminal/galivelop-dark.json` dentro de la lista `schemes`.
 3. En tu perfil, pon `"colorScheme": "Galivelop Dark"`.
 
-Windows Terminal no deja fijar el color del texto seleccionado (comprobado el 2026-12-04 en
+Windows Terminal no deja fijar el color del texto seleccionado (dato del 2026-12-04; fuente:
 <https://learn.microsoft.com/windows/terminal/customize-settings/color-schemes>).
 
 ## Cómo regenerarlos

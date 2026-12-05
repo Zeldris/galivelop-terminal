@@ -79,7 +79,7 @@ def konsole_scheme(t):
 
 def konsole_profile(t):
     # El esquema de Konsole no lleva el cursor: va en un perfil. La selección no se puede fijar en ninguno de los dos.
-    # Dato que caduca. Comprobado el 2026-12-04 con Konsole 26.04.3; fuente: https://docs.kde.org/stable_kf6/en/konsole/konsole/
+    # Dato que caduca, del 2026-12-04 (Konsole 26.04.3); fuente: https://docs.kde.org/stable_kf6/en/konsole/konsole/
     return HEADER.format(**t) + (
         f"[Appearance]\nColorScheme={t['name'].replace(' ', '')}\n\n"
         f"[Cursor Options]\nCustomCursorColor={rgb(t['cursor'])}\n"
@@ -102,7 +102,7 @@ def kitty(t):
 
 
 def alacritty(t):
-    # `[general] import` es de Alacritty 0.14.0 o posterior (dato que caduca). Comprobado el 2026-12-04;
+    # `[general] import` es de Alacritty 0.14.0 o posterior (dato que caduca, del 2026-12-04);
     # fuente: https://alacritty.org/config-alacritty.html y https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md
     def table(name, entries):
         return f"\n[colors.{name}]\n" + "".join(f'{key} = "{value}"\n' for key, value in entries)
@@ -156,7 +156,7 @@ def gnome_terminal(t):
 
 def windows_terminal(t):
     # Windows Terminal llama purple al magenta y no admite el color del texto seleccionado. JSON no lleva comentarios.
-    # Dato que caduca. Comprobado el 2026-12-04; fuente: https://learn.microsoft.com/windows/terminal/customize-settings/color-schemes
+    # Dato que caduca, del 2026-12-04; fuente: https://learn.microsoft.com/windows/terminal/customize-settings/color-schemes
     names = ["purple" if name == "magenta" else name for name in ANSI_NAMES]
     scheme = {
         "name": t["name"],
