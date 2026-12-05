@@ -1,4 +1,4 @@
-# 2026-12-05 · gw-orchestrate-dealer · pending · T25
+# 2026-12-05 · gw-orchestrate-dealer · 2f67c1a · T25
 
 <!-- Campo commit (el tercero del título): `pending` hasta que el trabajo está en un commit; luego, su sha. -->
 
