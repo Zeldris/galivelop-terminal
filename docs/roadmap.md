@@ -75,7 +75,7 @@ Lo anterior, probado en máquinas reales y publicado.
 | Id | Tarea | Estado |
 |---|---|---|
 | T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina; el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen) | pendiente |
-| T24 | Barrido de `usoIA` y el sondeo de modelos de IA en `mod/hooks/register.tsx` (retro de la 0.3.0, P3): `--think` con valor por omisión, `palabrasDe` dentro de un heredoc, envoltorios con opciones (`timeout 60`, `env X=y`, `nice -n 5`, `sudo -u x`), palabras entre comillas que empiezan por `<` o `>`, `hostOllama` con host vacío, `::1` y `[::]`, y un sondeo lento que borra las filas 60 s; cada uno con su test en rojo sin el arreglo (los leves de T23 en `docs/records/pending.md`) | pendiente |
+| T24 | Barrido de `usoIA` y el sondeo de modelos de IA en `mod/hooks/register.tsx` (retro de la 0.3.0, P3): `--think` con valor por omisión, `palabrasDe` dentro de un heredoc, envoltorios con opciones (`timeout 60`, `env X=y`, `nice -n 5`, `sudo -u x`), palabras entre comillas que empiezan por `<` o `>`, `hostOllama` con host vacío, `::1` y `[::]`, y un sondeo lento que borra las filas 60 s; cada uno con su test en rojo sin el arreglo (los leves de T23 en `docs/records/pending.md`) | hecho (2026-12-05) |
 | T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema, que solo van desde la `v1.0.0`, y los avisos de paquetes sin firma, Q-67, y de que el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen), `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
 
 ## Ideas
