@@ -1,14 +1,23 @@
-//! La interfaz del Instalador de Galivelop Terminal en Freya, sobre el núcleo (`gvterm-nucleo`). Por ahora, la
-//! ventana vacía sobre papel cuadriculado (T25).
+//! La interfaz del Instalador de Galivelop Terminal en Freya, sobre el núcleo (`gvterm-nucleo`): la cabecera, la
+//! banda del Mod y los Temas de terminal sobre papel cuadriculado (T25).
 
 use freya::prelude::*;
 
+pub mod boton;
+mod cabecera;
+pub mod desplazable;
+pub mod marca_opcion;
+mod mod_banda;
+pub mod ordenes;
+pub mod piezas;
 pub mod tema;
+mod temas_bloque;
+pub mod textos;
 
-const TITULO: &str = "Galivelop Terminal";
+pub use ordenes::Entorno;
 
-/// Componente raíz de la ventana.
-pub fn app() -> Element {
+/// El fondo de la ventana: carga las tipografías y pinta el papel de la paleta del sistema.
+fn lienzo() -> Rect {
     // Aquí y no en el arranque: así el test monta lo mismo que carga las tipografías.
     use_hook(|| {
         for (familia, datos) in tema::FUENTES {
@@ -20,17 +29,42 @@ pub fn app() -> Element {
         .expanded()
         .background(tema::papel(paleta))
         .color(paleta.tinta)
-        .into()
+        .font_family(tema::FUENTE_CUERPO)
+        .font_size(tema::TAM_CUERPO)
 }
 
-/// La ventana principal, con su tamaño de diseño.
+/// La ventana sin pantalla: solo el papel, para probar el fondo y las tipografías sin órdenes.
+pub fn app() -> Element {
+    lienzo().into()
+}
+
+/// Componente raíz de la ventana: la pantalla, sobre el `entorno` que se le dé.
+pub fn app_con(entorno: Entorno) -> impl Fn() -> Element + 'static {
+    move || {
+        use_provide_context(|| entorno.clone());
+        let inicial = entorno.idioma;
+        // El idioma parte del sistema (Q-62) y se cambia en la cabecera; no se guarda.
+        let idioma = use_state(move || inicial);
+        lienzo()
+            .child(cabecera::Cabecera { idioma })
+            .child(desplazable::Desplazable {
+                hijos: vec![
+                    mod_banda::BandaMod { idioma }.into_element(),
+                    temas_bloque::BloqueTemas { idioma }.into_element(),
+                ],
+            })
+            .into()
+    }
+}
+
+/// La ventana principal, con su tamaño de diseño, sobre el sistema de verdad.
 pub fn ventana() -> WindowConfig {
-    WindowConfig::new(app)
-        .with_title(TITULO)
+    WindowConfig::new(app_con(Entorno::del_sistema()))
+        .with_title(textos::PRODUCTO)
         .with_size(tema::ANCHO_VENTANA, tema::ALTO_VENTANA)
 }
 
-/// El arranque: la ventana principal, con la tipografía del cuerpo por defecto (las carga [`app`]).
+/// El arranque: la ventana principal, con la tipografía del cuerpo por defecto (las carga el componente raíz).
 pub fn lanzamiento() -> LaunchConfig {
     LaunchConfig::new()
         .with_default_font(tema::FUENTE_CUERPO)
@@ -42,7 +76,7 @@ mod tests {
     use freya_testing::prelude::*;
 
     #[test]
-    fn la_ventana_vacia_se_monta() {
+    fn el_papel_se_monta() {
         let mut runner = launch_test(super::app);
         runner.sync_and_update();
     }

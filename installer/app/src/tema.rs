@@ -208,11 +208,21 @@ pub const CHAFLAN_BOTON: f32 = 10.0;
 pub const CHAFLAN_PANEL: f32 = 14.0;
 pub const CHAFLAN_BANDA: f32 = 28.0;
 pub const FILETE_ANTETITULO: f32 = 28.0;
+/// El monograma provisional: su lado y el corte, en la proporción del contorno de la familia (28 de 128).
+pub const LADO_MONOGRAMA: f32 = ESP_36;
+pub const CHAFLAN_MONOGRAMA: f32 = LADO_MONOGRAMA * 28.0 / 128.0;
+
+/// Lo que corre el contenido con cada pulsación de flecha.
+pub const PASO_TECLA: f32 = ESP_48;
+/// Desde este ancho, las cifras del Mod y su acción caben en una fila (la versión más larga, con su chip y su botón).
+pub const ANCHO_FILA_MOD: f32 = 640.0;
 
 /// La ventana de diseño y la ficha mínima de la rejilla (3 por fila a 960, 1 por debajo de unos 580).
 pub const ANCHO_VENTANA: f64 = 960.0;
 pub const ALTO_VENTANA: f64 = 720.0;
 pub const ANCHO_FICHA: f32 = 256.0;
+/// Desde este ancho, el modo del Tema y sus botones caben en una fila.
+pub const ANCHO_FILA_TEMAS: f32 = 600.0;
 
 /// Dónde empieza cada línea del papel a lo largo de `largo`: cada [`PASO_RETICULA`] desde 0.
 pub fn lineas_reticula(largo: f32) -> impl Iterator<Item = f32> {
