@@ -345,6 +345,8 @@ fn aplicar_manda_solo_lo_marcado_y_en_el_modo_elegido() {
     pulsar(&mut prueba, "Kitty");
     pulsar(&mut prueba, "APLICAR");
     esperar(&mut prueba, "✓ Kitty: hecho");
+    // El resultado sale antes de la relectura: hasta que acabe, «claro» y APLICAR siguen desactivados.
+    esperar(&mut prueba, "✓ aplicado");
     asentar(&mut prueba);
     // Sin tocar el modo, oscuro.
     assert!(conf().contains("include galivelop-dark.conf"), "{}", conf());
