@@ -169,10 +169,20 @@ fn el_chaflan_se_pinta_con_su_borde() {
     for relleno in [(1, 1), (50, 30), (98, 58), (84, 2), (97, 16)] {
         assert_eq!(en(relleno.0, relleno.1), CLARO.tinta, "{relleno:?}");
     }
-    // Sobre la diagonal, el borde (suavizado: ni lo de detrás ni el relleno).
-    let diagonal = en(92, 6);
-    assert_ne!(diagonal, CLARO.panel);
-    assert_ne!(diagonal, CLARO.tinta);
+    // En la franja del borde diagonal, el píxel es casi todo borde (el resto, relleno suavizado): sin ese borde sería
+    // relleno.
+    let diagonal = en(91, 6);
+    let borde = CLARO.acento_vivo;
+    for (visto, esperado) in [
+        (diagonal.r(), borde.r()),
+        (diagonal.g(), borde.g()),
+        (diagonal.b(), borde.b()),
+    ] {
+        assert!(
+            visto.abs_diff(esperado) <= 45,
+            "no es el borde diagonal: {diagonal:?}"
+        );
+    }
 }
 
 #[test]

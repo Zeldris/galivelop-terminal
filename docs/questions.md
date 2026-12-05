@@ -1218,3 +1218,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-05
 - Question: T25, Freya y tests: a) Freya =0.5.4 como galivelop-ade (una versión para toda la familia) y los tests de React pasados a Rust con freya-testing: textos, regla de marca (colores solo en theme.rs, como brand.rs de galivelop-ade) y disposición a varios tamaños; b) la última Freya, y tests solo del núcleo y los textos
 - Recommendation: a
+
+## Q-137
+- Refs: T25
+- Status: open
+- Asked: 2026-12-05
+- Question: En Linux, Freya (winit 0.30) no informa del tema y el Instalador sale siempre en claro. ¿Se lee el tema del sistema con la biblioteca mundy (ya llega con freya-winit; sería dependencia directa nueva) o se queda en claro?
+- Recommendation: Sí, como tarea corta antes de T13: la ficha pide oscuro si el sistema lo pide.
