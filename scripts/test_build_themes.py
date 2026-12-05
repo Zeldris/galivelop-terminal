@@ -310,6 +310,16 @@ class Check(unittest.TestCase):
         path.mkdir()
         self.check("falta", "windows-terminal/galivelop-dark.json")
 
+    def test_generate_into_a_folder_where_a_file_goes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            blocker = Path(tmp) / "konsole" / "GalivelopDark.colorscheme"
+            blocker.mkdir(parents=True)
+            result = run("--themes", tmp)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(str(blocker), result.stderr)
+            self.assertIn("no se pudo escribir", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
     def test_extra_files(self):
         for name in ("kitty/old.conf", "loose.txt", "other/theme", "konsole/.hidden", "kitty/README.md"):
             with self.subTest(name=name):

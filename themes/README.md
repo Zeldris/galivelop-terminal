@@ -27,7 +27,7 @@ la configuración que vayas a tocar.
 2. Abre Konsole y elige el perfil «Galivelop Dark».
 
 El perfil pone los colores y el cursor. Parte de los ajustes de fábrica de Konsole. Si prefieres tu perfil, elige en su
-apariencia el esquema «Galivelop Dark» y pon tú el cursor en `#6c5ce7`. Konsole no deja fijar el color de la selección.
+apariencia el esquema «Galivelop Dark» y pon tú el cursor en `#6c5ce7`. Konsole no deja fijar el color de la selección (dato del 2026-12-04; fuente: <https://docs.kde.org/stable_kf6/en/konsole/konsole/>).
 
 ### Kitty
 
@@ -46,6 +46,10 @@ import = ["~/.config/alacritty/galivelop-dark.toml"]
 
 Si ya tienes la tabla `[general]`, no la repitas: un TOML con dos no se lee. Pon la línea `import` dentro de la tuya o,
 si ya tienes un `import`, añade la ruta a su lista.
+
+`[general] import` existe desde Alacritty 0.14.0 (dato del 2026-12-04; fuente:
+<https://alacritty.org/config-alacritty.html> y su
+[CHANGELOG](https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md)).
 
 ### Ghostty
 
@@ -70,7 +74,8 @@ La orden cambia los colores y el nombre de ese perfil.
 2. Pega el contenido de `windows-terminal/galivelop-dark.json` dentro de la lista `schemes`.
 3. En tu perfil, pon `"colorScheme": "Galivelop Dark"`.
 
-Windows Terminal no deja fijar el color del texto seleccionado.
+Windows Terminal no deja fijar el color del texto seleccionado (dato del 2026-12-04; fuente:
+<https://learn.microsoft.com/windows/terminal/customize-settings/color-schemes>).
 
 ## Cómo regenerarlos
 
@@ -88,7 +93,7 @@ En esta carpeta todo es generado salvo este README.
 
 - Los tests (`python3 -m unittest discover -s scripts`) comparan los archivos con el generador y revisan sus colores.
 - Los dos archivos de GNOME Terminal se han cargado y leído con `dconf`, en una base aislada y sin GNOME Terminal.
-- Konsole 26.04.3 lista los dos perfiles desde una carpeta aislada. No se han visto sus colores.
+- Konsole 26.04.3 (comprobado el 2026-12-04) lista los dos perfiles desde una carpeta aislada. No se han visto sus colores.
 
 Ningún tema se ha visto todavía en pantalla. Los pasos de arriba tampoco están probados. La prueba en emuladores reales
 está pendiente (T13 de [`docs/roadmap.md`](../docs/roadmap.md)).
