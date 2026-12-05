@@ -84,3 +84,9 @@ Mejoras sin versión ni id todavía; cuando se decide hacer una, pasa a una vers
 
 - Que el Instalador se actualice a sí mismo.
 - macOS en el Instalador y en los Temas.
+- Rehacer el Instalador en Freya (Rust), como `galivelop-ade`, en lugar de Tauri v2 y React. Pedido por la persona
+  (2026-12-05), versión por fijar. Se reaprovecha `installer/nucleo` (sin interfaz); hay que rehacer la interfaz, sus
+  tests (marca, textos, pantalla) y los comandos de `src-tauri`, resolver el empaquetado (hoy lo da Tauri y
+  `galivelop-ade` no tiene ninguno) y cubrir máquinas sin GPU utilizable (Freya renderiza con GPU, sin alternativa por
+  software, según el ADR 0006 de `galivelop-ade`). Sustituiría al [ADR 0003](adr/0003-instalador-con-tauri.md) con uno
+  nuevo.
