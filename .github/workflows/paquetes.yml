@@ -7,7 +7,7 @@
 # 2026-12-04; su fecha de retirada está en https://github.com/actions/runner-images (README, «Available Images»).
 # Las bibliotecas de sistema son las de Freya de `ciInstall` de .claude/gw.json, copiadas a mano; las que declara el
 # deb están en [package.metadata.packager.deb] de installer/app/Cargo.toml y el paso «Bibliotecas del binario» las
-# contrasta con `ldd`.
+# comprueba con `ldd` que el runner encuentre las enlazadas.
 # Empaquetado con cargo-packager 0.11.8 (T25, Q-132), la última estable el 2026-12-05 según
 # https://crates.io/crates/cargo-packager/0.11.8 (publicada el 2025-11-27), instalada con `--locked`; su configuración
 # está en installer/app/Cargo.toml ([package.metadata.packager]). Sin Node.
@@ -73,7 +73,8 @@ jobs:
         working-directory: installer
         run: cargo build --release --locked -p gvterm
       - name: Bibliotecas del binario
-        # Toda biblioteca que pide el binario sale de glibc o está en `depends` del deb: si falta, el deb no la declararía.
+        # Solo comprueba que `ldd` encuentra en el runner todo lo que el binario enlaza; no mira lo que se carga con dlopen ni
+        # lo compara con `depends`.
         run: |
           ldd installer/target/release/galivelop-terminal
           ! ldd installer/target/release/galivelop-terminal | grep "not found"

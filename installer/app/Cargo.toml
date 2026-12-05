@@ -39,6 +39,11 @@ sys-locale = "=0.3.2"
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "=0.61.2", features = ["Win32_UI_WindowsAndMessaging"] }
 
+# Incrusta `iconos/icon.ico` en el exe (`build.rs`); cargo-packager no lo hace. Fijada el 2026-12-06:
+# https://crates.io/crates/winresource/0.1.34
+[target.'cfg(windows)'.build-dependencies]
+winresource = "=0.1.34"
+
 [dev-dependencies]
 freya-testing = "=0.5.4"
 # Carpetas temporales para las rutas falsas de los Temas (la misma que usa `nucleo`).
@@ -57,8 +62,9 @@ long-description = "Instala y actualiza el Mod Galivelop Terminal de Claude Code
 icons = ["iconos/32x32.png", "iconos/64x64.png", "iconos/128x128.png", "iconos/icon.png", "iconos/icon.ico"]
 formats = ["appimage", "deb", "nsis"]
 
-# Las bibliotecas que Freya (Skia y winit) carga en Linux: las de `ciInstall` de .claude/gw.json (paquetes -dev de
-# Ubuntu 22.04) en su forma de ejecución. Se comprueba con `ldd` sobre el binario (ver paquetes.yml).
+# Las bibliotecas que Freya (Skia y winit) pide en Linux: las de `ciInstall` de .claude/gw.json (paquetes -dev de
+# Ubuntu 22.04) en su forma de ejecución, más las que winit carga con dlopen (libX11-xcb, libxkbcommon-x11,
+# libwayland-egl). `paquetes.yml` solo comprueba que `ldd` encuentre las enlazadas en el runner.
 [package.metadata.packager.deb]
 section = "devel"
 priority = "optional"
@@ -75,9 +81,14 @@ depends = [
   "libxrandr2",
   "libgl1",
   "libegl1",
+  "libstdc++6",
+  "libx11-xcb1",
+  "libxkbcommon-x11-0",
+  "libwayland-egl1",
 ]
 
 [package.metadata.packager.nsis]
 installer-mode = "currentUser"
+installer-icon = "iconos/icon.ico"
 languages = ["Spanish", "English"]
 display-language-selector = false
