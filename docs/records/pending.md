@@ -106,3 +106,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T22 (leve, revisión): `/gvterm-full` no se prueba con `isFullscreen` falso (`mod/hooks/panel.test.ts`).
 - T22 (leve, revisión): las secciones en inglés de `mod/README.md` y `README.md` no cuentan que mini y Panel se excluyen ni qué hace `full` sin pantalla completa; la de `mod/README.md` tampoco nombra `/gvterm-full` y `/gvterm-mini`.
 - T22 (leve, revisión): «needs Claude Code fullscreen layout» → «needs Claude Code's fullscreen layout» (`mod/hooks/register.tsx`, `panelSinLleno`).
+- T12 (leve, revisión en sesión): las compactaciones de FLUJO no vuelven a 0 tras un `/clear` si el Mod no se recarga (`compactaciones` en `mod/hooks/register.tsx`); mirar si `session.load` sirve para reiniciarlas.
+- T12 (leve, revisión en sesión): las líneas de Revisión cuentan también lo que `changeSize.exclude` deja fuera (p. ej. `docs/metrics/ledger.jsonl`), a diferencia del `commit-msg`.
