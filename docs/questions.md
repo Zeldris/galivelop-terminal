@@ -1136,3 +1136,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) No salen en /gvterm mini ni en la Línea de estado; solo en la tabla del Panel, que se muestra si hay alguna fila
 - Answer: a
 - Answered: 2026-12-05
+
+## Q-127
+- Refs: retro-0.3
+- Status: open
+- Asked: 2026-12-05
+- Question: P1 retro 0.3: ¿diseño e implementación en dos sesiones (al cerrar la spec, /clear y Sonnet para implementar)?
+- Recommendation: aplicar: línea en .claude/gw/gw-selector.md
+
+## Q-128
+- Refs: retro-0.3
+- Status: open
+- Asked: 2026-12-05
+- Question: P2 retro 0.3: ¿revisión de fase 1 con /code-review desde la sesión tras /clear, sin gw-reviewer?
+- Recommendation: aplicar: línea en gw-opt-tokens.md
+
+## Q-129
+- Refs: retro-0.3
+- Status: open
+- Asked: 2026-12-05
+- Question: P3 retro 0.3: ¿barrido T24 de usoIA/hostOllama/sondeo (6 leves de T23) para la 1.0?
+- Recommendation: aplicar: fila T24 en la 1.0 del roadmap
+
+## Q-130
+- Refs: retro-0.3
+- Status: open
+- Asked: 2026-12-05
+- Question: P4 retro 0.3: ¿proponer al flujo que ci-status.py --wait en primer plano avise o lo rechace un gancho?
+- Recommendation: aplicar: queda en «For Galivelop-workflow»
