@@ -776,6 +776,18 @@ function saltarHeredocs(comando: string, i: number, pendientes: { fin: string; t
   return i
 }
 
+// El índice del «))» que cierra el «((» de `desde`; -1 si no lo cierra así (son dos subshells o no se cierra).
+function finAritmetica(comando: string, desde: number): number {
+  for (let i = desde + 2, hondo = 0; i < comando.length; i++) {
+    if (comando[i] === '(') hondo++
+    else if (comando[i] === ')') {
+      if (hondo === 0) return comando[i + 1] === ')' ? i : -1
+      hondo--
+    }
+  }
+  return -1
+}
+
 // Trozos de un comando de shell: parte en `&&`, `||`, `;`, `|`, `&` y saltos de línea, quita comillas y salta el cuerpo
 // de los heredoc. Sin expansiones: no es un parser de shell completo, solo lo que hace falta para ver `ollama run` y `curl`.
 function trocear(comando: string): Palabra[][] {
@@ -786,7 +798,7 @@ function trocear(comando: string): Palabra[][] {
   let citada = false
   let heredocs: { fin: string; tabs: boolean }[] = []
   // En «((…))» y en un comentario, «<<» no abre un heredoc.
-  let aritmetica = 0
+  let finArit = -1
   let comentario = false
   const cita = () => { if (!cur) citada = true; hay = true }
   const cierraPal = () => { if (hay) pal.push({ texto: cur, citada }); cur = ''; hay = false; citada = false }
@@ -815,7 +827,7 @@ function trocear(comando: string): Palabra[][] {
     } else if (c === ';' || c === '|' || c === '&') cierraTrozo()
     else if (c === '<' && comando[i + 1] === '<') {
       const largo = comando[i + 2] === '<' ? 3 : comando[i + 2] === '-' ? 3 : 2
-      if (comando[i + 2] !== '<' && !aritmetica && !comentario) {
+      if (comando[i + 2] !== '<' && i > finArit && !comentario) {
         const fin = delimitador(comando, i + largo)
         if (fin) heredocs.push({ fin, tabs: largo === 3 })
       }
@@ -824,11 +836,7 @@ function trocear(comando: string): Palabra[][] {
       i += largo - 1
     } else {
       if (c === '#' && !hay) comentario = true
-      if ((c === '(' || c === ')') && comando[i + 1] === c) {
-        if (c === '(') aritmetica++
-        else if (aritmetica) aritmetica--
-        cur += c; i++
-      }
+      if (c === '(' && comando[i + 1] === '(' && !comentario) finArit = Math.max(finArit, finAritmetica(comando, i))
       cur += c; hay = true
     }
   }
@@ -840,8 +848,8 @@ export function palabrasDe(comando: string): string[][] {
   return trocear(comando).map(t => t.map(p => p.texto))
 }
 
-// Envoltorios que `usoIA` salta. `conValor`: sus opciones cuyo valor puede ir en la palabra siguiente (las cortas, por
-// letra); `args`: los argumentos propios antes de la orden; `noEjecuta`: opciones con las que no la ejecuta.
+// Envoltorios que `usoIA` salta. `cortas` (por letra) y `largas`: sus opciones cuyo valor puede ir en la palabra
+// siguiente; `args`: los argumentos propios antes de la orden; `noEjecuta`: opciones con las que no la ejecuta.
 // Fuente: `--help` de GNU coreutils 9.11 (timeout, env, nice) y de sudo 1.9.17p2, mirado el 2026-12-05.
 type Envoltorio = { cortas: string; largas: string[]; args?: number; noEjecuta?: string[] }
 const ENVOLTORIOS = new Map<string, Envoltorio>([
@@ -880,7 +888,7 @@ function inicioOrden(p: string[]): number {
 // Opciones de `ollama run` cuyo valor es la palabra siguiente. `--think` no: su valor es opcional («--think=…»).
 const CON_VALOR_OLLAMA = new Set(['--keepalive', '--format', '--dimensions'])
 // Hosts de esta máquina: solo a ellos (y al de OLLAMA_HOST) cuenta un `curl`.
-const LOCALES = ['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']
+const LOCALES = ['localhost', '127.0.0.1', '::1', '[::1]', '[::]', '0.0.0.0']
 // Opciones de curl cuyo valor es la palabra siguiente (no es la URL).
 const CON_VALOR_CURL = new Set(['-x', '--proxy', '-u', '--user', '-o', '--output', '-H', '--header', '-e', '--referer', '-A',
   '--user-agent', '-X', '--request', '-b', '--cookie', '-c', '--cookie-jar', '-w', '--write-out', '-m', '--max-time',

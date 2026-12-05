@@ -116,3 +116,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T23 (revisión de fase 1, leve): observación: en Windows `ollama.exe` y `curl.exe` escritos así no se reconocen en `usoIA`, y una conexión a un puerto cerrado de localhost tarda ~2 s (con T13). Arreglo: aceptar `.exe` y probarlo en una máquina real.
 - T23 (revisión de fase 1, leve): observación: `accionesIA` no se vacía en `session.start`; depende de que `$.state` sea por sesión (la skill `plugin-authoring` dice que `/clear` empieza sin ello solo con `lasts: 'transcript'`). Arreglo: comprobarlo y, si no, vaciarla al empezar sesión.
 - Cierre de la 0.3.0 (leve): nada comprueba que la versión de `installer/src-tauri/tauri.conf.json` (y `package.json`, Cargo y `mod/.claude-plugin/plugin.json`) case con la rama `version/X.Y.0`; la release de `v0.3.0` falló en `paquetes.yml` por eso y hubo que repetir el PR y el tag. Llevarlo a `scripts/check_changelog.py`, que ya actúa en esas ramas.
+- T24 (revisión, leve): `trocear` (register.tsx): un heredoc dentro de `"$(cat <<'EOF' …)"` no se ve y una comilla suelta del cuerpo descuadra el resto. Arreglo: reconocer `$(` dentro de comillas dobles y saltar sus heredoc.
+- T24 (revisión, leve): `env -S`/`--split-string` toma la orden como valor de la opción y la salta. Arreglo: trocear ese valor y seguir.
+- T24 (revisión, leve): `sudo -r/--role` y `-t/--type` (SELinux) no están entre las opciones con valor de `ENVOLTORIOS`.
+- T24 (revisión, leve): `sudo -V|-K|-v|--help|--version` y `env|timeout --help|--version` no ejecutan la orden y cuentan como uso.
+- T24 (revisión, leve): `$[1<<2]` y `let x<<=2` abren un heredoc falso y se tragan el resto.
+- T24 (revisión, leve): `palabrasDe`: una continuación `\` + salto de línea entre espacios deja una palabra vacía (`ollama run \`⏎`m` daría modelo vacío); anterior a T24, visto leyendo el código, sin probar.

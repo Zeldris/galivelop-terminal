@@ -500,3 +500,21 @@ test('T24 un sondeo que falla una vez conserva las filas; al segundo fallo segui
   expect(en()).toBe(5)
   expect(await fila()).toBeFalsy()
 })
+
+test('T24 aritmética con paréntesis anidados: su «<<» no abre un heredoc', () => {
+  expect(modeloDe('echo $(( (a+(b*2)) << 1 ))\nollama run m1')).toBe('m1')
+  expect(modeloDe('(( x = ((1)) << 2 )); echo\nollama run m2')).toBe('m2')
+  expect(modeloDe('echo $(((a)<<1))\nollama run m3')).toBe('m3')
+})
+
+test('T24 «((» en un comentario o de dos subshells no tapa un heredoc', () => {
+  expect(usoIA('ls # f((x\ncat > n <<E\nollama run no\nE')).toBeNull()
+  expect(usoIA('ls # ((x ))\ncat > n <<E\nollama run no\nE')).toBeNull()
+  expect(usoIA('((cat <<E) )\nollama run no\nE')).toBeNull()
+})
+
+test('T24 curl a [::] es esta máquina, también con OLLAMA_HOST=::', () => {
+  const c = `curl http://[::]:11434/api/generate -d '{"model":"m"}'`
+  expect(usoIA(c)?.servidor).toBe('ollama')
+  expect(usoIA(c, { url: hostOllama('::'), puerto: 11434 })?.servidor).toBe('ollama')
+})
