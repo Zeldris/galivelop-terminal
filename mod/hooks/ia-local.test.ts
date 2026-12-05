@@ -400,3 +400,121 @@ test('un prompt vacío deja el comando como Descripción', async ($, on) => {
   await m.turno()
   expect(await m.texto(/^curl localhost:11434/)).toBeTruthy()
 })
+
+// ── T24: barrido de usoIA y del sondeo ──────────────────────────────────────────────────
+
+const modeloDe = (c: string) => usoIA(c)?.modelo ?? null
+
+test('T24 --think lleva valor por omisión: la palabra siguiente es el modelo', () => {
+  expect(usoIA('ollama run --think qwen3 "hola"')).toEqual({ servidor: 'ollama', modelo: 'qwen3', prompt: 'hola' })
+  expect(modeloDe('ollama run --think=false m1')).toBe('m1')
+  expect(modeloDe('ollama run --format json m2')).toBe('m2')
+})
+
+test('T24 heredoc: su cuerpo no cuenta como acción', () => {
+  for (const op of ["<<PAL", "<<-PAL", "<<- PAL", "<<'PAL'", '<<"PAL"', '<< PAL', "<< 'PAL'", '<<\\PAL'])
+    expect([op, usoIA(`cat > f ${op}\nollama run x\nPAL`)]).toEqual([op, null])
+  expect(usoIA('cat <<-PAL\n\tollama run x\n\tPAL')).toBeNull()
+  expect(usoIA('cat <<PAL\n\tPAL\nollama run x\nPAL')).toBeNull() // sin «-», la línea con tabulador no cierra
+  expect(usoIA('cat <<PAL\nollama run x')).toBeNull() // sin cerrar: llega al final
+})
+
+test('T24 heredoc: lo que sigue a su fin sí cuenta, también con dos en una línea', () => {
+  expect(modeloDe('cat <<PAL > f\nx\nPAL\nollama run m1')).toBe('m1')
+  expect(modeloDe('cat <<-PAL\n\tx\n\tPAL\nollama run m2')).toBe('m2')
+  expect(modeloDe('cat <<A <<B\nollama run no\nA\nollama run no\nB\nollama run m3')).toBe('m3')
+  expect(modeloDe('cat <<PAL; ollama run m4\nx\nPAL')).toBe('m4')
+  expect(palabrasDe('cat <<PAL\nx\nPAL\nls')).toEqual([['cat', '<<PAL'], ['ls']])
+})
+
+test('T24 heredoc: «<<<», «<<» entre comillas, en aritmética o en un comentario no lo son', () => {
+  expect(modeloDe('cat <<< hola\nollama run m1')).toBe('m1')
+  expect(modeloDe('cat <<<hola\nollama run m2')).toBe('m2')
+  expect(modeloDe('echo "<<PAL"\nollama run m3')).toBe('m3')
+  expect(modeloDe("echo 'a <<PAL'\nollama run m4")).toBe('m4')
+  expect(modeloDe('echo $((1<<2))\nollama run m5')).toBe('m5')
+  expect(modeloDe('ls # ver <<PAL\nollama run m6')).toBe('m6')
+})
+
+test('T24 envoltorios con opciones: la llamada se apunta', () => {
+  for (const env of ['timeout 60', 'timeout -k 5 60', 'timeout -k5 -s KILL 1m', 'timeout --signal=INT --kill-after 5 60',
+    'timeout --foreground -v 60', 'timeout -vs INT 60', 'env', 'env X=y', 'env -i X=y Z=1', 'env - X=y', 'env -u X', 'env -uX',
+    'env --unset X -C /tmp', 'env --chdir=/tmp -a n --', 'nice', 'nice -n 5', 'nice -n5', 'nice -5', 'nice --adjustment=5',
+    'nice --adjustment 5', 'sudo', 'sudo -u x', 'sudo -ux', 'sudo -E -u x -g y', 'sudo -nu x', 'sudo --user x --preserve-env',
+    'sudo --user=x X=y', 'sudo -p "clave: " --', '/usr/bin/sudo -u x /usr/bin/timeout 60', 'X=1 nohup nice -n 5 env -u A timeout 9'])
+    expect([env, modeloDe(`${env} ollama run m`)]).toEqual([env, 'm'])
+  expect(usoIA(`timeout 60 curl localhost:11434/api/generate -d '{"model":"m"}'`)?.modelo).toBe('m')
+})
+
+test('T24 envoltorios: el valor de una opción no es la orden, ni «sudo -l» la ejecuta', () => {
+  expect(usoIA('sudo -u ollama run m')).toBeNull()
+  expect(usoIA('env -u ollama run m')).toBeNull()
+  expect(usoIA('timeout ollama run m')).toBeNull() // «ollama» ocupa el sitio de la duración
+  expect(usoIA('sudo -l ollama run m')).toBeNull()
+  expect(usoIA('sudo -e ollama run m')).toBeNull()
+  expect(usoIA('timeout 60')).toBeNull()
+  expect(usoIA('command -v ollama run m')).toBeNull()
+})
+
+test('T24 una palabra entre comillas que empieza por < o > no es una redirección', () => {
+  expect(usoIA('ollama run m "<html> explica"')?.prompt).toBe('<html> explica')
+  expect(usoIA("ollama run m '> cita'")?.prompt).toBe('> cita')
+  expect(usoIA('ollama run m \\<b\\>')?.prompt).toBe('<b>')
+  expect(usoIA('ollama run m ">" fin')?.prompt).toBe('> fin')
+  expect(usoIA('ollama run m > "mi salida" 2>"otra"')).toEqual({ servidor: 'ollama', modelo: 'm', prompt: null })
+  expect(usoIA("ollama run m <<'PAL'\nx\nPAL")).toEqual({ servidor: 'ollama', modelo: 'm', prompt: null })
+})
+
+test('T24 hostOllama: host vacío e IPv6', () => {
+  expect(hostOllama(':11434')).toBe('http://127.0.0.1:11434')
+  expect(hostOllama(':7000')).toBe('http://127.0.0.1:7000')
+  expect(hostOllama('::1')).toBe('http://[::1]:11434')
+  expect(hostOllama('[::1]')).toBe('http://[::1]:11434')
+  expect(hostOllama('[::1]:99')).toBe('http://[::1]:99')
+  expect(hostOllama('::')).toBe('http://[::1]:11434')
+  expect(hostOllama('[::]')).toBe('http://[::1]:11434')
+  expect(hostOllama('http://[::]:11434')).toBe('http://[::1]:11434')
+  expect(hostOllama('https://fe80::2')).toBe('https://[fe80::2]:11434')
+})
+
+test('T24 un sondeo que falla una vez conserva las filas; al segundo fallo seguido se borran', async ($, on) => {
+  const srv: Record<string, Resp> = { ':11434/api/ps': OLLAMA }
+  const m = montar($, on, srv)
+  const en = () => m.urls.filter(u => u.includes(':11434')).length
+  const pasa = async (ms: number) => { await m.reloj.advance(ms); await m.turno(); await m.reloj.advance(1); await m.turno() }
+  const fila = () => m.texto(/^llama3:8b$/)
+  await m.turno()
+  srv[':11434/api/ps'] = { exitCode: 28 }
+  await pasa(10_000)
+  expect(en()).toBe(2)
+  expect(await fila()).toBeTruthy()
+  await pasa(50_000) // la espera de 60 s tras un fallo sigue
+  expect(en()).toBe(2)
+  srv[':11434/api/ps'] = OLLAMA
+  await pasa(10_000) // un acierto pone la cuenta a cero
+  expect(en()).toBe(3)
+  srv[':11434/api/ps'] = { exitCode: 28 }
+  await pasa(10_000)
+  expect(await fila()).toBeTruthy()
+  await pasa(60_000)
+  expect(en()).toBe(5)
+  expect(await fila()).toBeFalsy()
+})
+
+test('T24 aritmética con paréntesis anidados: su «<<» no abre un heredoc', () => {
+  expect(modeloDe('echo $(( (a+(b*2)) << 1 ))\nollama run m1')).toBe('m1')
+  expect(modeloDe('(( x = ((1)) << 2 )); echo\nollama run m2')).toBe('m2')
+  expect(modeloDe('echo $(((a)<<1))\nollama run m3')).toBe('m3')
+})
+
+test('T24 «((» en un comentario o de dos subshells no tapa un heredoc', () => {
+  expect(usoIA('ls # f((x\ncat > n <<E\nollama run no\nE')).toBeNull()
+  expect(usoIA('ls # ((x ))\ncat > n <<E\nollama run no\nE')).toBeNull()
+  expect(usoIA('((cat <<E) )\nollama run no\nE')).toBeNull()
+})
+
+test('T24 curl a [::] es esta máquina, también con OLLAMA_HOST=::', () => {
+  const c = `curl http://[::]:11434/api/generate -d '{"model":"m"}'`
+  expect(usoIA(c)?.servidor).toBe('ollama')
+  expect(usoIA(c, { url: hostOllama('::'), puerto: 11434 })?.servidor).toBe('ollama')
+})

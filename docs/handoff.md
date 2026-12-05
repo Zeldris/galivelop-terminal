@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.0.0` (creada desde `main` tras la 0.3.0) |
-| **Fase / tarea** | 1.0 — MVP: sin empezar. Filas: T13 (prueba en máquinas reales, la hace la persona), T14 (publicación) y T24 (barrido de `usoIA` y el sondeo de modelos de IA, retro de la 0.3.0). Pendiente de la persona: el monograma real (Q-66); ver en pantalla los Modelos de IA locales con un Ollama real (T23), las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales |
+| **Rama** | `version/1.0.0`; T24 vuelve a ella por PR desde `agent/T24-usoia-sondeo` |
+| **Fase / tarea** | 1.0 — MVP: T24 hecha (2026-12-05). Filas abiertas: T13 (prueba en máquinas reales, la hace la persona) y T14 (publicación). Pendiente de la persona: el monograma real (Q-66); ver en pantalla los Modelos de IA locales con un Ollama real (T23, T24), las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales |
 | **Último punto estable** | 0.3.0 en `main` (PR #26 y PR #27 con la versión, `2532479`) con tag `v0.3.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Empezar la 1.0 por T24 (rama `agent/T24-…` desde `version/1.0.0`, spec `docs/tasks/T24.md`), salvo que la persona elija T13 o T14 |
-| **Check** | 0.3.0: CI en verde en el PR #27 (`b8141fe`) y `paquetes.yml` en verde sobre `v0.3.0` |
+| **Siguiente paso** | Tras fusionar el PR de T24 en `version/1.0.0`: T13 (la hace la persona) o T14, las que elija |
+| **Check** | T24: check completo en local y CI en verde en `251ae24` |
 
 ## Para la próxima publicación
 
@@ -23,11 +23,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-05 — 0.3.0 en main (PR #26 y #27, 2532479), tag v0.3.0 y release preliminar; la primera release falló por la versión del Instalador sin subir.
-2. 2026-12-05 — Cierre de la 0.3: revisión de fase 1 (T19 revisado en sesión, sin hallazgos) y retro aprobada (P1 a P4; T24 a la 1.0).
-3. 2026-12-05 — T23: Modelos de IA locales en la Tabla de trabajo en segundo plano (PR #25 a `version/0.3.0`).
-4. 2026-12-05 — T20: check de `Findings:` en los PR a `version/*`.
-5. 2026-12-05 — T12: columna FLUJO en el Panel (PR #22 a `version/0.3.0`).
+1. 2026-12-05 — T24: barrido de `usoIA`, `hostOllama` y el sondeo de modelos de IA; 3 arreglos de su revisión.
+2. 2026-12-05 — 0.3.0 en main (PR #26 y #27, 2532479), tag v0.3.0 y release preliminar; la primera release falló por la versión del Instalador sin subir.
+3. 2026-12-05 — Cierre de la 0.3: revisión de fase 1 (T19 revisado en sesión, sin hallazgos) y retro aprobada (P1 a P4; T24 a la 1.0).
+4. 2026-12-05 — T23: Modelos de IA locales en la Tabla de trabajo en segundo plano (PR #25 a `version/0.3.0`).
+5. 2026-12-05 — T20: check de `Findings:` en los PR a `version/*`.
 
 ## Pendiente
 

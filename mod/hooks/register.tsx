@@ -673,16 +673,19 @@ const REINTENTO_IA = 60_000
 const PERIODO_IA = 10_000
 const MARGEN_IA = 1_000
 
-// La URL base de Ollama desde OLLAMA_HOST: «host:puerto», «http://host:puerto», «host» (puerto 11434) o
-// «0.0.0.0» (que es esta máquina, 127.0.0.1). Vacío o ausente: 127.0.0.1:11434.
+// La URL base de Ollama desde OLLAMA_HOST: «host:puerto», «http://host:puerto», «host» (puerto 11434), «:puerto» o
+// IPv6 con o sin corchetes. «0.0.0.0» y host vacío son 127.0.0.1; «::», [::1]. Vacío o ausente: 127.0.0.1:11434.
 export function hostOllama(valor: string | undefined): string {
   let v = (valor ?? '').trim().replace(/\/+$/, '')
   if (!v) return 'http://127.0.0.1:11434'
   const esquema = /^(https?):\/\//i.exec(v)?.[1].toLowerCase() ?? 'http'
   v = v.replace(/^https?:\/\//i, '')
-  const puerto = /:(\d+)$/.exec(v)?.[1]
-  let host = puerto ? v.slice(0, -(puerto.length + 1)) : v
-  if (host === '0.0.0.0') host = '127.0.0.1'
+  // Con dos o más «:» y sin corchetes es una IPv6 sin puerto.
+  const m = /^\[([^\]]*)\](?::(\d+))?$/.exec(v) ?? (/:.*:/.test(v) ? [v, v] : /^(.*?)(?::(\d+))?$/.exec(v))
+  const puerto = m?.[2]
+  let host = m?.[1] ?? ''
+  if (host === '' || host === '0.0.0.0') host = '127.0.0.1'
+  else if (host.includes(':')) host = `[${host === '::' ? '::1' : host}]`
   return `${esquema}://${host}:${puerto ?? '11434'}`
 }
 
@@ -702,6 +705,8 @@ export function modelosDe(servidor: ServidorIA, salida: string): string[] | null
 
 const ultimoIA = new Map<ServidorIA, ModeloIA[]>()
 const proximoIA = new Map<ServidorIA, number>()
+// Sondeos fallidos seguidos: uno solo (un servidor ocupado que tarda más de 1 s) conserva las filas.
+const fallosIA = new Map<ServidorIA, number>()
 
 async function sondearIA($: EngineInterface, servidor: ServidorIA, ahora: number): Promise<void> {
   if (ahora < (proximoIA.get(servidor) ?? 0)) return
@@ -721,7 +726,12 @@ async function sondearIA($: EngineInterface, servidor: ServidorIA, ahora: number
     const r = await $.process.run(['curl', '-s', '-m', '1', url], { timeoutMs: 2000 })
     if (r.exitCode === 0) modelos = modelosDe(servidor, r.stdout)
   } catch { /* sin curl */ }
-  if (modelos === null) proximoIA.set(servidor, ahora + REINTENTO_IA)
+  if (modelos === null) {
+    proximoIA.set(servidor, ahora + REINTENTO_IA)
+    const fallos = (fallosIA.get(servidor) ?? 0) + 1
+    fallosIA.set(servidor, fallos)
+    if (fallos < 2) return
+  } else fallosIA.delete(servidor)
   ultimoIA.set(servidor, (modelos ?? []).map(modelo => ({ servidor, modelo })))
 }
 
@@ -743,43 +753,142 @@ function refrescarIA($: EngineInterface, ahora: number) {
 // Lo que el comando Bash pide a un servidor de IA local. `modelo` null si no se ve (llama-server sirve uno solo).
 export type UsoIA = { servidor: ServidorIA; modelo: string | null; prompt: string | null }
 
-// Trozos de un comando de shell: parte en `&&`, `||`, `;`, `|`, `&` y saltos de línea, y quita comillas. Sin
-// expansiones: no es un parser de shell completo, solo lo que hace falta para ver `ollama run` y `curl`.
-export function palabrasDe(comando: string): string[][] {
-  const trozos: string[][] = []
-  let pal: string[] = []
+// Una palabra de un trozo; `citada` si empieza entre comillas o escapada (entonces no es una redirección).
+type Palabra = { texto: string; citada: boolean }
+
+// El delimitador de un heredoc, desde justo después de «<<» o «<<-»: la palabra siguiente sin comillas.
+function delimitador(comando: string, desde: number): string {
+  const m = /^[ \t]*((?:'[^'\n]*'|"[^"\n]*"|\\.|[^\s;|&<>()'"\\])*)/.exec(comando.slice(desde))
+  return (m?.[1] ?? '').replace(/'([^']*)'|"([^"]*)"|\\(.)/g, '$1$2$3')
+}
+
+// Desde el salto de línea `i`, salta los cuerpos de los heredoc pendientes; devuelve el salto que cierra el último
+// (o el final del comando si alguno no se cierra).
+function saltarHeredocs(comando: string, i: number, pendientes: { fin: string; tabs: boolean }[]): number {
+  for (const h of pendientes) {
+    for (let cerrado = false; !cerrado && i < comando.length;) {
+      const f = comando.indexOf('\n', i + 1)
+      const linea = comando.slice(i + 1, f < 0 ? undefined : f)
+      cerrado = (h.tabs ? linea.replace(/^\t+/, '') : linea) === h.fin
+      i = f < 0 ? comando.length : f
+    }
+  }
+  return i
+}
+
+// El índice del «))» que cierra el «((» de `desde`; -1 si no lo cierra así (son dos subshells o no se cierra).
+function finAritmetica(comando: string, desde: number): number {
+  for (let i = desde + 2, hondo = 0; i < comando.length; i++) {
+    if (comando[i] === '(') hondo++
+    else if (comando[i] === ')') {
+      if (hondo === 0) return comando[i + 1] === ')' ? i : -1
+      hondo--
+    }
+  }
+  return -1
+}
+
+// Trozos de un comando de shell: parte en `&&`, `||`, `;`, `|`, `&` y saltos de línea, quita comillas y salta el cuerpo
+// de los heredoc. Sin expansiones: no es un parser de shell completo, solo lo que hace falta para ver `ollama run` y `curl`.
+function trocear(comando: string): Palabra[][] {
+  const trozos: Palabra[][] = []
+  let pal: Palabra[] = []
   let cur = ''
   let hay = false
-  const cierraPal = () => { if (hay) pal.push(cur); cur = ''; hay = false }
+  let citada = false
+  let heredocs: { fin: string; tabs: boolean }[] = []
+  // En «((…))» y en un comentario, «<<» no abre un heredoc.
+  let finArit = -1
+  let comentario = false
+  const cita = () => { if (!cur) citada = true; hay = true }
+  const cierraPal = () => { if (hay) pal.push({ texto: cur, citada }); cur = ''; hay = false; citada = false }
   const cierraTrozo = () => { cierraPal(); if (pal.length) trozos.push(pal); pal = [] }
   for (let i = 0; i < comando.length; i++) {
     const c = comando[i]
     if (c === "'") {
-      hay = true
+      cita()
       const f = comando.indexOf("'", i + 1)
       cur += comando.slice(i + 1, f < 0 ? undefined : f)
       i = f < 0 ? comando.length : f
     } else if (c === '"') {
-      hay = true
+      cita()
       for (i++; i < comando.length && comando[i] !== '"'; i++) {
         if (comando[i] === '\\' && '"\\$`'.includes(comando[i + 1] ?? '')) i++
         cur += comando[i]
       }
     } else if (c === '\\') {
-      hay = true
-      if (comando[i + 1] === '\n') i++
-      else { cur += comando[i + 1] ?? ''; i++ }
+      if (comando[i + 1] === '\n') { hay = true; i++ }
+      else { cita(); cur += comando[i + 1] ?? ''; i++ }
     } else if (c === ' ' || c === '\t') cierraPal()
-    else if (c === '\n' || c === ';' || c === '|' || c === '&') cierraTrozo()
-    else { cur += c; hay = true }
+    else if (c === '\n') {
+      cierraTrozo()
+      comentario = false
+      if (heredocs.length) { i = saltarHeredocs(comando, i, heredocs); heredocs = [] }
+    } else if (c === ';' || c === '|' || c === '&') cierraTrozo()
+    else if (c === '<' && comando[i + 1] === '<') {
+      const largo = comando[i + 2] === '<' ? 3 : comando[i + 2] === '-' ? 3 : 2
+      if (comando[i + 2] !== '<' && i > finArit && !comentario) {
+        const fin = delimitador(comando, i + largo)
+        if (fin) heredocs.push({ fin, tabs: largo === 3 })
+      }
+      cur += comando.slice(i, i + largo)
+      hay = true
+      i += largo - 1
+    } else {
+      if (c === '#' && !hay) comentario = true
+      if (c === '(' && comando[i + 1] === '(' && !comentario) finArit = Math.max(finArit, finAritmetica(comando, i))
+      cur += c; hay = true
+    }
   }
   cierraTrozo()
   return trozos
 }
 
-const SIN_VALOR_OLLAMA = new Set(['--keepalive', '--format', '--dimensions', '--think'])
+export function palabrasDe(comando: string): string[][] {
+  return trocear(comando).map(t => t.map(p => p.texto))
+}
+
+// Envoltorios que `usoIA` salta. `cortas` (por letra) y `largas`: sus opciones cuyo valor puede ir en la palabra
+// siguiente; `args`: los argumentos propios antes de la orden; `noEjecuta`: opciones con las que no la ejecuta.
+// Fuente: `--help` de GNU coreutils 9.11 (timeout, env, nice) y de sudo 1.9.17p2, mirado el 2026-12-05.
+type Envoltorio = { cortas: string; largas: string[]; args?: number; noEjecuta?: string[] }
+const ENVOLTORIOS = new Map<string, Envoltorio>([
+  ['timeout', { cortas: 'ks', largas: ['--kill-after', '--signal'], args: 1 }],
+  ['env', { cortas: 'uCaS', largas: ['--unset', '--chdir', '--argv0', '--split-string'] }],
+  ['nice', { cortas: 'n', largas: ['--adjustment'] }],
+  ['sudo', { cortas: 'CDghpRTUu', largas: ['--close-from', '--chdir', '--group', '--host', '--prompt', '--chroot',
+    '--command-timeout', '--other-user', '--user'], noEjecuta: ['-e', '-l', '--edit', '--list'] }],
+])
+const SIN_OPCIONES = ['time', 'nohup', 'exec', 'command']
+
+// Dónde empieza la orden de verdad en `p`: tras las asignaciones y los envoltorios con sus opciones. -1 si no ejecuta nada.
+function inicioOrden(p: string[]): number {
+  let i = 0
+  while (i < p.length) {
+    const w = p[i] ?? ''
+    if (/^\w+=/.test(w) || SIN_OPCIONES.includes(w)) { i++; continue }
+    const env = ENVOLTORIOS.get(w.split('/').pop() ?? '')
+    if (!env) break
+    for (i++; (p[i] ?? '').startsWith('-'); i++) {
+      const o = p[i] ?? ''
+      if (o === '--') { i++; break }
+      if (env.noEjecuta?.includes(o)) return -1
+      if (o.startsWith('--')) { if (env.largas.includes(o)) i++; continue }
+      for (let k = 1; k < o.length; k++) {
+        if (env.noEjecuta?.includes('-' + o[k])) return -1
+        // El valor va pegado («-uX») o, si la letra es la última, en la palabra siguiente.
+        if (env.cortas.includes(o[k] ?? '')) { if (k === o.length - 1) i++; break }
+      }
+    }
+    i += env.args ?? 0
+  }
+  return i
+}
+
+// Opciones de `ollama run` cuyo valor es la palabra siguiente. `--think` no: su valor es opcional («--think=…»).
+const CON_VALOR_OLLAMA = new Set(['--keepalive', '--format', '--dimensions'])
 // Hosts de esta máquina: solo a ellos (y al de OLLAMA_HOST) cuenta un `curl`.
-const LOCALES = ['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']
+const LOCALES = ['localhost', '127.0.0.1', '::1', '[::1]', '[::]', '0.0.0.0']
 // Opciones de curl cuyo valor es la palabra siguiente (no es la URL).
 const CON_VALOR_CURL = new Set(['-x', '--proxy', '-u', '--user', '-o', '--output', '-H', '--header', '-e', '--referer', '-A',
   '--user-agent', '-X', '--request', '-b', '--cookie', '-c', '--cookie-jar', '-w', '--write-out', '-m', '--max-time',
@@ -805,16 +914,17 @@ function promptDeJson(j: any): string | null {
 // Reconoce, en un comando Bash, `ollama run|generate <modelo> [prompt]` y `curl` a un puerto de servidor de IA con un
 // cuerpo `-d`/`--data…`/`--json` en JSON. `ollama` es la URL y el puerto de OLLAMA_HOST; el `curl` solo cuenta a esta máquina o a ese host. Otra cosa (`echo ollama run`, otro puerto): null.
 export function usoIA(comando: string, ollama: { url: string; puerto: number } = { url: 'http://127.0.0.1:11434', puerto: 11434 }): UsoIA | null {
-  for (const bruto of palabrasDe(comando)) {
+  for (const bruto of trocear(comando)) {
     // Fuera las redirecciones («< f», «>f», «2>&1»): no son argumentos.
     const p: string[] = []
     for (let k = 0; k < bruto.length; k++) {
-      const m = /^\d*[<>]+(.*)$/.exec(bruto[k] ?? '')
-      if (!m) p.push(bruto[k] ?? '')
+      const { texto = '', citada = false } = bruto[k] ?? {}
+      const m = citada ? null : /^\d*[<>]+-?(.*)$/.exec(texto)
+      if (!m) p.push(texto)
       else if (m[1] === '') k++
     }
-    let i = 0
-    while (i < p.length && (/^\w+=/.test(p[i] ?? '') || ['sudo', 'time', 'nohup', 'exec', 'command'].includes(p[i] ?? '')) ) i++
+    const i = inicioOrden(p)
+    if (i < 0) continue
     const cmd = (p[i] ?? '').split('/').pop()
     const resto = p.slice(i + 1)
     if (cmd === 'ollama' && (resto[0] === 'run' || resto[0] === 'generate')) {
@@ -822,7 +932,7 @@ export function usoIA(comando: string, ollama: { url: string; puerto: number } =
       for (let k = 1; k < resto.length; k++) {
         const w = resto[k] ?? ''
         if (w === '--') { pos.push(...resto.slice(k + 1)); break }
-        if (w.startsWith('-')) { if (SIN_VALOR_OLLAMA.has(w)) k++; continue }
+        if (w.startsWith('-')) { if (CON_VALOR_OLLAMA.has(w)) k++; continue }
         pos.push(w)
       }
       if (pos.length === 0) continue

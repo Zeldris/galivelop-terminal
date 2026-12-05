@@ -4,6 +4,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 
 ## 1.0.0 — MVP (en curso)
 
+- Los Modelos de IA locales reconocen más formas de usarlos (tras `timeout`, `env`, `nice` o `sudo` con opciones, `--think`, `OLLAMA_HOST` sin host o en IPv6), no cuentan el texto de un heredoc ni pierden un prompt que empieza por `<`, y sus filas aguantan un sondeo fallido (T24).
+
 ## 0.3.0 — Saber qué se espera
 
 - La tabla del Panel pasa a «SEGUNDO PLANO»: además de los subagentes lleva los shells, monitores, workflows y tareas
