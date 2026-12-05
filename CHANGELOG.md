@@ -16,6 +16,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 - En un repo con Galivelop-workflow, el Panel muestra FLUJO: el siguiente paso, las preguntas abiertas, las
   compactaciones frente a su presupuesto, las líneas desde la última revisión y los modos (T12).
 - Los Temas de terminal fechan y dan fuente de los límites de cada emulador, y el generador da un error claro si no puede escribir un tema (T19).
+- El CI sale en rojo si un pull request a una rama de versión cambia código sin un commit de revisión (`Findings:`)
+  (T20).
 
 ## 0.2.0 — Lenguaje y marca en el Mod
 
