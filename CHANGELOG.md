@@ -2,7 +2,7 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
-## 0.3.0 — Saber qué se espera (en curso)
+## 0.3.0 — Saber qué se espera
 
 - La tabla del Panel pasa a «SEGUNDO PLANO»: además de los subagentes lleva los shells, monitores, workflows y tareas
   programadas, con su aviso al terminar, y el trabajo de un subagente sale con «↳ » (T10).

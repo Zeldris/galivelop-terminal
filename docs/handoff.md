@@ -11,7 +11,7 @@
 | **Rama** | `version/0.3.0` |
 | **Fase / tarea** | 0.3 — Saber qué se espera: T10, T21, T11, T22, T12, T19 y T20 fusionados en `version/0.3.0` (T12: PR #22, `9b56afe`, spec `docs/tasks/T12.md`). T19: PR #23, `5dc4e32`. T20: PR #24, `06d0f87`. T23: PR #25, `4227377` (spec `docs/tasks/T23.md`); en pantalla con un Ollama real lo mira la persona. Todas las filas de la 0.3 hechas. Pendiente de la persona: el monograma real (Q-66); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales. Presupuesto de compactaciones: 1 (T23) |
 | **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Cierre de la 0.3: fases 1 y 2 hechas (retro aprobada, `docs/records/retro-2026-12-05-version-0.3.md`); falta, con confirmación de la persona, crear el PR de `version/0.3.0` a `main`, fusionarlo con el CI en verde, y tag y release `v0.3.0` |
+| **Siguiente paso** | Cierre de la 0.3: fases 1 y 2 hechas (retro aprobada, `docs/records/retro-2026-12-05-version-0.3.md`), CHANGELOG cerrado y marca de revisión; falta, con confirmación de la persona, crear el PR de `version/0.3.0` a `main`, fusionarlo con el CI en verde, y tag y release `v0.3.0` |
 | **Check** | T23: CI en verde en el PR #25 (`cae733d`) |
 
 ## Para la próxima publicación
