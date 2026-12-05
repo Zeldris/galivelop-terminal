@@ -5,10 +5,14 @@
 # Linux se compila en ubuntu-22.04 (glibc 2.35) para que el AppImage y el deb arranquen en distribuciones de 2022 en
 # adelante: un binario enlazado contra una glibc más nueva no arranca con una más vieja. Imagen comprobada el
 # 2026-12-04; su fecha de retirada está en https://github.com/actions/runner-images (README, «Available Images»).
-# Las bibliotecas de sistema son las de `ciInstall` de .claude/gw.json (las de Tauri v2 en Linux), copiadas a mano.
+# Las bibliotecas de sistema son las de Freya de `ciInstall` de .claude/gw.json, copiadas a mano; las que declara el
+# deb están en [package.metadata.packager.deb] de installer/app/Cargo.toml y el paso «Bibliotecas del binario» las
+# comprueba con `ldd` que el runner encuentre las enlazadas.
+# Empaquetado con cargo-packager 0.11.8 (T25, Q-132), la última estable el 2026-12-05 según
+# https://crates.io/crates/cargo-packager/0.11.8 (publicada el 2025-11-27), instalada con `--locked`; su configuración
+# está en installer/app/Cargo.toml ([package.metadata.packager]). Sin Node.
 # Pines: upload-artifact v7.0.2 y download-artifact v7.0.0, las últimas v7 el 2026-12-04 (git ls-remote --tags
 # https://github.com/actions/upload-artifact y .../download-artifact), fijadas por commit como en check.yml.
-# `lts/*` era Node 26 (v26.14.0) el 2026-12-04, según https://nodejs.org/dist/index.json; avanza solo.
 name: Paquetes
 
 on:
@@ -26,7 +30,8 @@ concurrency:
 
 jobs:
   version:
-    # Con un tag, antes de compilar: su versión tiene que ser la de tauri.conf.json, que es la que declaran los paquetes.
+    # Con un tag, antes de compilar: su versión tiene que ser la de installer/Cargo.toml, el único sitio de la versión
+    # de la aplicación (el script dice que lo es si no coinciden).
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -34,17 +39,11 @@ jobs:
         if: github.ref_type == 'tag'
         with:
           persist-credentials: false
-      - name: Tag y versión de tauri.conf.json
+      - name: Tag y versión de installer/Cargo.toml
         if: github.ref_type == 'tag'
         env:
           TAG: ${{ github.ref_name }}
-        run: |
-          conf="$(jq -er .version installer/src-tauri/tauri.conf.json)"
-          if [[ "${TAG#v}" != "$conf" ]]; then
-            echo "::error::El tag $TAG (versión ${TAG#v}) no coincide con la versión $conf de installer/src-tauri/tauri.conf.json"
-            exit 1
-          fi
-          echo "Tag $TAG y tauri.conf.json $conf coinciden"
+        run: python3 scripts/check_tag_version.py "$TAG"
 
   linux:
     needs: version
@@ -54,9 +53,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: lts/*
       # rustfmt y clippy vienen de `components` de rust-toolchain.toml: rustup los instala con el canal aunque aquí no se usen.
       - name: Rust (installer/rust-toolchain.toml)
         working-directory: installer
@@ -69,22 +65,31 @@ jobs:
       - name: Bibliotecas de sistema
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libgtk-3-dev
-      - name: npm ci
+          sudo apt-get install -y build-essential curl wget file
+          sudo apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev libfreetype-dev libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev libegl1-mesa-dev
+      - name: cargo-packager
+        run: cargo install cargo-packager --version =0.11.8 --locked
+      - name: Binario de la aplicación
         working-directory: installer
-        run: npm ci --no-audit --no-fund
+        run: cargo build --release --locked -p gvterm
+      - name: Bibliotecas del binario
+        # Solo comprueba que `ldd` encuentra en el runner todo lo que el binario enlaza; no mira lo que se carga con dlopen ni
+        # lo compara con `depends`.
+        run: |
+          ldd installer/target/release/galivelop-terminal
+          ! ldd installer/target/release/galivelop-terminal | grep "not found"
       - name: Paquetes (AppImage y deb)
-        working-directory: installer
+        working-directory: installer/app
         # APPIMAGE_EXTRACT_AND_RUN solo afecta a linuxdeploy en el runner, que no tiene FUSE. El AppImage que sale sigue
         # pidiendo libfuse2 en el sistema del usuario, y Ubuntu 22.04 y posteriores no la traen (aviso de T13 y T14).
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: npx tauri build --bundles appimage,deb
+        run: cargo packager --release --formats appimage,deb --out-dir ../target/release/paquetes
       - name: Nombres fijos
         run: |
           mkdir -p salida
-          cp installer/target/release/bundle/appimage/*.AppImage salida/galivelop-terminal-linux.AppImage
-          cp installer/target/release/bundle/deb/*.deb salida/galivelop-terminal-linux.deb
+          cp installer/target/release/paquetes/*.AppImage salida/galivelop-terminal-linux.AppImage
+          cp installer/target/release/paquetes/*.deb salida/galivelop-terminal-linux.deb
           ls -l salida
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -103,9 +108,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: lts/*
       - name: Rust (installer/rust-toolchain.toml)
         working-directory: installer
         run: rustup toolchain install --profile minimal --no-self-update
@@ -113,16 +115,18 @@ jobs:
         with:
           workspaces: installer
           save-if: ${{ github.ref_type != 'tag' }}
-      - name: npm ci
+      - name: cargo-packager
+        run: cargo install cargo-packager --version =0.11.8 --locked
+      - name: Binario de la aplicación
         working-directory: installer
-        run: npm ci --no-audit --no-fund
+        run: cargo build --release --locked -p gvterm
       - name: Paquete (NSIS)
-        working-directory: installer
-        run: npx tauri build --bundles nsis
+        working-directory: installer/app
+        run: cargo packager --release --formats nsis --out-dir ../target/release/paquetes
       - name: Nombre fijo
         run: |
           mkdir -p salida
-          cp installer/target/release/bundle/nsis/*-setup.exe salida/galivelop-terminal-windows.exe
+          cp installer/target/release/paquetes/*-setup.exe salida/galivelop-terminal-windows.exe
           ls -l salida
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
