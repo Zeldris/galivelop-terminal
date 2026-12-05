@@ -1,12 +1,10 @@
 //! Instalador de Galivelop Terminal: la ventana de Tauri sobre el núcleo (`gvterm-nucleo`).
 
-mod comandos;
-mod errores;
+mod dto;
 
-use comandos::{InfoEmulador, ModoTema, ResultadoEmulador};
-use errores::ErrorComando;
+use dto::{ErrorComando, EstadoMod, InfoEmulador, ModoTema, ResultadoEmulador};
+use gvterm_nucleo::acciones;
 use gvterm_nucleo::ejecutor::EjecutorSistema;
-use gvterm_nucleo::plugin::EstadoMod;
 use gvterm_nucleo::rutas::{Rutas, Sistema};
 
 /// Lanza la función bloqueante fuera del hilo de la interfaz.
@@ -20,22 +18,26 @@ async fn en_segundo_plano<T: Send + 'static>(
 
 #[tauri::command]
 async fn estado_mod() -> Result<EstadoMod, ErrorComando> {
-    en_segundo_plano(|| comandos::estado_mod(&EjecutorSistema)).await
+    en_segundo_plano(|| Ok(acciones::estado_mod(&EjecutorSistema)?.into())).await
 }
 
 #[tauri::command]
 async fn instalar_mod() -> Result<(), ErrorComando> {
-    en_segundo_plano(|| comandos::instalar_mod(&EjecutorSistema)).await
+    en_segundo_plano(|| Ok(acciones::instalar_mod(&EjecutorSistema)?)).await
 }
 
 #[tauri::command]
 async fn actualizar_mod() -> Result<(), ErrorComando> {
-    en_segundo_plano(|| comandos::actualizar_mod(&EjecutorSistema)).await
+    en_segundo_plano(|| Ok(acciones::actualizar_mod(&EjecutorSistema)?)).await
 }
 
 #[tauri::command]
 async fn emuladores() -> Result<Vec<InfoEmulador>, ErrorComando> {
-    en_segundo_plano(|| comandos::emuladores(&Rutas::del_sistema()?, Sistema::actual())).await
+    en_segundo_plano(|| {
+        let lista = acciones::emuladores(&Rutas::del_sistema()?, Sistema::actual())?;
+        Ok(lista.into_iter().map(InfoEmulador::from).collect())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -44,13 +46,17 @@ async fn aplicar_tema(
     modo: ModoTema,
 ) -> Result<Vec<ResultadoEmulador>, ErrorComando> {
     en_segundo_plano(move || {
-        Ok(comandos::aplicar_tema(
+        let resultados = acciones::aplicar_tema(
             &ids,
-            modo,
+            modo.into(),
             &EjecutorSistema,
             &Rutas::del_sistema()?,
             Sistema::actual(),
-        ))
+        );
+        Ok(resultados
+            .into_iter()
+            .map(ResultadoEmulador::from)
+            .collect())
     })
     .await
 }
@@ -58,12 +64,16 @@ async fn aplicar_tema(
 #[tauri::command]
 async fn quitar_tema(ids: Vec<String>) -> Result<Vec<ResultadoEmulador>, ErrorComando> {
     en_segundo_plano(move || {
-        Ok(comandos::quitar_tema(
+        let resultados = acciones::quitar_tema(
             &ids,
             &EjecutorSistema,
             &Rutas::del_sistema()?,
             Sistema::actual(),
-        ))
+        );
+        Ok(resultados
+            .into_iter()
+            .map(ResultadoEmulador::from)
+            .collect())
     })
     .await
 }

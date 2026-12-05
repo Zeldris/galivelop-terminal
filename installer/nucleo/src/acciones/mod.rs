@@ -1,37 +1,20 @@
-//! Lógica de los comandos del Instalador, sin Tauri: cada función recibe el `Ejecutor` y las `Rutas` y devuelve
-//! datos serializables, así se prueba con un `Ejecutor` falso y carpetas temporales. Los `#[tauri::command]` están
-//! en `lib.rs`. Convención de nombres con `installer/src/tipos.ts`: campos de Rust tal cual y enums en `snake_case`.
+//! Las acciones del Instalador: cada función recibe el `Ejecutor` y las `Rutas`, así se prueba con un `Ejecutor`
+//! falso y carpetas temporales. La interfaz las llama fuera de su hilo.
 
-use crate::errores::ErrorComando;
-use gvterm_nucleo::aplicar;
-use gvterm_nucleo::copias::{self, Copia};
-use gvterm_nucleo::ejecutor::Ejecutor;
-use gvterm_nucleo::emuladores::{self, Detectado, Emulador, Instalacion};
-use gvterm_nucleo::plugin::{self, EstadoMod};
-use gvterm_nucleo::rutas::{Rutas, Sistema};
-use gvterm_nucleo::temas::Modo;
-use serde::{Deserialize, Serialize};
+mod errores;
+
+pub use errores::ErrorComando;
+
+use crate::aplicar;
+use crate::copias::{self, Copia};
+use crate::ejecutor::Ejecutor;
+use crate::emuladores::{self, Detectado, Emulador, Instalacion};
+use crate::plugin::{self, EstadoMod};
+use crate::rutas::{Rutas, Sistema};
+use crate::temas::Modo;
 use std::path::PathBuf;
 
-/// Oscuro o claro, una sola elección para todos los Emuladores (Q-54).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ModoTema {
-    Oscuro,
-    Claro,
-}
-
-impl From<ModoTema> for Modo {
-    fn from(m: ModoTema) -> Modo {
-        match m {
-            ModoTema::Oscuro => Modo::Oscuro,
-            ModoTema::Claro => Modo::Claro,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EstadoEmulador {
     NoEncontrado,
     Encontrado,
@@ -39,7 +22,7 @@ pub enum EstadoEmulador {
     Aplicado,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InfoEmulador {
     /// Clave estable (`copias::clave`): distingue flatpak y Preview de la instalación normal.
     pub id: String,
@@ -54,7 +37,7 @@ pub struct InfoEmulador {
 }
 
 /// Resultado de aplicar o quitar el Tema en un Emulador.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResultadoEmulador {
     pub id: String,
     pub ok: bool,
@@ -203,13 +186,13 @@ fn por_cada(
 
 pub fn aplicar_tema(
     ids: &[String],
-    modo: ModoTema,
+    modo: Modo,
     ej: &dyn Ejecutor,
     rutas: &Rutas,
     sistema: Sistema,
 ) -> Vec<ResultadoEmulador> {
     por_cada(ids, rutas, sistema, |det| {
-        aplicar::aplicar(det, modo.into(), rutas, ej)?;
+        aplicar::aplicar(det, modo, rutas, ej)?;
         Ok(true)
     })
 }
@@ -228,7 +211,7 @@ pub fn quitar_tema(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gvterm_nucleo::ejecutor::{ErrorEjecutar, Salida};
+    use crate::ejecutor::{ErrorEjecutar, Salida};
     use std::ffi::OsString;
     use std::fs;
     use tempfile::TempDir;
@@ -304,8 +287,10 @@ mod tests {
     fn estado_mod_sin_instalar() {
         let r = estado_mod(&mod_con(None, Some("0.1.0"))).unwrap();
         assert_eq!(
-            serde_json::to_value(r).unwrap(),
-            serde_json::json!({"estado":"sin_instalar","publicada":"0.1.0"})
+            r,
+            EstadoMod::SinInstalar {
+                publicada: Some("0.1.0".into())
+            }
         );
     }
 
@@ -484,7 +469,7 @@ mod tests {
         let e = entorno(Sistema::Linux, &["kitty"]);
         let r = aplicar_tema(
             &ids(&["kitty"]),
-            ModoTema::Claro,
+            Modo::Claro,
             &sin_ordenes(),
             &e.rutas,
             e.sistema,
@@ -511,7 +496,7 @@ mod tests {
         fs::write(&conf, "esto = [no es toml").unwrap();
         let r = aplicar_tema(
             &ids(&["alacritty", "kitty"]),
-            ModoTema::Oscuro,
+            Modo::Oscuro,
             &sin_ordenes(),
             &e.rutas,
             e.sistema,
@@ -535,13 +520,7 @@ mod tests {
                 .map(|x| x.error.as_ref().map(|e| e.tipo.clone()))
                 .collect()
         };
-        let r = aplicar_tema(
-            &pedidos,
-            ModoTema::Oscuro,
-            &sin_ordenes(),
-            &e.rutas,
-            e.sistema,
-        );
+        let r = aplicar_tema(&pedidos, Modo::Oscuro, &sin_ordenes(), &e.rutas, e.sistema);
         assert_eq!(
             tipos(&r),
             [
@@ -559,7 +538,7 @@ mod tests {
         let w = entorno(Sistema::Windows, &[]);
         let r = aplicar_tema(
             &ids(&["kitty"]),
-            ModoTema::Oscuro,
+            Modo::Oscuro,
             &sin_ordenes(),
             &w.rutas,
             w.sistema,
@@ -592,33 +571,11 @@ mod tests {
     fn ids_repetidos_se_procesan_una_vez_en_orden() {
         let e = entorno(Sistema::Linux, &["kitty", "alacritty"]);
         let pedidos = ids(&["kitty", "alacritty", "kitty", "kitty"]);
-        let r = aplicar_tema(
-            &pedidos,
-            ModoTema::Oscuro,
-            &sin_ordenes(),
-            &e.rutas,
-            e.sistema,
-        );
+        let r = aplicar_tema(&pedidos, Modo::Oscuro, &sin_ordenes(), &e.rutas, e.sistema);
         let id: Vec<&str> = r.iter().map(|x| x.id.as_str()).collect();
         assert_eq!(id, ["kitty", "alacritty"]);
         let r = quitar_tema(&pedidos, &sin_ordenes(), &e.rutas, e.sistema);
         assert_eq!(r.len(), 2);
         assert!(r.iter().all(|x| x.ok && x.cambio), "{r:?}");
-    }
-
-    #[test]
-    fn el_error_se_serializa_con_tipo_y_mensaje() {
-        let e = ErrorComando::from(gvterm_nucleo::plugin::ErrorMod::SinClaude);
-        assert_eq!(
-            serde_json::to_value(e).unwrap(),
-            serde_json::json!({"tipo":"sin_claude","mensaje":"falta Claude Code: instálalo antes de instalar el Mod"})
-        );
-    }
-
-    #[test]
-    fn el_modo_llega_en_snake_case() {
-        let m: ModoTema = serde_json::from_str("\"claro\"").unwrap();
-        assert_eq!(m, ModoTema::Claro);
-        assert!(serde_json::from_str::<ModoTema>("\"Claro\"").is_err());
     }
 }

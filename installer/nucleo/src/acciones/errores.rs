@@ -1,14 +1,11 @@
-//! Errores de los comandos, serializados como `{ tipo, mensaje }`: `tipo` es una cadena estable que la interfaz
-//! puede comparar; `mensaje` es el texto de `Display` y la interfaz no lo interpreta.
-//! Convención de nombres de campo con la interfaz (`installer/src/tipos.ts`): los de Rust tal cual, en minúsculas con
-//! guion bajo, y los valores de enum en `snake_case`.
+//! Errores de las acciones como `{ tipo, mensaje }`: `tipo` es una cadena estable que la interfaz puede comparar;
+//! `mensaje` es el texto de `Display` y la interfaz no lo interpreta.
 
-use gvterm_nucleo::aplicar::ErrorTema;
-use gvterm_nucleo::plugin::ErrorMod;
-use gvterm_nucleo::rutas::ErrorRutas;
-use serde::Serialize;
+use crate::aplicar::ErrorTema;
+use crate::plugin::ErrorMod;
+use crate::rutas::ErrorRutas;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ErrorComando {
     pub tipo: String,
     pub mensaje: String,
