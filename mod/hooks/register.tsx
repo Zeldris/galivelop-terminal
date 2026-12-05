@@ -671,6 +671,7 @@ const ORDEN_IA: readonly ServidorIA[] = ['llama.cpp', 'lm studio', 'ollama']
 // Un servidor que no contesta se vuelve a mirar a los 60 s (el reloj del Panel es de 10 s).
 const REINTENTO_IA = 60_000
 const PERIODO_IA = 10_000
+const MARGEN_IA = 1_000
 
 // La URL base de Ollama desde OLLAMA_HOST: «host:puerto», «http://host:puerto», «host» (puerto 11434) o
 // «0.0.0.0» (que es esta máquina, 127.0.0.1). Vacío o ausente: 127.0.0.1:11434.
@@ -704,6 +705,9 @@ const proximoIA = new Map<ServidorIA, number>()
 
 async function sondearIA($: EngineInterface, servidor: ServidorIA, ahora: number): Promise<void> {
   if (ahora < (proximoIA.get(servidor) ?? 0)) return
+  // El turno se reserva antes del curl: refrescos a la vez no lanzan otro, ni una respuesta vieja pisa una nueva.
+  // Con margen de 1 s por si el refresco anterior leyó el reloj más tarde que este.
+  proximoIA.set(servidor, ahora + PERIODO_IA - MARGEN_IA)
   let modelos: string[] | null = null
   try {
     let url: string
@@ -717,14 +721,21 @@ async function sondearIA($: EngineInterface, servidor: ServidorIA, ahora: number
     const r = await $.process.run(['curl', '-s', '-m', '1', url], { timeoutMs: 2000 })
     if (r.exitCode === 0) modelos = modelosDe(servidor, r.stdout)
   } catch { /* sin curl */ }
-  // Como mucho una vez cada 10 s por servidor (refrescar corre con muchos eventos, no solo con el reloj); 60 s si no contesta.
-  proximoIA.set(servidor, ahora + (modelos === null ? REINTENTO_IA : PERIODO_IA))
+  if (modelos === null) proximoIA.set(servidor, ahora + REINTENTO_IA)
   ultimoIA.set(servidor, (modelos ?? []).map(modelo => ({ servidor, modelo })))
 }
 
-async function refrescarIA($: EngineInterface, ahora: number) {
-  await Promise.all(ORDEN_IA.map(s => sondearIA($, s, ahora)))
-  foto.ia = ORDEN_IA.flatMap(s => ultimoIA.get(s) ?? [])
+// El sondeo no frena a `refrescar` (un puerto que no contesta tarda hasta 1 s): corre aparte y, si cambia lo que hay,
+// refresca el Panel al acabar. Solo uno a la vez.
+let sondeoIA: Promise<void> | null = null
+function refrescarIA($: EngineInterface, ahora: number) {
+  if (sondeoIA) return
+  sondeoIA = (async () => {
+    const antes = JSON.stringify(foto.ia)
+    await Promise.all(ORDEN_IA.map(s => sondearIA($, s, ahora)))
+    foto.ia = ORDEN_IA.flatMap(s => ultimoIA.get(s) ?? [])
+    if (JSON.stringify(foto.ia) !== antes) await refrescar($)
+  })().catch(() => {}).finally(() => { sondeoIA = null })
 }
 
 // ── La acción de la sesión sobre un modelo (T23, parte 2) ───────────────────────────────
@@ -767,6 +778,12 @@ export function palabrasDe(comando: string): string[][] {
 }
 
 const SIN_VALOR_OLLAMA = new Set(['--keepalive', '--format', '--dimensions', '--think'])
+// Hosts de esta máquina: solo a ellos (y al de OLLAMA_HOST) cuenta un `curl`.
+const LOCALES = ['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']
+// Opciones de curl cuyo valor es la palabra siguiente (no es la URL).
+const CON_VALOR_CURL = new Set(['-x', '--proxy', '-u', '--user', '-o', '--output', '-H', '--header', '-e', '--referer', '-A',
+  '--user-agent', '-X', '--request', '-b', '--cookie', '-c', '--cookie-jar', '-w', '--write-out', '-m', '--max-time',
+  '--connect-timeout', '-T', '--upload-file', '-F', '--form', '-K', '--config', '--resolve', '--cacert', '--cert', '--key'])
 const DATOS_CURL = new Set(['-d', '--data', '--data-raw', '--data-binary', '--data-ascii', '--json'])
 
 // El prompt de un cuerpo JSON de la API: `prompt`, o el último `content` de `messages` (texto o partes con `text`).
@@ -786,8 +803,8 @@ function promptDeJson(j: any): string | null {
 }
 
 // Reconoce, en un comando Bash, `ollama run|generate <modelo> [prompt]` y `curl` a un puerto de servidor de IA con un
-// cuerpo `-d`/`--data…`/`--json` en JSON. `puertoOllama` sale de OLLAMA_HOST. Otra cosa (`echo ollama run`, otro puerto): null.
-export function usoIA(comando: string, puertoOllama = 11434): UsoIA | null {
+// cuerpo `-d`/`--data…`/`--json` en JSON. `ollama` es la URL y el puerto de OLLAMA_HOST; el `curl` solo cuenta a esta máquina o a ese host. Otra cosa (`echo ollama run`, otro puerto): null.
+export function usoIA(comando: string, ollama: { url: string; puerto: number } = { url: 'http://127.0.0.1:11434', puerto: 11434 }): UsoIA | null {
   for (const bruto of palabrasDe(comando)) {
     // Fuera las redirecciones («< f», «>f», «2>&1»): no son argumentos.
     const p: string[] = []
@@ -812,17 +829,24 @@ export function usoIA(comando: string, puertoOllama = 11434): UsoIA | null {
       return { servidor: 'ollama', modelo: pos[0] ?? '', prompt: pos.length > 1 ? pos.slice(1).join(' ') : null }
     }
     if (cmd === 'curl') {
-      let puerto = 0
+      let url: { host: string; puerto: number } | null = null
       let cuerpo: string | null = null
+      const dirOllama = /^https?:\/\/(\[[^\]]*\]|[^\/:]+):\d+$/.exec(ollama.url)?.[1] ?? '127.0.0.1'
       for (let k = 0; k < resto.length; k++) {
         const a = resto[k] ?? ''
-        const u = /^(?:https?:\/\/)?(?:\[[^\]]*\]|[^\/:\s]+):(\d+)(?:\/|$)/.exec(a)
-        if (u && !a.startsWith('-')) puerto = Number(u[1] ?? 0)
-        else if (DATOS_CURL.has(a)) cuerpo = resto[++k] ?? null
+        if (DATOS_CURL.has(a)) cuerpo = resto[++k] ?? null
         else if (/^--(data|data-raw|data-binary|data-ascii|json)=/.test(a)) cuerpo = a.slice(a.indexOf('=') + 1)
         else if (/^-d./.test(a)) cuerpo = a.slice(2)
+        else if (a === '--url' || !a.startsWith('-')) {
+          const u = /^(?:\w+:\/\/)?(\[[^\]]*\]|[^\/:\s]+):(\d+)(?:[\/?]|$)/.exec(a === '--url' ? (resto[++k] ?? '') : a)
+          if (u) url = { host: (u[1] ?? '').toLowerCase(), puerto: Number(u[2] ?? 0) }
+        } else if (CON_VALOR_CURL.has(a)) k++
       }
-      const servidor: ServidorIA | null = puerto === puertoOllama ? 'ollama' : puerto === 8080 ? 'llama.cpp' : puerto === 1234 ? 'lm studio' : null
+      if (!url) continue
+      const puerto = url.puerto
+      const local = LOCALES.includes(url.host)
+      const servidor: ServidorIA | null = puerto === ollama.puerto && (local || url.host === dirOllama.toLowerCase()) ? 'ollama'
+        : !local ? null : puerto === 8080 ? 'llama.cpp' : puerto === 1234 ? 'lm studio' : null
       if (!servidor) continue
       let j: any = null
       try { j = cuerpo === null ? null : JSON.parse(cuerpo) } catch { /* cuerpo que no es JSON */ }
@@ -846,35 +870,47 @@ async function anotarAccion($: EngineInterface, cambio: (l: AccionIA[]) => Accio
 // Al empezar una llamada Bash: si usa un modelo conocido, se apunta como acción en curso. Devuelve su inicio y clave.
 async function empezarAccion($: EngineInterface, e: Record<string, any>): Promise<{ clave: string; inicio: number } | null> {
   if (e.tool !== 'Bash' || typeof e.command !== 'string') return null
-  let puerto = 11434
-  try { puerto = Number(/:(\d+)$/.exec(hostOllama(await $.env.get('OLLAMA_HOST')))?.[1]) || 11434 } catch { /* sin entorno */ }
-  const uso = usoIA(e.command, puerto)
+  let url = 'http://127.0.0.1:11434'
+  try { url = hostOllama(await $.env.get('OLLAMA_HOST')) } catch { /* sin entorno */ }
+  const uso = usoIA(e.command, { url, puerto: Number(/:(\d+)$/.exec(url)?.[1]) || 11434 })
   if (!uso) return null
+  // llama-server sirve un solo modelo y ignora el «model» que mande el cliente: basta el puerto (Q-120).
   let modelo = uso.modelo
-  if (modelo === null && uso.servidor === 'llama.cpp') {
+  if (uso.servidor === 'llama.cpp') {
     const unico = foto.ia.filter(m => m.servidor === 'llama.cpp')
-    if (unico.length === 1) modelo = unico[0].modelo
+    modelo = unico.length === 1 ? (unico[0]?.modelo ?? null) : null
   }
   if (modelo === null) return null
   const inicio = await $.clock.now()
   const agente = typeof e.agentId === 'string' && e.agentId ? e.agentId : undefined
   const clave = claveIA(uso.servidor, modelo)
   const accion: AccionIA = { servidor: uso.servidor, modelo, inicio, fin: null, agente,
-    desc: primeraLinea(uso.prompt ?? e.command) }
+    desc: primeraLinea(uso.prompt?.trim() || e.command) }
+  vivasIA.add(clave + '@' + inicio)
   await anotarAccion($, l => [...l.filter(x => claveIA(x.servidor, x.modelo) !== clave), accion])
   return { clave, inicio }
 }
 
 // Al volver la llamada: en primer plano acaba; en segundo plano sigue mientras viva su fila del registro.
 async function terminarAccion($: EngineInterface, a: { clave: string; inicio: number }, salida: any): Promise<void> {
+  vivasIA.delete(a.clave + '@' + a.inicio)
   const ahora = await $.clock.now()
   const tarea = typeof salida?.backgroundTaskId === 'string' && salida.backgroundTaskId ? salida.backgroundTaskId : undefined
   await anotarAccion($, l => l.map(x => claveIA(x.servidor, x.modelo) === a.clave && x.inicio === a.inicio && x.fin === null
     ? (tarea ? { ...x, tarea } : { ...x, fin: ahora }) : x))
 }
 
-async function leerAcciones($: EngineInterface) {
-  try { foto.acciones = await update($, accionesIA, l => l) } catch { /* sin estado */ }
+// Las llamadas en primer plano de esta instancia del mod; si se recarga a mitad, las que quedaron abiertas en $.state no
+// tienen quién las cierre y se cierran al leerlas (las de segundo plano dependen de su fila del registro).
+const vivasIA = new Set<string>()
+// Cierra las acciones de primer plano abiertas que no son de ninguna llamada viva (`vivas`: clave@inicio).
+export function cerrarHuerfanas(l: AccionIA[], vivas: ReadonlySet<string>, ahora: number): AccionIA[] {
+  const huerfana = (x: AccionIA) => x.fin === null && !x.tarea && !vivas.has(claveIA(x.servidor, x.modelo) + '@' + x.inicio)
+  return l.some(huerfana) ? l.map(x => huerfana(x) ? { ...x, fin: ahora } : x) : l
+}
+
+async function leerAcciones($: EngineInterface, ahora: number) {
+  try { foto.acciones = await update($, accionesIA, l => cerrarHuerfanas(l, vivasIA, ahora)) } catch { /* sin estado */ }
 }
 
 // Las filas de la tabla de los modelos: por servidor y modelo, en reposo y con lo demás vacío; con una acción de la
@@ -964,8 +1000,8 @@ async function refrescar($: EngineInterface) {
   foto.ahora = await $.clock.now()
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla
-  await refrescarIA($, foto.ahora)
-  await leerAcciones($)
+  refrescarIA($, foto.ahora)
+  await leerAcciones($, foto.ahora)
   for (const x of reg.recien) {
     if (x.tipo === 'programada') continue
     const e = estadoTrabajo(x)
@@ -1362,7 +1398,7 @@ function filasPanel(): number {
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
   if (flujoSale()) filas += 3 // título, siguiente paso y la fila de datos
-  const n = foto.agentes.length + foto.trabajos.length
+  const n = foto.agentes.length + foto.trabajos.length + foto.ia.length
   if (n > 0) filas += 2 + n // separador, cabecera y una por agente
   return Math.min(255, Math.max(6, filas))
 }

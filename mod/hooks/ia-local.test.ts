@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { filasIA, hostOllama, modelosDe, palabrasDe, usoIA } from './register'
+import { cerrarHuerfanas, filasIA, hostOllama, modelosDe, palabrasDe, usoIA } from './register'
 
 // T23 parte 1: los Modelos de IA locales (Ollama, llama.cpp, LM Studio) en la Tabla de trabajo en segundo plano.
 
@@ -10,26 +10,28 @@ const pane = (cols = 160) => ({ plugin: 'gvterm', component: 'Pane', requestId: 
 type Resp = { exitCode?: number; stdout?: string } | 'throw'
 
 // `servidores` dice qué contesta curl a cada URL (por trozo de la URL); lo que no está, no contesta (exit 7).
-function montar($: any, on: any, servidores: Record<string, Resp>, env: Record<string, string> = {}) {
+function montar($: any, on: any, servidores: Record<string, Resp>, env: Record<string, string> = {}, lento: Promise<void> | null = null) {
   const reloj = mock.clock(on, { now: T0 })
   const urls: string[] = []
+  const asked: number[] = []
   let open = false
   on('command.register', () => ({ value: { command: 'gvterm' } }))
   on('store.get', () => ({ value: 'es' }) as any)
   on('env.get', (_: any, e: any) => ({ value: env[e.name] }) as any)
-  on('ui.open', () => { open = true; return { value: { isPlaced: true } } })
+  on('ui.open', (_: any, e: any) => { asked.push(e.rows); open = true; return { value: { isPlaced: true } } })
   on('ui.panes', () => ({ value: open ? [{ id: 'gvterm' }] : [] }) as any)
   on('ui.close', () => ({ value: undefined }) as any)
   on('ui.invalidate', () => ({ value: undefined }) as any)
   on('ui.toast', () => ({ value: undefined }) as any)
   on('agent.list', () => ({ value: [] }) as any)
-  on('process.run', (_: any, e: any) => {
+  on('process.run', async (_: any, e: any) => {
     const c = JSON.stringify(e)
     if (!c.includes('"curl"')) return { value: { exitCode: 0, stdout: '', stderr: '' } } as any
     const url = /"(https?:[^"]+)"/.exec(c)?.[1] ?? ''
     urls.push(url)
     const clave = Object.keys(servidores).find(k => url.includes(k))
     const r = clave ? servidores[clave] : { exitCode: 7, stdout: '' }
+    if (lento) await lento
     if (r === 'throw') throw new Error('sin curl')
     return { value: { exitCode: r.exitCode ?? 0, stdout: r.stdout ?? '', stderr: '' } } as any
   })
@@ -47,7 +49,7 @@ function montar($: any, on: any, servidores: Record<string, Resp>, env: Record<s
   const abrir = () => $.command.run({ command: 'gvterm', args: '' } as any)
   const fin = (id: string) => $.prompt.submit({ origin: { kind: 'task-notification' }, text:
     `<task-notification>\n<task-id>${id}</task-id>\n<tool-use-id>toolu_1</tool-use-id>\n<output-file>/tmp/x</output-file>\n<status>completed</status>\n<summary>ok</summary>\n</task-notification>` } as any)
-  return { reloj, urls, turno, texto, abrir, herr, fin }
+  return { reloj, urls, asked, turno, texto, abrir, herr, fin }
 }
 
 const OLLAMA = { stdout: JSON.stringify({ models: [{ name: 'llama3:8b' }, { name: 'qwen2.5:7b' }] }) }
@@ -213,7 +215,9 @@ test('usoIA: curl a un puerto de servidor con JSON: modelo y prompt', () => {
 })
 
 test('usoIA: el puerto de Ollama sale de OLLAMA_HOST', () => {
-  expect(usoIA(`curl http://h:9999/api/generate -d '{"model":"m"}'`, 9999)?.servidor).toBe('ollama')
+  const o = { url: 'http://h:9999', puerto: 9999 }
+  expect(usoIA(`curl http://h:9999/api/generate -d '{"model":"m"}'`, o)?.servidor).toBe('ollama')
+  expect(usoIA(`curl http://localhost:9999/api/generate -d '{"model":"m"}'`, o)?.servidor).toBe('ollama')
   expect(usoIA(`curl http://h:9999/api/generate -d '{"model":"m"}'`)).toBeNull()
 })
 
@@ -326,4 +330,73 @@ test('filasIA con acción: descripción, «↳ », tiempo y estado trabajando', 
     { servidor: 'ollama', modelo: 'b:1', desc: 'q', inicio: 2000, fin: 3000 }] })
   expect(f[0]).toMatchObject({ desc: '↳ p', tiempo: '4000ms', estado: { texto: 'trabaja' } })
   expect(f[1]).toMatchObject({ desc: 'q', tiempo: '3000ms', estado: { texto: 'reposo' } })
+})
+
+// ── Arreglos de la revisión de fase 1 ───────────────────────────────────────────────────
+
+test('el Panel pide filas para los modelos, aunque no haya más Trabajo', async ($, on) => {
+  const srv: Record<string, Resp> = { ':11434/api/ps': { stdout: '{"models":[]}' } }
+  const m = montar($, on, srv)
+  await m.abrir()
+  await m.turno()
+  const sin = m.asked.at(-1)!
+  srv[':11434/api/ps'] = { stdout: JSON.stringify({ models: [1, 2, 3, 4, 5].map(i => ({ name: 'm' + i })) }) }
+  await m.reloj.advance(10_000); await m.turno()
+  await m.reloj.advance(1); await m.turno()
+  expect(m.asked.at(-1)).toBe(sin + 2 + 5) // separador, cabecera y una por modelo
+})
+
+test('llama-server: el cliente manda su propio «model» y la fila es la del modelo cargado', async ($, on) => {
+  const m = montar($, on, { ':8080/v1/models': { stdout: JSON.stringify({ data: [{ id: 'gemma.gguf' }] }) } })
+  await m.turno()
+  await llamar($, `curl http://localhost:8080/v1/chat/completions -d '{"model":"gpt-3.5-turbo","messages":[{"role":"user","content":"hola openai"}]}'`)
+  await m.turno()
+  expect(await m.texto(/^hola openai$/)).toBeTruthy()
+})
+
+test('usoIA: solo hosts locales (y el de OLLAMA_HOST) y la URL de verdad, no valores de opciones', () => {
+  const d = `-d '{"model":"m","prompt":"p"}'`
+  expect(usoIA(`curl http://192.0.2.20:8080/api/users ${d}`)).toBeNull()
+  expect(usoIA(`curl https://api.example.com:1234/v1/x ${d}`)).toBeNull()
+  expect(usoIA(`curl -x proxy:8080 https://example.com ${d}`)).toBeNull()
+  expect(usoIA(`curl -u user:1234 https://example.com ${d}`)).toBeNull()
+  expect(usoIA(`curl -x proxy:8080 http://localhost:1234/v1/x ${d}`)?.servidor).toBe('lm studio')
+  expect(usoIA(`curl --url http://[::1]:8080/x ${d}`)?.servidor).toBe('llama.cpp')
+  expect(usoIA(`curl http://0.0.0.0:11434/api/generate ${d}`)?.servidor).toBe('ollama')
+})
+
+test('refrescos a la vez: un solo curl por servidor', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await Promise.all([m.turno(), m.turno(), m.turno()])
+  await m.reloj.advance(1)
+  expect(m.urls.length).toBe(3)
+})
+
+test('un refresco no espera al sondeo: los ganchos no se frenan con un servidor lento', async ($, on) => {
+  let liberar!: () => void
+  const lento = new Promise<void>(r => { liberar = r })
+  const m = montar($, on, { ':11434/api/ps': OLLAMA }, {}, lento)
+  const fin = await Promise.race([m.turno().then(() => 'hecho'), new Promise(r => setTimeout(() => r('colgado'), 300))])
+  liberar()
+  expect(fin).toBe('hecho')
+})
+
+test('una acción de primer plano abierta que ninguna llamada viva cierra (recarga a mitad) se cierra; las vivas y las de segundo plano no', () => {
+  const l = [
+    { servidor: 'ollama', modelo: 'a', desc: 'x', inicio: 1, fin: null },
+    { servidor: 'ollama', modelo: 'b:1', desc: 'y', inicio: 2, fin: null },
+    { servidor: 'ollama', modelo: 'c', desc: 'z', inicio: 3, fin: null, tarea: 'b1' },
+    { servidor: 'ollama', modelo: 'd', desc: 'w', inicio: 4, fin: 9 },
+  ] as any[]
+  const r = cerrarHuerfanas(l, new Set(['ollama/b:1@2']), 100)
+  expect(r.map(x => x.fin)).toEqual([100, null, null, 9])
+  expect(cerrarHuerfanas(r, new Set(['ollama/b:1@2']), 200)).toBe(r) // sin cambios, la misma lista
+})
+
+test('un prompt vacío deja el comando como Descripción', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await m.turno()
+  await llamar($, `curl localhost:11434/api/generate -d '{"model":"llama3:8b","prompt":""}'`)
+  await m.turno()
+  expect(await m.texto(/^curl localhost:11434/)).toBeTruthy()
 })
