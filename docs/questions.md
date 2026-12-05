@@ -1181,3 +1181,38 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: publicar la 1.0.0 con Tauri y rehacer el Instalador en Freya en la 1.1
 - Answer: b: fuera Tauri; la 1.0.0 sale ya con el Instalador en Freya (lo decide la persona, 2026-12-05)
 - Answered: 2026-12-05
+
+## Q-132
+- Refs: T25
+- Status: open
+- Asked: 2026-12-05
+- Question: T25, empaquetado: a) cargo-packager con los mismos tres paquetes que hoy (AppImage, .deb e instalador .exe NSIS), que mantiene paquetes.yml y los enlaces de T14; b) binarios sueltos (tar.gz y .exe portátil); c) los dos
+- Recommendation: a
+
+## Q-133
+- Refs: T25
+- Status: open
+- Asked: 2026-12-05
+- Question: T25, tipografías: a) embebidas en el binario (OFL; Big Shoulders Display, Literata y JetBrains Mono), para que se vea igual en cualquier máquina, que fue el motivo del ADR 0003; b) pedidas por nombre, como galivelop-ade, con la de sistema si no están instaladas
+- Recommendation: a
+
+## Q-134
+- Refs: T25
+- Status: open
+- Asked: 2026-12-05
+- Question: T25, máquina sin GPU utilizable: a) mensaje claro al fallar (en la terminal y, en Windows, un cuadro nativo) y aviso en el README; renderizado por software queda como idea; b) además, un modo texto del Instalador sobre installer/nucleo; c) buscar ya renderizado por software
+- Recommendation: a
+
+## Q-135
+- Refs: T25
+- Status: open
+- Asked: 2026-12-05
+- Question: T25, alcance de la interfaz: a) las mismas pantallas y funciones que la de Tauri (Mod y Temas), sin nada nuevo; b) aprovechar para rediseñarla
+- Recommendation: a
+
+## Q-136
+- Refs: T25
+- Status: open
+- Asked: 2026-12-05
+- Question: T25, Freya y tests: a) Freya =0.5.4 como galivelop-ade (una versión para toda la familia) y los tests de React pasados a Rust con freya-testing: textos, regla de marca (colores solo en theme.rs, como brand.rs de galivelop-ade) y disposición a varios tamaños; b) la última Freya, y tests solo del núcleo y los textos
+- Recommendation: a
