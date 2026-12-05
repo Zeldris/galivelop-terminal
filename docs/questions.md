@@ -1221,7 +1221,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-137
 - Refs: T25
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: En Linux, Freya (winit 0.30) no informa del tema y el Instalador sale siempre en claro. ¿Se lee el tema del sistema con la biblioteca mundy (ya llega con freya-winit; sería dependencia directa nueva) o se queda en claro?
 - Recommendation: Sí, como tarea corta antes de T13: la ficha pide oscuro si el sistema lo pide.
+- Answer: a: se lee el tema del sistema en Linux con mundy, como tarea corta (T26) antes de T13
+- Answered: 2026-12-05
