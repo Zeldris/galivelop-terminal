@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `agent/T19-build-themes` (desde `version/0.3.0`) |
-| **Fase / tarea** | 0.3 — Saber qué se espera: T10, T21, T11, T22 y T12 fusionados en `version/0.3.0` (T12: PR #22, `9b56afe`, spec `docs/tasks/T12.md`). T19 hecho en `agent/T19-build-themes`, pendiente de revisión y PR a `version/0.3.0`. T20 sin empezar. Pendiente de la persona: el monograma real (Q-66); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales. Presupuesto de compactaciones: 0 (T12) |
+| **Rama** | `version/0.3.0`; T20 empieza en una rama propia desde ella |
+| **Fase / tarea** | 0.3 — Saber qué se espera: T10, T21, T11, T22, T12 y T19 fusionados en `version/0.3.0` (T12: PR #22, `9b56afe`, spec `docs/tasks/T12.md`). T19: PR #23, `5dc4e32`. T20 sin empezar. Pendiente de la persona: el monograma real (Q-66); ver en pantalla las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales. Presupuesto de compactaciones: 0 (T12) |
 | **Último punto estable** | 0.2.0 en `main` (PR #17, `7f79c6d`) con tag `v0.2.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Revisar T19 y su PR a `version/0.3.0` |
-| **Check** | T12: CI en verde en el PR #22 (`2bc0633`) |
+| **Siguiente paso** | T20 (`python3 .claude/gw/scripts/roadmap.py show T20`) |
+| **Check** | T19: CI en verde en el PR #23 (`af32ef1`) |
 
 ## Para la próxima publicación
 
