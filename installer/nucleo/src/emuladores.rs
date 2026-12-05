@@ -233,6 +233,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn detecta_por_path_y_no_el_que_falta() {
         let e = entorno(Sistema::Linux);
         crear_ejecutable(&e, "kitty", 0o755);
@@ -297,6 +298,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn con_path_y_flatpak_salen_las_dos_instalaciones() {
         let e = entorno(Sistema::Linux);
         crear_ejecutable(&e, "alacritty", 0o755);

@@ -405,6 +405,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn emuladores_de_linux_son_los_cinco_con_su_estado() {
         let e = entorno(Sistema::Linux, &["kitty", "alacritty"]);
         let lista = emuladores(&e.rutas, e.sistema).unwrap();
@@ -465,6 +466,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn aplicar_y_quitar_cambian_el_estado_de_encontrado_a_aplicado() {
         let e = entorno(Sistema::Linux, &["kitty"]);
         let r = aplicar_tema(
@@ -488,6 +490,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn el_fallo_de_uno_no_para_a_los_demas() {
         let e = entorno(Sistema::Linux, &["kitty", "alacritty"]);
         // Un alacritty.toml roto: ese falla y no se toca; kitty va después y debe aplicarse.
@@ -512,6 +515,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn id_desconocido_o_no_encontrado_es_resultado_con_error() {
         let e = entorno(Sistema::Linux, &["kitty"]);
         let pedidos = ids(&["nope", "ghostty", "kitty"]);
@@ -553,6 +557,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn copia_ilegible_de_un_emulador_no_tira_la_lista() {
         let e = entorno(Sistema::Linux, &["kitty", "alacritty"]);
         let carpeta = e.rutas.datos.join("copias/kitty");
@@ -568,6 +573,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn ids_repetidos_se_procesan_una_vez_en_orden() {
         let e = entorno(Sistema::Linux, &["kitty", "alacritty"]);
         let pedidos = ids(&["kitty", "alacritty", "kitty", "kitty"]);
