@@ -9,6 +9,12 @@ const TITULO: &str = "Galivelop Terminal";
 
 /// Componente raíz de la ventana.
 pub fn app() -> Element {
+    // Aquí y no en el arranque: así el test monta lo mismo que carga las tipografías.
+    use_hook(|| {
+        for (familia, datos) in tema::FUENTES {
+            Platform::get().load_font(familia, datos);
+        }
+    });
     rect().expanded().into()
 }
 
@@ -19,13 +25,9 @@ pub fn ventana() -> WindowConfig {
         .with_size(tema::ANCHO_VENTANA, tema::ALTO_VENTANA)
 }
 
-/// El arranque: la ventana principal con las tipografías del binario cargadas y la del cuerpo por defecto.
+/// El arranque: la ventana principal, con la tipografía del cuerpo por defecto (las carga [`app`]).
 pub fn lanzamiento() -> LaunchConfig {
-    tema::FUENTES
-        .iter()
-        .fold(LaunchConfig::new(), |config, &(familia, datos)| {
-            config.with_font(familia, datos)
-        })
+    LaunchConfig::new()
         .with_default_font(tema::FUENTE_CUERPO)
         .with_window(ventana())
 }

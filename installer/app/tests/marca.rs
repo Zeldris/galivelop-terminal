@@ -32,6 +32,7 @@ const COMPONENTES: &[&str] = &[
     "ColorPicker",
     "ContextMenu",
     "FloatingTab",
+    "ImageViewer",
     "Input",
     "Link",
     "Loader",
@@ -39,11 +40,15 @@ const COMPONENTES: &[&str] = &[
     "MenuButton",
     "MenuContainer",
     "MenuItem",
+    "OverflowedContent",
     "Popup",
+    "Portal",
     "ProgressBar",
     "RadioItem",
     "ResizableContainer",
     "ResizableHandle",
+    "ScrollBar",
+    "ScrollThumb",
     "ScrollView",
     "SegmentedButton",
     "Select",
@@ -51,9 +56,11 @@ const COMPONENTES: &[&str] = &[
     "Skeleton",
     "Slider",
     "SubMenu",
+    "SvgViewer",
     "Switch",
     "Table",
     "Tile",
+    "TitlebarButton",
     "Tooltip",
     "TooltipContainer",
     "VirtualScrollView",
@@ -190,15 +197,30 @@ fn entero_de_color(palabra: &str) -> bool {
 /// La regla que rompe una palabra del código allí donde esté.
 fn en_cualquier_sitio(palabra: &str) -> Option<&'static str> {
     let p = palabra.to_lowercase();
-    if p.contains("corner_radius") || p.contains("cornerradius") || p.starts_with("rounded") {
+    // Los rectángulos redondeados de Skia; «rrect» suelto casaría con «correcto».
+    let de_skia = p
+        .split('_')
+        .any(|t| ["rrect", "drrect", "skrrect"].contains(&t))
+        || ["round_rect", "roundrect", "corner_path"]
+            .iter()
+            .any(|n| p.contains(n));
+    if p.contains("corner_radius")
+        || p.contains("cornerradius")
+        || p.starts_with("rounded")
+        || de_skia
+    {
         Some(RADIO)
-    } else if p.contains("shadow") || p == "maskfilter" {
+    } else if p.contains("shadow") || p == "maskfilter" || p == "set_mask_filter" {
         Some(SOMBRA)
     } else if p.contains("gradient") || p.contains("shader") {
         Some(DEGRADADO)
     } else if p.contains("blur") || p == "imagefilter" || p == "image_filters" {
         Some(DESENFOQUE)
-    } else if p.contains("animat") || palabra.starts_with("Anim") || p.contains("transition") {
+    } else if p.contains("animat")
+        || palabra.starts_with("Anim")
+        || p.contains("transition")
+        || p == "use_cursor_blink"
+    {
         Some(ANIMACION)
     } else {
         None
@@ -225,6 +247,12 @@ fn examinar(fuente: &str, es_tema: bool) -> Vec<(usize, &'static str)> {
                 if COMPONENTES.contains(&w.as_str()) && signo(i + 1, ':') && signo(i + 2, ':') {
                     anotar(COMPONENTE);
                 }
+                // `radio()` devuelve un `RadioItem` sin nombrarlo.
+                let es_metodo_o_definicion =
+                    i > 0 && (signo(i - 1, '.') || palabra(i - 1) == Some("fn"));
+                if w == "radio" && signo(i + 1, '(') && !es_metodo_o_definicion {
+                    anotar(COMPONENTE);
+                }
                 if es_tema {
                     continue;
                 }
@@ -232,7 +260,8 @@ fn examinar(fuente: &str, es_tema: bool) -> Vec<(usize, &'static str)> {
                 if (w == "Color" && signo(i + 1, ':') && signo(i + 2, ':'))
                     || (w == "Color" && palabra(i + 1) == Some("as"))
                     || w == "SkColor"
-                    || w == "Color4f"
+                    || ["Color4f", "SkColor4f", "SkHSV", "SkRGB"].contains(&w.as_str())
+                    || ["set_argb", "set_rgb", "to_color"].contains(&w.as_str())
                     || entero_de_color(w)
                     || [
                         "with_a",
@@ -371,6 +400,12 @@ mod detector {
             "let c = 0xff00ff;",
             "let c = SkColor::WHITE;",
             "c.with_a(10)",
+            "let c = SkColor4f::new(r, g, b, a);",
+            "paint.set_argb(255, r, g, b)",
+            "paint.set_rgb(r, g, b)",
+            "let h = SkHSV { h, s, v };",
+            "let c = SkRGB::from(x);",
+            "hsv.to_color(a)",
         ] {
             assert_eq!(reglas(codigo), [(1, COLOR)], "{codigo}");
         }
@@ -398,8 +433,46 @@ mod detector {
             ("use freya::animation::*;", ANIMACION),
             ("Button::new()", COMPONENTE),
             ("CircularLoader::new()", COMPONENTE),
+            ("canvas.draw_rrect(r, &p)", RADIO),
+            ("canvas.clip_rrect(r, None, true)", RADIO),
+            ("canvas.draw_drrect(a, b, &p)", RADIO),
+            ("let r = RRect::new_rect_xy(a, 8., 8.);", RADIO),
+            ("let r = SkRRect::new();", RADIO),
+            ("canvas.draw_round_rect(a, 8., 8., &p)", RADIO),
+            ("path.add_rrect(r, None)", RADIO),
+            ("PathEffect::corner_path(8.)", RADIO),
+            ("paint.set_mask_filter(f)", SOMBRA),
+            ("OverflowedContent::new()", COMPONENTE),
+            ("Portal::new()", COMPONENTE),
+            ("ScrollBar::new()", COMPONENTE),
+            ("ScrollThumb::new()", COMPONENTE),
+            ("TitlebarButton::new()", COMPONENTE),
+            ("ImageViewer::new(s)", COMPONENTE),
+            ("SvgViewer::new(s)", COMPONENTE),
+            ("let c = use_cursor_blink(true, c);", ANIMACION),
+            ("rect().child(radio())", COMPONENTE),
         ] {
             assert_eq!(reglas(codigo), [(1, regla)], "{codigo}");
+        }
+    }
+
+    /// Lo que piden la retícula y el chaflán en `tema.rs`, y palabras que solo se parecen a las prohibidas.
+    #[test]
+    fn el_dibujo_a_mano_de_tema_rs_se_admite() {
+        let codigo = "RenderCallback::new(|c: &mut FillRenderContext| { let mut p = Paint::default(); \
+             p.set_color(SkColor::from_argb(a, r, g, b)); let mut t = PathBuilder::new(); \
+             t.line_to((w, h)); canvas.draw_rect(SkRect::from_wh(w, h), &p); canvas.draw_path(&t.detach(), &p); })";
+        assert!(
+            examinar(codigo, true).is_empty(),
+            "{:?}",
+            examinar(codigo, true)
+        );
+        for codigo in [
+            "let correcto = es_correcto();",
+            "fn radio() {}",
+            "x.radio()",
+        ] {
+            assert!(reglas(codigo).is_empty(), "{codigo}: {:?}", reglas(codigo));
         }
     }
 

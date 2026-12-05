@@ -113,10 +113,11 @@ impl Paleta {
     }
 }
 
-/// Familias: títulos, cuerpo y datos.
-pub const FUENTE_TITULO: &str = "Big Shoulders Display";
-pub const FUENTE_CUERPO: &str = "Literata";
-pub const FUENTE_DATOS: &str = "JetBrains Mono";
+/// Familias de títulos (Big Shoulders Display), cuerpo (Literata) y datos (JetBrains Mono), con nombre propio: ninguna
+/// fuente del sistema se llama así, de modo que lo que se pide con ellos sale del binario.
+pub const FUENTE_TITULO: &str = "GVTerm Titulo";
+pub const FUENTE_CUERPO: &str = "GVTerm Cuerpo";
+pub const FUENTE_DATOS: &str = "GVTerm Datos";
 
 /// Las tipografías que van dentro del binario (Q-133; origen en `fuentes/LEEME.md`), por familia.
 pub const FUENTES: [(&str, &[u8]); 3] = [
