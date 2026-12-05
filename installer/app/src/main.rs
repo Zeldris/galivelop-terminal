@@ -2,8 +2,8 @@
 // Sin consola extra en Windows en release.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use freya::prelude::{LaunchConfig, launch};
+use freya::prelude::launch;
 
 fn main() {
-    launch(LaunchConfig::new().with_window(gvterm::ventana()));
+    launch(gvterm::lanzamiento());
 }

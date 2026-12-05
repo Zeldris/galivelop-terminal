@@ -16,7 +16,8 @@ path = "src/main.rs"
 
 [dependencies]
 # Versión exacta (Q-136, ADR 0006): actualizar Freya es una tarea.
-freya = "=0.5.4"
+# `engine` expone Skia: las tipografías en su test y, en la pantalla, los dibujos de `tema.rs`.
+freya = { version = "=0.5.4", features = ["engine"] }
 
 [dev-dependencies]
 freya-testing = "=0.5.4"

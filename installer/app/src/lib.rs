@@ -3,9 +3,9 @@
 
 use freya::prelude::*;
 
+pub mod tema;
+
 const TITULO: &str = "Galivelop Terminal";
-const ANCHO: f64 = 960.0;
-const ALTO: f64 = 720.0;
 
 /// Componente raíz de la ventana.
 pub fn app() -> Element {
@@ -16,7 +16,18 @@ pub fn app() -> Element {
 pub fn ventana() -> WindowConfig {
     WindowConfig::new(app)
         .with_title(TITULO)
-        .with_size(ANCHO, ALTO)
+        .with_size(tema::ANCHO_VENTANA, tema::ALTO_VENTANA)
+}
+
+/// El arranque: la ventana principal con las tipografías del binario cargadas y la del cuerpo por defecto.
+pub fn lanzamiento() -> LaunchConfig {
+    tema::FUENTES
+        .iter()
+        .fold(LaunchConfig::new(), |config, &(familia, datos)| {
+            config.with_font(familia, datos)
+        })
+        .with_default_font(tema::FUENTE_CUERPO)
+        .with_window(ventana())
 }
 
 #[cfg(test)]
