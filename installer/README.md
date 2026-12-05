@@ -12,7 +12,8 @@ bash installer/cargo.sh test
 
 `installer/cargo.sh` corre `cargo` sobre este workspace: directamente si la máquina tiene compilador de C y `cargo`
 (el CI) y, si no, dentro del contenedor distrobox `gvterm-dev`. Cualquier argumento pasa a `cargo` (`fmt --all --check`,
-`clippy --workspace --all-targets -- -D warnings`). El núcleo, sin interfaz ni Tauri, está en `nucleo/`.
+`clippy --workspace --all-targets -- -D warnings`). El núcleo, sin interfaz ni Tauri, está en `nucleo/`. En cada pull
+request, `.github/workflows/windows.yml` corre además `clippy` y los tests del workspace en Windows.
 
 ## Interfaz (Tauri v2, React y Vite)
 

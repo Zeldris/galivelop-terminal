@@ -1,0 +1,36 @@
+# Build de Windows del workspace de installer/: clippy y tests en cada pull request (T25). El job de Linux es check.yml.
+# `installer/src-tauri` incrusta `installer/dist` al compilar (tauri.conf.json, `frontendDist`), así que antes se
+# construye la interfaz; Node sale de aquí cuando salga Tauri (paso 7 de docs/tasks/T25.md).
+name: Windows
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: lts/*
+      # Instala la versión fijada en installer/rust-toolchain.toml; va antes de la caché, que depende de ese rustc.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: installer
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Corren todos los binarios de test, para ver de una vez todo lo que falle en Windows.
+      - run: cargo test --workspace --locked --no-fail-fast

@@ -122,3 +122,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T24 (revisión, leve): `sudo -V|-K|-v|--help|--version` y `env|timeout --help|--version` no ejecutan la orden y cuentan como uso.
 - T24 (revisión, leve): `$[1<<2]` y `let x<<=2` abren un heredoc falso y se tragan el resto.
 - T24 (revisión, leve): `palabrasDe`: una continuación `\` + salto de línea entre espacios deja una palabra vacía (`ollama run \`⏎`m` daría modelo vacío); anterior a T24, visto leyendo el código, sin probar.
+- T25: el pre-push compila en un worktree temporal de `/tmp` y falló con «Disk quota exceeded (os error 122)»; `check.sh` y `push.sh` se corren con `TMPDIR` en una carpeta nueva de `~/.cache` (mirar antes el espacio libre y borrarla después).
+- T25: `claude plugin test mod` falló una vez (152 de 153) en el pre-push de 58fe4fe, con `TMPDIR` en `~/.cache`, tras pasar en `check.sh` sobre el mismo commit; no quedó el nombre del test.
