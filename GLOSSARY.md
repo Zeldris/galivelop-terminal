@@ -81,6 +81,10 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Subagente**: un agente que lanza la sesión, un tipo de Trabajo en segundo plano; está **en cola** (queued), **en espera** (waiting), **trabajando**
   (working), **terminado** (done), **falló** (failed) o **detenido** (stopped).
   _Evitar_: agente (es el tipo de su etiqueta de herramienta), tarea.
+- **Modelo de IA local**: un modelo cargado en un servidor de IA de la máquina (Ollama, llama.cpp, LM Studio). Sale en la
+  Tabla de trabajo en segundo plano, con lo que le pidió la sesión si lo usó, pero no es Trabajo en segundo plano (no lo
+  lanzó la sesión): no cuenta como activo ni como Espera. Está **trabajando** mientras la sesión lo usa o **en reposo**.
+  _Evitar_: IA local a secas, LLM.
 - **Tarea en curso**: la tarea del flujo en la que se trabaja, nombrada por su id (letras y número, como `T2`).
   _Evitar_: ámbito, scope.
 - **Uso de contexto** (Context): cuánto de la conversación cabe aún, en porcentaje del Tope de compactación o, si no

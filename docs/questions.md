@@ -992,3 +992,147 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) No sale en /gvterm mini: el mini se queda como lo dejó T21. b) Un trozo más al final del mini, con las preguntas abiertas
 - Answer: a
 - Answered: 2026-12-05
+
+## Q-111
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué servidores de IA local se detectan?
+- Recommendation: Ollama, llama.cpp (llama-server) y LM Studio, cada uno en su puerto por omisión (11434, 8080, 1234); vLLM y otros, más adelante
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-112
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cómo se sabe qué modelos están en marcha?
+- Recommendation: a) Preguntar a la API HTTP local de cada servidor con curl por $.process.run (Ollama /api/ps; llama-server /props y /slots; LM Studio /api/v0/models), con 1 s de límite
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-113
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cuántas filas salen por servidor?
+- Recommendation: a) Una fila por modelo cargado; un servidor en marcha sin modelo cargado no sale
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-114
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué son en el glosario y cómo cuentan?
+- Recommendation: a) Término nuevo «Modelo de IA local», que no es Trabajo en segundo plano: sale en la misma tabla, debajo, pero no cuenta como activo, ni como Espera, ni en «Agentes» de MÁQUINA
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-115
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué muestra cada columna de su fila?
+- Recommendation: a) Tipo: el servidor (ollama, llama.cpp, lm studio); Modelo: el nombre del modelo; Estado: «● trabajando» si una llamada de la sesión lo está usando, si no «◌ reposo»; Tiempo: desde que la sesión lo usó por última vez, o vacío; Tokens y coste: vacíos
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-116
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué acción de la sesión se le asocia?
+- Recommendation: a) Cuentan las llamadas Bash de la sesión o de sus subagentes cuyo comando usa ese servidor (ollama run/generate, curl a su puerto, llama-cli no); la Descripción muestra el prompt si se lee del comando, si no el comando, recortado, con «↳ » si vino de un subagente; sin llamada de la sesión, vacía
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-117
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cada cuánto se pregunta a los servidores?
+- Recommendation: a) Con el reloj de 10 s; un servidor que no contesta se vuelve a mirar cada 60 s, para no gastar con nada instalado
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-118
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Hay Aviso cuando cambia un modelo?
+- Recommendation: a) Ninguno: los avisos de fin ya los da la fila del shell que lanzó la llamada
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-119
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Un shell en segundo plano que llama a Ollama sale dos veces?
+- Recommendation: a) Las dos se quedan: la del shell sigue siendo el Trabajo en segundo plano (con su comando y sus avisos) y la del Modelo de IA local dice qué le pidió la sesión
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-120
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cómo se asocia una llamada a una fila de Modelo de IA local?
+- Recommendation: a) Por el servidor (puerto o programa) y el nombre del modelo del comando (ollama run <m>, "model" del JSON); llama-server tiene uno solo, así que basta el puerto; si no se sabe el modelo, la llamada no se asocia a ninguna fila
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-121
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cuándo está «trabajando» un Modelo de IA local?
+- Recommendation: a) «● trabajando» mientras dura la llamada Bash en primer plano o mientras la fila del shell en segundo plano siga trabajando
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-122
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Y si el servidor no está en su puerto por omisión?
+- Recommendation: a) Se lee OLLAMA_HOST si está; los demás, solo su puerto por omisión; puertos a medida, más adelante
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-123
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cómo se detecta en Windows y macOS?
+- Recommendation: a) Con curl en las tres plataformas (Windows 10+ lo trae); si falta curl, no sale nada; probarlo en Windows y macOS queda pendiente con T13
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-124
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué pasa con la fila cuando un modelo se descarga?
+- Recommendation: a) Desaparecen en el siguiente sondeo que no los devuelve, sin los 30 s de lo terminado (no han terminado nada)
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-125
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué se guarda entre recargas del mod?
+- Recommendation: a) La última acción de la sesión por modelo se guarda en $.state (sobrevive a recargar el mod, empieza vacía en cada sesión); lo detectado no se guarda
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-126
+- Refs: T23
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Dónde más salen?
+- Recommendation: a) No salen en /gvterm mini ni en la Línea de estado; solo en la tabla del Panel, que se muestra si hay alguna fila
+- Answer: a
+- Answered: 2026-12-05
