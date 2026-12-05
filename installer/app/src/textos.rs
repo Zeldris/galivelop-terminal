@@ -145,6 +145,11 @@ grupo!(TextosGlobal {
     emuladores,
 });
 
+grupo!(
+    /// Lo que dice el Instalador cuando la ventana no llega a pintarse (`sin_gpu.rs`).
+    TextosSinGpu { causa, a_mano }
+);
+
 // Cada campo se llama como el `tipo` de error que explica (`gvterm_nucleo::acciones`).
 grupo!(TextosErrores {
     sin_claude,
@@ -173,6 +178,7 @@ pub struct Textos {
     pub resultado: TextosResultado,
     pub global: TextosGlobal,
     pub errores: TextosErrores,
+    pub sin_gpu: TextosSinGpu,
 }
 
 impl Textos {
@@ -187,6 +193,7 @@ impl Textos {
             resultado,
             global,
             errores,
+            sin_gpu,
         } = self;
         [
             ("cabecera", cabecera.campos()),
@@ -197,6 +204,7 @@ impl Textos {
             ("resultado", resultado.campos()),
             ("global", global.campos()),
             ("errores", errores.campos()),
+            ("sin_gpu", sin_gpu.campos()),
         ]
         .into_iter()
         .flat_map(|(grupo, campos)| {
@@ -328,6 +336,10 @@ pub const ES: Textos = Textos {
         tarea_interrumpida: "La tarea se interrumpió antes de terminar.",
         desconocido: "Error desconocido.",
     },
+    sin_gpu: TextosSinGpu {
+        causa: "La ventana no se puede abrir: no hay una GPU utilizable o su controlador falla.",
+        a_mano: "Puedes instalar los Temas de terminal y el Mod a mano: {enlace}",
+    },
 };
 
 pub const EN: Textos = Textos {
@@ -414,5 +426,9 @@ pub const EN: Textos = Textos {
         sin_carpeta_personal: "I cannot find your home folder.",
         tarea_interrumpida: "The task was interrupted before it finished.",
         desconocido: "Unknown error.",
+    },
+    sin_gpu: TextosSinGpu {
+        causa: "The window cannot open: there is no usable GPU or its driver fails.",
+        a_mano: "You can install the Terminal themes and the Mod by hand: {enlace}",
     },
 };
