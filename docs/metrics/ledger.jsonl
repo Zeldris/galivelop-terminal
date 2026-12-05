@@ -723,3 +723,4 @@
 {"agent":"main","branch":"agent/T24-usoia-sondeo","cacheRead":129057,"cacheWrite":329,"date":"2026-12-05","input":2,"model":"claude-sonnet-5-5","output":183,"recorded":"2026-12-05T14:35:58Z","refs":["T24"],"session":"34abcbcf"}
 {"agent":"main","branch":"version/1.0.0","cacheRead":653066,"cacheWrite":2815,"date":"2026-12-05","input":12,"model":"claude-sonnet-5-5","output":1295,"recorded":"2026-12-05T14:44:25Z","refs":[],"session":"34abcbcf"}
 {"agent":"main","branch":"agent/T14-publicacion","cacheRead":606511,"cacheWrite":55964,"date":"2026-12-05","input":20,"model":"claude-sonnet-5-5","output":8782,"recorded":"2026-12-05T15:05:04Z","refs":["T14"],"session":"3e7ec5fb"}
+{"agent":"main","branch":"agent/T14-publicacion","cacheRead":342394,"cacheWrite":4847,"date":"2026-12-05","input":12,"model":"claude-sonnet-5-5","output":2499,"recorded":"2026-12-05T15:20:49Z","refs":["T14"],"session":"3e7ec5fb"}
