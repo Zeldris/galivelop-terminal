@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.0` |
-| **Fase / tarea** | 1.0 — MVP: T25 en diseño (Instalador en Freya en lugar de Tauri v2 y React, en la 1.0.0; Q-131). Presupuesto de compactaciones: 1. T14 a medias (PR #29 en `version/1.0.0`): faltan `main`, tag `v1.0.0` y release, después de T25 y T13. T13 (la hace la persona): Temas y Mod probados en SteamOS; el Instalador se prueba de nuevo con el de Freya en Linux y Windows; falta GNOME Terminal con `dconf` real y el paquete de Debian/Ubuntu. Pendiente de la persona: monograma real (Q-66); ver en pantalla T23/T24 con Ollama, paletas del Mod (T9) y Proyecto en un worktree (T18) |
+| **Fase / tarea** | 1.0 — MVP: T25: diseño cerrado (ficha `docs/tasks/T25.md`, ADR 0006; Instalador en Freya en lugar de Tauri v2 y React, en la 1.0.0; Q-131). Presupuesto de compactaciones: 3 (implementación). T14 a medias (PR #29 en `version/1.0.0`): faltan `main`, tag `v1.0.0` y release, después de T25 y T13. T13 (la hace la persona): Temas y Mod probados en SteamOS; el Instalador se prueba de nuevo con el de Freya en Linux y Windows; falta GNOME Terminal con `dconf` real y el paquete de Debian/Ubuntu. Pendiente de la persona: monograma real (Q-66); ver en pantalla T23/T24 con Ollama, paletas del Mod (T9) y Proyecto en un worktree (T18) |
 | **Último punto estable** | 0.3.0 en `main` (PR #26 y PR #27 con la versión, `2532479`) con tag `v0.3.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | La persona responde Q-132 a Q-136 (diseño de T25: empaquetado, tipografías, sin GPU, alcance, Freya y tests; recomendación «a» en todas). Luego: ADR que sustituye al 0003 y spec `docs/tasks/T25.md`; la implementación, tras `/clear`, en Sonnet. Contexto: `galivelop-ade` usa Freya =0.5.4, núcleo sin interfaz, `freya-testing`, CI en Windows sin empaquetado y tipografías por nombre |
+| **Siguiente paso** | `/clear` y `/model sonnet`; implementar T25 desde el paso 2 de su ficha (`docs/tasks/T25.md`), orquestado con `gw-orchestrate-dealer`. En Windows, la persona puede probar ya los Temas y el Mod, no el Instalador |
 | **Check** | T14: check completo en local en `ee081ef` y CI en verde en el PR #29 |
 
 ## Para la próxima publicación
@@ -23,11 +23,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-05 — T24: barrido de `usoIA`, `hostOllama` y el sondeo de modelos de IA; 3 arreglos de su revisión.
-2. 2026-12-05 — 0.3.0 en main (PR #26 y #27, 2532479), tag v0.3.0 y release preliminar; la primera release falló por la versión del Instalador sin subir.
-3. 2026-12-05 — Cierre de la 0.3: revisión de fase 1 (T19 revisado en sesión, sin hallazgos) y retro aprobada (P1 a P4; T24 a la 1.0).
-4. 2026-12-05 — T23: Modelos de IA locales en la Tabla de trabajo en segundo plano (PR #25 a `version/0.3.0`).
-5. 2026-12-05 — T20: check de `Findings:` en los PR a `version/*`.
+1. 2026-12-05 — T25: diseño del Instalador en Freya (Q-131 a Q-136, ADR 0006 y ficha).
+2. 2026-12-05 — T24: barrido de `usoIA`, `hostOllama` y el sondeo de modelos de IA; 3 arreglos de su revisión.
+3. 2026-12-05 — 0.3.0 en main (PR #26 y #27, 2532479), tag v0.3.0 y release preliminar; la primera release falló por la versión del Instalador sin subir.
+4. 2026-12-05 — Cierre de la 0.3: revisión de fase 1 (T19 revisado en sesión, sin hallazgos) y retro aprobada (P1 a P4; T24 a la 1.0).
+5. 2026-12-05 — T23: Modelos de IA locales en la Tabla de trabajo en segundo plano (PR #25 a `version/0.3.0`).
 
 ## Pendiente
 

@@ -1184,10 +1184,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-132
 - Refs: T25
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: T25, empaquetado: a) cargo-packager con los mismos tres paquetes que hoy (AppImage, .deb e instalador .exe NSIS), que mantiene paquetes.yml y los enlaces de T14; b) binarios sueltos (tar.gz y .exe portátil); c) los dos
 - Recommendation: a
+- Answer: a 133. a 134. a 135. a 136. a
+- Answered: 2026-12-05
 
 ## Q-133
 - Refs: T25
