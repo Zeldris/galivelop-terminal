@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.0.0` (creada desde `main` tras la 0.3.0) |
+| **Rama** | `agent/T24-usoia-sondeo` (desde `version/1.0.0`; vuelve a ella por PR) |
 | **Fase / tarea** | 1.0 — MVP: sin empezar. Filas: T13 (prueba en máquinas reales, la hace la persona), T14 (publicación) y T24 (barrido de `usoIA` y el sondeo de modelos de IA, retro de la 0.3.0). Pendiente de la persona: el monograma real (Q-66); ver en pantalla los Modelos de IA locales con un Ollama real (T23), las paletas del Mod (T9) y el Proyecto en un worktree (T18). Pendiente en T13: GNOME Terminal con `dconf` real, Windows Terminal, `claude.cmd` y los paquetes en máquinas reales |
 | **Último punto estable** | 0.3.0 en `main` (PR #26 y PR #27 con la versión, `2532479`) con tag `v0.3.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Empezar la 1.0 por T24 (rama `agent/T24-…` desde `version/1.0.0`, spec `docs/tasks/T24.md`), salvo que la persona elija T13 o T14 |
+| **Siguiente paso** | T24: ficha `docs/tasks/T24.md` escrita; la implementación va a un `gw-worker`; luego revisión de su diff y PR a `version/1.0.0`. Presupuesto de compactaciones: 0 |
 | **Check** | 0.3.0: CI en verde en el PR #27 (`b8141fe`) y `paquetes.yml` en verde sobre `v0.3.0` |
 
 ## Para la próxima publicación
