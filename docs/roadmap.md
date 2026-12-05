@@ -66,6 +66,7 @@ Ver todo lo que corre sin la persona y qué le impide a la sesión seguir.
 | T20 | Check de revisión en los PR a `version/*` (retro de la 0.2.0, P2): `scripts/check_reviewed_pr.py`, en el CI, sale en rojo si el PR cambia código (fuera de `content` de `.claude/gw.json`) y ninguno de sus commits lleva `Findings:`; con tests que fallan sin él | pendiente |
 | T21 | Diseño del Panel: `/gvterm full` y resumen de una fila sobre el prompt, separación y alineación de las columnas de la tabla, con prototipo a 80/96/120/160 columnas y tests de anchos (Q-91…Q-93) | hecho (2026-12-04) |
 | T22 | `/gvterm` descubrible y honesto (Related: T21): `argumentHint` `[full|mini]`, `/gvterm-full` y `/gvterm-mini` al autocompletar (Q-101), y qué hacen `full` fuera de la disposición fullscreen y `mini` con el Panel abierto (Q-102) | hecho (2026-12-05) |
+| T23 | Modelos de IA locales en la Tabla de trabajo en segundo plano (idea de la persona, 2026-12-05): los que estén en marcha (Ollama, llama.cpp…) con su modelo, preguntado al servidor local (p. ej. `ollama ps` o su API), y la acción que hacen cuando la lanzó la sesión (la orden o el prompt); empieza por su diseño | pendiente |
 
 ## `1.0` — MVP
 
