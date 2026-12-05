@@ -1067,56 +1067,72 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-119
 - Refs: T23
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Un shell en segundo plano que llama a Ollama sale dos veces?
 - Recommendation: a) Las dos se quedan: la del shell sigue siendo el Trabajo en segundo plano (con su comando y sus avisos) y la del Modelo de IA local dice qué le pidió la sesión
+- Answer: ok
+- Answered: 2026-12-05
 
 ## Q-120
 - Refs: T23
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Cómo se asocia una llamada a una fila de Modelo de IA local?
 - Recommendation: a) Por el servidor (puerto o programa) y el nombre del modelo del comando (ollama run <m>, "model" del JSON); llama-server tiene uno solo, así que basta el puerto; si no se sabe el modelo, la llamada no se asocia a ninguna fila
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-121
 - Refs: T23
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Cuándo está «trabajando» un Modelo de IA local?
 - Recommendation: a) «● trabajando» mientras dura la llamada Bash en primer plano o mientras la fila del shell en segundo plano siga trabajando
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-122
 - Refs: T23
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Y si el servidor no está en su puerto por omisión?
 - Recommendation: a) Se lee OLLAMA_HOST si está; los demás, solo su puerto por omisión; puertos a medida, más adelante
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-123
 - Refs: T23
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Cómo se detecta en Windows y macOS?
 - Recommendation: a) Con curl en las tres plataformas (Windows 10+ lo trae); si falta curl, no sale nada; probarlo en Windows y macOS queda pendiente con T13
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-124
 - Refs: T23
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Qué pasa con la fila cuando un modelo se descarga?
 - Recommendation: a) Desaparecen en el siguiente sondeo que no los devuelve, sin los 30 s de lo terminado (no han terminado nada)
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-125
 - Refs: T23
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Qué se guarda entre recargas del mod?
 - Recommendation: a) La última acción de la sesión por modelo se guarda en $.state (sobrevive a recargar el mod, empieza vacía en cada sesión); lo detectado no se guarda
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-126
 - Refs: T23
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: ¿Dónde más salen?
 - Recommendation: a) No salen en /gvterm mini ni en la Línea de estado; solo en la tabla del Panel, que se muestra si hay alguna fila
+- Answer: a
+- Answered: 2026-12-05
