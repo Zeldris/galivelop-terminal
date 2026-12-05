@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.0` |
-| **Fase / tarea** | 1.0 — MVP: T25: paso 2 hecho a falta del CI (`nucleo::acciones`, `installer/app`, bibliotecas de Freya, `ciInstall` y `windows.yml`); diseño cerrado (ficha `docs/tasks/T25.md`, ADR 0006; Instalador en Freya en lugar de Tauri v2 y React, en la 1.0.0; Q-131). Presupuesto de compactaciones: 3 (implementación). T14 a medias (PR #29 en `version/1.0.0`): faltan `main`, tag `v1.0.0` y release, después de T25 y T13. T13 (la hace la persona): Temas y Mod probados en SteamOS; el Instalador se prueba de nuevo con el de Freya en Linux y Windows; falta GNOME Terminal con `dconf` real y el paquete de Debian/Ubuntu. Pendiente de la persona: monograma real (Q-66); ver en pantalla T23/T24 con Ollama, paletas del Mod (T9) y Proyecto en un worktree (T18) |
+| **Fase / tarea** | 1.0 — MVP: T25: paso 2 hecho salvo el job de Windows, en rojo (`nucleo::acciones`, `installer/app`, bibliotecas de Freya, `ciInstall` y `windows.yml`); diseño cerrado (ficha `docs/tasks/T25.md`, ADR 0006; Instalador en Freya en lugar de Tauri v2 y React, en la 1.0.0; Q-131). Presupuesto de compactaciones: 3 (implementación). T14 a medias (PR #29 en `version/1.0.0`): faltan `main`, tag `v1.0.0` y release, después de T25 y T13. T13 (la hace la persona): Temas y Mod probados en SteamOS; el Instalador se prueba de nuevo con el de Freya en Linux y Windows; falta GNOME Terminal con `dconf` real y el paquete de Debian/Ubuntu. Pendiente de la persona: monograma real (Q-66); ver en pantalla T23/T24 con Ollama, paletas del Mod (T9) y Proyecto en un worktree (T18) |
 | **Último punto estable** | 0.3.0 en `main` (PR #26 y PR #27 con la versión, `2532479`) con tag `v0.3.0` y release preliminar (AppImage, deb, exe de Windows y `SHA256SUMS`; `paquetes.yml` en verde) |
-| **Siguiente paso** | Ver en verde el CI y el job de Windows del paso 2 de T25 (`docs/tasks/T25.md`) y marcarlo; después, paso 3. En Windows, la persona puede probar ya los Temas y el Mod, no el Instalador |
-| **Check** | T25 (paso 2): check completo en local con `check.sh`; `windows.yml` falló en `clippy` en 191fce1 (`needless_bool` en `emuladores.rs`, arreglado; por ver en verde). T14: CI en verde en el PR #29 |
+| **Siguiente paso** | Paso 2 de T25 (`docs/tasks/T25.md`): decidir cómo arreglar los 9 tests de `gvterm-nucleo` que fallan en Windows (`gh run view 47552058019 --log-failed`); con el job en verde, marcarlo y seguir con el paso 3. En Windows, la persona puede probar ya los Temas y el Mod, no el Instalador |
+| **Check** | T25 (paso 2): check completo en local con `check.sh`; en cd1e07f `check.yml` en verde y `windows.yml` en rojo (9 tests de `gvterm-nucleo`). T14: CI en verde en el PR #29 |
 
 ## Para la próxima publicación
 
