@@ -29,10 +29,10 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 ### Carga y Línea de estado
 - [x] B1 El mod carga y aparece la Línea de estado (proyecto, rama, `✓ lista`, modelo, límites, CPU/GPU, `/gvterm`). Claude
-- [ ] B2 Estado `✓ lista` pasa a trabajando al lanzar un prompt y vuelve al acabar. Claude
-- [ ] B3 Espera por permiso: la Línea de estado lo dice (T11). Claude
-- [ ] B4 Espera por pregunta (`AskUserQuestion`): la Línea de estado lo dice. Claude
-- [ ] B5 Espera por trabajo en segundo plano (lanzar un `sleep` en segundo plano). Claude
+- [x] B2 Con Haiku y un prompt largo: `✓ lista` → `● trabajando` (unos 4 s) → `✓ lista`, y el `ctx` aparece tras la primera respuesta. Claude
+- [~] B3 Con el diálogo de permiso abierto la Línea de estado desaparece (Claude Code ocupa su sitio): no se puede ver si dice «espera» (H6). Claude
+- [~] B4 Igual con `AskUserQuestion`: sin Línea de estado mientras la pregunta está abierta (H6). Claude
+- [!] B5 Con un `sleep` en segundo plano sale `● espera: 2.º plano` y vuelve a `✓ lista` al acabar, pero mientras dura faltan proyecto, rama, `ctx`, `semana` y la temperatura de GPU (H7). Claude
 - [ ] B6 Aviso de límite (5 h / semana) con porcentaje alto: color de nivel correcto (T9). Claude
 - [ ] B7 Temperatura CPU/GPU se actualiza y sale con `k10temp`/`amdgpu` en la Deck (T15). Claude
 - [ ] B8 Toasts: el mismo aviso por `prompt.submit` y `session.append` sale una sola vez. Claude
@@ -172,3 +172,5 @@ Cada fallo `[!]` se apunta aquí con su H<n>, el caso, lo que se vio y lo espera
 | H4 | B40 | A 20 y 12 filas de alto el Panel se corta sin decir que falta contenido | Una marca (`… +n filas`) o pasar a `mini` cuando no cabe | leve |
 | H2 | C1, C17 | El binario de `cargo run` se compila en `gvterm-dev` (Arch, glibc 2.44) y no arranca en la Deck; dentro del contenedor no ve los emuladores ni `git` de la máquina | No es fallo del Instalador, pero limita la prueba: la detección real de emuladores y aplicar Temas hay que verlas con el AppImage o el `.deb` de la release (D1, D2) | entorno |
 | H5 | C12, C13, C14 | Con el Mod ya instalado, el bloque muestra «No se pudo leer el estado del Mod. No hay versión publicada. Detalle: el marketplace no publica la versión del Mod» y deja la instalada en «sin dato» y el botón INSTALAR; no hay forma de actualizar ni quitar desde el Instalador | `claude plugin list --available --json` deja fuera los plugins ya instalados (están en `installed`), así que `version_publicada` (`installer/nucleo/src/plugin.rs:144`) no encuentra el Mod y devuelve `None`. Hay que leer la versión del `plugin.json` del marketplace (o de `installed`) cuando falte en `available`; el test usa un falso que sí lo incluye | alto (arreglado en la rama; falta repetir C12-C14 con un AppImage que lo lleve, el de la release 1.0.0 no) |
+| H6 | B3, B4 | Con el diálogo de permiso o de pregunta abierto no se dibuja la Línea de estado, así que el estado «espera» (T11) no se ve donde se debería | Que el aviso de espera sea visible también con el diálogo: título de la terminal, o decidir que no hace falta y quitar el caso del registro | medio (a decidir; puede ser límite de Claude Code) |
+| H7 | B5 | En `● espera: 2.º plano` la Línea de estado sale con huecos: sin proyecto, rama, `ctx`, `semana` ni temperatura de GPU, durante todo el trabajo en segundo plano (visto con `capture-pane -e`: el texto no está, no es de color) | Los mismos campos que en `✓ lista`; puede ser un fallo del repintado diferencial de Claude Code en `tmux`, a descartar en una terminal real | medio |
