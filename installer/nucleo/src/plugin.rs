@@ -155,12 +155,18 @@ fn claude(ej: &dyn Ejecutor, args: &[&str], plazo: Duration) -> Result<Salida, E
     if s.exito() {
         Ok(s)
     } else {
+        // Node da `spawn git ENOENT` también si falta la carpeta del clon: solo es falta de git si no arranca.
+        let git_falta = (falta_git(&s.stdout) || falta_git(&s.stderr))
+            && matches!(
+                ej.ejecutar("git", &["--version"]),
+                Err(ErrorEjecutar::NoEncontrado(_))
+            );
         let salida = if s.stderr.trim().is_empty() {
             s.stdout
         } else {
             s.stderr
         };
-        if falta_git(&salida) {
+        if git_falta {
             return Err(ErrorMod::SinGit {
                 orden: texto_orden(args),
                 salida,

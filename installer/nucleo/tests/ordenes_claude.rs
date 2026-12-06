@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use gvterm_nucleo::acciones;
 use gvterm_nucleo::ejecutor::{Ejecutor, EjecutorSistema, ErrorEjecutar, Salida};
 
-/// Responde por orden; `None` es una orden que no acaba a tiempo.
+/// Responde por orden; `None` es una orden `claude` que no acaba a tiempo, o un `git` que no está.
 struct Falso(RefCell<VecDeque<Option<Salida>>>);
 
 impl Falso {
@@ -20,7 +20,17 @@ impl Falso {
 }
 
 impl Ejecutor for Falso {
-    fn ejecutar_con_entrada(&self, _: &str, _: &[&str], _: &str) -> Result<Salida, ErrorEjecutar> {
+    fn ejecutar_con_entrada(
+        &self,
+        programa: &str,
+        _: &[&str],
+        _: &str,
+    ) -> Result<Salida, ErrorEjecutar> {
+        if programa == "git" {
+            return self
+                .siguiente()
+                .ok_or(ErrorEjecutar::NoEncontrado("git".into()));
+        }
         // Sin plazo, una orden colgada lo estaría para siempre.
         Ok(self.siguiente().expect("una orden claude sin plazo"))
     }
@@ -55,12 +65,63 @@ fn sin_git_da_un_resumen_y_el_detalle_recortado() {
     let ej = Falso::new(vec![
         salida(0, MARKETPLACE_ANADIDO, ""),
         salida(1, "", &format!("{intento}{intento}")),
+        // `git --version` no arranca.
+        None,
     ]);
     let e = acciones::instalar_mod(&ej).unwrap_err();
     assert_eq!(e.tipo, "sin_git", "{}", e.mensaje);
     assert!(e.mensaje.contains("no encuentra git"), "{}", e.mensaje);
     assert!(e.mensaje.chars().count() < 320, "{}", e.mensaje);
     assert!(e.mensaje.ends_with('…'), "{}", e.mensaje);
+}
+
+#[test]
+fn sin_git_tambien_si_el_aviso_va_a_la_salida_estandar() {
+    let ej = Falso::new(vec![
+        salida(0, MARKETPLACE_ANADIDO, ""),
+        salida(1, "Error: spawn git ENOENT", "aviso: algo más"),
+        None,
+    ]);
+    let e = acciones::instalar_mod(&ej).unwrap_err();
+    assert_eq!(e.tipo, "sin_git", "{}", e.mensaje);
+}
+
+#[test]
+fn con_git_instalado_un_enoent_es_otra_orden_fallida() {
+    // Node da `spawn git ENOENT` también si falta la carpeta del clon.
+    let ej = Falso::new(vec![
+        salida(0, MARKETPLACE_ANADIDO, ""),
+        salida(1, "", "Error: spawn git ENOENT"),
+        salida(0, "git version 2.44.0", ""),
+    ]);
+    let e = acciones::instalar_mod(&ej).unwrap_err();
+    assert_eq!(e.tipo, "orden_fallida", "{}", e.mensaje);
+    assert!(e.mensaje.contains("spawn git ENOENT"), "{}", e.mensaje);
+}
+
+#[cfg(unix)]
+#[test]
+fn un_nieto_con_la_salida_abierta_no_hace_perder_lo_leido() {
+    let antes = Instant::now();
+    let s = EjecutorSistema
+        .ejecutar("sh", &["-c", "echo hola; sleep 5 &"])
+        .unwrap();
+    assert_eq!(s.stdout.trim(), "hola");
+    assert_eq!(s.codigo, Some(0));
+    assert!(
+        antes.elapsed() < Duration::from_secs(4),
+        "{:?}",
+        antes.elapsed()
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn git_no_pide_credenciales_por_la_terminal() {
+    let s = EjecutorSistema
+        .ejecutar("sh", &["-c", "echo $GIT_TERMINAL_PROMPT"])
+        .unwrap();
+    assert_eq!(s.stdout.trim(), "0");
 }
 
 #[test]

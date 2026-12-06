@@ -6,7 +6,6 @@ use std::io::{ErrorKind, Read, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -116,24 +115,41 @@ pub fn matar_hijos() {
     }
 }
 
-/// La carpeta de trabajo de las órdenes: la personal. La del proceso puede estar dentro del montaje del AppImage
-/// (`/tmp/.mount_…`), y un hijo que se quedara allí no le dejaría terminar (H12).
-fn carpeta_personal() -> Option<PathBuf> {
-    let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-    std::env::var_os(var)
-        .map(PathBuf::from)
+/// La carpeta de trabajo de las órdenes: la personal (`casa`) o, sin ella, la temporal; nunca la heredada. La del
+/// proceso puede estar dentro del montaje del AppImage (`/tmp/.mount_…`), y un hijo que se quedara allí no le
+/// dejaría terminar (H12).
+fn carpeta_de_trabajo(casa: Option<std::ffi::OsString>) -> PathBuf {
+    casa.map(PathBuf::from)
         .filter(|p| p.is_dir())
+        .unwrap_or_else(std::env::temp_dir)
 }
 
-/// Lee un tubo entero en otro hilo y manda lo leído al acabar.
-fn leer_aparte(mut tubo: impl Read + Send + 'static) -> mpsc::Receiver<Vec<u8>> {
-    let (tx, rx) = mpsc::channel();
+/// Lo leído de un tubo hasta ahora, y si ya llegó a su fin.
+type Leido = Arc<Mutex<(Vec<u8>, bool)>>;
+
+/// Lee un tubo en otro hilo y va guardando lo leído: un nieto que lo deje abierto no hace perder lo que ya llegó.
+fn leer_aparte(mut tubo: impl Read + Send + 'static) -> Leido {
+    let leido: Leido = Default::default();
+    let destino = leido.clone();
     std::thread::spawn(move || {
-        let mut datos = Vec::new();
-        let _ = tubo.read_to_end(&mut datos);
-        let _ = tx.send(datos);
+        let mut trozo = [0u8; 8192];
+        loop {
+            match tubo.read(&mut trozo) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => bloquear(&destino).0.extend_from_slice(&trozo[..n]),
+            }
+        }
+        bloquear(&destino).1 = true;
     });
-    rx
+    leido
+}
+
+/// Lo leído de `tubo`, esperando como mucho hasta `limite` a que llegue a su fin.
+fn tomar(tubo: &Leido, limite: Instant) -> String {
+    while !bloquear(tubo).1 && Instant::now() < limite {
+        std::thread::sleep(PASO_ESPERA);
+    }
+    String::from_utf8_lossy(&bloquear(tubo).0).into_owned()
 }
 
 /// Lanza procesos de verdad, con la entrada estándar que se le dé y la salida capturada, desde la carpeta
@@ -166,9 +182,10 @@ impl EjecutorSistema {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        if let Some(casa) = carpeta_personal() {
-            orden.current_dir(casa);
-        }
+        let casa = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+        orden.current_dir(carpeta_de_trabajo(casa));
+        // Un `git` que pidiera credenciales desde un grupo en segundo plano se pararía hasta agotar el plazo.
+        orden.env("GIT_TERMINAL_PROMPT", "0");
         // Su propio grupo, para pararlo con lo que lance.
         #[cfg(unix)]
         std::os::unix::process::CommandExt::process_group(&mut orden, 0);
@@ -186,7 +203,18 @@ impl EjecutorSistema {
 
         let id = SIGUIENTE.fetch_add(1, Ordering::SeqCst);
         let hijo = Arc::new(Mutex::new(hijo));
-        bloquear(vivos()).insert(id, hijo.clone());
+        {
+            // Con el candado puesto: `matar_hijos` marca `CERRADO` antes de cogerlo, así que o ve este hijo o
+            // aquí se ve `CERRADO`.
+            let mut lista = bloquear(vivos());
+            if CERRADO.load(Ordering::SeqCst) {
+                let mut h = bloquear(&hijo);
+                parar(&mut h);
+                let _ = h.wait();
+                return Err(ErrorEjecutar::Io("la ventana se cerró".into()));
+            }
+            lista.insert(id, hijo.clone());
+        }
         let limite = plazo.map(|p| Instant::now() + p);
         let estado = loop {
             let mut h = bloquear(&hijo);
@@ -207,13 +235,11 @@ impl EjecutorSistema {
         let Some(estado) = estado? else {
             return Ok(None);
         };
-        let leido = |rx: mpsc::Receiver<Vec<u8>>| {
-            String::from_utf8_lossy(&rx.recv_timeout(ESPERA_TUBOS).unwrap_or_default()).into_owned()
-        };
+        let limite = Instant::now() + ESPERA_TUBOS;
         Ok(Some(Salida {
             codigo: estado.code(),
-            stdout: leido(stdout),
-            stderr: leido(stderr),
+            stdout: tomar(&stdout, limite),
+            stderr: tomar(&stderr, limite),
         }))
     }
 }
@@ -241,6 +267,21 @@ impl Ejecutor for EjecutorSistema {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sin_carpeta_personal_las_ordenes_van_a_la_temporal() {
+        let temporal = std::env::temp_dir();
+        assert_eq!(carpeta_de_trabajo(None), temporal);
+        assert_eq!(
+            carpeta_de_trabajo(Some("/gvterm/no/existe".into())),
+            temporal
+        );
+        let casa = tempfile::tempdir().unwrap();
+        assert_eq!(
+            carpeta_de_trabajo(Some(casa.path().as_os_str().to_owned())),
+            casa.path()
+        );
+    }
 
     #[test]
     fn programa_inexistente_da_no_encontrado() {
