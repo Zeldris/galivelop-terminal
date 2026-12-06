@@ -12,9 +12,9 @@ pub mod ordenes;
 pub mod piezas;
 pub mod sin_gpu;
 pub mod tema;
-mod temas_bloque;
 #[cfg(target_os = "linux")]
 pub mod tema_linux;
+mod temas_bloque;
 pub mod textos;
 
 pub use ordenes::Entorno;
