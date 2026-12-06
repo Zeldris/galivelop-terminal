@@ -972,3 +972,4 @@
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":3618328,"cacheWrite":52591,"date":"2026-12-06","input":132,"model":"claude-haiku-5-5","output":9138,"recorded":"2026-12-06T21:41:54Z","refs":["T13"],"session":"df85f43a"}
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":230136,"cacheWrite":19795,"date":"2026-12-06","input":10,"model":"claude-haiku-5-5","output":965,"recorded":"2026-12-06T21:44:31Z","refs":["T13"],"session":"30b17b8c"}
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":50351,"cacheWrite":636,"date":"2026-12-06","input":2,"model":"claude-haiku-5-5","output":387,"recorded":"2026-12-06T21:44:39Z","refs":["T13"],"session":"30b17b8c"}
+{"agent":"main","branch":"claude/pruebas-manuales","cacheRead":4721321,"cacheWrite":38229,"date":"2026-12-06","input":92,"model":"claude-sonnet-5-5","output":20805,"recorded":"2026-12-06T21:49:01Z","refs":["T13"],"session":"983b4b22"}

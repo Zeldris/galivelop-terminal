@@ -86,7 +86,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [~] B44 Nombres largos y caracteres anchos. Rama de 59 caracteres con tildes, CJK y 🚀: en el Panel se acorta con `…` en medio y la columna sigue alineada a 140, 80 y 50; en la Línea de estado se come el resto de la línea (H3). Siguiente de 300 con CJK y 🚀: a 50 se corta con `…`, pero a 140 y 80 se corta sin `…` y deja un hueco antes del borde (H11). No se probó el modelo de 50 (no se puede elegir el nombre). Claude
 - [x] B45 Sin repo git: Proyecto con el nombre de la carpeta, Rama, Tarea y Repo en «—», sin errores; la Línea de estado omite la rama. Claude
 - [x] B46 Sin bitácora ni config del flujo: la columna FLUJO no sale. Claude
-- [ ] B47 Con `NO_COLOR` y con un terminal de 16 colores: el Panel sigue legible. Claude
+- [x] B47 Con `NO_COLOR=1` el Panel y la Línea de estado salen sin un solo código de color y se leen por símbolo y palabra. Con `TERM=xterm-16color` y sin `COLORTERM` (en `tmux`, sin probar en una consola de 16 colores real) solo usa colores básicos: en tema oscuro, blanco (`37`/`97`), verde, amarillo y rojo; con `theme: light`, negro (`30`) y azul (`34`), así que no hay blanco sobre blanco. Claude
 - [ ] B48 Local con modelo real y su uso: Tokens, Tiempo y Coste de las filas locales (hoy salen vacíos). Persona
 
 ## C. Instalador (ventana Freya, `galivelop-terminal`)
