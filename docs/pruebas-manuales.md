@@ -90,7 +90,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 ## C. Instalador (ventana Freya, `galivelop-terminal`)
 
 ### Arranque y ventana
-- [x] C1 `bash installer/cargo.sh run -p gvterm` compila y abre ventana (solo corre dentro de `gvterm-dev`: el binario pide glibc 2.44 y la Deck no la tiene, H2). Claude
+- [x] C1 `bash installer/cargo.sh run -p gvterm` compila y abre ventana (solo corre dentro de `gvterm-dev`: el binario pide glibc 2.44 y la Deck no la tiene, H2; el AppImage de la release sí corre en la Deck, y con él se prueban los Temas con `HOME=<carpeta temporal>`). Claude
 - [x] C2 Captura de la ventana: no sale en blanco; cabecera con marca, botón ES/EN, bloque del Mod y fichas de Temas. Claude (captura con `spectacle -b -n -f`)
 - [ ] C3 Tamaño mínimo y redimensionado: nada se corta. Persona
 - [ ] C4 Sin GPU (`sin_gpu.rs`): arranca con el render por software. Claude
@@ -113,12 +113,12 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 ### Temas de terminal y disposición
 - [~] C17 Detecta los Emuladores: dentro del contenedor salen los cinco «no encontrado» y APLICAR avisa «Marca al menos un emulador» (bien); la detección con emuladores reales hay que verla fuera del contenedor (H2). Claude
-- [ ] C18 Aplicar el Tema a Konsole en un `HOME` temporal y comprobar el archivo. Claude
+- [x] C18 Aplicar el Tema a Konsole con el AppImage de la release y un `HOME` temporal: crea `GalivelopDark.profile` y `.colorscheme` y pone `DefaultProfile` en `konsolerc`; un `konsolerc` previo conserva sus otras secciones. Claude
 - [ ] C19 Idem Kitty. Claude
 - [ ] C20 Idem Alacritty. Claude
 - [ ] C21 Idem Ghostty. Claude
 - [ ] C22 Idem GNOME Terminal (`dconf`). Claude
-- [ ] C23 Quitar un Tema deja la config como estaba (copia previa). Claude
+- [~] C23 Quitar el Tema (Konsole, AppImage): pide confirmar y deja `konsolerc` idéntico al original (`diff`) o lo borra si no existía. Falta Kitty, Alacritty y Ghostty (sus tests unitarios sí lo cubren); se pausó porque la persona usaba el ratón. Claude
 - [ ] C24 Aplicar con el emulador abierto: se ve el cambio real. Persona
 - [ ] C25 Fichas de Temas y de disposición: foco con teclado, orden de tabulación. Persona
 - [ ] C26 Desplazamiento de la pantalla (`desplazable.rs`) con ratón y teclado. Persona
@@ -132,9 +132,9 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 ## D. Paquetes y publicación
 
-- [ ] D1 Descargar el `.deb` de la release y comprobar `SHA256SUMS`. Claude
-- [ ] D2 Descargar el AppImage, comprobar hash y que arranca (pide `libfuse2`). Claude
-- [ ] D3 Los 4 enlaces de «Descargar» del README dan 200. Claude
+- [x] D1 `.deb` de la release descargado: la suma coincide con `SHA256SUMS`. Claude
+- [x] D2 AppImage de la release: la suma coincide y arranca en la Deck (con `libfuse2`; abre la ventana del Instalador). Claude
+- [x] D3 Los 4 enlaces de «Descargar» dan 200. Claude
 - [-] D4 `.exe` en Windows real (T13). Persona
 - [-] D5 AppImage en Ubuntu 22.04+ sin `libfuse2`: el aviso es claro. Persona
 
