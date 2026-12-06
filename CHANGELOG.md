@@ -8,6 +8,7 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
   a la 1.0.0 (T14).
 - El Instalador se rehace en Rust con Freya, sin Tauri, React, Node ni Playwright; sus paquetes (AppImage, deb y
   NSIS) salen de cargo-packager y el aviso sin GPU es nativo (T25).
+- El Instalador sigue el tema claro u oscuro del sistema también en Linux, donde winit no lo informa (T26).
 - Los Modelos de IA locales reconocen más formas de usarlos (tras `timeout`, `env`, `nice` o `sudo` con opciones, `--think`, `OLLAMA_HOST` sin host o en IPv6), no cuentan el texto de un heredoc ni pierden un prompt que empieza por `<`, y sus filas aguantan un sondeo fallido (T24).
 
 ## 0.3.0 — Saber qué se espera
