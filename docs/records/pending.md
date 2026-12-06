@@ -127,3 +127,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T25 (flujo): `tests-for.py --diff` sale con 2 porque `testMap` está vacío en `.claude/gw.json`, y el encargo de `gw-orchestrate-dealer` lo pide en verde. Para la retro.
 - T25 (flujo): la respuesta «a 133. a 134. a 135. a 136. a» quedó entera en Q-132 y Q-133 a Q-136 siguieron abiertas hasta el paso 5. Para la retro.
 - T25 (flujo): el `pre-push` compila Freya desde cero en un worktree bajo `/tmp` (tmpfs de 7,3 GB con cuota) y falló con `Disk quota exceeded`; se subió con `TMPDIR` en `~/.cache/gw-tmp`. Arreglo posible: `worktreeDir` en `.claude/gw.json`. Para la retro.
+
+- T25 paso 7: `cada_resultado_sale_con_su_icono` (installer/app/tests/temas.rs:303) falló una vez en el check y pasó 3 de 3 sueltas y en la repetición: posible prueba intermitente; mirar si vuelve (retro).
