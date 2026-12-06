@@ -1,0 +1,33 @@
+# Build de Windows del workspace de installer/: clippy y tests en cada pull request y en cada push fuera de main que
+# toque installer/ o este archivo (T25). El job de Linux es check.yml.
+name: Windows
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+    paths: ["installer/**", ".github/workflows/windows.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Instala la versión fijada en installer/rust-toolchain.toml; va antes de la caché, que depende de ese rustc.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: installer
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Corren todos los binarios de test, para ver de una vez todo lo que falle en Windows.
+      - run: cargo test --workspace --locked --no-fail-fast

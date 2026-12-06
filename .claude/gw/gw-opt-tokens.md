@@ -26,6 +26,11 @@ las crea una vez; desde entonces son del proyecto.
   entrada). Regla en vigor: el encargo pide como mucho 350 palabras y el detalle en un archivo del scratchpad, que la
   sesión lee solo si lo necesita (retro de T2, P2).
 
+- Fichas de tarea: `roadmap.py show T<n>` primero; la ficha de `docs/tasks/` solo por la sección que toque, no entera ni
+  por rangos repetidos (T25: 2 lecturas, 123k arrastrados; retro de la 1.0.0, P2).
+- API de un crate externo: la ficha de la tarea anota la ruta y las líneas que importan (`~/.cargo/registry/...`) para
+  no rebuscarlas (T26, `mundy`; retro de la 1.0.0, P3).
+
 ## Ajustes en vigor
 
 - Modelo de la sesión principal: orquestar en Sonnet `medium`; Opus solo en decisiones de diseño (retro de T7, P7;

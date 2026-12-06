@@ -1172,3 +1172,84 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: aplicar: queda en «For Galivelop-workflow»
 - Answer: ok
 - Answered: 2026-12-05
+
+## Q-131
+- Refs: T14
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Cuándo se rehace el Instalador en Freya? a) en la 1.1, tras publicar la 1.0.0 con Tauri; b) antes de la 1.0.0
+- Recommendation: a: publicar la 1.0.0 con Tauri y rehacer el Instalador en Freya en la 1.1
+- Answer: b: fuera Tauri; la 1.0.0 sale ya con el Instalador en Freya (lo decide la persona, 2026-12-05)
+- Answered: 2026-12-05
+
+## Q-132
+- Refs: T25
+- Status: answered
+- Asked: 2026-12-05
+- Question: T25, empaquetado: a) cargo-packager con los mismos tres paquetes que hoy (AppImage, .deb e instalador .exe NSIS), que mantiene paquetes.yml y los enlaces de T14; b) binarios sueltos (tar.gz y .exe portátil); c) los dos
+- Recommendation: a
+- Answer: a 133. a 134. a 135. a 136. a
+- Answered: 2026-12-05
+
+## Q-133
+- Refs: T25
+- Status: answered
+- Asked: 2026-12-05
+- Question: T25, tipografías: a) embebidas en el binario (OFL; Big Shoulders Display, Literata y JetBrains Mono), para que se vea igual en cualquier máquina, que fue el motivo del ADR 0003; b) pedidas por nombre, como galivelop-ade, con la de sistema si no están instaladas
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-134
+- Refs: T25
+- Status: answered
+- Asked: 2026-12-05
+- Question: T25, máquina sin GPU utilizable: a) mensaje claro al fallar (en la terminal y, en Windows, un cuadro nativo) y aviso en el README; renderizado por software queda como idea; b) además, un modo texto del Instalador sobre installer/nucleo; c) buscar ya renderizado por software
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-135
+- Refs: T25
+- Status: answered
+- Asked: 2026-12-05
+- Question: T25, alcance de la interfaz: a) las mismas pantallas y funciones que la de Tauri (Mod y Temas), sin nada nuevo; b) aprovechar para rediseñarla
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-136
+- Refs: T25
+- Status: answered
+- Asked: 2026-12-05
+- Question: T25, Freya y tests: a) Freya =0.5.4 como galivelop-ade (una versión para toda la familia) y los tests de React pasados a Rust con freya-testing: textos, regla de marca (colores solo en theme.rs, como brand.rs de galivelop-ade) y disposición a varios tamaños; b) la última Freya, y tests solo del núcleo y los textos
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-137
+- Refs: T25
+- Status: answered
+- Asked: 2026-12-05
+- Question: En Linux, Freya (winit 0.30) no informa del tema y el Instalador sale siempre en claro. ¿Se lee el tema del sistema con la biblioteca mundy (ya llega con freya-winit; sería dependencia directa nueva) o se queda en claro?
+- Recommendation: Sí, como tarea corta antes de T13: la ficha pide oscuro si el sistema lo pide.
+- Answer: a: se lee el tema del sistema en Linux con mundy, como tarea corta (T26) antes de T13
+- Answered: 2026-12-05
+
+## Q-138
+- Refs: T25
+- Status: answered
+- Asked: 2026-12-05
+- Question: T25: Freya 0.5.4 sí dibuja por software, al revés de lo que suponían Q-134 y el ADR 0006: a) corregir el ADR y mantener el aviso sin GPU y el del README (T14), con un texto que no prometa que la causa sea la GPU (también sale si no se puede abrir la ventana por otra cosa); b) corregir solo el ADR y dejar el texto del aviso como está
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-139
+- Refs: T25
+- Status: answered
+- Asked: 2026-12-05
+- Question: T25: los fallos sin pánico (ventana en blanco al presentar, caída del controlador) no dan aviso: a) dejarlo apuntado en pendientes; b) añadir ahora un proceso vigilante o un plazo para cubrirlos
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-05

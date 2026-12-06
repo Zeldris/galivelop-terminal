@@ -1,0 +1,505 @@
+//! La marca (docs/marca.md) sobre `installer/app/src`: colores solo en `tema.rs`; radios, sombras, degradados,
+//! desenfoques y animaciones, en ningún sitio; y cada color de Estado, con su icono.
+//!
+//! El examen mira palabras del código, no comentarios; en las cadenas solo busca colores escritos. Es una búsqueda
+//! de texto: lo que Freya trae con esquinas, sombra o movimiento se rechaza por su nombre.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use freya::prelude::*;
+use freya_testing::prelude::*;
+use gvterm::tema::{self, Estado};
+
+const COLOR: &str = "color fuera de tema.rs";
+const RADIO: &str = "radio";
+const SOMBRA: &str = "sombra";
+const DEGRADADO: &str = "degradado";
+const DESENFOQUE: &str = "desenfoque";
+const ANIMACION: &str = "animación";
+const COMPONENTE: &str = "componente de Freya con radio, sombra o movimiento propios";
+
+/// Componentes de freya-components 0.5.4 cuyo tema o código pone radios, sombras o animaciones.
+const COMPONENTES: &[&str] = &[
+    "Accordion",
+    "Button",
+    "ButtonSegment",
+    "Calendar",
+    "Card",
+    "Checkbox",
+    "Chip",
+    "CircularLoader",
+    "ColorPicker",
+    "ContextMenu",
+    "FloatingTab",
+    "ImageViewer",
+    "Input",
+    "Link",
+    "Loader",
+    "Menu",
+    "MenuButton",
+    "MenuContainer",
+    "MenuItem",
+    "OverflowedContent",
+    "Popup",
+    "Portal",
+    "ProgressBar",
+    "RadioItem",
+    "ResizableContainer",
+    "ResizableHandle",
+    "ScrollBar",
+    "ScrollThumb",
+    "ScrollView",
+    "SegmentedButton",
+    "Select",
+    "SideBarItem",
+    "Skeleton",
+    "Slider",
+    "SubMenu",
+    "SvgViewer",
+    "Switch",
+    "Table",
+    "Tile",
+    "TitlebarButton",
+    "Tooltip",
+    "TooltipContainer",
+    "VirtualScrollView",
+];
+
+#[derive(Debug, PartialEq)]
+enum Pieza {
+    Palabra(String),
+    Cadena(String),
+    Signo(char),
+}
+
+/// El código partido en piezas con su línea (desde 1), sin comentarios.
+fn piezas(fuente: &str) -> Vec<(usize, Pieza)> {
+    let c: Vec<char> = fuente.chars().collect();
+    let es_nombre = |x: char| x.is_alphanumeric() || x == '_';
+    let (mut i, mut linea, mut salida) = (0, 1, Vec::new());
+    while i < c.len() {
+        let sigue = c.get(i + 1).copied();
+        if c[i] == '\n' {
+            linea += 1;
+            i += 1;
+        } else if c[i] == '/' && sigue == Some('/') {
+            while i < c.len() && c[i] != '\n' {
+                i += 1;
+            }
+        } else if c[i] == '/' && sigue == Some('*') {
+            let mut hondo = 0;
+            while i < c.len() {
+                if c[i] == '/' && c.get(i + 1) == Some(&'*') {
+                    hondo += 1;
+                    i += 2;
+                } else if c[i] == '*' && c.get(i + 1) == Some(&'/') {
+                    hondo -= 1;
+                    i += 2;
+                    if hondo == 0 {
+                        break;
+                    }
+                } else {
+                    linea += usize::from(c[i] == '\n');
+                    i += 1;
+                }
+            }
+        } else if c[i] == '"' {
+            // Cadena normal o cruda: la cruda lleva `r` y almohadillas delante.
+            let mut atras = i;
+            let mut almohadillas = 0;
+            while atras > 0 && c[atras - 1] == '#' {
+                atras -= 1;
+                almohadillas += 1;
+            }
+            let cruda = atras > 0 && c[atras - 1] == 'r';
+            if cruda {
+                salida.truncate(salida.len() - almohadillas - 1);
+            }
+            let desde = linea;
+            let mut texto = String::new();
+            i += 1;
+            while i < c.len() {
+                if !cruda && c[i] == '\\' {
+                    linea += usize::from(c.get(i + 1) == Some(&'\n'));
+                    i += 2;
+                    continue;
+                }
+                let cierra = c[i] == '"'
+                    && (!cruda || (1..=almohadillas).all(|n| c.get(i + n) == Some(&'#')));
+                if cierra {
+                    i += 1 + if cruda { almohadillas } else { 0 };
+                    break;
+                }
+                linea += usize::from(c[i] == '\n');
+                texto.push(c[i]);
+                i += 1;
+            }
+            salida.push((desde, Pieza::Cadena(texto)));
+        } else if c[i] == '\'' && (sigue == Some('\\') || c.get(i + 2) == Some(&'\'')) {
+            // Un carácter (`'"'`), no un tiempo de vida.
+            i += 2;
+            while i < c.len() && c[i] != '\'' {
+                i += 1;
+            }
+            i += 1;
+        } else if es_nombre(c[i]) {
+            let desde = i;
+            while i < c.len() && es_nombre(c[i]) {
+                i += 1;
+            }
+            salida.push((linea, Pieza::Palabra(c[desde..i].iter().collect())));
+        } else {
+            if !c[i].is_whitespace() {
+                salida.push((linea, Pieza::Signo(c[i])));
+            }
+            i += 1;
+        }
+    }
+    salida
+}
+
+/// `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa` o una función de color de CSS dentro de una cadena.
+fn cadena_con_color(texto: &str) -> bool {
+    let hexadecimal = texto.match_indices('#').any(|(en, _)| {
+        let resto = &texto[en + 1..];
+        let n = resto.chars().take_while(char::is_ascii_hexdigit).count();
+        let despues = resto[n..].chars().next();
+        matches!(n, 3 | 4 | 6 | 8) && !despues.is_some_and(char::is_alphanumeric)
+    });
+    let funcion = ["rgb(", "rgba(", "hsl(", "hsla(", "oklab(", "oklch("]
+        .iter()
+        .any(|f| texto.contains(f));
+    hexadecimal || funcion
+}
+
+/// El valor de un entero escrito (`255`, `0xff`, `255u8`).
+fn entero(palabra: &str) -> Option<u64> {
+    let p = palabra.replace('_', "");
+    let p = ["u8", "u16", "u32", "i32", "usize"]
+        .iter()
+        .find_map(|s| p.strip_suffix(s))
+        .unwrap_or(&p);
+    match p.strip_prefix("0x") {
+        Some(h) => u64::from_str_radix(h, 16).ok(),
+        None => p.parse().ok(),
+    }
+}
+
+/// `0xrrggbb` o `0xaarrggbb`.
+fn entero_de_color(palabra: &str) -> bool {
+    let p = palabra.replace('_', "");
+    let p = p.strip_suffix("u32").unwrap_or(&p);
+    p.strip_prefix("0x")
+        .is_some_and(|h| matches!(h.len(), 6 | 8) && h.chars().all(|c| c.is_ascii_hexdigit()))
+}
+
+/// La regla que rompe una palabra del código allí donde esté.
+fn en_cualquier_sitio(palabra: &str) -> Option<&'static str> {
+    let p = palabra.to_lowercase();
+    // Los rectángulos redondeados de Skia; «rrect» suelto casaría con «correcto».
+    let de_skia = p
+        .split('_')
+        .any(|t| ["rrect", "drrect", "skrrect"].contains(&t))
+        || ["round_rect", "roundrect", "corner_path"]
+            .iter()
+            .any(|n| p.contains(n));
+    if p.contains("corner_radius")
+        || p.contains("cornerradius")
+        || p.starts_with("rounded")
+        || de_skia
+    {
+        Some(RADIO)
+    } else if p.contains("shadow") || p == "maskfilter" || p == "set_mask_filter" {
+        Some(SOMBRA)
+    } else if p.contains("gradient") || p.contains("shader") {
+        Some(DEGRADADO)
+    } else if p.contains("blur") || p == "imagefilter" || p == "image_filters" {
+        Some(DESENFOQUE)
+    } else if p.contains("animat")
+        || palabra.starts_with("Anim")
+        || p.contains("transition")
+        || p == "use_cursor_blink"
+    {
+        Some(ANIMACION)
+    } else {
+        None
+    }
+}
+
+/// Las líneas de `fuente` que rompen la marca. En `tema.rs` (`es_tema`) los colores están permitidos.
+fn examinar(fuente: &str, es_tema: bool) -> Vec<(usize, &'static str)> {
+    let p = piezas(fuente);
+    let signo = |i: usize, s: char| matches!(p.get(i), Some((_, Pieza::Signo(x))) if *x == s);
+    let palabra = |i: usize| match p.get(i) {
+        Some((_, Pieza::Palabra(w))) => Some(w.as_str()),
+        _ => None,
+    };
+    let mut halladas = Vec::new();
+    for (i, (linea, pieza)) in p.iter().enumerate() {
+        let mut anotar = |regla| halladas.push((*linea, regla));
+        match pieza {
+            Pieza::Cadena(texto) if !es_tema && cadena_con_color(texto) => anotar(COLOR),
+            Pieza::Palabra(w) => {
+                if let Some(regla) = en_cualquier_sitio(w) {
+                    anotar(regla);
+                }
+                if COMPONENTES.contains(&w.as_str()) && signo(i + 1, ':') && signo(i + 2, ':') {
+                    anotar(COMPONENTE);
+                }
+                // `radio()` devuelve un `RadioItem` sin nombrarlo.
+                let es_metodo_o_definicion =
+                    i > 0 && (signo(i - 1, '.') || palabra(i - 1) == Some("fn"));
+                if w == "radio" && signo(i + 1, '(') && !es_metodo_o_definicion {
+                    anotar(COMPONENTE);
+                }
+                if es_tema {
+                    continue;
+                }
+                // `Color::lo_que_sea`, `Color as C` y los tipos de color de Skia.
+                if (w == "Color" && signo(i + 1, ':') && signo(i + 2, ':'))
+                    || (w == "Color" && palabra(i + 1) == Some("as"))
+                    || w == "SkColor"
+                    || ["Color4f", "SkColor4f", "SkHSV", "SkRGB"].contains(&w.as_str())
+                    || ["set_argb", "set_rgb", "to_color"].contains(&w.as_str())
+                    || entero_de_color(w)
+                    || [
+                        "with_a",
+                        "with_af32",
+                        "with_h",
+                        "with_s",
+                        "with_v",
+                        "mul_if",
+                    ]
+                    .contains(&w.as_str())
+                {
+                    anotar(COLOR);
+                }
+                // Freya convierte un entero en color.
+                if ["color", "background", "fill"].contains(&w.as_str())
+                    && signo(i + 1, '(')
+                    && palabra(i + 2).and_then(entero).is_some()
+                {
+                    anotar(COLOR);
+                }
+            }
+            // Freya convierte en color una tupla de tres o cuatro bytes: `(255, 0, 0)`.
+            Pieza::Signo('(') if !es_tema && (i == 0 || palabra(i - 1).is_none()) => {
+                let byte = |j: usize| palabra(j).and_then(entero).is_some_and(|v| v <= 255);
+                if byte(i + 1)
+                    && signo(i + 2, ',')
+                    && byte(i + 3)
+                    && signo(i + 4, ',')
+                    && byte(i + 5)
+                    && (signo(i + 6, ')') || signo(i + 6, ','))
+                {
+                    anotar(COLOR);
+                }
+            }
+            _ => {}
+        }
+    }
+    halladas.dedup();
+    halladas
+}
+
+fn archivos_rust(carpeta: &Path, salida: &mut Vec<PathBuf>) {
+    for entrada in fs::read_dir(carpeta).expect("carpeta de código") {
+        let ruta = entrada.expect("entrada").path();
+        if ruta.is_dir() {
+            archivos_rust(&ruta, salida);
+        } else if ruta.extension().is_some_and(|e| e == "rs") {
+            salida.push(ruta);
+        }
+    }
+}
+
+#[test]
+fn el_codigo_del_instalador_cumple_la_marca() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut archivos = Vec::new();
+    archivos_rust(&src, &mut archivos);
+    let tema = src.join("tema.rs");
+    assert!(archivos.contains(&tema), "falta tema.rs en lo examinado");
+    assert!(archivos.len() >= 3, "se examinan muy pocos archivos");
+    let mut informe = Vec::new();
+    for ruta in &archivos {
+        let fuente = fs::read_to_string(ruta).expect("código legible");
+        for (linea, regla) in examinar(&fuente, *ruta == tema) {
+            informe.push(format!("{}:{linea}: {regla}", ruta.display()));
+        }
+    }
+    assert!(
+        informe.is_empty(),
+        "fuera de marca:\n{}",
+        informe.join("\n")
+    );
+}
+
+#[test]
+fn cada_color_de_estado_sale_con_su_icono() {
+    fn app() -> impl IntoElement {
+        [tema::CLARO, tema::OSCURO]
+            .iter()
+            .fold(rect(), |mut caja, paleta| {
+                for estado in [
+                    Estado::Bien,
+                    Estado::Marcha,
+                    Estado::Atencion,
+                    Estado::Fallo,
+                ] {
+                    caja = caja.child(paleta.senal(estado, "texto"));
+                }
+                caja
+            })
+    }
+    let mut prueba = launch_test(app);
+    prueba.sync_and_update();
+    let salen = prueba.find_many(|_, elemento| {
+        Label::try_downcast(elemento).map(|l| (l.text.to_string(), l.text_style_data.color))
+    });
+    let esperado =
+        |texto: &str, r, g, b| (texto.to_string(), Some(Color::from_rgb(r, g, b).into()));
+    // Los valores de «Estado y Nivel» en docs/marca.md: claro y oscuro.
+    assert_eq!(
+        salen,
+        [
+            esperado("✓ texto", 0x2e, 0x7d, 0x57),
+            esperado("● texto", 0x00, 0x72, 0xa8),
+            esperado("◌ texto", 0x8a, 0x5a, 0x00),
+            esperado("✗ texto", 0xa3, 0x13, 0x5f),
+            esperado("✓ texto", 0x3f, 0xb2, 0x7f),
+            esperado("● texto", 0x1a, 0xa6, 0xdf),
+            esperado("◌ texto", 0xe0, 0xa5, 0x26),
+            esperado("✗ texto", 0xe0, 0x55, 0x9a),
+        ]
+    );
+}
+
+mod detector {
+    use super::*;
+
+    fn reglas(fuente: &str) -> Vec<(usize, &'static str)> {
+        examinar(fuente, false)
+    }
+
+    #[test]
+    fn colores_escritos() {
+        for codigo in [
+            "let c = \"#0d171e\";",
+            "let c = \"#fff\";",
+            "let c = r#\"#0d171eff\"#;",
+            "let c = \"rgb(1 2 3)\";",
+            "let c = Color::from_rgb(1, 2, 3);",
+            "let c = Color::from_hex(x);",
+            "let c = Color::RED;",
+            "use freya::prelude::Color as C;",
+            "rect().background((255, 0, 0))",
+            "rect().background((255u8, 0, 0, 0.5))",
+            "rect().background(0)",
+            "let c = 0xff00ff;",
+            "let c = SkColor::WHITE;",
+            "c.with_a(10)",
+            "let c = SkColor4f::new(r, g, b, a);",
+            "paint.set_argb(255, r, g, b)",
+            "paint.set_rgb(r, g, b)",
+            "let h = SkHSV { h, s, v };",
+            "let c = SkRGB::from(x);",
+            "hsv.to_color(a)",
+        ] {
+            assert_eq!(reglas(codigo), [(1, COLOR)], "{codigo}");
+        }
+    }
+
+    #[test]
+    fn en_tema_rs_se_permiten_colores_pero_nada_mas() {
+        assert!(examinar("const C: Color = Color::from_rgb(1, 2, 3);", true).is_empty());
+        assert_eq!(examinar("rect().corner_radius(8.)", true), [(1, RADIO)]);
+    }
+
+    #[test]
+    fn radios_sombras_degradados_desenfoques_y_animaciones() {
+        for (codigo, regla) in [
+            ("rect().corner_radius(8.)", RADIO),
+            ("let r = CornerRadius::new_all(8.);", RADIO),
+            ("rect().rounded_full()", RADIO),
+            ("rect().shadow(s)", SOMBRA),
+            ("label().text_shadow(s)", SOMBRA),
+            ("let g = LinearGradient::new();", DEGRADADO),
+            ("rect().blur(4.)", DESENFOQUE),
+            ("rect().backdrop_blur(4.)", DESENFOQUE),
+            ("let a = use_animation(f);", ANIMACION),
+            ("let a = AnimNum::new(0., 1.);", ANIMACION),
+            ("use freya::animation::*;", ANIMACION),
+            ("Button::new()", COMPONENTE),
+            ("CircularLoader::new()", COMPONENTE),
+            ("canvas.draw_rrect(r, &p)", RADIO),
+            ("canvas.clip_rrect(r, None, true)", RADIO),
+            ("canvas.draw_drrect(a, b, &p)", RADIO),
+            ("let r = RRect::new_rect_xy(a, 8., 8.);", RADIO),
+            ("let r = SkRRect::new();", RADIO),
+            ("canvas.draw_round_rect(a, 8., 8., &p)", RADIO),
+            ("path.add_rrect(r, None)", RADIO),
+            ("PathEffect::corner_path(8.)", RADIO),
+            ("paint.set_mask_filter(f)", SOMBRA),
+            ("OverflowedContent::new()", COMPONENTE),
+            ("Portal::new()", COMPONENTE),
+            ("ScrollBar::new()", COMPONENTE),
+            ("ScrollThumb::new()", COMPONENTE),
+            ("TitlebarButton::new()", COMPONENTE),
+            ("ImageViewer::new(s)", COMPONENTE),
+            ("SvgViewer::new(s)", COMPONENTE),
+            ("let c = use_cursor_blink(true, c);", ANIMACION),
+            ("rect().child(radio())", COMPONENTE),
+        ] {
+            assert_eq!(reglas(codigo), [(1, regla)], "{codigo}");
+        }
+    }
+
+    /// Lo que piden la retícula y el chaflán en `tema.rs`, y palabras que solo se parecen a las prohibidas.
+    #[test]
+    fn el_dibujo_a_mano_de_tema_rs_se_admite() {
+        let codigo = "RenderCallback::new(|c: &mut FillRenderContext| { let mut p = Paint::default(); \
+             p.set_color(SkColor::from_argb(a, r, g, b)); let mut t = PathBuilder::new(); \
+             t.line_to((w, h)); canvas.draw_rect(SkRect::from_wh(w, h), &p); canvas.draw_path(&t.detach(), &p); })";
+        assert!(
+            examinar(codigo, true).is_empty(),
+            "{:?}",
+            examinar(codigo, true)
+        );
+        for codigo in [
+            "let correcto = es_correcto();",
+            "fn radio() {}",
+            "x.radio()",
+        ] {
+            assert!(reglas(codigo).is_empty(), "{codigo}: {:?}", reglas(codigo));
+        }
+    }
+
+    #[test]
+    fn los_comentarios_y_los_textos_no_cuentan() {
+        for codigo in [
+            "// rect().corner_radius(8.) y \"#fff\"",
+            "/* Color::RED\n /* anidado */ shadow */ let a = 1;",
+            "let t = \"sin sombra, blur ni animation\";",
+            "let t = \"issue #12 y #[x]\";",
+            "#[derive(Debug)] struct A<'a>(&'a str);",
+            "let p = punto(1, 2, 3); let q = (1, 2);",
+            "rect().background(tema::CLARO.fondo).color(paleta.tinta)",
+            "fn f(c: Color) -> Color { c }",
+        ] {
+            assert!(reglas(codigo).is_empty(), "{codigo}: {:?}", reglas(codigo));
+        }
+    }
+
+    #[test]
+    fn la_linea_es_la_buena_tambien_con_crlf_y_comillas_sueltas() {
+        let codigo =
+            "let q = '\"';\r\n/*\r\n*/\r\nlet t = \"a\r\nb\";\r\nlet c = Color::RED; // nota\r\n";
+        assert_eq!(reglas(codigo), [(6, COLOR)]);
+        assert_eq!(
+            reglas("let u = \"http://x\"; let c = Color::RED;"),
+            [(1, COLOR)]
+        );
+    }
+}

@@ -74,9 +74,17 @@ Lo anterior, probado en máquinas reales y publicado.
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina; el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen) | pendiente |
-| T24 | Barrido de `usoIA` y el sondeo de modelos de IA en `mod/hooks/register.tsx` (retro de la 0.3.0, P3): `--think` con valor por omisión, `palabrasDe` dentro de un heredoc, envoltorios con opciones (`timeout 60`, `env X=y`, `nice -n 5`, `sudo -u x`), palabras entre comillas que empiezan por `<` o `>`, `hostOllama` con host vacío, `::1` y `[::]`, y un sondeo lento que borra las filas 60 s; cada uno con su test en rojo sin el arreglo (los leves de T23 en `docs/records/pending.md`) | pendiente |
-| T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema, que solo van desde la `v1.0.0`, y los avisos de paquetes sin firma, Q-67, y de que el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen), `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
+| T13 | Prueba del Instalador, los Temas y el Mod en Linux y Windows reales (la hace la persona en cada máquina; el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen). El Instalador se vuelve a probar con el de Freya (T25): la prueba en SteamOS del de Tauri ya no vale para él | hecho (2026-12-06) |
+| T24 | Barrido de `usoIA` y el sondeo de modelos de IA en `mod/hooks/register.tsx` (retro de la 0.3.0, P3): `--think` con valor por omisión, `palabrasDe` dentro de un heredoc, envoltorios con opciones (`timeout 60`, `env X=y`, `nice -n 5`, `sudo -u x`), palabras entre comillas que empiezan por `<` o `>`, `hostOllama` con host vacío, `::1` y `[::]`, y un sondeo lento que borra las filas 60 s; cada uno con su test en rojo sin el arreglo (los leves de T23 en `docs/records/pending.md`) | hecho (2026-12-05) |
+| T25 | Instalador en Freya (Rust), como `galivelop-ade`, en lugar de Tauri v2 y React (decisión de la persona, 2026-12-05, Q-131): nuevo ADR que sustituye al [ADR 0003](adr/0003-instalador-con-tauri.md); se reaprovecha `installer/nucleo`; se rehacen la interfaz, sus tests (marca, textos, pantalla) y los comandos de `src-tauri`; empaquetado para Linux y Windows (hoy lo da Tauri) y qué pasa en máquinas sin GPU utilizable ([ADR 0006](adr/0006-instalador-con-freya.md)); Tauri y React salen cuando Freya lo cubre todo; ficha en [`docs/tasks/T25.md`](tasks/T25.md) | hecho (2026-12-06) |
+| T26 | El Instalador sigue el tema del sistema también en Linux (Q-137): winit no lo informa, así que se lee con `mundy`, que ya llega con freya-winit, como dependencia directa con versión exacta; después de T25 y antes de T13 | hecho (2026-12-06) |
+| T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema, que solo van desde la `v1.0.0`, y los avisos de paquetes sin firma, Q-67, y de que el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen, y de que, si la ventana del Instalador no se puede abrir (por la GPU, su controlador o el sistema), los Temas y el Mod se instalan a mano, ADR 0006), `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
+
+## `1.1` — Barrido del Instalador
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T27 | Barrido de los leves de `docs/records/pending.md` que tocan `installer/app/src/tema.rs`, `marca.rs` y `disposicion.rs` (retro de la 1.0.0, P1); la persona elige cuáles entran; cada uno con su test en rojo sin el arreglo | pendiente |
 
 ## Ideas
 

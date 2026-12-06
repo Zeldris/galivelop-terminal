@@ -864,6 +864,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn alacritty_crea_general_e_import_si_faltan() {
         let e = entorno();
         let det = detectado(&e, Emulador::Alacritty);

@@ -149,7 +149,7 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 - **Vocabulario:** [`GLOSSARY.md`](GLOSSARY.md); los textos de pantalla y el código usan sus términos.
 - **Qué toca y en qué versión:** [`docs/roadmap.md`](docs/roadmap.md); una fila se ve o se marca con
   `python3 .claude/gw/scripts/roadmap.py show|done T<n>`, sin leer el roadmap entero.
-- **Decisiones difíciles de deshacer:** [`docs/adr/`](docs/adr/) (partir el repo, Tauri, registro de segundo plano,
+- **Decisiones difíciles de deshacer:** [`docs/adr/`](docs/adr/) (partir el repo, el Instalador en Freya, registro de segundo plano,
   versiones desde `0.0.0`).
 - **Marca:** [`docs/marca.md`](docs/marca.md); lo que no esté ahí se toma de `Portal-Galivelop/docs/marca.md` (leída con un
   subagente).

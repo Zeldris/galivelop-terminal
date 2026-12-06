@@ -2,6 +2,16 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 1.0.0 — MVP
+
+- Primera versión publicada: el README trae las descargas del Instalador por sistema, y el Instalador y el Mod pasan
+  a la 1.0.0 (T14).
+- El Instalador se rehace en Rust con Freya, sin Tauri, React, Node ni Playwright; sus paquetes (AppImage, deb y
+  NSIS) salen de cargo-packager y el aviso sin GPU es nativo (T25).
+- El Instalador sigue el tema claro u oscuro del sistema también en Linux, donde winit no lo informa (T26).
+- Probados a mano en Linux y Windows reales el Instalador, los Temas y el Mod (T13).
+- Los Modelos de IA locales reconocen más formas de usarlos (tras `timeout`, `env`, `nice` o `sudo` con opciones, `--think`, `OLLAMA_HOST` sin host o en IPv6), no cuentan el texto de un heredoc ni pierden un prompt que empieza por `<`, y sus filas aguantan un sondeo fallido (T24).
+
 ## 0.3.0 — Saber qué se espera
 
 - La tabla del Panel pasa a «SEGUNDO PLANO»: además de los subagentes lleva los shells, monitores, workflows y tareas

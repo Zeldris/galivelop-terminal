@@ -1,0 +1,101 @@
+[package]
+name = "gvterm"
+description = "Instalador de Galivelop Terminal: aplicación de escritorio (Freya)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "galivelop-terminal"
+path = "src/main.rs"
+
+# Abre una ventana de verdad y necesita el hilo principal: sin el arnés de tests.
+[[test]]
+name = "ventana"
+harness = false
+
+[dependencies]
+# Versión exacta (Q-136, ADR 0006): actualizar Freya es una tarea.
+# `engine` expone Skia: las tipografías en su test y, en la pantalla, los dibujos de `tema.rs`.
+freya = { version = "=0.5.4", features = ["engine"] }
+# Los avisos de presentación para la marca de «primera pantalla pintada» (`sin_gpu.rs`): `freya` no los reexporta. La
+# misma versión que Freya; sus características las pone `freya`. Fijada el 2026-12-05:
+# https://crates.io/crates/freya-winit/0.5.4
+freya-winit = { version = "=0.5.4", default-features = false }
+gvterm-nucleo = { path = "../nucleo" }
+# Las órdenes del núcleo bloquean: corren fuera del hilo de la ventana (`ordenes.rs`).
+blocking = "1"
+# El idioma del sistema (Linux y Windows), sin dependencias en los dos. Versión fijada el 2026-12-05:
+# https://crates.io/crates/sys-locale/0.3.2
+sys-locale = "=0.3.2"
+
+# El cuadro nativo del aviso sin GPU (`sin_gpu.rs`); una versión que ya traen las dependencias. Fijada el 2026-12-05:
+# https://crates.io/crates/windows-sys/0.61.2
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_UI_WindowsAndMessaging"] }
+
+# Incrusta `iconos/icon.ico` en el exe (`build.rs`); cargo-packager no lo hace. Fijada el 2026-12-06:
+# https://crates.io/crates/winresource/0.1.34
+[target.'cfg(windows)'.build-dependencies]
+winresource = "=0.1.34"
+
+[dev-dependencies]
+freya-testing = "=0.5.4"
+# Carpetas temporales para las rutas falsas de los Temas (la misma que usa `nucleo`).
+tempfile = "3"
+
+# Paquetes (T25, Q-132): AppImage y deb en Linux, NSIS por usuario en Windows. Los lee `cargo packager`
+# (.github/workflows/paquetes.yml). La versión sale de `version.workspace` (installer/Cargo.toml), el único sitio de la
+# versión de la aplicación; el nombre, el binario y la descripción, de [package] y [[bin]]. Lo que sigue es lo que
+# `cargo packager` no saca de ahí, tomado de lo que declaraba src-tauri/tauri.conf.json.
+[package.metadata.packager]
+product-name = "Galivelop Terminal"
+identifier = "io.github.zeldris.gvterm"
+publisher = "Galivelop"
+category = "DeveloperTool"
+long-description = "Instala y actualiza el Mod Galivelop Terminal de Claude Code y aplica su Tema a los emuladores de terminal del sistema."
+icons = ["iconos/32x32.png", "iconos/64x64.png", "iconos/128x128.png", "iconos/icon.png", "iconos/icon.ico"]
+formats = ["appimage", "deb", "nsis"]
+
+# Las bibliotecas que Freya (Skia y winit) pide en Linux: las de `ciInstall` de .claude/gw.json (paquetes -dev de
+# Ubuntu 22.04) en su forma de ejecución, más las que winit carga con dlopen (libX11-xcb, libxkbcommon-x11,
+# libwayland-egl). `paquetes.yml` solo comprueba que `ldd` encuentre las enlazadas en el runner.
+[package.metadata.packager.deb]
+section = "devel"
+priority = "optional"
+depends = [
+  "libc6",
+  "libfontconfig1",
+  "libfreetype6",
+  "libxkbcommon0",
+  "libwayland-client0",
+  "libwayland-cursor0",
+  "libx11-6",
+  "libxcursor1",
+  "libxi6",
+  "libxrandr2",
+  "libgl1",
+  "libegl1",
+  "libstdc++6",
+  "libx11-xcb1",
+  "libxkbcommon-x11-0",
+  "libwayland-egl1",
+]
+
+[package.metadata.packager.nsis]
+installer-mode = "currentUser"
+installer-icon = "iconos/icon.ico"
+languages = ["Spanish", "English"]
+display-language-selector = false
+
+# El tema del sistema en Linux (T26, Q-137): winit 0.30 no lo informa en X11 ni Wayland, y `mundy` lo lee del portal de
+# escritorio. La misma versión que ya trae Freya; `color-scheme` es lo que Freya no activa. Fijadas el 2026-12-06:
+# https://crates.io/crates/mundy/0.2.3  https://crates.io/crates/futures-lite/2.7.0
+[target.'cfg(target_os = "linux")'.dependencies]
+mundy = { version = "=0.2.3", default-features = false, features = ["async-io", "color-scheme"] }
+futures-lite = "=2.7.0"

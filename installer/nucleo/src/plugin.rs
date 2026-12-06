@@ -4,7 +4,6 @@
 //! sin que la vea una persona.
 
 use crate::ejecutor::{Ejecutor, ErrorEjecutar, Salida};
-use serde::Serialize;
 use serde_json::Value;
 use std::cmp::Ordering;
 use std::fmt;
@@ -178,8 +177,7 @@ pub fn actualizar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
 }
 
 /// Estado del Mod frente al marketplace, para la interfaz.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(tag = "estado", rename_all = "snake_case")]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EstadoMod {
     SinInstalar {
         publicada: Option<String>,
@@ -568,15 +566,6 @@ mod tests {
         assert_eq!(
             estado_mod(None, None),
             Ok(EstadoMod::SinInstalar { publicada: None })
-        );
-    }
-
-    #[test]
-    fn estado_se_serializa_con_su_etiqueta() {
-        let e = estado_mod(Some("0.1.0"), Some("0.2.0")).unwrap();
-        assert_eq!(
-            serde_json::to_value(&e).unwrap(),
-            serde_json::json!({"estado":"con_actualizacion","instalada":"0.1.0","publicada":"0.2.0"})
         );
     }
 }

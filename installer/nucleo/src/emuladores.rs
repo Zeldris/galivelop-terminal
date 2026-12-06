@@ -91,17 +91,14 @@ fn es_ejecutable(ruta: &Path) -> bool {
     let Ok(meta) = std::fs::metadata(ruta) else {
         return false;
     };
-    if !meta.is_file() {
-        return false;
-    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        meta.permissions().mode() & 0o111 != 0
+        meta.is_file() && meta.permissions().mode() & 0o111 != 0
     }
     #[cfg(not(unix))]
     {
-        true
+        meta.is_file()
     }
 }
 
@@ -236,6 +233,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn detecta_por_path_y_no_el_que_falta() {
         let e = entorno(Sistema::Linux);
         crear_ejecutable(&e, "kitty", 0o755);
@@ -300,6 +298,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(windows, ignore = "escenario de Linux")]
     fn con_path_y_flatpak_salen_las_dos_instalaciones() {
         let e = entorno(Sistema::Linux);
         crear_ejecutable(&e, "alacritty", 0o755);
