@@ -906,3 +906,5 @@
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":1339627,"cacheWrite":21018,"date":"2026-12-06","input":30,"model":"claude-sonnet-5-5","output":12003,"recorded":"2026-12-06T19:01:36Z","refs":["T13"],"session":"1adbbd22"}
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":546410,"cacheWrite":3791,"date":"2026-12-06","input":12,"model":"claude-sonnet-5-5","output":2939,"recorded":"2026-12-06T19:05:10Z","refs":["T28"],"session":"1adbbd22"}
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":1044583,"cacheWrite":9063,"date":"2026-12-06","input":20,"model":"claude-sonnet-5-5","output":6258,"recorded":"2026-12-06T19:14:27Z","refs":["T13"],"session":"1adbbd22"}
+{"agent":"main","branch":"claude/pruebas-manuales","cacheRead":242225,"cacheWrite":2158,"date":"2026-12-06","input":6,"model":"claude-sonnet-5-5","output":1661,"recorded":"2026-12-06T19:20:00Z","refs":["T13"],"session":"1adbbd22"}
+{"agent":"main","branch":"claude/pruebas-manuales","cacheRead":246775,"cacheWrite":1100,"date":"2026-12-06","input":4,"model":"claude-sonnet-5-5","output":198,"recorded":"2026-12-06T19:22:18Z","refs":["T13"],"session":"1adbbd22"}

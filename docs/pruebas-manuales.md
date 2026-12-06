@@ -21,9 +21,9 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] A2 `claude plugin validate mod` (avisos, sin errores). Claude
 - [x] A3 `claude plugin test mod`: 153 tests en verde. Claude
 - [x] A4 `bash installer/cargo.sh test -q --workspace`: en verde (80 en el núcleo). Claude
-- [ ] A5 `python3 -m unittest discover -s scripts`. Claude
-- [ ] A6 `python3 .claude/gw/scripts/ci-local.py --validate` y `python3 scripts/check_changelog.py`. Claude
-- [ ] A7 `cargo clippy --workspace --all-targets -- -D warnings` y `cargo fmt --all --check`. Claude
+- [x] A5 `python3 -m unittest discover -s scripts`: 62 tests en verde. Claude
+- [x] A6 `python3 .claude/gw/scripts/ci-local.py --validate` y `python3 scripts/check_changelog.py`: 3 workflows válidos (sin `actionlint` instalado); el changelog no exige nada fuera de rama de versión. Claude
+- [x] A7 `cargo clippy --workspace --all-targets -- -D warnings` y `cargo fmt --all --check`: ambos en verde (vía `installer/cargo.sh`). Claude
 
 ## B. Mod en la terminal (Claude Code con `--plugin-dir mod`)
 
