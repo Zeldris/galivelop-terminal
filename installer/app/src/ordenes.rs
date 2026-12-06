@@ -21,6 +21,8 @@ pub struct Entorno {
     pub sistema: Sistema,
     /// El idioma con el que arranca la pantalla.
     pub idioma: Idioma,
+    /// Si la ventana sigue el tema del sistema por su cuenta (Linux, T26): los tests no.
+    pub sigue_tema: bool,
 }
 
 impl Entorno {
@@ -31,6 +33,7 @@ impl Entorno {
             rutas: Rutas::del_sistema().map_err(ErrorComando::from),
             sistema: Sistema::actual(),
             idioma: Idioma::del_sistema(),
+            sigue_tema: true,
         }
     }
 }

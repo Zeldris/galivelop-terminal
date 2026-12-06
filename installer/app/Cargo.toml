@@ -92,3 +92,10 @@ installer-mode = "currentUser"
 installer-icon = "iconos/icon.ico"
 languages = ["Spanish", "English"]
 display-language-selector = false
+
+# El tema del sistema en Linux (T26, Q-137): winit 0.30 no lo informa en X11 ni Wayland, y `mundy` lo lee del portal de
+# escritorio. La misma versión que ya trae Freya; `color-scheme` es lo que Freya no activa. Fijadas el 2026-12-06:
+# https://crates.io/crates/mundy/0.2.3  https://crates.io/crates/futures-lite/2.7.0
+[target.'cfg(target_os = "linux")'.dependencies]
+mundy = { version = "=0.2.3", default-features = false, features = ["async-io", "color-scheme"] }
+futures-lite = "=2.7.0"

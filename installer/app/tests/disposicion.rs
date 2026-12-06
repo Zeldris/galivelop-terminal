@@ -131,6 +131,7 @@ fn abrir(
         rutas: Ok(rutas.clone()),
         sistema: Sistema::Linux,
         idioma,
+        sigue_tema: false,
     });
     let (mut prueba, ()) = TestingRunner::new(app, (ancho, alto).into(), |_| {}, 1.0);
     prueba.sync_and_update();

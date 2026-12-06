@@ -13,6 +13,8 @@ pub mod piezas;
 pub mod sin_gpu;
 pub mod tema;
 mod temas_bloque;
+#[cfg(target_os = "linux")]
+pub mod tema_linux;
 pub mod textos;
 
 pub use ordenes::Entorno;
@@ -44,6 +46,10 @@ pub fn app_con(entorno: Entorno) -> impl Fn() -> Element + 'static {
     move || {
         use_provide_context(|| entorno.clone());
         let inicial = entorno.idioma;
+        #[cfg(target_os = "linux")]
+        if entorno.sigue_tema {
+            tema_linux::seguir();
+        }
         // El idioma parte del sistema (Q-62) y se cambia en la cabecera; no se guarda.
         let idioma = use_state(move || inicial);
         lienzo()

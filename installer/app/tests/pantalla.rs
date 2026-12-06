@@ -119,6 +119,7 @@ fn entorno(falso: &Arc<Falso>, idioma: Idioma) -> Entorno {
         }),
         sistema: Sistema::Linux,
         idioma,
+        sigue_tema: false,
     }
 }
 

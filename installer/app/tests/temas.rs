@@ -97,6 +97,7 @@ fn abrir_en(
         rutas,
         sistema,
         idioma: Idioma::Es,
+        sigue_tema: false,
     });
     // Alta: así todo el bloque queda a la vista y se puede pulsar.
     let tam = (tema::ANCHO_VENTANA as f32, 1600.);
