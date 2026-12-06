@@ -15,6 +15,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - **Modelos locales:** hay un servidor real en `11434` sin modelos. Para probar con falsos, `OLLAMA_HOST=127.0.0.1:11435` y servidores en 11435 (Ollama, `/api/ps`), 8080 (llama.cpp, `/v1/models`) y 1234 (LM Studio, `/api/v0/models`, con `state: loaded`).
 - **Reabrir la sesión probada:** `claude --continue` abre la conversación más reciente de la carpeta, que puede ser la del agente que prueba: usar `claude --resume <id>` o, si pasó a segundo plano, `claude attach <id>` (el id sale en `ps`, `--session-id`).
 - **La sesión probada sigue el flujo:** su gancho `Stop` le pide la bitácora y el push, y puede hacer commits con los cambios que haya sin subir. Subir lo propio antes de mandarle prompts, y acabar cada prompt con «ni commits, ni bitácora».
+- **Ventana del Instalador:** se cierra con un script de KWin (`closeWindow` sobre `workspace.windowList()`); para pulsar o redimensionar, AppImage por X11 (`env -u WAYLAND_DISPLAY`) y `xdotool … --window`. GNOME Terminal se prueba con `dbus-run-session` y `HOME`/`XDG_RUNTIME_DIR` temporales; al acabar, matar los portales que arranque ese bus.
 - **Config del flujo:** el gancho rechaza comandos que nombren su archivo de configuración entero; usar `config.py get`.
 
 ## A. Base automática
@@ -126,11 +127,11 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [ ] C26 Desplazamiento de la pantalla (`desplazable.rs`) con ratón y teclado. Persona
 
 ### Responsive del Instalador
-- [ ] C27 Ventana al tamaño mínimo (sin pasar de él) y a pantalla completa en 1280×800 (la Deck). Claude (`xdotool` o `kdotool` si hay) / Persona
-- [ ] C28 Ventana estrecha: las fichas de Temas pasan de 3 a 2 y a 1 columna; el bloque del Mod no se corta. Claude
-- [ ] C29 Escala de pantalla 100 %, 150 % y 200 % (`GDK_SCALE`/`WINIT_X11_SCALE_FACTOR`). Claude
-- [ ] C30 Textos largos en inglés y en español: ningún botón ni ficha desborda. Claude
-- [ ] C31 Mensajes de error largos (H1): caben, con scroll o recortados. Claude
+- [~] C27 A 1280×800 (AppImage por X11, `xdotool windowsize`): 4 columnas de fichas y nada cortado. No hay tamaño mínimo (solo 960×720 de inicio): por debajo de unos 360 px de ancho se rompe (H13). Claude
+- [x] C28 960 → 3 columnas, 720 → 2, 560 y 400 → 1; el bloque del Mod pasa la marca y el botón a otra fila y no se corta. Por debajo de 360, H13. Claude
+- [x] C29 `WINIT_X11_SCALE_FACTOR` 1, 1.5 y 2: con 960 px lógicos, 3 columnas en las tres; textos y marca escalan nítidos y nada se corta. Claude
+- [x] C30 En inglés y en español, de 1280 a 400 de ancho, ningún botón ni ficha desborda; por debajo de 360 el título se monta sobre ES/EN (H13). Claude
+- [x] C31 El error largo de H1 (sin `git` en el `PATH`) se ajusta dentro de su recuadro a 960 y a 400 y la página se desplaza; sigue siendo ilegible (H1). Claude
 
 ## D. Paquetes y publicación
 
@@ -181,3 +182,4 @@ Cada fallo `[!]` se apunta aquí con su H<n>, el caso, lo que se vio y lo espera
 | H10 | B31 | Un shell cortado al reanudar la sesión (aviso `completed` con `exit code -1`) sale como `✓` terminado y con `0s`, porque la fila se crea con el aviso | Un código de salida distinto de 0 como `✗ falló`; el tiempo de una fila desconocida, `—` en vez de `0s` | leve |
 | H11 | B44 | Un Siguiente paso con CJK y emojis se corta a 140 y 80 columnas sin `…` y con espacios de relleno antes del borde (a 50 sí lleva `…`); con texto ASCII sale bien (B22) | Medir el ancho con caracteres anchos al recortar, y `…` siempre que se corte | leve |
 | H12 | C16 | Con una orden `claude` colgada, el bloque del Mod se queda en «Comprobando el estado…» sin plazo ni forma de cancelar; al cerrar la ventana la orden sigue viva, huérfana, y como su carpeta de trabajo está dentro del montaje del AppImage (`/tmp/.mount_…/usr`) el AppImage tampoco termina | Un plazo para las órdenes `claude` con un error legible; matar las órdenes hijas al cerrar; lanzarlas con la carpeta de trabajo en el `HOME` | medio |
+| H13 | C27 | La ventana no tiene tamaño mínimo: a 360 px de ancho el título toca el botón ES/EN, a 330 se montan y a 300 la versión publicada se parte (`1.0.` / `0`) o se sale | Un ancho mínimo de ventana (`with_min_size`, unos 400 px) o que la cabecera pase el botón a otra fila | leve |
