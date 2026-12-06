@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { anchoTexto, anchosTabla, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
+import { anchoTexto, anchosTabla, cortar, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
 import type { Celdas } from './register'
 
 // T21: la tabla de segundo plano del Panel (variante A), `/gvterm full` y `/gvterm mini` (M1).
@@ -101,6 +101,25 @@ test('anchosTabla: un Modelo de menos de 4 celdas se oculta y la descripción ba
 test('anchoTexto cuenta los caracteres anchos por dos', () => {
   expect(anchoTexto('◌ programada')).toBe(12)
   expect(anchoTexto('日本')).toBe(4)
+})
+
+test('H11: los emojis (🚀, ✅, ⚡) miden dos y las marcas que no ocupan, cero; los símbolos de la interfaz, uno', () => {
+  expect(anchoTexto('🚀')).toBe(2)
+  expect(anchoTexto('✅⚡')).toBe(4)
+  expect(anchoTexto('🧪')).toBe(2)
+  expect(anchoTexto('e\u0301')).toBe(1)
+  expect(anchoTexto('❤\ufe0f')).toBe(1)
+  expect(anchoTexto('✓✗●◌◆⎇↻…')).toBe(8)
+})
+
+test('H11: un Siguiente paso con CJK y 🚀 se corta con «…» y sin pasarse del ancho a 140, 80 y 50', () => {
+  const largo = ('Revisar 日本語のテキスト 🚀 y el informe ✅ de la rama ').repeat(8)
+  for (const ancho of [140, 80, 50]) {
+    const c = cortar(largo, ancho)
+    expect(c.endsWith('…')).toBe(true)
+    expect(anchoTexto(c)).toBeLessThanOrEqual(ancho)
+    expect(anchoTexto(c)).toBeGreaterThanOrEqual(ancho - 1)
+  }
 })
 
 test('elegirTrozos: cae desde el final y, si ni el primero cabe, lo corta con «…»', () => {

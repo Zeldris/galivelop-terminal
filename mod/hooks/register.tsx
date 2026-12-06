@@ -1237,15 +1237,28 @@ function cifras() {
 // ── Anchos de la tabla y trozos del mini (funciones puras, T21) ─────────────────────────
 
 // Ancho en celdas de un texto: 2 para los caracteres anchos (CJK, emoji), 1 para el resto.
+// Emojis de presentación ancha del plano básico (⌚, ⚡, ✅, ⭐…); los símbolos de la interfaz (✓ ✗ ● ◌ ◆ ⎇ ↻) miden 1.
+const EMOJI_BMP = new Set([0x231a, 0x231b, 0x23e9, 0x23ea, 0x23eb, 0x23ec, 0x23f0, 0x23f3, 0x25fd, 0x25fe, 0x2614, 0x2615,
+  0x267f, 0x2693, 0x26a1, 0x26aa, 0x26ab, 0x26bd, 0x26be, 0x26c4, 0x26c5, 0x26ce, 0x26d4, 0x26ea, 0x26f2, 0x26f3, 0x26f5,
+  0x26fa, 0x26fd, 0x2705, 0x270a, 0x270b, 0x2728, 0x274c, 0x274e, 0x2753, 0x2754, 0x2755, 0x2757, 0x2795, 0x2796, 0x2797,
+  0x27b0, 0x27bf, 0x2b1b, 0x2b1c, 0x2b50, 0x2b55])
+
+// Celdas de un carácter en la terminal: 0 los que no ocupan (marcas combinadas, selectores de variante, unión de
+// emojis), 2 los anchos (CJK, Hangul, formas de ancho completo y emojis), 1 el resto.
+export function anchoCaracter(c: number): number {
+  if ((c >= 0x0300 && c <= 0x036f) || (c >= 0x200b && c <= 0x200f) || (c >= 0xfe00 && c <= 0xfe0f)
+    || (c >= 0xe0100 && c <= 0xe01ef)) return 0
+  const ancho = (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3)
+    || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe6f) || (c >= 0xff00 && c <= 0xff60)
+    || (c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1f64f) || (c >= 0x1f680 && c <= 0x1f6ff)
+    || (c >= 0x1f900 && c <= 0x1f9ff) || (c >= 0x1fa70 && c <= 0x1faff) || (c >= 0x20000 && c <= 0x3fffd)
+    || EMOJI_BMP.has(c)
+  return ancho ? 2 : 1
+}
+
 export function anchoTexto(s: string): number {
   let n = 0
-  for (const ch of s) {
-    const c = ch.codePointAt(0) ?? 0
-    const ancho = (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3)
-      || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe6f) || (c >= 0xff00 && c <= 0xff60)
-      || (c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1f64f) || (c >= 0x1f900 && c <= 0x1f9ff)
-    n += ancho ? 2 : 1
-  }
+  for (const ch of s) n += anchoCaracter(ch.codePointAt(0) ?? 0)
   return n
 }
 
@@ -1254,8 +1267,10 @@ export function cortar(s: string, ancho: number): string {
   if (anchoTexto(s) <= ancho) return s
   if (ancho <= 0) return ''
   let out = ''
+  let n = 0
   for (const ch of s) {
-    if (anchoTexto(out + ch) > ancho - 1) break
+    n += anchoCaracter(ch.codePointAt(0) ?? 0)
+    if (n > ancho - 1) break
     out += ch
   }
   return out + '…'
