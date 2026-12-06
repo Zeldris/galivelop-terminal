@@ -2,6 +2,20 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 1.0.1 — Arreglos de las pruebas manuales
+
+- Si falta `git`, el Instalador lo dice en una línea en vez de volcar la orden entera, y el detalle de una orden que
+  falla se recorta (T29).
+- Las órdenes `claude` del Instalador tienen plazo, con un error legible al pasarse; arrancan en la carpeta personal y
+  se paran al cerrar la ventana, así que el AppImage ya no se queda vivo (T29).
+- La Línea de estado quita trozos enteros cuando no cabe y conserva siempre el estado, la rama (acortada con «…») y
+  los % de límites (T30).
+- Un shell que acaba con un código de salida distinto de 0 sale como «✗ falló», y una fila sin inicio conocido muestra
+  «—» en vez de `0s` (T30).
+- Los emojis y los caracteres CJK miden su ancho real: el Siguiente paso y las tablas se cortan con «…» y sin huecos
+  (T30).
+- La ventana del Instalador no baja de 400×360 px, para que la cabecera no se monte (T31).
+
 ## 1.0.0 — MVP
 
 - Primera versión publicada: el README trae las descargas del Instalador por sistema, y el Instalador y el Mod pasan
