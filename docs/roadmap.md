@@ -80,6 +80,12 @@ Lo anterior, probado en máquinas reales y publicado.
 | T26 | El Instalador sigue el tema del sistema también en Linux (Q-137): winit no lo informa, así que se lee con `mundy`, que ya llega con freya-winit, como dependencia directa con versión exacta; después de T25 y antes de T13 | hecho (2026-12-06) |
 | T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema, que solo van desde la `v1.0.0`, y los avisos de paquetes sin firma, Q-67, y de que el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen, y de que, si la ventana del Instalador no se puede abrir (por la GPU, su controlador o el sistema), los Temas y el Mod se instalan a mano, ADR 0006), `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
 
+## `1.1` — Barrido del Instalador
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T27 | Barrido de los leves de `docs/records/pending.md` que tocan `installer/app/src/tema.rs`, `marca.rs` y `disposicion.rs` (retro de la 1.0.0, P1); la persona elige cuáles entran; cada uno con su test en rojo sin el arreglo | pendiente |
+
 ## Ideas
 
 Mejoras sin versión ni id todavía; cuando se decide hacer una, pasa a una versión con su `T<n>`.

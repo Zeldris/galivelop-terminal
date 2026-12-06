@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-06 · **Rama:** `version/1.0.0` · **Antes de:** PR #29 a `main`
 
-**Status:** pending (la persona aún no ha decidido P1 a P3).
+**Status:** aprobada por la persona el 2026-12-06 (sigue las recomendaciones); P1 a P3 aplicadas: P1 como T27 en la 1.1 del roadmap, P2 y P3 en `.claude/gw/gw-opt-tokens.md`.
 
 ## Medidas (gw-opt-tokens)
 
