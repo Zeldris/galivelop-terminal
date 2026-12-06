@@ -12,4 +12,6 @@ fn main() {
     let texto = sin_gpu::mensaje(Idioma::del_sistema());
     guardia.instalar(move || sin_gpu::avisar_y_salir(&texto));
     launch(gvterm::lanzamiento(&guardia));
+    // La ventana se cerró: una orden `claude` colgada no se queda viva, huérfana (H12).
+    gvterm_nucleo::ejecutor::matar_hijos();
 }

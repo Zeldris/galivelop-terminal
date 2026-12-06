@@ -71,10 +71,15 @@ impl Ejecutor for Compartido {
             orden.starts_with("claude plugin install") || orden.starts_with("claude plugin update");
         let lectura_rota = orden.contains("list") && *falso.no_lee.lock().unwrap();
         if lectura_rota || (cambia && falso.falla) {
+            let detalle = format!("{}disco lleno", "una línea más\n".repeat(falso.lineas));
+            // El detalle de una orden fallida sale recortado (H1): uno largo solo llega por un error de lanzarla.
+            if falso.lineas > 0 {
+                return Err(ErrorEjecutar::Io(detalle));
+            }
             return Ok(Salida {
                 codigo: Some(1),
                 stdout: String::new(),
-                stderr: format!("{}disco lleno", "una línea más\n".repeat(falso.lineas)),
+                stderr: detalle,
             });
         }
         if cambia {
@@ -372,6 +377,29 @@ fn en_una_ventana_estrecha_la_accion_baja_bajo_las_cifras() {
             assert!(a[0] >= 0. && a[2] <= 420., "desborda: {a:?}");
         }
     }
+}
+
+#[test]
+fn en_la_ventana_minima_la_cabecera_no_se_pisa() {
+    let ancho = gvterm::ANCHO_MINIMO as f32;
+    let mut prueba = abrir_a(&Arc::new(Falso::con(Some("0.1.0"))), Idioma::Es, ancho);
+    esperar(&mut prueba, "0.2.0");
+    asentar(&mut prueba);
+    let titulo = area(&prueba, "GALIVELOP TERMINAL");
+    let es = area(&prueba, "ES");
+    let en = area(&prueba, "EN");
+    // El grupo de idiomas empieza el relleno del botón y el del grupo antes que «ES»: entre el título y ese borde,
+    // al menos el espacio de la cabecera.
+    assert!(
+        es[0] - tema::ESP_12 - tema::ESP_4 - titulo[2] >= tema::ESP_24,
+        "{titulo:?} junto a {es:?}"
+    );
+    assert!(en[2] <= ancho, "desborda: {en:?}");
+    let version = area(&prueba, "0.2.0");
+    assert!(
+        version[3] - version[1] < 2. * tema::TAM_CIFRA * 1.4,
+        "versión partida: {version:?}"
+    );
 }
 
 #[test]

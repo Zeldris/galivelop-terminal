@@ -166,6 +166,46 @@ test('un aviso con un id que el registro no tiene sale como desconocido, con el 
   expect(await m.texto(160, /^✓ terminado$/)).toBeTruthy()
 })
 
+test('H10: un shell cortado al reanudar (completed con exit code -1) sale «✗ falló», y la fila desconocida con tiempo «—»', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
+  await m.reloj.advance(90_000)
+  const leer = async () => {
+    const v = await $.ui.mount(pane(160))
+    const t = ((await v.findAll({ type: 'Text' })) as any[]).map(x => String(x.text ?? x.props.children))
+    await v.unmount()
+    return t
+  }
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 2)'))
+  await m.turno()
+  const antes = (await leer()).filter(x => x === '—').length
+  await m.fin(aviso('zz9', 'completed', 'Background command "make" completed (exit code -1)'))
+  await m.turno()
+  const textos = await leer()
+  expect(textos.filter(x => x === '✗ falló').length).toBe(2)
+  expect(textos.includes('✓ terminado')).toBe(false)
+  expect(textos.includes('1m30')).toBe(true)
+  // La fila desconocida suma un «—» (su tiempo) y no un «0s».
+  expect(textos.filter(x => x === '—').length).toBe(antes + 1)
+  expect(textos.includes('0s')).toBe(false)
+})
+
+test('la descripción de 80 se corta sin partir un emoji', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'x'.repeat(79) + '🚀 más', run_in_background: true } as any)
+  await m.turno()
+  expect(await m.texto(400, new RegExp('^' + 'x'.repeat(79) + '🚀$', 'u'))).toBeTruthy()
+})
+
+test('el código de salida es el del final del resumen, no uno de la descripción del shell', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: "grep 'exit code 1' log", description: 'Busca' } as any)
+  await m.fin(aviso('b1', 'completed', `Background command "grep 'exit code 1' log" completed (exit code 0)`))
+  await m.turno()
+  expect(await m.texto(160, /^✓ terminado$/)).toBeTruthy()
+  expect(await m.texto(160, /^✗ falló$/)).toBeFalsy()
+})
+
 test('el aviso de un subagente de la lista no toca el registro', async ($, on) => {
   const ag = { id: 'a1', description: 'sub', label: 'a1', type: 'gw-worker', status: 'completed', model: 'x', tokenCount: 0, startTime: 0 }
   const m = montar($, on, {}, [ag])

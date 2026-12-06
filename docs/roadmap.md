@@ -78,13 +78,30 @@ Lo anterior, probado en máquinas reales y publicado.
 | T24 | Barrido de `usoIA` y el sondeo de modelos de IA en `mod/hooks/register.tsx` (retro de la 0.3.0, P3): `--think` con valor por omisión, `palabrasDe` dentro de un heredoc, envoltorios con opciones (`timeout 60`, `env X=y`, `nice -n 5`, `sudo -u x`), palabras entre comillas que empiezan por `<` o `>`, `hostOllama` con host vacío, `::1` y `[::]`, y un sondeo lento que borra las filas 60 s; cada uno con su test en rojo sin el arreglo (los leves de T23 en `docs/records/pending.md`) | hecho (2026-12-05) |
 | T25 | Instalador en Freya (Rust), como `galivelop-ade`, en lugar de Tauri v2 y React (decisión de la persona, 2026-12-05, Q-131): nuevo ADR que sustituye al [ADR 0003](adr/0003-instalador-con-tauri.md); se reaprovecha `installer/nucleo`; se rehacen la interfaz, sus tests (marca, textos, pantalla) y los comandos de `src-tauri`; empaquetado para Linux y Windows (hoy lo da Tauri) y qué pasa en máquinas sin GPU utilizable ([ADR 0006](adr/0006-instalador-con-freya.md)); Tauri y React salen cuando Freya lo cubre todo; ficha en [`docs/tasks/T25.md`](tasks/T25.md) | hecho (2026-12-06) |
 | T26 | El Instalador sigue el tema del sistema también en Linux (Q-137): winit no lo informa, así que se lee con `mundy`, que ya llega con freya-winit, como dependencia directa con versión exacta; después de T25 y antes de T13 | hecho (2026-12-06) |
-| T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema, que solo van desde la `v1.0.0`, y los avisos de paquetes sin firma, Q-67, y de que el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen, y de que, si la ventana del Instalador no se puede abrir (por la GPU, su controlador o el sistema), los Temas y el Mod se instalan a mano, ADR 0006), `CHANGELOG.md`, release y tag `v1.0.0` | pendiente |
+| T14 | Publicación: README (con «Descargar»: enlaces fijos de `releases/latest/download/` por sistema, que solo van desde la `v1.0.0`, y los avisos de paquetes sin firma, Q-67, y de que el AppImage pide `libfuse2`, que Ubuntu 22.04 y posteriores no traen, y de que, si la ventana del Instalador no se puede abrir (por la GPU, su controlador o el sistema), los Temas y el Mod se instalan a mano, ADR 0006), `CHANGELOG.md`, release y tag `v1.0.0` | hecho (2026-12-06) |
+
+## `1.0.1` — Arreglos de las pruebas manuales
+
+Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el parche (Q-140 a Q-142, 2026-12-06).
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T29 | Órdenes `claude` del Instalador (H1, H12): un fallo por falta de `git` se resume en una o dos líneas con el detalle plegado o recortado; las órdenes `claude` llevan plazo con error legible, mueren al cerrar la ventana y se lanzan con la carpeta de trabajo en el `HOME` | hecho (2026-12-07) |
+| T30 | Mod (H3, H10, H11): la Línea de estado quita trozos enteros por prioridad y conserva estado, rama acortada con `…` y % de límites; un shell con código de salida distinto de 0 sale `✗ falló` y una fila sin inicio conocido, `—`; el Siguiente paso mide caracteres anchos al recortar y lleva `…` siempre que se corte | hecho (2026-12-07) |
+| T31 | Ancho mínimo de la ventana del Instalador (H13), para que la cabecera no se monte ni la versión se parta | hecho (2026-12-07) |
+
+## `1.0.2` — Barrido del Mod
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T32 | Barrido de los leves de `docs/records/pending.md` que tocan `mod/hooks/register.tsx` (retro de la 1.0.1, R3): sensores dobles en `refrescarTemp`, paletas copiadas de `marca.md`, forma del id de tarea duplicada, último commit con varios ids, `/gvterm mini` y el Panel (dos), texto de `panelSinLleno`, compactaciones tras `/clear`, `trocear` con heredoc y Línea de estado por debajo de 40 columnas; la persona elige cuáles entran | pendiente |
 
 ## `1.1` — Barrido del Instalador
 
 | Id | Tarea | Estado |
 |---|---|---|
 | T27 | Barrido de los leves de `docs/records/pending.md` que tocan `installer/app/src/tema.rs`, `marca.rs` y `disposicion.rs` (retro de la 1.0.0, P1); la persona elige cuáles entran; cada uno con su test en rojo sin el arreglo | pendiente |
+| T28 | Datos que el Panel, la Línea de estado y el Instalador no muestran, de la revisión G1 a G12 de [`docs/pruebas-manuales.md`](pruebas-manuales.md) (decisión de la persona, 2026-12-06: lo que falta va a la 1.1.0): uso de los modelos locales (memoria, tokens por segundo, desde cuándo), si cuentan como Agentes, modelos locales y segundo plano en la Línea de estado, adelantado o atrasado respecto a `origin`, PR y CI con su commit, ritmo de los límites, falta para compactar en tokens, batería, RAM y disco, próxima ejecución de las programadas, pregunta más antigua y Temas ya aplicados; entran todos (G1 a G12, decisión de la persona, 2026-12-06); queda abierto si van en el Panel actual o en varias vistas (otras skills que saquen datos distintos), a decidir al llegar a ella y después de cerrar la 1.0.x | pendiente |
 
 ## Ideas
 

@@ -41,6 +41,8 @@ las crea una vez; desde entonces son del proyecto.
 - Revisión de fase 1 de una tarea: `/code-review --max-findings all` desde la sesión principal tras el `/clear` de
   cierre, no con un `gw-reviewer`, que solo lanza otro subagente y paga la revisión dos veces (~0,9 M en T23; retro de
   la 0.3.0, P2). Vale hasta que el flujo arregle F1.
+- Diff ya revisado por `gw-reviewer`: la sesión principal lee solo `git diff --stat` y el informe, no el diff
+  (releer `register.tsx` y `ejecutor.rs` arrastró ~165k en la 1.0.1; retro de la 1.0.1, O2).
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.
 
 ## Referencias medidas
