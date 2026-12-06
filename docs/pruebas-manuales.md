@@ -105,9 +105,9 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 ### Mod
 - [x] C11 Detecta el Mod: «sin dato» instalada, `1.0.0` publicada, botón INSTALAR y marca «sin instalar» (con `git` en el contenedor; sin él, H1). Claude
-- [ ] C12 Instalar el Mod (con `claude plugin`) en un `HOME` temporal. Claude
-- [ ] C13 Actualizar el Mod. Claude
-- [ ] C14 Quitar el Mod: confirmar, foco vuelve a Quitar. Claude / Persona
+- [!] C12 Instalar el Mod (AppImage, `HOME` temporal): `claude plugin install` funciona (`gvterm@gvterm 1.0.0` activo) y sale «Hecho», pero el bloque pasa a error y no refresca la versión instalada (H5). Claude
+- [ ] C13 Actualizar el Mod. Claude (bloqueado por H5: con el Mod instalado el bloque no muestra el estado)
+- [ ] C14 Quitar el Mod: confirmar, foco vuelve a Quitar. Claude / Persona (bloqueado por H5)
 - [!] C15 Sin `git` en el PATH el error es ilegible (H1); sin `claude` aún sin probar. Claude
 - [ ] C16 Orden `claude` colgada: el bloque ocupado tiene salida (pendiente conocido del paso 4). Claude
 
@@ -171,3 +171,4 @@ Cada fallo `[!]` se apunta aquí con su H<n>, el caso, lo que se vio y lo espera
 | H3 | B41 | La Línea de estado recorta cada trozo por igual: a 120 columnas pierde la rama y el % de la semana; a 80 deja «✓ li», «Sonnet», «5 h» sin porcentaje; a 40, casi nada legible | Quitar trozos enteros por prioridad (primero CPU/GPU y `/gvterm`, luego el modelo) y conservar siempre estado, rama y los % de límites, con la rama acortada con `…` | medio |
 | H4 | B40 | A 20 y 12 filas de alto el Panel se corta sin decir que falta contenido | Una marca (`… +n filas`) o pasar a `mini` cuando no cabe | leve |
 | H2 | C1, C17 | El binario de `cargo run` se compila en `gvterm-dev` (Arch, glibc 2.44) y no arranca en la Deck; dentro del contenedor no ve los emuladores ni `git` de la máquina | No es fallo del Instalador, pero limita la prueba: la detección real de emuladores y aplicar Temas hay que verlas con el AppImage o el `.deb` de la release (D1, D2) | entorno |
+| H5 | C12, C13, C14 | Con el Mod ya instalado, el bloque muestra «No se pudo leer el estado del Mod. No hay versión publicada. Detalle: el marketplace no publica la versión del Mod» y deja la instalada en «sin dato» y el botón INSTALAR; no hay forma de actualizar ni quitar desde el Instalador | `claude plugin list --available --json` deja fuera los plugins ya instalados (están en `installed`), así que `version_publicada` (`installer/nucleo/src/plugin.rs:144`) no encuentra el Mod y devuelve `None`. Hay que leer la versión del `plugin.json` del marketplace (o de `installed`) cuando falte en `available`; el test usa un falso que sí lo incluye | alto |
