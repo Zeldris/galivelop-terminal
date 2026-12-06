@@ -71,11 +71,11 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] B39 Panel a 160, 120, 96, 80, 70 y 50 columnas (ver B15). Claude
 - [~] B40 Alto de ventana bajo: a 20 filas el Panel se corta tras la cabecera de FLUJO y a 12 deja solo SESIÓN y Proyecto, sin aviso de que falta lo demás (H4); no pisa el prompt ni la Línea de estado. Claude
 - [!] B41 Línea de estado: entera a 130 columnas; a 120 pierde el nombre de la rama y el % de la semana; a 100, también CPU y GPU; a 80, 60 y 40 recorta cada trozo a ciegas («✓ li», «Sonne», «5 »), sin números (H3). Claude
-- [ ] B42 `/gvterm mini` a 80 y 40 columnas. Claude
+- [~] B42 `/gvterm mini` a 100, 60 y 40 columnas: alterna («Resumen quitado»); a 40 el aviso baja de línea y cabe. Pero a 60 el resumen no se ve tras abrirlo y quitarlo, y el contenido es solo «✓ lista │ $0.00» (sin límites ni rama): se anota para T28 (G13). Claude
 - [ ] B43 Tabla de segundo plano con 10 o más filas (varios modelos y shells): hace scroll o se recorta, sin romper el recuadro. Claude
 - [ ] B44 Nombres largos (rama de 60 caracteres, modelo de 50, Siguiente de 300) y caracteres anchos (tildes, CJK, emojis en el nombre de rama). Claude
-- [ ] B45 Sin repo git (carpeta cualquiera): Proyecto, Rama y Repo no fallan. Claude
-- [ ] B46 Sin `docs/handoff.md` ni la config del flujo: FLUJO sale vacío o explica por qué. Claude
+- [x] B45 Sin repo git: Proyecto con el nombre de la carpeta, Rama, Tarea y Repo en «—», sin errores; la Línea de estado omite la rama. Claude
+- [x] B46 Sin bitácora ni config del flujo: la columna FLUJO no sale. Claude
 - [ ] B47 Con `NO_COLOR` y con un terminal de 16 colores: el Panel sigue legible. Claude
 - [ ] B48 Local con modelo real y su uso: Tokens, Tiempo y Coste de las filas locales (hoy salen vacíos). Persona
 
@@ -150,6 +150,7 @@ Cosas que el Panel o la Línea de estado podrían mostrar y hoy no. Cada una es 
 - [ ] G9 Tareas programadas: cuándo es la próxima ejecución.
 - [ ] G10 Preguntas abiertas: solo la cuenta, no cuál es la más antigua.
 - [ ] G11 Instalador: no dice si el Mod instalado es el de la sesión (`--plugin-dir`) ni dónde está.
+- [ ] G13 `/gvterm mini` enseña muy poco (estado y coste): ¿incluir límites y rama?
 - [ ] G12 Instalador: no lista qué Temas están ya aplicados en cada emulador.
 
 ## Hallazgos
