@@ -95,11 +95,11 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] C1 `bash installer/cargo.sh run -p gvterm` compila y abre ventana (solo corre dentro de `gvterm-dev`: el binario pide glibc 2.44 y la Deck no la tiene, H2; el AppImage de la release sí corre en la Deck, y con él se prueban los Temas con `HOME=<carpeta temporal>`). Claude
 - [x] C2 Captura de la ventana: no sale en blanco; cabecera con marca, botón ES/EN, bloque del Mod y fichas de Temas. Claude (captura con `spectacle -b -n -f`)
 - [ ] C3 Tamaño mínimo y redimensionado: nada se corta. Persona
-- [ ] C4 Sin GPU (`sin_gpu.rs`): arranca con el render por software. Claude
-- [ ] C5 Cerrar la ventana termina el proceso. Claude
+- [x] C4 Sin GPU (`sin_gpu.rs`): con Vulkan, EGL y GLX ocultos (`VK_ICD_FILENAMES`, `__EGL_VENDOR_LIBRARY_FILENAMES`, `__GLX_VENDOR_LIBRARY_NAME` a nada; AppImage) abre la ventana entera sin cargar ningún controlador (ni `vulkan_radeon` ni `radeonsi` en `/proc/<pid>/maps`): dibuja por software. Claude
+- [x] C5 Cerrar la ventana (script de KWin, `closeWindow`) termina la app y el AppImage, con salida 0. Con una orden `claude` colgada, no (H12). Claude
 
 ### Idioma y tema
-- [ ] C6 Idioma por el del sistema (`LANG=es_ES.UTF-8` y `LANG=en_US.UTF-8`). Claude
+- [x] C6 Idioma por el del sistema: con `LANG=en_US.UTF-8` todo en inglés y EN marcado; con `es_ES.UTF-8`, todo en español y ES marcado. Claude
 - [ ] C7 Botón ES/EN de la cabecera cambia todos los textos. Persona (clic)
 - [ ] C8 Tema claro y oscuro siguen el del sistema en Linux (T26, `mundy`). Persona
 - [ ] C9 Cambiar el tema del sistema con la ventana abierta se refleja. Persona
@@ -111,7 +111,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [ ] C13 Actualizar el Mod. Claude (bloqueado por H5: con el Mod instalado el bloque no muestra el estado)
 - [ ] C14 Quitar el Mod: confirmar, foco vuelve a Quitar. Claude / Persona (bloqueado por H5)
 - [!] C15 Sin `git` en el PATH el error es ilegible (H1); sin `claude` aún sin probar. Claude
-- [ ] C16 Orden `claude` colgada: el bloque ocupado tiene salida (pendiente conocido del paso 4). Claude
+- [!] C16 Orden `claude` colgada (falso en el `PATH` con `sleep 600`): el bloque se queda en «Comprobando el estado…» sin botón ni plazo (40 s mirados), y al cerrar la ventana la orden queda huérfana y el AppImage no termina (H12). Claude
 
 ### Temas de terminal y disposición
 - [~] C17 Detecta los Emuladores: dentro del contenedor salen los cinco «no encontrado» y APLICAR avisa «Marca al menos un emulador» (bien); la detección con emuladores reales hay que verla fuera del contenedor (H2). Claude
@@ -119,8 +119,8 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] C19 Kitty (AppImage, `HOME` temporal, ejecutable falso en el `PATH`): añade `include galivelop-dark.conf` y conserva lo previo. Claude
 - [x] C20 Alacritty (idem): añade `galivelop-dark.toml` y un `import` en `[general]`, con la ruta absoluta del `HOME`; conserva `[font]`. Claude
 - [x] C21 Ghostty (idem): crea `themes/Galivelop Dark` y añade `theme = Galivelop Dark`; conserva lo previo. Claude
-- [ ] C22 Idem GNOME Terminal (`dconf`). Claude
-- [x] C23 Quitar el Tema (Konsole, Kitty, Alacritty, Ghostty; AppImage): pide confirmar y deja cada config idéntica al original, sin los archivos del Tema; Konsole sin config previa queda sin `konsolerc`. GNOME (C22) sin probar: no hay `dconf` de prueba. Claude
+- [x] C22 GNOME Terminal (AppImage por X11, `dbus-run-session` con `HOME` y `XDG_RUNTIME_DIR` temporales, `gnome-terminal` falso y un perfil «Mío» previo): Aplicar añade el perfil «Galivelop Dark» a la lista, lo pone por defecto y conserva «Mío»; Quitar pide confirmar, deja `dconf dump /` idéntico al original y el foco vuelve a QUITAR. Claude
+- [x] C23 Quitar el Tema (Konsole, Kitty, Alacritty, Ghostty; AppImage): pide confirmar y deja cada config idéntica al original, sin los archivos del Tema; Konsole sin config previa queda sin `konsolerc`. GNOME, en C22. Claude
 - [ ] C24 Aplicar con el emulador abierto: se ve el cambio real. Persona
 - [ ] C25 Fichas de Temas y de disposición: foco con teclado, orden de tabulación. Persona
 - [ ] C26 Desplazamiento de la pantalla (`desplazable.rs`) con ratón y teclado. Persona
@@ -180,3 +180,4 @@ Cada fallo `[!]` se apunta aquí con su H<n>, el caso, lo que se vio y lo espera
 | H9 | B30 | Una tarea programada recurrente muestra `↻ en 7s` hasta su primer disparo; después la columna Tiempo se queda en `↻` sin la próxima hora, aunque sigue disparando cada minuto | `↻ en <tiempo>` hasta el siguiente disparo, siempre | leve |
 | H10 | B31 | Un shell cortado al reanudar la sesión (aviso `completed` con `exit code -1`) sale como `✓` terminado y con `0s`, porque la fila se crea con el aviso | Un código de salida distinto de 0 como `✗ falló`; el tiempo de una fila desconocida, `—` en vez de `0s` | leve |
 | H11 | B44 | Un Siguiente paso con CJK y emojis se corta a 140 y 80 columnas sin `…` y con espacios de relleno antes del borde (a 50 sí lleva `…`); con texto ASCII sale bien (B22) | Medir el ancho con caracteres anchos al recortar, y `…` siempre que se corte | leve |
+| H12 | C16 | Con una orden `claude` colgada, el bloque del Mod se queda en «Comprobando el estado…» sin plazo ni forma de cancelar; al cerrar la ventana la orden sigue viva, huérfana, y como su carpeta de trabajo está dentro del montaje del AppImage (`/tmp/.mount_…/usr`) el AppImage tampoco termina | Un plazo para las órdenes `claude` con un error legible; matar las órdenes hijas al cerrar; lanzarlas con la carpeta de trabajo en el `HOME` | medio |
