@@ -118,7 +118,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 ## Hallazgos
 
-Cada fallo `[!]` se apunta aquí con su H<n>, el caso, lo que se vio y lo esperado. Al final se decide qué entra en T27 o en una `1.0.1`.
+Cada fallo `[!]` se apunta aquí con su H<n>, el caso, lo que se vio y lo esperado. Los arreglos van a la `1.0.1` (si se llena, a la `1.0.2` y así); los evolutivos, a la `1.1.0` (decisión de la persona, 2026-12-06).
 
 | Id | Caso | Qué se vio | Esperado | Gravedad |
 |---|---|---|---|---|
