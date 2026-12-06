@@ -2,10 +2,14 @@
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(unix)]
+use std::time::Instant;
 
 use gvterm_nucleo::acciones;
-use gvterm_nucleo::ejecutor::{Ejecutor, EjecutorSistema, ErrorEjecutar, Salida};
+#[cfg(unix)]
+use gvterm_nucleo::ejecutor::EjecutorSistema;
+use gvterm_nucleo::ejecutor::{Ejecutor, ErrorEjecutar, Salida};
 
 /// Responde por orden; `None` es una orden `claude` que no acaba a tiempo, o un `git` que no está.
 struct Falso(RefCell<VecDeque<Option<Salida>>>);
