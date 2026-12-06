@@ -1316,6 +1316,34 @@ export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number): Anchos
   return w
 }
 
+// Un trozo de la Línea de estado. `pega`: lo que lo separa del anterior de su grupo; `quita`: su prioridad al
+// faltar sitio (1 se quita antes; sin ella, no se quita nunca); `rama`: se acorta con «…» en vez de quitarse.
+export type TrozoLinea = { texto: string; color?: string; bold?: boolean; pega?: string; quita?: number; rama?: boolean }
+export const SEP_LINEA = ' │ '
+// La rama no baja de estas celdas mientras quede algo que quitar.
+export const RAMA_MIN = 16
+
+const anchoLinea = (grupos: TrozoLinea[][], rama: (x: TrozoLinea) => number) => {
+  const vivos = grupos.filter(g => g.length > 0)
+  return vivos.reduce((n, g, i) => n + (i > 0 ? anchoTexto(SEP_LINEA) : 0)
+    + g.reduce((m, x, k) => m + (k > 0 ? anchoTexto(x.pega ?? '') : 0) + (x.rama ? rama(x) : anchoTexto(x.texto)), 0), 0)
+}
+
+// Qué sale en la Línea de estado con `ancho` columnas: se quitan trozos enteros por prioridad (los de `quita` 1, luego
+// 2…) hasta que cabe con la rama en RAMA_MIN celdas; la rama se queda con lo que sobre, acortada con «…». Los trozos
+// sin `quita` (la espera, la rama y los % de límites) no se quitan. Los grupos vacíos no salen.
+export function elegirLinea(grupos: TrozoLinea[][], ancho: number): TrozoLinea[][] {
+  let quedan = grupos.map(g => g.slice())
+  const prioridades = [...new Set(grupos.flat().map(x => x.quita).filter((q): q is number => q !== undefined))].sort((a, b) => a - b)
+  for (const p of prioridades) {
+    if (anchoLinea(quedan, x => Math.min(anchoTexto(x.texto), RAMA_MIN)) <= ancho) break
+    quedan = quedan.map(g => g.filter(x => x.quita !== p))
+  }
+  quedan = quedan.filter(g => g.length > 0)
+  const sobra = ancho - anchoLinea(quedan, () => 0)
+  return quedan.map(g => g.map(x => x.rama ? { ...x, texto: cortar(x.texto, Math.max(2, sobra)) } : x))
+}
+
 // Separador de los trozos del mini.
 export const SEP_MINI = ' │ '
 
@@ -1798,35 +1826,38 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Pie bajo el prompt: una línea de resumen; el detalle, en el panel (/gvterm).
+  // Pie bajo el prompt: una línea de resumen; el detalle, en el panel (/gvterm). Sin sitio, quita trozos enteros
+  // por prioridad (elegirLinea) y acorta la rama con «…».
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     if (!foto.proyecto) {
       return next(e)
     }
     const { Box, Text } = $.ui.resolve(e)
     const { ctxPct, limites } = cifras()
-    const sep = <Text color={C.alga}> │ </Text>
     const esp = esperaAhora(e.props.isWorking)
-    return (
-      <Box flexDirection="row" height={1} overflow="hidden">
-        <Text bold color={C.acento}>◆ {foto.proyecto}</Text>
-        {foto.rama ? <Text color={C.tinta}> ⎇ {foto.rama}</Text> : null}
-        {sep}
-        <Text color={esp.color}>{esp.texto}</Text>
-        {sep}
-        <Text color={C.acento}>{nombreModelo(foto.modelo)}</Text>
-        {ctxPct !== undefined ? sep : null}
-        {ctxPct !== undefined ? <Text color={colorPorciento(ctxPct)}>ctx {Math.round(ctxPct)}%</Text> : null}
-        {limites.map(l => (
-          <Text key={'l' + l.nombre} color={colorPorciento(l.pct)}>  {l.nombre} {Math.round(l.pct)}%</Text>
-        ))}
-        {foto.temp.cpu !== null ? sep : null}
-        {foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>CPU {Math.round(foto.temp.cpu)}°</Text> : null}
-        {foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}> GPU {Math.round(foto.temp.gpu)}°</Text> : null}
-        {foto.sinSubir ? <Text color={C.ambar}>  {t().sinSubir(foto.sinSubir)}</Text> : null}
-        <Text color={C.alga}>   /gvterm</Text>
-      </Box>
-    )
+    const ancho = (e.props as { bodyColumns?: number }).bodyColumns || e.viewport?.columns || 120
+    const temp: TrozoLinea[] = []
+    if (foto.temp.cpu !== null) temp.push({ texto: `CPU ${Math.round(foto.temp.cpu)}°`, color: colorTemp(foto.temp.cpu), quita: 1 })
+    if (foto.temp.gpu !== null) temp.push({ texto: `GPU ${Math.round(foto.temp.gpu)}°`, color: colorTemp(foto.temp.gpu), pega: ' ', quita: 1 })
+    if (foto.sinSubir) temp.push({ texto: t().sinSubir(foto.sinSubir), color: C.ambar, pega: '  ', quita: 2 })
+    temp.push({ texto: '/gvterm', color: C.alga, pega: '   ', quita: 1 })
+    const grupos: TrozoLinea[][] = [
+      [{ texto: `◆ ${foto.proyecto}`, color: C.acento, bold: true, quita: 4 },
+        ...(foto.rama ? [{ texto: `⎇ ${foto.rama}`, color: C.tinta, pega: ' ', rama: true }] : [])],
+      [{ texto: esp.texto, color: esp.color }],
+      [{ texto: nombreModelo(foto.modelo), color: C.acento, quita: 3 }],
+      [...(ctxPct !== undefined ? [{ texto: `ctx ${Math.round(ctxPct)}%`, color: colorPorciento(ctxPct), quita: 5 }] : []),
+        ...limites.map(l => ({ texto: `${l.nombre} ${Math.round(l.pct)}%`, color: colorPorciento(l.pct), pega: '  ' }))],
+      temp,
+    ]
+    const dibujo = elegirLinea(grupos, ancho).flatMap((g, i) => [
+      ...(i > 0 ? [<Text key={'s' + i} color={C.alga}>{SEP_LINEA}</Text>] : []),
+      ...g.flatMap((x, k) => [
+        ...(k > 0 && x.pega ? [<Text key={`p${i}-${k}`}>{x.pega}</Text>] : []),
+        <Text key={`t${i}-${k}`} color={x.color} bold={x.bold}>{x.texto}</Text>,
+      ]),
+    ])
+    return <Box flexDirection="row" height={1} overflow="hidden">{dibujo}</Box>
   })
 
   // /gvterm mini: una fila sobre el prompt con la espera, el segundo plano por tipo, el contexto y el coste.
