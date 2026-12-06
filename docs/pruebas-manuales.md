@@ -46,11 +46,11 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] B14 `mini` con el Panel abierto: cierra el Panel y pone el resumen (T22). Falta ver la otra mitad: abrir el Panel con el mini puesto debe quitar el mini. Claude
 - [x] B15 Anchos a 160, 120, 96, 80, 70 y 50 columnas (`tmux resize-window`): 4 columnas a 120 o más; a 96 y 80, dos y dos; a 70 y 50, una; la rama se recorta con `…` y no se corta nada. Claude
 - [ ] B16 Cerrar con la `✕` del recuadro. Persona (ratón)
-- [ ] B17 SESIÓN: Proyecto, Rama, Tarea, Repo (`✚n sin commit`, «sin subir» en ámbar), Modelo. Claude
-- [ ] B18 SESIÓN: en un worktree el Proyecto lleva el nombre del repo, no el id de la Tarea (T18). Claude (con `git worktree` temporal)
+- [~] B17 SESIÓN: Proyecto, Rama, Tarea, Repo y Modelo bien; `✚1 sin commit` y, en un worktree por delante de `origin/main`, `↑17 sin subir` (cuadra con git). El color ámbar no se comprobó. Claude
+- [x] B18 En un worktree `T99-prueba` el Proyecto sigue siendo `galivelop-terminal`, no el nombre de la carpeta. Claude
 - [x] B19 USO: tras una respuesta real salen Contexto ▰▰▱▱▱▱ 28 %, Tokens 47k/167k, Coste $0.11 y Caché ✓ 1h00; antes de ella, «—» y $0.00. Claude (la respuesta fue un `clear` mío mandado al prompt por error)
-- [ ] B20 LÍMITES: barras ▰▱ y «↻ tiempo» coherentes con la Línea de estado. Claude
-- [ ] B21 MÁQUINA: CPU, GPU y Agentes. Claude
+- [x] B20 LÍMITES: 5 h y semana del Panel (75 %, 96 %, con barras y «↻ tiempo») coinciden con la Línea de estado. Claude
+- [x] B21 MÁQUINA: CPU y GPU iguales a la Línea de estado; Agentes «ninguno» sin agentes. Claude
 
 ### FLUJO (T12)
 - [ ] B22 Siguiente paso se lee de `docs/handoff.md` y se recorta bien si es largo. Claude
