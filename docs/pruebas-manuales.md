@@ -33,9 +33,9 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [~] B3 Con el diálogo de permiso abierto la Línea de estado desaparece (Claude Code ocupa su sitio): no se puede ver si dice «espera» (H6). Claude
 - [~] B4 Igual con `AskUserQuestion`: sin Línea de estado mientras la pregunta está abierta (H6). Claude
 - [!] B5 Con un `sleep` en segundo plano sale `● espera: 2.º plano` y vuelve a `✓ lista` al acabar, pero mientras dura faltan proyecto, rama, `ctx`, `semana` y la temperatura de GPU (H7). Claude
-- [ ] B6 Aviso de límite (5 h / semana) con porcentaje alto: color de nivel correcto (T9). Claude
-- [ ] B7 Temperatura CPU/GPU se actualiza y sale con `k10temp`/`amdgpu` en la Deck (T15). Claude
-- [ ] B8 Toasts: el mismo aviso por `prompt.submit` y `session.append` sale una sola vez. Claude
+- [~] B6 Con la semana al 94 % sale el toast «Límite semana al 94 %; se reinicia en 17h49» y los colores cambian por nivel (5 h al 63 % en ámbar, semana al 94 % en rosa). No se vieron el nivel bajo ni el 100 %: dependen de la cuenta real. Claude
+- [x] B7 Temperatura CPU/GPU: salen con `k10temp` y `amdgpu` de la Deck y cambian entre capturas (52°→79°). Claude
+- [x] B8 Con dos prompts seguidos el toast del límite sale una vez (0 apariciones tras el segundo). Claude
 
 ### Panel `/gvterm`
 - [x] B9 `/gvterm` abre el Panel con SESIÓN, USO, LÍMITES, MÁQUINA y FLUJO. Claude
