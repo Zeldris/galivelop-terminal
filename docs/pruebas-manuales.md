@@ -114,11 +114,11 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 ### Temas de terminal y disposición
 - [~] C17 Detecta los Emuladores: dentro del contenedor salen los cinco «no encontrado» y APLICAR avisa «Marca al menos un emulador» (bien); la detección con emuladores reales hay que verla fuera del contenedor (H2). Claude
 - [x] C18 Aplicar el Tema a Konsole con el AppImage de la release y un `HOME` temporal: crea `GalivelopDark.profile` y `.colorscheme` y pone `DefaultProfile` en `konsolerc`; un `konsolerc` previo conserva sus otras secciones. Claude
-- [ ] C19 Idem Kitty. Claude
-- [ ] C20 Idem Alacritty. Claude
-- [ ] C21 Idem Ghostty. Claude
+- [x] C19 Kitty (AppImage, `HOME` temporal, ejecutable falso en el `PATH`): añade `include galivelop-dark.conf` y conserva lo previo. Claude
+- [x] C20 Alacritty (idem): añade `galivelop-dark.toml` y un `import` en `[general]`, con la ruta absoluta del `HOME`; conserva `[font]`. Claude
+- [x] C21 Ghostty (idem): crea `themes/Galivelop Dark` y añade `theme = Galivelop Dark`; conserva lo previo. Claude
 - [ ] C22 Idem GNOME Terminal (`dconf`). Claude
-- [~] C23 Quitar el Tema (Konsole, AppImage): pide confirmar y deja `konsolerc` idéntico al original (`diff`) o lo borra si no existía. Falta Kitty, Alacritty y Ghostty (sus tests unitarios sí lo cubren); se pausó porque la persona usaba el ratón. Claude
+- [x] C23 Quitar el Tema (Konsole, Kitty, Alacritty, Ghostty; AppImage): pide confirmar y deja cada config idéntica al original, sin los archivos del Tema; Konsole sin config previa queda sin `konsolerc`. GNOME (C22) sin probar: no hay `dconf` de prueba. Claude
 - [ ] C24 Aplicar con el emulador abierto: se ve el cambio real. Persona
 - [ ] C25 Fichas de Temas y de disposición: foco con teclado, orden de tabulación. Persona
 - [ ] C26 Desplazamiento de la pantalla (`desplazable.rs`) con ratón y teclado. Persona
