@@ -13,6 +13,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - **Matar procesos:** nunca `pkill -f` ni `pgrep -f` con un patrón que aparezca en el propio comando (mata el comando). Usar `pkill -x`, o recorrer `/proc/<pid>/cmdline`.
 - **Instalador:** `bash installer/cargo.sh run -p gvterm` (dentro de `gvterm-dev`; el binario pide glibc 2.44 y no corre en la Deck). Captura con `spectacle -b -n -f -o <ruta>.png` y se lee con Read. El contenedor tiene `git` instalado a mano con `pacman`.
 - **Modelos locales:** hay un servidor real en `11434` sin modelos. Para probar con falsos, `OLLAMA_HOST=127.0.0.1:11435` y servidores en 11435 (Ollama, `/api/ps`), 8080 (llama.cpp, `/v1/models`) y 1234 (LM Studio, `/api/v0/models`, con `state: loaded`).
+- **La sesión probada sigue el flujo:** su gancho `Stop` le pide la bitácora y el push, y puede hacer commits con los cambios que haya sin subir. Subir lo propio antes de mandarle prompts, y acabar cada prompt con «ni commits, ni bitácora».
 - **Config del flujo:** el gancho rechaza comandos que nombren su archivo de configuración entero; usar `config.py get`.
 
 ## A. Base automática
@@ -61,9 +62,9 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 ### Tabla de trabajo en segundo plano (T10, T23, T24)
 - [x] B27 Subagente en marcha aparece con `● trabaja`, tokens, tiempo y coste; al acabar sale `✓ terminado` y la fila se oculta a los 30 s (medido: terminado a 47 s, sin fila a 77 s). Su shell hijo sale debajo con `↳` y acaba en `○ acabó`. Si el subagente termina con el hijo aún en marcha, su fila se oculta igual y el `↳` queda huérfano hasta que el aviso del hijo lo despierta (H8). Claude
-- [ ] B28 Shell en segundo plano (`run_in_background`). Claude
-- [ ] B29 Monitor. Claude
-- [ ] B30 Tarea programada (`CronCreate`). Claude
+- [x] B28 Shell en segundo plano (`run_in_background`): `sleep 20; exit 3` sale como `shell ● trabaja`, pasa a `✗ falló` a los 20 s y la fila se va unos 30 s después. Claude
+- [x] B29 Monitor: sale como `monitor ● trabaja` mientras dura el bucle (24 s) y luego `✓ terminado`; la fila se va unos 30 s después. Claude
+- [~] B30 Tarea programada (`CronCreate`, cada minuto): sale `programada ◌ programada ↻ en 7s` con la cuenta atrás, y al borrarla con `CronDelete` la fila se va en el acto. Tras el primer disparo la columna se queda en `↻` sin la próxima hora durante el resto de disparos (H9). Claude
 - [ ] B31 Registro propio entre sesiones (ADR 0004): cerrar y reabrir. Claude
 - [~] B32 Modelos de IA locales (T23): con servidores falsos de Ollama (`OLLAMA_HOST` en otro puerto), llama.cpp (8080) y LM Studio (1234, solo el modelo `loaded`) salen cuatro filas en SEGUNDO PLANO con «◌ reposo», y desaparecen al parar los servidores. Falta con un modelo real cargado y su uso. Hay un Ollama real en `11434` sin modelos. Persona
 - [ ] B33 `usoIA`: `ollama run`, `--think`, `timeout 60 ollama …`, `env X=y ollama …` (T24). Claude
@@ -175,3 +176,4 @@ Cada fallo `[!]` se apunta aquí con su H<n>, el caso, lo que se vio y lo espera
 | H6 | B3, B4 | Con el diálogo de permiso o de pregunta abierto no se dibuja la Línea de estado, así que el estado «espera» (T11) no se ve donde se debería | Que el aviso de espera sea visible también con el diálogo: título de la terminal, o decidir que no hace falta y quitar el caso del registro | medio (a decidir; puede ser límite de Claude Code) |
 | H7 | B5 | En `● espera: 2.º plano` la Línea de estado sale con huecos: sin proyecto, rama, `ctx`, `semana` ni temperatura de GPU, durante todo el trabajo en segundo plano (visto con `capture-pane -e`: el texto no está, no es de color) | Los mismos campos que en `✓ lista`; puede ser un fallo del repintado diferencial de Claude Code en `tmux`, a descartar en una terminal real | medio |
 | H8 | B27 | Un subagente que deja un shell en segundo plano y acaba su turno pasa a `✓ terminado` y su fila se oculta a los 30 s aunque el shell siga: la fila `↳ Run sleep 40 in background shell ● trabaja` queda sola, sin padre, hasta que el aviso del shell despierta al subagente y su fila vuelve como `● trabaja` | No ocultar la fila de un agente mientras tenga hijos en marcha (o subir el hijo a fila propia sin `↳`) | leve |
+| H9 | B30 | Una tarea programada recurrente muestra `↻ en 7s` hasta su primer disparo; después la columna Tiempo se queda en `↻` sin la próxima hora, aunque sigue disparando cada minuto | `↻ en <tiempo>` hasta el siguiente disparo, siempre | leve |
