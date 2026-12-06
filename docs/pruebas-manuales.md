@@ -31,16 +31,16 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 ### Panel `/gvterm`
 - [x] B9 `/gvterm` abre el Panel con SESIÓN, USO, LÍMITES, MÁQUINA y FLUJO. Claude
-- [ ] B10 `/gvterm` otra vez lo cierra (o lo mantiene; anotar qué hace). Claude
+- [x] B10 `/gvterm` otra vez lo cierra («Panel de GVTerm cerrado»): alterna abrir y cerrar. Claude
 - [ ] B11 `/gvterm full` fuera de la disposición fullscreen: mensaje honesto (T22). Claude
 - [ ] B12 `/gvterm mini`: resumen de una fila sobre el prompt (T21). Claude
 - [ ] B13 `/gvterm-full` y `/gvterm-mini` salen al autocompletar con su descripción (T22). Claude
 - [ ] B14 `mini` con el Panel abierto: mensaje de T22. Claude
-- [ ] B15 Anchos a 80, 96, 120 y 160 columnas (`tmux resize-window`): separación y alineación de columnas (T21). Claude
+- [x] B15 Anchos a 160, 120, 96, 80, 70 y 50 columnas (`tmux resize-window`): 4 columnas a 120 o más; a 96 y 80, dos y dos; a 70 y 50, una; la rama se recorta con `…` y no se corta nada. Claude
 - [ ] B16 Cerrar con la `✕` del recuadro. Persona (ratón)
 - [ ] B17 SESIÓN: Proyecto, Rama, Tarea, Repo (`✚n sin commit`, «sin subir» en ámbar), Modelo. Claude
 - [ ] B18 SESIÓN: en un worktree el Proyecto lleva el nombre del repo, no el id de la Tarea (T18). Claude (con `git worktree` temporal)
-- [ ] B19 USO: Contexto, Tokens, Coste y Caché cambian tras un prompt real corto. Claude
+- [x] B19 USO: tras una respuesta real salen Contexto ▰▰▱▱▱▱ 28 %, Tokens 47k/167k, Coste $0.11 y Caché ✓ 1h00; antes de ella, «—» y $0.00. Claude (la respuesta fue un `clear` mío mandado al prompt por error)
 - [ ] B20 LÍMITES: barras ▰▱ y «↻ tiempo» coherentes con la Línea de estado. Claude
 - [ ] B21 MÁQUINA: CPU, GPU y Agentes. Claude
 
@@ -57,7 +57,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [ ] B29 Monitor. Claude
 - [ ] B30 Tarea programada (`CronCreate`). Claude
 - [ ] B31 Registro propio entre sesiones (ADR 0004): cerrar y reabrir. Claude
-- [ ] B32 Modelo de IA local: con Ollama real en marcha sale con su modelo (T23). Persona (necesita Ollama real; Claude lo intenta si está instalado)
+- [~] B32 Modelos de IA locales (T23): con servidores falsos de Ollama (`OLLAMA_HOST` en otro puerto), llama.cpp (8080) y LM Studio (1234, solo el modelo `loaded`) salen cuatro filas en SEGUNDO PLANO con «◌ reposo», y desaparecen al parar los servidores. Falta con un modelo real cargado y su uso. Hay un Ollama real en `11434` sin modelos. Persona
 - [ ] B33 `usoIA`: `ollama run`, `--think`, `timeout 60 ollama …`, `env X=y ollama …` (T24). Claude
 
 ### Idioma y marca
@@ -66,6 +66,18 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [ ] B36 Textos del glosario (T8): «terminado», «Coste», «MÁQUINA». Claude
 - [ ] B37 Paleta oscura y clara de la marca (T9). Persona (a ojo)
 - [ ] B38 Sin emojis ni exclamaciones en ningún texto. Claude
+
+### Responsive y datos a la vista (terminal)
+- [x] B39 Panel a 160, 120, 96, 80, 70 y 50 columnas (ver B15). Claude
+- [ ] B40 Alto de ventana bajo (20 y 12 filas): el Panel y la Línea de estado no se pisan con el prompt. Claude
+- [ ] B41 Línea de estado a 80, 60 y 40 columnas: qué se recorta y en qué orden. Claude
+- [ ] B42 `/gvterm mini` a 80 y 40 columnas. Claude
+- [ ] B43 Tabla de segundo plano con 10 o más filas (varios modelos y shells): hace scroll o se recorta, sin romper el recuadro. Claude
+- [ ] B44 Nombres largos (rama de 60 caracteres, modelo de 50, Siguiente de 300) y caracteres anchos (tildes, CJK, emojis en el nombre de rama). Claude
+- [ ] B45 Sin repo git (carpeta cualquiera): Proyecto, Rama y Repo no fallan. Claude
+- [ ] B46 Sin `docs/handoff.md` ni la config del flujo: FLUJO sale vacío o explica por qué. Claude
+- [ ] B47 Con `NO_COLOR` y con un terminal de 16 colores: el Panel sigue legible. Claude
+- [ ] B48 Local con modelo real y su uso: Tokens, Tiempo y Coste de las filas locales (hoy salen vacíos). Persona
 
 ## C. Instalador (ventana Freya, `galivelop-terminal`)
 
@@ -103,6 +115,13 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [ ] C25 Fichas de Temas y de disposición: foco con teclado, orden de tabulación. Persona
 - [ ] C26 Desplazamiento de la pantalla (`desplazable.rs`) con ratón y teclado. Persona
 
+### Responsive del Instalador
+- [ ] C27 Ventana al tamaño mínimo (sin pasar de él) y a pantalla completa en 1280×800 (la Deck). Claude (`xdotool` o `kdotool` si hay) / Persona
+- [ ] C28 Ventana estrecha: las fichas de Temas pasan de 3 a 2 y a 1 columna; el bloque del Mod no se corta. Claude
+- [ ] C29 Escala de pantalla 100 %, 150 % y 200 % (`GDK_SCALE`/`WINIT_X11_SCALE_FACTOR`). Claude
+- [ ] C30 Textos largos en inglés y en español: ningún botón ni ficha desborda. Claude
+- [ ] C31 Mensajes de error largos (H1): caben, con scroll o recortados. Claude
+
 ## D. Paquetes y publicación
 
 - [ ] D1 Descargar el `.deb` de la release y comprobar `SHA256SUMS`. Claude
@@ -115,6 +134,23 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 - [-] E1 Los cinco Temas en su emulador real, oscuro y claro. Persona
 - [-] E2 Windows Terminal. Persona
+
+## G. Revisión de datos que quizá faltan (para decidir qué entra en la 1.1.0)
+
+Cosas que el Panel o la Línea de estado podrían mostrar y hoy no. Cada una es una pregunta para la persona, no un fallo.
+
+- [ ] G1 Modelos locales: no se ve memoria usada (VRAM/RAM), tokens por segundo ni desde cuándo está cargado; las columnas Tokens, Tiempo y Coste salen vacías.
+- [ ] G2 «Agentes ninguno» con cuatro modelos locales en la tabla: ¿los locales cuentan como agentes?
+- [ ] G3 Línea de estado: no muestra los modelos locales ni los trabajos en segundo plano (solo `trabajando +1` cuando los hay).
+- [ ] G4 Repo: «✚1 sin commit» no dice adelantado o atrasado respecto a `origin` ni si hay rama remota.
+- [ ] G5 Pull request y CI: «T13 CI ✓» no dice de qué commit ni enlaza al PR.
+- [ ] G6 Límites: la hora de reinicio solo está en el Panel (`↻1h42`); falta el ritmo (¿llegas al límite a este paso?).
+- [ ] G7 Contexto: no dice cuánto falta para la compactación en tokens, solo el porcentaje.
+- [ ] G8 Máquina: batería y carga (la Deck), RAM, disco y red no salen; solo CPU y GPU.
+- [ ] G9 Tareas programadas: cuándo es la próxima ejecución.
+- [ ] G10 Preguntas abiertas: solo la cuenta, no cuál es la más antigua.
+- [ ] G11 Instalador: no dice si el Mod instalado es el de la sesión (`--plugin-dir`) ni dónde está.
+- [ ] G12 Instalador: no lista qué Temas están ya aplicados en cada emulador.
 
 ## Hallazgos
 
