@@ -140,6 +140,22 @@ fn version_de_plugin_json(carpeta: &Path, fuente: &str) -> Option<String> {
     cadena(&v, "version")
 }
 
+/// Versión del Mod según el `marketplace.json` de la copia local: `claude plugin list --available` no devuelve los
+/// plugins ya instalados, y sin esto el Instalador no sabría la versión publicada con el Mod puesto.
+fn version_desde_marketplace_json(carpeta: &Path) -> Option<String> {
+    let ruta = carpeta.join(".claude-plugin").join("marketplace.json");
+    let v: Value = serde_json::from_str(&std::fs::read_to_string(ruta).ok()?).ok()?;
+    let entrada = v
+        .get("plugins")?
+        .as_array()?
+        .iter()
+        .find(|e| cadena(e, "name").as_deref() == Some(MARKETPLACE))?;
+    cadena(entrada, "version").or_else(|| {
+        let fuente = entrada.get("source")?.as_str()?;
+        version_de_plugin_json(carpeta, fuente)
+    })
+}
+
 /// Versión publicada del Mod, tras refrescar el marketplace.
 pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> {
     asegurar_marketplace(ej)?;
@@ -152,7 +168,8 @@ pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> 
         .flatten()
         .find(|e| cadena(e, "pluginId").as_deref() == Some(ID_PLUGIN));
     let Some(entrada) = entrada else {
-        return Ok(None);
+        // Ya instalado: no sale en `available`; se lee del marketplace local.
+        return Ok(marketplace_anadido(ej)?.and_then(|c| version_desde_marketplace_json(&c)));
     };
     if let Some(version) = cadena(entrada, "version") {
         return Ok(Some(version));
@@ -402,8 +419,38 @@ mod tests {
             ok(MARKETPLACE_ANADIDO),
             ok(""),
             ok(r#"{"installed":[],"available":[]}"#),
+            ok(MARKETPLACE_ANADIDO),
         ]);
         assert_eq!(version_publicada(&ej), Ok(None));
+    }
+
+    /// H5: con el Mod ya instalado, `available` no lo trae; la versión sale del marketplace local.
+    #[test]
+    fn publicada_con_el_mod_ya_instalado_sale_del_marketplace_local() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".claude-plugin")).unwrap();
+        std::fs::write(
+            dir.path().join(".claude-plugin/marketplace.json"),
+            r#"{"name":"gvterm","plugins":[{"name":"gvterm","source":"./mod"}]}"#,
+        )
+        .unwrap();
+        std::fs::create_dir_all(dir.path().join("mod/.claude-plugin")).unwrap();
+        std::fs::write(
+            dir.path().join("mod/.claude-plugin/plugin.json"),
+            r#"{"name":"gvterm","version":"1.0.0"}"#,
+        )
+        .unwrap();
+        let listado = format!(
+            r#"[{{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":{}}}]"#,
+            serde_json::to_string(dir.path().to_str().unwrap()).unwrap()
+        );
+        let ej = EjecutorFalso::new(vec![
+            ok(&listado),
+            ok(""),
+            ok(r#"{"installed":[{"id":"gvterm@gvterm","version":"1.0.0"}],"available":[]}"#),
+            ok(&listado),
+        ]);
+        assert_eq!(version_publicada(&ej), Ok(Some("1.0.0".to_string())));
     }
 
     #[test]
