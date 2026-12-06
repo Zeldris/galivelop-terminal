@@ -8,6 +8,7 @@ use serde_json::Value;
 use std::cmp::Ordering;
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 pub const FUENTE_MARKETPLACE: &str = "Zeldris/galivelop-terminal";
 pub const MARKETPLACE: &str = "gvterm";
@@ -31,6 +32,66 @@ pub enum ErrorMod {
     VersionInvalida(String),
     /// El Mod está instalado pero el marketplace no publica su versión: no se puede decir si hay actualización.
     SinVersionPublicada,
+    /// `claude` falló porque no encuentra `git` (H1).
+    SinGit {
+        orden: String,
+        salida: String,
+    },
+    /// `claude` no acabó en su plazo y se paró (H12).
+    Plazo {
+        orden: String,
+        segundos: u64,
+    },
+}
+
+/// Plazo de las órdenes `claude` que solo leen.
+pub const PLAZO_LECTURA: Duration = Duration::from_secs(60);
+/// Plazo de las que instalan, actualizan o añaden el marketplace: clonan con `git`.
+pub const PLAZO_CAMBIO: Duration = Duration::from_secs(300);
+
+/// Lo que cabe del detalle de una orden fallida: la salida de `claude` puede traer líneas enteras de `git` (H1).
+const DETALLE_LINEAS: usize = 3;
+const DETALLE_CARACTERES: usize = 240;
+
+/// Las primeras líneas no vacías de `salida`, unidas y recortadas con `…` si sobra algo.
+fn recortar(salida: &str) -> String {
+    let lineas: Vec<&str> = salida
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    let mut texto = lineas
+        .iter()
+        .take(DETALLE_LINEAS)
+        .copied()
+        .collect::<Vec<_>>()
+        .join(" / ");
+    let mut cortado = lineas.len() > DETALLE_LINEAS;
+    if texto.chars().count() > DETALLE_CARACTERES {
+        texto = texto.chars().take(DETALLE_CARACTERES).collect();
+        cortado = true;
+    }
+    if cortado {
+        texto.push('…');
+    }
+    texto
+}
+
+/// Si la salida de `claude` dice que no encuentra `git`: lo da Node (`spawn git ENOENT`) o el shell.
+fn falta_git(salida: &str) -> bool {
+    let s = salida.to_lowercase();
+    [
+        "spawn git enoent",
+        "git: not found",
+        "git: command not found",
+        "git: orden no encontrada",
+        "git: no se encontró la orden",
+        "'git' is not recognized",
+        "\"git\" no se reconoce",
+        "'git' no se reconoce",
+    ]
+    .iter()
+    .any(|m| s.contains(m))
 }
 
 impl fmt::Display for ErrorMod {
@@ -45,7 +106,17 @@ impl fmt::Display for ErrorMod {
                 salida,
             } => {
                 let c = codigo.map_or("sin código".to_string(), |c| c.to_string());
-                write!(f, "la orden `{orden}` falló ({c}): {}", salida.trim())
+                write!(f, "la orden `{orden}` falló ({c}): {}", recortar(salida))
+            }
+            ErrorMod::SinGit { orden, salida } => {
+                write!(
+                    f,
+                    "`{orden}` no encuentra git en el PATH: {}",
+                    recortar(salida)
+                )
+            }
+            ErrorMod::Plazo { orden, segundos } => {
+                write!(f, "`{orden}` no acabó en {segundos} s y se paró")
             }
             ErrorMod::Json { orden, detalle } => {
                 write!(
@@ -68,11 +139,19 @@ fn texto_orden(args: &[&str]) -> String {
     format!("claude {}", args.join(" "))
 }
 
-fn claude(ej: &dyn Ejecutor, args: &[&str]) -> Result<Salida, ErrorMod> {
-    let s = ej.ejecutar("claude", args).map_err(|e| match e {
-        ErrorEjecutar::NoEncontrado(_) => ErrorMod::SinClaude,
-        ErrorEjecutar::Io(d) => ErrorMod::Io(d),
-    })?;
+/// Lanza `claude` con `args` y lo para si pasa de `plazo`: una orden colgada no deja el bloque esperando para
+/// siempre (H12).
+fn claude(ej: &dyn Ejecutor, args: &[&str], plazo: Duration) -> Result<Salida, ErrorMod> {
+    let s = ej
+        .ejecutar_con_plazo("claude", args, plazo)
+        .map_err(|e| match e {
+            ErrorEjecutar::NoEncontrado(_) => ErrorMod::SinClaude,
+            ErrorEjecutar::Io(d) => ErrorMod::Io(d),
+        })?
+        .ok_or_else(|| ErrorMod::Plazo {
+            orden: texto_orden(args),
+            segundos: plazo.as_secs(),
+        })?;
     if s.exito() {
         Ok(s)
     } else {
@@ -81,6 +160,12 @@ fn claude(ej: &dyn Ejecutor, args: &[&str]) -> Result<Salida, ErrorMod> {
         } else {
             s.stderr
         };
+        if falta_git(&salida) {
+            return Err(ErrorMod::SinGit {
+                orden: texto_orden(args),
+                salida,
+            });
+        }
         Err(ErrorMod::Orden {
             orden: texto_orden(args),
             codigo: s.codigo,
@@ -90,7 +175,7 @@ fn claude(ej: &dyn Ejecutor, args: &[&str]) -> Result<Salida, ErrorMod> {
 }
 
 fn claude_json(ej: &dyn Ejecutor, args: &[&str]) -> Result<Value, ErrorMod> {
-    let s = claude(ej, args)?;
+    let s = claude(ej, args, PLAZO_LECTURA)?;
     serde_json::from_str(&s.stdout).map_err(|e| ErrorMod::Json {
         orden: texto_orden(args),
         detalle: e.to_string(),
@@ -126,7 +211,11 @@ pub fn marketplace_anadido(ej: &dyn Ejecutor) -> Result<Option<PathBuf>, ErrorMo
 /// Añade el marketplace solo si falta.
 pub fn asegurar_marketplace(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
     if marketplace_anadido(ej)?.is_none() {
-        claude(ej, &["plugin", "marketplace", "add", FUENTE_MARKETPLACE])?;
+        claude(
+            ej,
+            &["plugin", "marketplace", "add", FUENTE_MARKETPLACE],
+            PLAZO_CAMBIO,
+        )?;
     }
     Ok(())
 }
@@ -159,7 +248,11 @@ fn version_desde_marketplace_json(carpeta: &Path) -> Option<String> {
 /// Versión publicada del Mod, tras refrescar el marketplace.
 pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> {
     asegurar_marketplace(ej)?;
-    claude(ej, &["plugin", "marketplace", "update", MARKETPLACE])?;
+    claude(
+        ej,
+        &["plugin", "marketplace", "update", MARKETPLACE],
+        PLAZO_CAMBIO,
+    )?;
     let v = claude_json(ej, &["plugin", "list", "--available", "--json"])?;
     let entrada = v
         .get("available")
@@ -184,12 +277,12 @@ pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> 
 
 pub fn instalar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
     asegurar_marketplace(ej)?;
-    claude(ej, &["plugin", "install", ID_PLUGIN])?;
+    claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO)?;
     Ok(())
 }
 
 pub fn actualizar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
-    claude(ej, &["plugin", "update", ID_PLUGIN])?;
+    claude(ej, &["plugin", "update", ID_PLUGIN], PLAZO_CAMBIO)?;
     Ok(())
 }
 

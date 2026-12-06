@@ -1,8 +1,14 @@
 //! Lanzar programas externos, detrás de un trait para poder probar sin ellos.
 
+use std::collections::HashMap;
 use std::fmt;
-use std::io::{ErrorKind, Write};
-use std::process::{Command, Stdio};
+use std::io::{ErrorKind, Read, Write};
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Salida {
@@ -49,13 +55,168 @@ pub trait Ejecutor {
     fn ejecutar(&self, programa: &str, args: &[&str]) -> Result<Salida, ErrorEjecutar> {
         self.ejecutar_con_entrada(programa, args, "")
     }
+
+    /// Como [`Self::ejecutar`], pero si la orden no acaba en `plazo` se para y da `Ok(None)`. Los ejecutores
+    /// falsos no esperan a nada: por defecto es `ejecutar`.
+    fn ejecutar_con_plazo(
+        &self,
+        programa: &str,
+        args: &[&str],
+        _plazo: Duration,
+    ) -> Result<Option<Salida>, ErrorEjecutar> {
+        self.ejecutar(programa, args).map(Some)
+    }
 }
 
-/// Lanza procesos de verdad, con la entrada estándar que se le dé y la salida capturada.
+/// Las órdenes en marcha, para pararlas al cerrar la ventana (H12).
+type Vivos = Mutex<HashMap<u64, Arc<Mutex<Child>>>>;
+
+fn vivos() -> &'static Vivos {
+    static VIVOS: OnceLock<Vivos> = OnceLock::new();
+    VIVOS.get_or_init(Default::default)
+}
+
+static SIGUIENTE: AtomicU64 = AtomicU64::new(0);
+/// Tras [`matar_hijos`] no se lanza nada más: la ventana ya se cerró.
+static CERRADO: AtomicBool = AtomicBool::new(false);
+
+/// Lo que se espera a los tubos una vez acabado el hijo: un nieto que siga vivo puede tenerlos abiertos.
+const ESPERA_TUBOS: Duration = Duration::from_secs(2);
+const PASO_ESPERA: Duration = Duration::from_millis(20);
+
+/// Para el hijo y, en Unix, su grupo de procesos entero (lo que lanzó, como el `git` de `claude`).
+///
+/// En Windows solo se para el hijo: los suyos seguirían vivos (haría falta un Job Object). No retienen ningún
+/// montaje porque también arrancan en la carpeta personal.
+fn parar(hijo: &mut Child) {
+    #[cfg(unix)]
+    {
+        // Sin `libc`: la orden `kill` del sistema, con el grupo en negativo.
+        let _ = Command::new("kill")
+            .args(["-KILL", "--", &format!("-{}", hijo.id())])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    let _ = hijo.kill();
+}
+
+fn bloquear<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Para todas las órdenes en marcha y no deja lanzar más. La llama el binario al cerrarse la ventana: si no, una
+/// orden colgada sigue viva, huérfana (H12).
+pub fn matar_hijos() {
+    CERRADO.store(true, Ordering::SeqCst);
+    let hijos: Vec<_> = bloquear(vivos()).values().cloned().collect();
+    for hijo in hijos {
+        parar(&mut bloquear(&hijo));
+    }
+}
+
+/// La carpeta de trabajo de las órdenes: la personal. La del proceso puede estar dentro del montaje del AppImage
+/// (`/tmp/.mount_…`), y un hijo que se quedara allí no le dejaría terminar (H12).
+fn carpeta_personal() -> Option<PathBuf> {
+    let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var_os(var)
+        .map(PathBuf::from)
+        .filter(|p| p.is_dir())
+}
+
+/// Lee un tubo entero en otro hilo y manda lo leído al acabar.
+fn leer_aparte(mut tubo: impl Read + Send + 'static) -> mpsc::Receiver<Vec<u8>> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut datos = Vec::new();
+        let _ = tubo.read_to_end(&mut datos);
+        let _ = tx.send(datos);
+    });
+    rx
+}
+
+/// Lanza procesos de verdad, con la entrada estándar que se le dé y la salida capturada, desde la carpeta
+/// personal; [`matar_hijos`] los para.
 ///
 /// Pendiente de T13: en Windows, `claude` instalado con npm es `claude.cmd`, que
 /// `Command::new("claude")` no encuentra.
 pub struct EjecutorSistema;
+
+impl EjecutorSistema {
+    fn lanzar(
+        programa: &str,
+        args: &[&str],
+        entrada: &str,
+        plazo: Option<Duration>,
+    ) -> Result<Option<Salida>, ErrorEjecutar> {
+        let error = |e: std::io::Error| {
+            if e.kind() == ErrorKind::NotFound {
+                ErrorEjecutar::NoEncontrado(programa.to_string())
+            } else {
+                ErrorEjecutar::Io(e.to_string())
+            }
+        };
+        if CERRADO.load(Ordering::SeqCst) {
+            return Err(ErrorEjecutar::Io("la ventana se cerró".into()));
+        }
+        let mut orden = Command::new(programa);
+        orden
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        if let Some(casa) = carpeta_personal() {
+            orden.current_dir(casa);
+        }
+        // Su propio grupo, para pararlo con lo que lance.
+        #[cfg(unix)]
+        std::os::unix::process::CommandExt::process_group(&mut orden, 0);
+        let mut hijo = orden.spawn().map_err(error)?;
+        // Se escribe desde otro hilo y se cierra la entrada: con entradas grandes, escribir y leer a la vez
+        // evita que el hijo se bloquee con la salida llena.
+        let mut stdin = hijo.stdin.take().expect("stdin con pipe");
+        let datos = entrada.to_string();
+        std::thread::spawn(move || {
+            // Un hijo que cierra la entrada antes de tiempo (`BrokenPipe`) no es un error nuestro.
+            let _ = stdin.write_all(datos.as_bytes());
+        });
+        let stdout = leer_aparte(hijo.stdout.take().expect("stdout con pipe"));
+        let stderr = leer_aparte(hijo.stderr.take().expect("stderr con pipe"));
+
+        let id = SIGUIENTE.fetch_add(1, Ordering::SeqCst);
+        let hijo = Arc::new(Mutex::new(hijo));
+        bloquear(vivos()).insert(id, hijo.clone());
+        let limite = plazo.map(|p| Instant::now() + p);
+        let estado = loop {
+            let mut h = bloquear(&hijo);
+            match h.try_wait() {
+                Ok(Some(estado)) => break Ok(Some(estado)),
+                Ok(None) if limite.is_some_and(|l| Instant::now() >= l) => {
+                    parar(&mut h);
+                    let _ = h.wait();
+                    break Ok(None);
+                }
+                Ok(None) => {}
+                Err(e) => break Err(error(e)),
+            }
+            drop(h);
+            std::thread::sleep(PASO_ESPERA);
+        };
+        bloquear(vivos()).remove(&id);
+        let Some(estado) = estado? else {
+            return Ok(None);
+        };
+        let leido = |rx: mpsc::Receiver<Vec<u8>>| {
+            String::from_utf8_lossy(&rx.recv_timeout(ESPERA_TUBOS).unwrap_or_default()).into_owned()
+        };
+        Ok(Some(Salida {
+            codigo: estado.code(),
+            stdout: leido(stdout),
+            stderr: leido(stderr),
+        }))
+    }
+}
 
 impl Ejecutor for EjecutorSistema {
     fn ejecutar_con_entrada(
@@ -64,35 +225,16 @@ impl Ejecutor for EjecutorSistema {
         args: &[&str],
         entrada: &str,
     ) -> Result<Salida, ErrorEjecutar> {
-        let error = |e: std::io::Error| {
-            if e.kind() == ErrorKind::NotFound {
-                ErrorEjecutar::NoEncontrado(programa.to_string())
-            } else {
-                ErrorEjecutar::Io(e.to_string())
-            }
-        };
-        let mut hijo = Command::new(programa)
-            .args(args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(error)?;
-        // Se escribe desde otro hilo y se cierra la entrada: con entradas grandes, escribir y leer a la vez
-        // evita que el hijo se bloquee con la salida llena.
-        let mut stdin = hijo.stdin.take().expect("stdin con pipe");
-        let datos = entrada.to_string();
-        let escritor = std::thread::spawn(move || {
-            // Un hijo que cierra la entrada antes de tiempo (`BrokenPipe`) no es un error nuestro.
-            let _ = stdin.write_all(datos.as_bytes());
-        });
-        let salida = hijo.wait_with_output().map_err(error)?;
-        let _ = escritor.join();
-        Ok(Salida {
-            codigo: salida.status.code(),
-            stdout: String::from_utf8_lossy(&salida.stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&salida.stderr).into_owned(),
-        })
+        Ok(Self::lanzar(programa, args, entrada, None)?.expect("sin plazo no se para"))
+    }
+
+    fn ejecutar_con_plazo(
+        &self,
+        programa: &str,
+        args: &[&str],
+        plazo: Duration,
+    ) -> Result<Option<Salida>, ErrorEjecutar> {
+        Self::lanzar(programa, args, "", Some(plazo))
     }
 }
 
