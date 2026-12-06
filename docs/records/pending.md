@@ -129,3 +129,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T25 (flujo): el `pre-push` compila Freya desde cero en un worktree bajo `/tmp` (tmpfs de 7,3 GB con cuota) y falló con `Disk quota exceeded`; se subió con `TMPDIR` en `~/.cache/gw-tmp`. Arreglo posible: `worktreeDir` en `.claude/gw.json`. Para la retro.
 
 - T25 paso 7: `cada_resultado_sale_con_su_icono` (installer/app/tests/temas.rs:303) falló una vez en el check y pasó 3 de 3 sueltas y en la repetición: posible prueba intermitente; mirar si vuelve (retro).
+
+- Revisión de bloque de T25 (3c9a5ba..9c2c3cb, 0 aceptados; el importante, `npm install -g` sin setup-node, descartado: CI en verde en 9c2c3cb). Leves:
+  - Nada compara `plugin.json` ni el nombre de la rama `version/X.Y.0` con la versión de `installer/Cargo.toml` (`check_tag_version.py` solo compara el tag).
+  - El `AppRun` que `paquetes.yml` descarga de `apprun-old` no lleva suma comprobada (igual que lo haría cargo-packager).
+  - Sin comprobación de pantalla 960x720 y 420 px tras borrar `medir-pantalla.py`: ver si un test de Freya la cubre (T13).
