@@ -64,11 +64,19 @@ pub fn app_con(entorno: Entorno) -> impl Fn() -> Element + 'static {
     }
 }
 
+/// El ancho mínimo de la ventana (H13): lo pide la cabecera. Medido con la letra de la marca, el título acaba a
+/// 254 px y el grupo de idiomas ocupa 120 px con el margen derecho; con `ESP_24` entre ambos salen 398, que se
+/// redondea a 400. Por debajo, el título toca «ES» y la versión publicada se parte.
+pub const ANCHO_MINIMO: f64 = 400.0;
+/// El alto mínimo: el cuerpo se desplaza, así que basta con la cabecera (64 px) y una franja útil del cuerpo.
+pub const ALTO_MINIMO: f64 = 360.0;
+
 /// La ventana principal, con su tamaño de diseño, sobre el sistema de verdad.
 pub fn ventana() -> WindowConfig {
     WindowConfig::new(app_con(Entorno::del_sistema()))
         .with_title(textos::PRODUCTO)
         .with_size(tema::ANCHO_VENTANA, tema::ALTO_VENTANA)
+        .with_min_size(ANCHO_MINIMO, ALTO_MINIMO)
 }
 
 /// El arranque: la ventana principal, con la tipografía del cuerpo por defecto (las carga el componente raíz), y la
