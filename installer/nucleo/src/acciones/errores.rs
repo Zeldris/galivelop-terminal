@@ -29,6 +29,8 @@ impl From<ErrorMod> for ErrorComando {
             ErrorMod::Io(_) => "io",
             ErrorMod::VersionInvalida(_) => "version_invalida",
             ErrorMod::SinVersionPublicada => "sin_version_publicada",
+            ErrorMod::SinGit { .. } => "sin_git",
+            ErrorMod::Plazo { .. } => "plazo_agotado",
         };
         ErrorComando::new(tipo, e.to_string())
     }

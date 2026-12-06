@@ -71,10 +71,15 @@ impl Ejecutor for Compartido {
             orden.starts_with("claude plugin install") || orden.starts_with("claude plugin update");
         let lectura_rota = orden.contains("list") && *falso.no_lee.lock().unwrap();
         if lectura_rota || (cambia && falso.falla) {
+            let detalle = format!("{}disco lleno", "una línea más\n".repeat(falso.lineas));
+            // El detalle de una orden fallida sale recortado (H1): uno largo solo llega por un error de lanzarla.
+            if falso.lineas > 0 {
+                return Err(ErrorEjecutar::Io(detalle));
+            }
             return Ok(Salida {
                 codigo: Some(1),
                 stdout: String::new(),
-                stderr: format!("{}disco lleno", "una línea más\n".repeat(falso.lineas)),
+                stderr: detalle,
             });
         }
         if cambia {
