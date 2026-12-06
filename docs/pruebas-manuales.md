@@ -69,8 +69,8 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 ### Responsive y datos a la vista (terminal)
 - [x] B39 Panel a 160, 120, 96, 80, 70 y 50 columnas (ver B15). Claude
-- [ ] B40 Alto de ventana bajo (20 y 12 filas): el Panel y la Línea de estado no se pisan con el prompt. Claude
-- [ ] B41 Línea de estado a 80, 60 y 40 columnas: qué se recorta y en qué orden. Claude
+- [~] B40 Alto de ventana bajo: a 20 filas el Panel se corta tras la cabecera de FLUJO y a 12 deja solo SESIÓN y Proyecto, sin aviso de que falta lo demás (H4); no pisa el prompt ni la Línea de estado. Claude
+- [!] B41 Línea de estado: entera a 130 columnas; a 120 pierde el nombre de la rama y el % de la semana; a 100, también CPU y GPU; a 80, 60 y 40 recorta cada trozo a ciegas («✓ li», «Sonne», «5 »), sin números (H3). Claude
 - [ ] B42 `/gvterm mini` a 80 y 40 columnas. Claude
 - [ ] B43 Tabla de segundo plano con 10 o más filas (varios modelos y shells): hace scroll o se recorta, sin romper el recuadro. Claude
 - [ ] B44 Nombres largos (rama de 60 caracteres, modelo de 50, Siguiente de 300) y caracteres anchos (tildes, CJK, emojis en el nombre de rama). Claude
@@ -159,4 +159,6 @@ Cada fallo `[!]` se apunta aquí con su H<n>, el caso, lo que se vio y lo espera
 | Id | Caso | Qué se vio | Esperado | Gravedad |
 |---|---|---|---|---|
 | H1 | C15 | Con `git` fuera del PATH, el bloque del Mod vuelca «La orden falló.» con la línea entera de `git -c …` (más de 40 líneas) y la repite para el intento por SSH; no cabe y no se entiende | Un resumen de una o dos líneas («Falta `git`: instálalo y reintenta») y el detalle completo plegado o recortado | medio |
+| H3 | B41 | La Línea de estado recorta cada trozo por igual: a 120 columnas pierde la rama y el % de la semana; a 80 deja «✓ li», «Sonnet», «5 h» sin porcentaje; a 40, casi nada legible | Quitar trozos enteros por prioridad (primero CPU/GPU y `/gvterm`, luego el modelo) y conservar siempre estado, rama y los % de límites, con la rama acortada con `…` | medio |
+| H4 | B40 | A 20 y 12 filas de alto el Panel se corta sin decir que falta contenido | Una marca (`… +n filas`) o pasar a `mini` cuando no cabe | leve |
 | H2 | C1, C17 | El binario de `cargo run` se compila en `gvterm-dev` (Arch, glibc 2.44) y no arranca en la Deck; dentro del contenedor no ve los emuladores ni `git` de la máquina | No es fallo del Instalador, pero limita la prueba: la detección real de emuladores y aplicar Temas hay que verlas con el AppImage o el `.deb` de la release (D1, D2) | entorno |
