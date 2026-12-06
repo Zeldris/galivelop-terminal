@@ -472,7 +472,7 @@ async function anotar($: EngineInterface, cambio: (lista: Trabajo[]) => Trabajo[
   return cambio_
 }
 
-const primeraLinea = (x: unknown, tope = 80) => typeof x === 'string' ? x.trim().split('\n')[0].slice(0, tope) : ''
+const primeraLinea = (x: unknown, tope = 80) => typeof x === 'string' ? grafemas(x.trim().split('\n')[0]).slice(0, tope).join('') : ''
 
 // Altas y bajas por lo que devolvió la herramienta (la salida llega sin cambiar).
 // Devuelve true solo si dio de alta, de baja o cambió algo del registro.
@@ -540,7 +540,7 @@ const ESTADO_AVISO: Record<string, Trabajo['estado']> = {
 // reanudar la sesión) es un fallo, no un terminado.
 export function estadoAviso(status: string, resumen: string): Trabajo['estado'] | undefined {
   const estado = ESTADO_AVISO[status]
-  const codigo = /exit code (-?\d+)/i.exec(resumen)?.[1]
+  const codigo = /\(exit code (-?\d+)\)\s*$/i.exec(resumen)?.[1]
   return estado === 'completed' && codigo !== undefined && Number(codigo) !== 0 ? 'failed' : estado
 }
 
@@ -1262,26 +1262,58 @@ export function anchoCaracter(c: number): number {
     || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe6f) || (c >= 0xff00 && c <= 0xff60)
     || (c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1f64f) || (c >= 0x1f680 && c <= 0x1f6ff)
     || (c >= 0x1f900 && c <= 0x1f9ff) || (c >= 0x1fa70 && c <= 0x1faff) || (c >= 0x20000 && c <= 0x3fffd)
+    || (c >= 0x1f7e0 && c <= 0x1f7ff) || c === 0x1f004 || c === 0x1f0cf || c === 0x1f18e || (c >= 0x1f191 && c <= 0x1f19a)
+    || (c >= 0x1f200 && c <= 0x1f2ff)
     || EMOJI_BMP.has(c)
   return ancho ? 2 : 1
 }
 
+// Lo que se pega al carácter anterior sin ser otro grafema: marcas combinadas, selectores de variante, tono de piel,
+// la tecla («1️⃣») y las etiquetas de bandera.
+const pegado = (c: number) => (c >= 0x0300 && c <= 0x036f) || (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0x1f3fb && c <= 0x1f3ff)
+  || c === 0x20e3 || (c >= 0xe0020 && c <= 0xe007f) || (c >= 0xe0100 && c <= 0xe01ef)
+const regional = (c: number) => c >= 0x1f1e6 && c <= 0x1f1ff
+
+// Parte un texto en grafemas: un carácter con lo que se le pega, las uniones con ZWJ («👨‍👩‍👧») y las parejas de
+// banderas. No se parte nunca un emoji.
+export function grafemas(s: string): string[] {
+  const out: string[] = []
+  let unir = false
+  for (const ch of s) {
+    const c = ch.codePointAt(0) ?? 0
+    const ultimo = out[out.length - 1]
+    const previo = ultimo === undefined ? -1 : [...ultimo].slice(-1)[0]?.codePointAt(0) ?? -1
+    const bandera = ultimo !== undefined && regional(c) && regional(previo) && [...ultimo].length === 1
+    if (ultimo !== undefined && (unir || c === 0x200d || pegado(c) || bandera)) out[out.length - 1] = ultimo + ch
+    else out.push(ch)
+    unir = c === 0x200d
+  }
+  return out
+}
+
+// Celdas de un grafema: 2 los emojis compuestos (con U+FE0F, tono, tecla, ZWJ o bandera); si no, lo de su primer carácter.
+export function anchoGrafema(g: string): number {
+  const cs = [...g].map(ch => ch.codePointAt(0) ?? 0)
+  if (cs.length > 1 && cs.some(c => c === 0xfe0f || c === 0x200d || c === 0x20e3 || (c >= 0x1f3fb && c <= 0x1f3ff) || regional(c))) return 2
+  return anchoCaracter(cs[0] ?? 0)
+}
+
 export function anchoTexto(s: string): number {
   let n = 0
-  for (const ch of s) n += anchoCaracter(ch.codePointAt(0) ?? 0)
+  for (const g of grafemas(s)) n += anchoGrafema(g)
   return n
 }
 
-// Corta un texto a `ancho` celdas con «…» al final.
+// Corta un texto a `ancho` celdas con «…» al final, sin partir un grafema.
 export function cortar(s: string, ancho: number): string {
   if (anchoTexto(s) <= ancho) return s
   if (ancho <= 0) return ''
   let out = ''
   let n = 0
-  for (const ch of s) {
-    n += anchoCaracter(ch.codePointAt(0) ?? 0)
+  for (const g of grafemas(s)) {
+    n += anchoGrafema(g)
     if (n > ancho - 1) break
-    out += ch
+    out += g
   }
   return out + '…'
 }

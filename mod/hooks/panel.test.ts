@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { anchoTexto, anchosTabla, cortar, elegirLinea, SEP_LINEA, type TrozoLinea, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
+import { anchoTexto, anchosTabla, cortar, grafemas, elegirLinea, SEP_LINEA, type TrozoLinea, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
 import type { Celdas } from './register'
 
 // T21: la tabla de segundo plano del Panel (variante A), `/gvterm full` y `/gvterm mini` (M1).
@@ -148,8 +148,22 @@ test('H11: los emojis (🚀, ✅, ⚡) miden dos y las marcas que no ocupan, cer
   expect(anchoTexto('✅⚡')).toBe(4)
   expect(anchoTexto('🧪')).toBe(2)
   expect(anchoTexto('e\u0301')).toBe(1)
-  expect(anchoTexto('❤\ufe0f')).toBe(1)
+  expect(anchoTexto('❤\ufe0f')).toBe(2)
+  expect(anchoTexto('⚠️✔️')).toBe(4)
+  expect(anchoTexto('👨‍👩‍👧')).toBe(2)
+  expect(anchoTexto('👍🏽')).toBe(2)
+  expect(anchoTexto('1️⃣')).toBe(2)
+  expect(anchoTexto('🇪🇸')).toBe(2)
+  expect(anchoTexto('🟠🀄🃏🆎🆑🈁')).toBe(12)
   expect(anchoTexto('✓✗●◌◆⎇↻…')).toBe(8)
+})
+
+test('cortar no parte un grafema: ni una familia con ZWJ, ni un tono de piel, ni una tecla', () => {
+  for (const e of ['👨‍👩‍👧', '👍🏽', '1️⃣', '⚠️']) {
+    expect(cortar('ab' + e + 'cdefgh', 4)).toBe('ab…')
+  }
+  expect(cortar('ab👨‍👩‍👧cdefgh', 5)).toBe('ab👨‍👩‍👧…')
+  expect(grafemas('a👨‍👩‍👧b')).toEqual(['a', '👨‍👩‍👧', 'b'])
 })
 
 test('H11: un Siguiente paso con CJK y 🚀 se corta con «…» y sin pasarse del ancho a 140, 80 y 50', () => {

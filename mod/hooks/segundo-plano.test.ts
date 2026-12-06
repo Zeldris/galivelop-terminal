@@ -190,6 +190,22 @@ test('H10: un shell cortado al reanudar (completed con exit code -1) sale «✗ 
   expect(textos.includes('0s')).toBe(false)
 })
 
+test('la descripción de 80 se corta sin partir un emoji', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'x'.repeat(79) + '🚀 más', run_in_background: true } as any)
+  await m.turno()
+  expect(await m.texto(400, new RegExp('^' + 'x'.repeat(79) + '🚀$', 'u'))).toBeTruthy()
+})
+
+test('el código de salida es el del final del resumen, no uno de la descripción del shell', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: "grep 'exit code 1' log", description: 'Busca' } as any)
+  await m.fin(aviso('b1', 'completed', `Background command "grep 'exit code 1' log" completed (exit code 0)`))
+  await m.turno()
+  expect(await m.texto(160, /^✓ terminado$/)).toBeTruthy()
+  expect(await m.texto(160, /^✗ falló$/)).toBeFalsy()
+})
+
 test('el aviso de un subagente de la lista no toca el registro', async ($, on) => {
   const ag = { id: 'a1', description: 'sub', label: 'a1', type: 'gw-worker', status: 'completed', model: 'x', tokenCount: 0, startTime: 0 }
   const m = montar($, on, {}, [ag])
