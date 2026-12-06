@@ -905,3 +905,4 @@
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":23939,"cacheWrite":19727,"date":"2026-12-06","input":2,"model":"claude-sonnet-5-5","output":236,"recorded":"2026-12-06T18:56:30Z","refs":["T13"],"session":"0d3495a9"}
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":1339627,"cacheWrite":21018,"date":"2026-12-06","input":30,"model":"claude-sonnet-5-5","output":12003,"recorded":"2026-12-06T19:01:36Z","refs":["T13"],"session":"1adbbd22"}
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":546410,"cacheWrite":3791,"date":"2026-12-06","input":12,"model":"claude-sonnet-5-5","output":2939,"recorded":"2026-12-06T19:05:10Z","refs":["T28"],"session":"1adbbd22"}
+{"agent":"main","branch":"claude/pruebas-manuales","cacheRead":1044583,"cacheWrite":9063,"date":"2026-12-06","input":20,"model":"claude-sonnet-5-5","output":6258,"recorded":"2026-12-06T19:14:27Z","refs":["T13"],"session":"1adbbd22"}

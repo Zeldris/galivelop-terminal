@@ -7,6 +7,14 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 **Quién prueba:** *Claude* maneja la terminal (`tmux send-keys` / `capture-pane`) y las capturas de pantalla; *Persona* es lo que pide ojo humano o un dispositivo que Claude no ve.
 
+## Cómo se prueba aquí (trampas ya conocidas)
+
+- **Terminal:** `tmux new-session -d -s gvt -x 140 -y 50 -c "$PWD" "claude --plugin-dir $PWD/mod"`, `tmux send-keys` y `tmux capture-pane -p`; el ancho con `tmux resize-window -x N -y M`. No escribir nada en el prompt salvo `/gvterm…`: cualquier otro texto se manda al modelo y gasta cuota. Una carpeta nueva pide confianza (`Down`, `Enter`).
+- **Matar procesos:** nunca `pkill -f` ni `pgrep -f` con un patrón que aparezca en el propio comando (mata el comando). Usar `pkill -x`, o recorrer `/proc/<pid>/cmdline`.
+- **Instalador:** `bash installer/cargo.sh run -p gvterm` (dentro de `gvterm-dev`; el binario pide glibc 2.44 y no corre en la Deck). Captura con `spectacle -b -n -f -o <ruta>.png` y se lee con Read. El contenedor tiene `git` instalado a mano con `pacman`.
+- **Modelos locales:** hay un servidor real en `11434` sin modelos. Para probar con falsos, `OLLAMA_HOST=127.0.0.1:11435` y servidores en 11435 (Ollama, `/api/ps`), 8080 (llama.cpp, `/v1/models`) y 1234 (LM Studio, `/api/v0/models`, con `state: loaded`).
+- **Config del flujo:** el gancho rechaza comandos que nombren su archivo de configuración entero; usar `config.py get`.
+
 ## A. Base automática
 
 - [x] A1 `claude plugin validate .` (avisos, sin errores). Claude
