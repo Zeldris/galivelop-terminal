@@ -536,6 +536,14 @@ const ESTADO_AVISO: Record<string, Trabajo['estado']> = {
   completed: 'completed', failed: 'failed', killed: 'killed', stopped: 'killed',
 }
 
+// El estado de un aviso: un `completed` con código de salida distinto de 0 («exit code -1»: el shell se cortó al
+// reanudar la sesión) es un fallo, no un terminado.
+export function estadoAviso(status: string, resumen: string): Trabajo['estado'] | undefined {
+  const estado = ESTADO_AVISO[status]
+  const codigo = /exit code (-?\d+)/i.exec(resumen)?.[1]
+  return estado === 'completed' && codigo !== undefined && Number(codigo) !== 0 ? 'failed' : estado
+}
+
 const campo = (texto: string, nombre: string) =>
   new RegExp(`<${nombre}>([\\s\\S]*?)</${nombre}>`).exec(texto)?.[1].trim() ?? ''
 
@@ -550,12 +558,12 @@ async function oirAviso($: EngineInterface, texto: string) {
   const ahora = await $.clock.now()
   for (const bloque of bloques) {
     const id = campo(bloque, 'task-id')
-    const estado = ESTADO_AVISO[campo(bloque, 'status')]
+    const resumen = campo(bloque, 'summary')
+    const estado = estadoAviso(campo(bloque, 'status'), resumen)
     if (!id || !estado) continue
     if (agentes.some(a => a.id === id)) continue
     // Un subagente que ya no sale en la lista pero se vio: no es un trabajo desconocido.
     const noCrear = !sabeAgentes || vistos.has(id)
-    const resumen = campo(bloque, 'summary')
     await anotar($, l => {
       const q = l.find(x => x.id === id)
       if (!q) return noCrear ? l : [...l, { id, tipo: 'desconocido', desc: resumen || id, estado, inicio: ahora, fin: ahora }]
@@ -655,6 +663,8 @@ function tiempoTrabajo(x: Trabajo): string {
     const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? enTiempo(x.salta - foto.ahora) : ''
     return x.repite ? ('↻' + (falta ? ' ' + falta : '')) : falta
   }
+  // Una fila desconocida nace con su aviso de fin: no se sabe cuándo empezó.
+  if (x.tipo === 'desconocido') return '—'
   return duracion((x.fin ?? foto.ahora) - x.inicio)
 }
 
