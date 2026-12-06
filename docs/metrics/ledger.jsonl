@@ -970,3 +970,5 @@
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":239593,"cacheWrite":2035,"date":"2026-12-06","input":6,"model":"claude-haiku-5-5","output":343,"recorded":"2026-12-06T21:40:02Z","refs":["T13"],"session":"066496c7"}
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":163214,"cacheWrite":838,"date":"2026-12-06","input":4,"model":"claude-haiku-5-5","output":239,"recorded":"2026-12-06T21:40:51Z","refs":["T13"],"session":"066496c7"}
 {"agent":"main","branch":"claude/pruebas-manuales","cacheRead":3618328,"cacheWrite":52591,"date":"2026-12-06","input":132,"model":"claude-haiku-5-5","output":9138,"recorded":"2026-12-06T21:41:54Z","refs":["T13"],"session":"df85f43a"}
+{"agent":"main","branch":"claude/pruebas-manuales","cacheRead":230136,"cacheWrite":19795,"date":"2026-12-06","input":10,"model":"claude-haiku-5-5","output":965,"recorded":"2026-12-06T21:44:31Z","refs":["T13"],"session":"30b17b8c"}
+{"agent":"main","branch":"claude/pruebas-manuales","cacheRead":50351,"cacheWrite":636,"date":"2026-12-06","input":2,"model":"claude-haiku-5-5","output":387,"recorded":"2026-12-06T21:44:39Z","refs":["T13"],"session":"30b17b8c"}

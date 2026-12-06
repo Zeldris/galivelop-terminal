@@ -68,14 +68,14 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [~] B30 Tarea programada (`CronCreate`, cada minuto): sale `programada ◌ programada ↻ en 7s` con la cuenta atrás, y al borrarla con `CronDelete` la fila se va en el acto. Tras el primer disparo la columna se queda en `↻` sin la próxima hora durante el resto de disparos (H9). Claude
 - [~] B31 Registro propio entre sesiones (ADR 0004). Con `/exit` → «Exit and stop tasks» y `--continue`, la tabla sale vacía (el shell se paró; Claude Code se lo dice al modelo) y no queda fila fantasma. Con «Move to background and exit» y `claude attach <id>`, el shell acabó estando fuera (salida -1, cortado) y su aviso crea una fila desconocida con el texto del aviso, `✓` y `0s`, que se va a los 30 s (H10). No se vio una fila que siga viva al volver: con el panel lateral, a 220 columnas, faltan las columnas Tipo y Estado. Claude
 - [~] B32 Modelos de IA locales (T23): con servidores falsos de Ollama (`OLLAMA_HOST` en otro puerto), llama.cpp (8080) y LM Studio (1234, solo el modelo `loaded`) salen cuatro filas en SEGUNDO PLANO con «◌ reposo», y desaparecen al parar los servidores. Falta con un modelo real cargado y su uso. Hay un Ollama real en `11434` sin modelos. Persona
-- [ ] B33 `usoIA`: `ollama run`, `--think`, `timeout 60 ollama …`, `env X=y ollama …` (T24). Claude
+- [x] B33 `usoIA`: `ollama run`, `--think`, `timeout 60 ollama …`, `env X=y ollama …` (T24). Con un Ollama falso en 11435 (`falso:1b` en `/api/ps`) y un `ollama` falso que tarda 12 s, los cuatro pasan la fila de `◌ reposo` a `● trabaja` con su prompt («di hola»…) y vuelven a `◌ reposo`. Claude
 
 ### Idioma y marca
-- [ ] B34 `/gvterm-lang en` y `/gvterm-lang es` cambian todo el Panel; se guarda entre sesiones. Claude
-- [ ] B35 `/gvterm-lang xx` da el mensaje de idioma desconocido. Claude
-- [ ] B36 Textos del glosario (T8): «terminado», «Coste», «MÁQUINA». Claude
+- [x] B34 `/gvterm-lang en` y `/gvterm-lang es` cambian todo el Panel y la Línea de estado; `en` sigue tras reiniciar la sesión. El Siguiente paso de la bitácora queda en su idioma, como es de esperar. Claude
+- [x] B35 `/gvterm-lang xx` da «Unknown language "xx". Use /gvterm-lang es or /gvterm-lang en.» (en el idioma activo). Claude
+- [x] B36 Textos del glosario (T8): «terminado», «Coste», «MÁQUINA» en el Panel (vistos en B27-B30). Claude
 - [ ] B37 Paleta oscura y clara de la marca (T9). Persona (a ojo)
-- [ ] B38 Sin emojis ni exclamaciones en ningún texto. Claude
+- [x] B38 Sin emojis ni exclamaciones: en las cadenas de `mod/hooks/register.tsx` solo hay `✓`, `✗` y `✚` (símbolos de texto del diseño, sin selector de emoji) y ninguna `!` o `¡` en un texto. Claude
 
 ### Responsive y datos a la vista (terminal)
 - [x] B39 Panel a 160, 120, 96, 80, 70 y 50 columnas (ver B15). Claude
