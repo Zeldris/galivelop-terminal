@@ -1256,21 +1256,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-140
 - Refs: T13
-- Status: open
+- Status: answered
 - Asked: 2026-12-06
 - Question: ¿Qué hallazgos entran en 1.0.1?
 - Recommendation: H5 (ya hecho), H1, H12, H13, H3, H10 y H11: arreglos acotados del Instalador y de la Línea de estado; H4, H8 y H9 (leves, de la tabla) a 1.1.0
+- Answer: ok (recomendación)
+- Answered: 2026-12-06
 
 ## Q-141
 - Refs: T13
-- Status: open
+- Status: answered
 - Asked: 2026-12-06
 - Question: ¿Qué se hace con H6 (sin Línea de estado con diálogo abierto) y H7 (huecos en «espera: 2.º plano»)?
 - Recommendation: Comprobar H7 en Konsole real primero (si no se repite, es de tmux y se cierra); H6 se cierra como límite de Claude Code, sin arreglo
+- Answer: ok (recomendación)
+- Answered: 2026-12-06
 
 ## Q-142
 - Refs: T13
-- Status: open
+- Status: answered
 - Asked: 2026-12-06
 - Question: ¿Cuándo haces tus pruebas (B16, C3, C7-C10, C24-C26, D4-D5)?
 - Recommendation: Hacer ahora C3/C7-C10/C24-C26 y B16 en una tanda tuya de 15 min con el AppImage nuevo de 1.0.1 (que lleva H5 y H13), no con el de 1.0.0; D4-D5 cuando tengas Windows/Ubuntu a mano
+- Answer: ok (recomendación)
+- Answered: 2026-12-06
