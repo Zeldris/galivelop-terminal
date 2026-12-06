@@ -1,6 +1,6 @@
 # Retro de la 1.0.1 (T29, T30, T31)
 
-**Estado:** pendiente de la persona.
+**Estado:** aprobada entera por la persona (2026-12-07). Aplicadas en el proyecto O2 (`.claude/gw/gw-opt-tokens.md`), R2 (`.claude/gw/gw-orchestrate-dealer.md`) y R3 (T32 en la 1.0.2 de `docs/roadmap.md`; leve de `anchoTexto` quitado). O1, O3 y R1 van al flujo en «For Galivelop-workflow».
 
 ## Medida (gw-opt-tokens, desde a02af6e)
 

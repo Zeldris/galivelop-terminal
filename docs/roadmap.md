@@ -90,6 +90,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T30 | Mod (H3, H10, H11): la Línea de estado quita trozos enteros por prioridad y conserva estado, rama acortada con `…` y % de límites; un shell con código de salida distinto de 0 sale `✗ falló` y una fila sin inicio conocido, `—`; el Siguiente paso mide caracteres anchos al recortar y lleva `…` siempre que se corte | hecho (2026-12-07) |
 | T31 | Ancho mínimo de la ventana del Instalador (H13), para que la cabecera no se monte ni la versión se parta | hecho (2026-12-07) |
 
+## `1.0.2` — Barrido del Mod
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T32 | Barrido de los leves de `docs/records/pending.md` que tocan `mod/hooks/register.tsx` (retro de la 1.0.1, R3): sensores dobles en `refrescarTemp`, paletas copiadas de `marca.md`, forma del id de tarea duplicada, último commit con varios ids, `/gvterm mini` y el Panel (dos), texto de `panelSinLleno`, compactaciones tras `/clear`, `trocear` con heredoc y Línea de estado por debajo de 40 columnas; la persona elige cuáles entran | pendiente |
+
 ## `1.1` — Barrido del Instalador
 
 | Id | Tarea | Estado |
