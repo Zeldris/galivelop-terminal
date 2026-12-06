@@ -53,11 +53,11 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] B21 MÁQUINA: CPU y GPU iguales a la Línea de estado; Agentes «ninguno» sin agentes. Claude
 
 ### FLUJO (T12)
-- [ ] B22 Siguiente paso se lee de `docs/handoff.md` y se recorta bien si es largo. Claude
-- [ ] B23 Preguntas abiertas: `questions.py add` y la cuenta sube; `answer` y baja. Claude
-- [ ] B24 Compactaciones frente a presupuesto. Claude
-- [ ] B25 Revisión pendiente («Revisión 61 l.»): cambia al tocar código. Claude
-- [ ] B26 Modos (`careful`, `preguntas: guía`) cambian con `/gw-mode`. Claude
+- [x] B22 Siguiente paso se lee de `docs/handoff.md` (sin los acentos graves) y se recorta con `…` a 140, 80 y 50 columnas; a 50 los modos salen de la fila de abajo, como pide el diseño (se quitan desde el final los trozos que no caben). Claude
+- [x] B23 Preguntas abiertas: `questions.py add` pasa de `✓ 0` a `◌ 1 · Q-140`; `answer` vuelve a `✓ 0` (refresco de hasta 30 s). La pregunta de prueba se quitó. Claude
+- [x] B24 Compactaciones frente a presupuesto: sin presupuesto `0`; con «Presupuesto de compactaciones: 2», `0/2` en verde; con 0, `0/0` en ámbar; tras un `/compact` real (Haiku), `1/0` en rosa. Claude
+- [x] B25 Revisión pendiente: `331 l.` cuadra con `git diff --numstat` desde el último `Findings:`; un commit de 3 líneas en una rama temporal la sube a `334 l.`, y la marca con su SHA añade `✓ marca`. Claude
+- [x] B26 Modos: con `mode.py set` (lo que corre `/gw-mode`), `preguntas: restrictivo` y, sin `careful`, solo `preguntas: guía`; devueltos como estaban. Claude
 
 ### Tabla de trabajo en segundo plano (T10, T23, T24)
 - [ ] B27 Subagente en marcha aparece, y al acabar sale «terminado» y se oculta pasados 30 s. Claude
