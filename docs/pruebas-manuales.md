@@ -137,7 +137,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 ## G. Revisión de datos que quizá faltan (para decidir qué entra en la 1.1.0)
 
-Cosas que el Panel o la Línea de estado podrían mostrar y hoy no. Cada una es una pregunta para la persona, no un fallo.
+Cosas que el Panel o la Línea de estado podrían mostrar y hoy no. Cada una es una pregunta para la persona, no un fallo. Decidido el 2026-12-06: lo que falte va a la `1.1.0`, como T28 del roadmap.
 
 - [ ] G1 Modelos locales: no se ve memoria usada (VRAM/RAM), tokens por segundo ni desde cuándo está cargado; las columnas Tokens, Tiempo y Coste salen vacías.
 - [ ] G2 «Agentes ninguno» con cuatro modelos locales en la tabla: ¿los locales cuentan como agentes?
