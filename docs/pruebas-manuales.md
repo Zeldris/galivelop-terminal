@@ -40,10 +40,10 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 ### Panel `/gvterm`
 - [x] B9 `/gvterm` abre el Panel con SESIÓN, USO, LÍMITES, MÁQUINA y FLUJO. Claude
 - [x] B10 `/gvterm` otra vez lo cierra («Panel de GVTerm cerrado»): alterna abrir y cerrar. Claude
-- [ ] B11 `/gvterm full` fuera de la disposición fullscreen: mensaje honesto (T22). Claude
-- [ ] B12 `/gvterm mini`: resumen de una fila sobre el prompt (T21). Claude
-- [ ] B13 `/gvterm-full` y `/gvterm-mini` salen al autocompletar con su descripción (T22). Claude
-- [ ] B14 `mini` con el Panel abierto: mensaje de T22. Claude
+- [x] B11 `/gvterm full` fuera de la pantalla completa: «La ventana entera pide la pantalla completa de Claude Code: Panel de GVTerm abierto donde cabe», y el Panel se abre. Claude
+- [x] B12 `/gvterm mini`: «Resumen de GVTerm sobre el prompt» y una fila `✓ lista │ $0.00 … [-]` sobre el prompt; repetido, «Resumen de GVTerm quitado». Claude
+- [x] B13 Al escribir `/gvterm-` salen `/gvterm-full`, `/gvterm-mini`, `/gvterm-lang` y `/gvterm`, cada uno con su descripción. Claude
+- [x] B14 `mini` con el Panel abierto: cierra el Panel y pone el resumen (T22). Falta ver la otra mitad: abrir el Panel con el mini puesto debe quitar el mini. Claude
 - [x] B15 Anchos a 160, 120, 96, 80, 70 y 50 columnas (`tmux resize-window`): 4 columnas a 120 o más; a 96 y 80, dos y dos; a 70 y 50, una; la rama se recorta con `…` y no se corta nada. Claude
 - [ ] B16 Cerrar con la `✕` del recuadro. Persona (ratón)
 - [ ] B17 SESIÓN: Proyecto, Rama, Tarea, Repo (`✚n sin commit`, «sin subir» en ámbar), Modelo. Claude
