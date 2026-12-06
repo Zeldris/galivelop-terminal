@@ -16,7 +16,7 @@ elif command -v distrobox >/dev/null 2>&1; then
   contenedores="$(distrobox list --no-color 2>/dev/null || true)"
   if ! grep -qE '(^|[| ])gvterm-dev( |$)' <<<"$contenedores"; then
     echo "cargo.sh: no existe el contenedor distrobox gvterm-dev." >&2
-    echo "Créalo con: distrobox create --yes --name gvterm-dev --image archlinux:latest (y dentro: sudo pacman -S base-devel rustup nodejs npm webkit2gtk-4.1 pkgconf fontconfig freetype2 libxkbcommon wayland libx11 libxcursor libxi libxrandr libglvnd mesa, que el Instalador necesita para compilar y abrir la ventana)." >&2
+    echo "Créalo con: distrobox create --yes --name gvterm-dev --image archlinux:latest (y dentro: sudo pacman -S base-devel rustup pkgconf fontconfig freetype2 libxkbcommon wayland libx11 libxcursor libxi libxrandr libglvnd mesa, que el Instalador necesita para compilar y abrir la ventana)." >&2
     exit 1
   fi
   exec distrobox enter gvterm-dev -- sh -c '. "$HOME/.cargo/env"; cd "$1"; shift; exec cargo "$@"' sh "$dir" "$@"
