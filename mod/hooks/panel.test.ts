@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { anchoTexto, anchosTabla, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
+import { anchoTexto, anchosTabla, cortar, grafemas, elegirLinea, SEP_LINEA, type TrozoLinea, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
 import type { Celdas } from './register'
 
 // T21: la tabla de segundo plano del Panel (variante A), `/gvterm full` y `/gvterm mini` (M1).
@@ -101,6 +101,79 @@ test('anchosTabla: un Modelo de menos de 4 celdas se oculta y la descripción ba
 test('anchoTexto cuenta los caracteres anchos por dos', () => {
   expect(anchoTexto('◌ programada')).toBe(12)
   expect(anchoTexto('日本')).toBe(4)
+})
+
+// H3 (B41): la Línea de estado de la prueba manual, con todos sus trozos.
+const lineaB41 = (rama = 'version/1.0.1'): TrozoLinea[][] => [
+  [{ texto: '◆ galivelop-terminal', quita: 4 }, { texto: '⎇ ' + rama, pega: ' ', rama: true }],
+  [{ texto: '✓ lista' }],
+  [{ texto: 'Sonnet 5.5', quita: 3 }],
+  [{ texto: 'ctx 40%', quita: 5 }, { texto: '5 h 34%', pega: '  ' }, { texto: '7 d 12%', pega: '  ' }],
+  [{ texto: 'CPU 55°', quita: 1 }, { texto: 'GPU 48°', pega: ' ', quita: 1 }, { texto: '◌ ↑2 sin subir', pega: '  ', quita: 2 },
+    { texto: '/gvterm', pega: '   ', quita: 1 }],
+]
+const pintar = (g: TrozoLinea[][]) => g.map(x => x.map((y, k) => (k > 0 ? y.pega ?? '' : '') + y.texto).join('')).join(SEP_LINEA)
+
+test('H3: la Línea de estado quita trozos enteros por prioridad y conserva estado, rama y los % de límites', () => {
+  const entera = pintar(lineaB41())
+  expect(pintar(elegirLinea(lineaB41(), 160))).toBe(entera)
+  expect(pintar(elegirLinea(lineaB41(), anchoTexto(entera)))).toBe(entera)
+  // Primero se van CPU/GPU y /gvterm.
+  expect(pintar(elegirLinea(lineaB41(), anchoTexto(entera) - 1)))
+    .toBe('◆ galivelop-terminal ⎇ version/1.0.1 │ ✓ lista │ Sonnet 5.5 │ ctx 40%  5 h 34%  7 d 12% │ ◌ ↑2 sin subir')
+  // A 80, sin el modelo y con todos los %.
+  const a80 = pintar(elegirLinea(lineaB41(), 80))
+  expect(a80).toBe('◆ galivelop-terminal ⎇ version/1.0.1 │ ✓ lista │ ctx 40%  5 h 34%  7 d 12%')
+  // A 40, la rama acortada con «…» y el estado y los límites enteros.
+  const a40 = pintar(elegirLinea(lineaB41(), 40))
+  expect(a40).toBe('⎇ version/… │ ✓ lista │ 5 h 34%  7 d 12%')
+  expect(anchoTexto(a40)).toBe(40)
+})
+
+test('H3: una rama larga con CJK y 🚀 se acorta con «…» antes de quitar el modelo, y la línea cabe', () => {
+  const rama = 'agent/T30-rama-muy-larga-con-tildes-ñandú-日本語-🚀-y-más-texto'
+  for (const ancho of [120, 100, 80]) {
+    const l = elegirLinea(lineaB41(rama), ancho)
+    const txt = pintar(l)
+    expect(anchoTexto(txt)).toBeLessThanOrEqual(ancho)
+    expect(txt).toContain('✓ lista')
+    expect(txt).toContain('5 h 34%  7 d 12%')
+    expect(l.flat().find(x => x.rama)?.texto.endsWith('…')).toBe(true)
+  }
+  expect(pintar(elegirLinea(lineaB41(rama), 120))).toContain('Sonnet 5.5')
+})
+
+test('H11: los emojis (🚀, ✅, ⚡) miden dos y las marcas que no ocupan, cero; los símbolos de la interfaz, uno', () => {
+  expect(anchoTexto('🚀')).toBe(2)
+  expect(anchoTexto('✅⚡')).toBe(4)
+  expect(anchoTexto('🧪')).toBe(2)
+  expect(anchoTexto('e\u0301')).toBe(1)
+  expect(anchoTexto('❤\ufe0f')).toBe(2)
+  expect(anchoTexto('⚠️✔️')).toBe(4)
+  expect(anchoTexto('👨‍👩‍👧')).toBe(2)
+  expect(anchoTexto('👍🏽')).toBe(2)
+  expect(anchoTexto('1️⃣')).toBe(2)
+  expect(anchoTexto('🇪🇸')).toBe(2)
+  expect(anchoTexto('🟠🀄🃏🆎🆑🈁')).toBe(12)
+  expect(anchoTexto('✓✗●◌◆⎇↻…')).toBe(8)
+})
+
+test('cortar no parte un grafema: ni una familia con ZWJ, ni un tono de piel, ni una tecla', () => {
+  for (const e of ['👨‍👩‍👧', '👍🏽', '1️⃣', '⚠️']) {
+    expect(cortar('ab' + e + 'cdefgh', 4)).toBe('ab…')
+  }
+  expect(cortar('ab👨‍👩‍👧cdefgh', 5)).toBe('ab👨‍👩‍👧…')
+  expect(grafemas('a👨‍👩‍👧b')).toEqual(['a', '👨‍👩‍👧', 'b'])
+})
+
+test('H11: un Siguiente paso con CJK y 🚀 se corta con «…» y sin pasarse del ancho a 140, 80 y 50', () => {
+  const largo = ('Revisar 日本語のテキスト 🚀 y el informe ✅ de la rama ').repeat(8)
+  for (const ancho of [140, 80, 50]) {
+    const c = cortar(largo, ancho)
+    expect(c.endsWith('…')).toBe(true)
+    expect(anchoTexto(c)).toBeLessThanOrEqual(ancho)
+    expect(anchoTexto(c)).toBeGreaterThanOrEqual(ancho - 1)
+  }
 })
 
 test('elegirTrozos: cae desde el final y, si ni el primero cabe, lo corta con «…»', () => {

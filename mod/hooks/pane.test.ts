@@ -121,6 +121,12 @@ test('T2 round 1: wording, unpushed in amber and task ids only', async ($, on) =
   expect(await linea.find({ type: 'Text', text: /^✓ lista$/ })).toBeTruthy()
   expect((await linea.find({ type: 'Text', text: /↑2 sin subir/ }) as any)?.props.color).toBe('#e0a526')
   await linea.unmount()
+  // H3: a 30 columnas se van /gvterm y «sin subir», y quedan la espera y la rama.
+  const estrecha = await $.ui.mount({ plugin: 'gvterm', component: 'StatusLine', surface: 'terminal', props: { isWorking: false, bodyColumns: 30 } } as any)
+  expect(await estrecha.find({ type: 'Text', text: /^✓ lista$/ })).toBeTruthy()
+  expect(await estrecha.find({ type: 'Text', text: /^⎇ trabajo$/ })).toBeTruthy()
+  expect(await estrecha.find({ type: 'Text', text: /\/gvterm|sin subir/ })).toBeFalsy()
+  await estrecha.unmount()
   marca = 'T8\n'
   await $.turn.complete({ answer: '' } as any)
   const w = await $.ui.mount(pane(160))

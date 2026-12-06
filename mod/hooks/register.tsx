@@ -472,7 +472,7 @@ async function anotar($: EngineInterface, cambio: (lista: Trabajo[]) => Trabajo[
   return cambio_
 }
 
-const primeraLinea = (x: unknown, tope = 80) => typeof x === 'string' ? x.trim().split('\n')[0].slice(0, tope) : ''
+const primeraLinea = (x: unknown, tope = 80) => typeof x === 'string' ? grafemas(x.trim().split('\n')[0]).slice(0, tope).join('') : ''
 
 // Altas y bajas por lo que devolvió la herramienta (la salida llega sin cambiar).
 // Devuelve true solo si dio de alta, de baja o cambió algo del registro.
@@ -536,6 +536,14 @@ const ESTADO_AVISO: Record<string, Trabajo['estado']> = {
   completed: 'completed', failed: 'failed', killed: 'killed', stopped: 'killed',
 }
 
+// El estado de un aviso: un `completed` con código de salida distinto de 0 («exit code -1»: el shell se cortó al
+// reanudar la sesión) es un fallo, no un terminado.
+export function estadoAviso(status: string, resumen: string): Trabajo['estado'] | undefined {
+  const estado = ESTADO_AVISO[status]
+  const codigo = /\(exit code (-?\d+)\)\s*$/i.exec(resumen)?.[1]
+  return estado === 'completed' && codigo !== undefined && Number(codigo) !== 0 ? 'failed' : estado
+}
+
 const campo = (texto: string, nombre: string) =>
   new RegExp(`<${nombre}>([\\s\\S]*?)</${nombre}>`).exec(texto)?.[1].trim() ?? ''
 
@@ -550,12 +558,12 @@ async function oirAviso($: EngineInterface, texto: string) {
   const ahora = await $.clock.now()
   for (const bloque of bloques) {
     const id = campo(bloque, 'task-id')
-    const estado = ESTADO_AVISO[campo(bloque, 'status')]
+    const resumen = campo(bloque, 'summary')
+    const estado = estadoAviso(campo(bloque, 'status'), resumen)
     if (!id || !estado) continue
     if (agentes.some(a => a.id === id)) continue
     // Un subagente que ya no sale en la lista pero se vio: no es un trabajo desconocido.
     const noCrear = !sabeAgentes || vistos.has(id)
-    const resumen = campo(bloque, 'summary')
     await anotar($, l => {
       const q = l.find(x => x.id === id)
       if (!q) return noCrear ? l : [...l, { id, tipo: 'desconocido', desc: resumen || id, estado, inicio: ahora, fin: ahora }]
@@ -655,6 +663,8 @@ function tiempoTrabajo(x: Trabajo): string {
     const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? enTiempo(x.salta - foto.ahora) : ''
     return x.repite ? ('↻' + (falta ? ' ' + falta : '')) : falta
   }
+  // Una fila desconocida nace con su aviso de fin: no se sabe cuándo empezó.
+  if (x.tipo === 'desconocido') return '—'
   return duracion((x.fin ?? foto.ahora) - x.inicio)
 }
 
@@ -1237,26 +1247,73 @@ function cifras() {
 // ── Anchos de la tabla y trozos del mini (funciones puras, T21) ─────────────────────────
 
 // Ancho en celdas de un texto: 2 para los caracteres anchos (CJK, emoji), 1 para el resto.
-export function anchoTexto(s: string): number {
-  let n = 0
+// Emojis de presentación ancha del plano básico (⌚, ⚡, ✅, ⭐…); los símbolos de la interfaz (✓ ✗ ● ◌ ◆ ⎇ ↻) miden 1.
+const EMOJI_BMP = new Set([0x231a, 0x231b, 0x23e9, 0x23ea, 0x23eb, 0x23ec, 0x23f0, 0x23f3, 0x25fd, 0x25fe, 0x2614, 0x2615,
+  0x267f, 0x2693, 0x26a1, 0x26aa, 0x26ab, 0x26bd, 0x26be, 0x26c4, 0x26c5, 0x26ce, 0x26d4, 0x26ea, 0x26f2, 0x26f3, 0x26f5,
+  0x26fa, 0x26fd, 0x2705, 0x270a, 0x270b, 0x2728, 0x274c, 0x274e, 0x2753, 0x2754, 0x2755, 0x2757, 0x2795, 0x2796, 0x2797,
+  0x27b0, 0x27bf, 0x2b1b, 0x2b1c, 0x2b50, 0x2b55])
+
+// Celdas de un carácter en la terminal: 0 los que no ocupan (marcas combinadas, selectores de variante, unión de
+// emojis), 2 los anchos (CJK, Hangul, formas de ancho completo y emojis), 1 el resto.
+export function anchoCaracter(c: number): number {
+  if ((c >= 0x0300 && c <= 0x036f) || (c >= 0x200b && c <= 0x200f) || (c >= 0xfe00 && c <= 0xfe0f)
+    || (c >= 0xe0100 && c <= 0xe01ef)) return 0
+  const ancho = (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3)
+    || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe6f) || (c >= 0xff00 && c <= 0xff60)
+    || (c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1f64f) || (c >= 0x1f680 && c <= 0x1f6ff)
+    || (c >= 0x1f900 && c <= 0x1f9ff) || (c >= 0x1fa70 && c <= 0x1faff) || (c >= 0x20000 && c <= 0x3fffd)
+    || (c >= 0x1f7e0 && c <= 0x1f7ff) || c === 0x1f004 || c === 0x1f0cf || c === 0x1f18e || (c >= 0x1f191 && c <= 0x1f19a)
+    || (c >= 0x1f200 && c <= 0x1f2ff)
+    || EMOJI_BMP.has(c)
+  return ancho ? 2 : 1
+}
+
+// Lo que se pega al carácter anterior sin ser otro grafema: marcas combinadas, selectores de variante, tono de piel,
+// la tecla («1️⃣») y las etiquetas de bandera.
+const pegado = (c: number) => (c >= 0x0300 && c <= 0x036f) || (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0x1f3fb && c <= 0x1f3ff)
+  || c === 0x20e3 || (c >= 0xe0020 && c <= 0xe007f) || (c >= 0xe0100 && c <= 0xe01ef)
+const regional = (c: number) => c >= 0x1f1e6 && c <= 0x1f1ff
+
+// Parte un texto en grafemas: un carácter con lo que se le pega, las uniones con ZWJ («👨‍👩‍👧») y las parejas de
+// banderas. No se parte nunca un emoji.
+export function grafemas(s: string): string[] {
+  const out: string[] = []
+  let unir = false
   for (const ch of s) {
     const c = ch.codePointAt(0) ?? 0
-    const ancho = (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3)
-      || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe6f) || (c >= 0xff00 && c <= 0xff60)
-      || (c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1f64f) || (c >= 0x1f900 && c <= 0x1f9ff)
-    n += ancho ? 2 : 1
+    const ultimo = out[out.length - 1]
+    const previo = ultimo === undefined ? -1 : [...ultimo].slice(-1)[0]?.codePointAt(0) ?? -1
+    const bandera = ultimo !== undefined && regional(c) && regional(previo) && [...ultimo].length === 1
+    if (ultimo !== undefined && (unir || c === 0x200d || pegado(c) || bandera)) out[out.length - 1] = ultimo + ch
+    else out.push(ch)
+    unir = c === 0x200d
   }
+  return out
+}
+
+// Celdas de un grafema: 2 los emojis compuestos (con U+FE0F, tono, tecla, ZWJ o bandera); si no, lo de su primer carácter.
+export function anchoGrafema(g: string): number {
+  const cs = [...g].map(ch => ch.codePointAt(0) ?? 0)
+  if (cs.length > 1 && cs.some(c => c === 0xfe0f || c === 0x200d || c === 0x20e3 || (c >= 0x1f3fb && c <= 0x1f3ff) || regional(c))) return 2
+  return anchoCaracter(cs[0] ?? 0)
+}
+
+export function anchoTexto(s: string): number {
+  let n = 0
+  for (const g of grafemas(s)) n += anchoGrafema(g)
   return n
 }
 
-// Corta un texto a `ancho` celdas con «…» al final.
+// Corta un texto a `ancho` celdas con «…» al final, sin partir un grafema.
 export function cortar(s: string, ancho: number): string {
   if (anchoTexto(s) <= ancho) return s
   if (ancho <= 0) return ''
   let out = ''
-  for (const ch of s) {
-    if (anchoTexto(out + ch) > ancho - 1) break
-    out += ch
+  let n = 0
+  for (const g of grafemas(s)) {
+    n += anchoGrafema(g)
+    if (n > ancho - 1) break
+    out += g
   }
   return out + '…'
 }
@@ -1289,6 +1346,34 @@ export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number): Anchos
     if (w.desc < 1) w.desc = 0
   }
   return w
+}
+
+// Un trozo de la Línea de estado. `pega`: lo que lo separa del anterior de su grupo; `quita`: su prioridad al
+// faltar sitio (1 se quita antes; sin ella, no se quita nunca); `rama`: se acorta con «…» en vez de quitarse.
+export type TrozoLinea = { texto: string; color?: string; bold?: boolean; pega?: string; quita?: number; rama?: boolean }
+export const SEP_LINEA = ' │ '
+// La rama no baja de estas celdas mientras quede algo que quitar.
+export const RAMA_MIN = 16
+
+const anchoLinea = (grupos: TrozoLinea[][], rama: (x: TrozoLinea) => number) => {
+  const vivos = grupos.filter(g => g.length > 0)
+  return vivos.reduce((n, g, i) => n + (i > 0 ? anchoTexto(SEP_LINEA) : 0)
+    + g.reduce((m, x, k) => m + (k > 0 ? anchoTexto(x.pega ?? '') : 0) + (x.rama ? rama(x) : anchoTexto(x.texto)), 0), 0)
+}
+
+// Qué sale en la Línea de estado con `ancho` columnas: se quitan trozos enteros por prioridad (los de `quita` 1, luego
+// 2…) hasta que cabe con la rama en RAMA_MIN celdas; la rama se queda con lo que sobre, acortada con «…». Los trozos
+// sin `quita` (la espera, la rama y los % de límites) no se quitan. Los grupos vacíos no salen.
+export function elegirLinea(grupos: TrozoLinea[][], ancho: number): TrozoLinea[][] {
+  let quedan = grupos.map(g => g.slice())
+  const prioridades = [...new Set(grupos.flat().map(x => x.quita).filter((q): q is number => q !== undefined))].sort((a, b) => a - b)
+  for (const p of prioridades) {
+    if (anchoLinea(quedan, x => Math.min(anchoTexto(x.texto), RAMA_MIN)) <= ancho) break
+    quedan = quedan.map(g => g.filter(x => x.quita !== p))
+  }
+  quedan = quedan.filter(g => g.length > 0)
+  const sobra = ancho - anchoLinea(quedan, () => 0)
+  return quedan.map(g => g.map(x => x.rama ? { ...x, texto: cortar(x.texto, Math.max(2, sobra)) } : x))
 }
 
 // Separador de los trozos del mini.
@@ -1773,35 +1858,38 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Pie bajo el prompt: una línea de resumen; el detalle, en el panel (/gvterm).
+  // Pie bajo el prompt: una línea de resumen; el detalle, en el panel (/gvterm). Sin sitio, quita trozos enteros
+  // por prioridad (elegirLinea) y acorta la rama con «…».
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     if (!foto.proyecto) {
       return next(e)
     }
     const { Box, Text } = $.ui.resolve(e)
     const { ctxPct, limites } = cifras()
-    const sep = <Text color={C.alga}> │ </Text>
     const esp = esperaAhora(e.props.isWorking)
-    return (
-      <Box flexDirection="row" height={1} overflow="hidden">
-        <Text bold color={C.acento}>◆ {foto.proyecto}</Text>
-        {foto.rama ? <Text color={C.tinta}> ⎇ {foto.rama}</Text> : null}
-        {sep}
-        <Text color={esp.color}>{esp.texto}</Text>
-        {sep}
-        <Text color={C.acento}>{nombreModelo(foto.modelo)}</Text>
-        {ctxPct !== undefined ? sep : null}
-        {ctxPct !== undefined ? <Text color={colorPorciento(ctxPct)}>ctx {Math.round(ctxPct)}%</Text> : null}
-        {limites.map(l => (
-          <Text key={'l' + l.nombre} color={colorPorciento(l.pct)}>  {l.nombre} {Math.round(l.pct)}%</Text>
-        ))}
-        {foto.temp.cpu !== null ? sep : null}
-        {foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>CPU {Math.round(foto.temp.cpu)}°</Text> : null}
-        {foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}> GPU {Math.round(foto.temp.gpu)}°</Text> : null}
-        {foto.sinSubir ? <Text color={C.ambar}>  {t().sinSubir(foto.sinSubir)}</Text> : null}
-        <Text color={C.alga}>   /gvterm</Text>
-      </Box>
-    )
+    const ancho = (e.props as { bodyColumns?: number }).bodyColumns || e.viewport?.columns || 120
+    const temp: TrozoLinea[] = []
+    if (foto.temp.cpu !== null) temp.push({ texto: `CPU ${Math.round(foto.temp.cpu)}°`, color: colorTemp(foto.temp.cpu), quita: 1 })
+    if (foto.temp.gpu !== null) temp.push({ texto: `GPU ${Math.round(foto.temp.gpu)}°`, color: colorTemp(foto.temp.gpu), pega: ' ', quita: 1 })
+    if (foto.sinSubir) temp.push({ texto: t().sinSubir(foto.sinSubir), color: C.ambar, pega: '  ', quita: 2 })
+    temp.push({ texto: '/gvterm', color: C.alga, pega: '   ', quita: 1 })
+    const grupos: TrozoLinea[][] = [
+      [{ texto: `◆ ${foto.proyecto}`, color: C.acento, bold: true, quita: 4 },
+        ...(foto.rama ? [{ texto: `⎇ ${foto.rama}`, color: C.tinta, pega: ' ', rama: true }] : [])],
+      [{ texto: esp.texto, color: esp.color }],
+      [{ texto: nombreModelo(foto.modelo), color: C.acento, quita: 3 }],
+      [...(ctxPct !== undefined ? [{ texto: `ctx ${Math.round(ctxPct)}%`, color: colorPorciento(ctxPct), quita: 5 }] : []),
+        ...limites.map(l => ({ texto: `${l.nombre} ${Math.round(l.pct)}%`, color: colorPorciento(l.pct), pega: '  ' }))],
+      temp,
+    ]
+    const dibujo = elegirLinea(grupos, ancho).flatMap((g, i) => [
+      ...(i > 0 ? [<Text key={'s' + i} color={C.alga}>{SEP_LINEA}</Text>] : []),
+      ...g.flatMap((x, k) => [
+        ...(k > 0 && x.pega ? [<Text key={`p${i}-${k}`}>{x.pega}</Text>] : []),
+        <Text key={`t${i}-${k}`} color={x.color} bold={x.bold}>{x.texto}</Text>,
+      ]),
+    ])
+    return <Box flexDirection="row" height={1} overflow="hidden">{dibujo}</Box>
   })
 
   // /gvterm mini: una fila sobre el prompt con la espera, el segundo plano por tipo, el contexto y el coste.
