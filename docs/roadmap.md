@@ -86,9 +86,9 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T29 | Órdenes `claude` del Instalador (H1, H12): un fallo por falta de `git` se resume en una o dos líneas con el detalle plegado o recortado; las órdenes `claude` llevan plazo con error legible, mueren al cerrar la ventana y se lanzan con la carpeta de trabajo en el `HOME` | pendiente |
-| T30 | Mod (H3, H10, H11): la Línea de estado quita trozos enteros por prioridad y conserva estado, rama acortada con `…` y % de límites; un shell con código de salida distinto de 0 sale `✗ falló` y una fila sin inicio conocido, `—`; el Siguiente paso mide caracteres anchos al recortar y lleva `…` siempre que se corte | pendiente |
-| T31 | Ancho mínimo de la ventana del Instalador (H13), para que la cabecera no se monte ni la versión se parta | pendiente |
+| T29 | Órdenes `claude` del Instalador (H1, H12): un fallo por falta de `git` se resume en una o dos líneas con el detalle plegado o recortado; las órdenes `claude` llevan plazo con error legible, mueren al cerrar la ventana y se lanzan con la carpeta de trabajo en el `HOME` | hecho (2026-12-07) |
+| T30 | Mod (H3, H10, H11): la Línea de estado quita trozos enteros por prioridad y conserva estado, rama acortada con `…` y % de límites; un shell con código de salida distinto de 0 sale `✗ falló` y una fila sin inicio conocido, `—`; el Siguiente paso mide caracteres anchos al recortar y lleva `…` siempre que se corte | hecho (2026-12-07) |
+| T31 | Ancho mínimo de la ventana del Instalador (H13), para que la cabecera no se monte ni la versión se parta | hecho (2026-12-07) |
 
 ## `1.1` — Barrido del Instalador
 

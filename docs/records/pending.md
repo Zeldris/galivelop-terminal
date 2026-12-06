@@ -133,3 +133,10 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - Nada compara `plugin.json` ni el nombre de la rama `version/X.Y.0` con la versión de `installer/Cargo.toml` (`check_tag_version.py` solo compara el tag).
   - El `AppRun` que `paquetes.yml` descarga de `apprun-old` no lleva suma comprobada (igual que lo haría cargo-packager).
   - Sin comprobación de pantalla 960x720 y 420 px tras borrar `medir-pantalla.py`: ver si un test de Freya la cubre (T13).
+- Leves de la 1.0.1 (revisiones de T29 y T30, 2026-12-07):
+  - Windows: al parar o cerrar, el Instalador solo mata el hijo directo (`claude.cmd`); `node` y `git` siguen vivos. Falta un Job Object con `KILL_ON_JOB_CLOSE` (`installer/nucleo/src/ejecutor.rs`, `parar`).
+  - «Comprobando el estado…» puede durar unos 13 min en el peor caso (60+60+300+300+60 s): un plazo total para leer el estado, o uno más corto para `marketplace update`.
+  - Sin la orden `kill` en el PATH, parar una orden deja vivos a los nietos; `libc::killpg` no dependería del PATH. `matar_hijos` no corre tras un pánico ni con SIGINT/SIGTERM.
+  - El detalle recortado de una orden fallida (H1) no se guarda en ningún sitio: ni registro ni plegable.
+  - La Línea de estado toma el ancho de `viewport.columns`: ver en pantalla a 40, 80 y 120 columnas si Claude Code la dibuja con relleno lateral y se pierde el último `7 d …%`. Por debajo de 40 columnas los % de límites se cortan sin «…».
+  - El test de H13 solo prueba `Idioma::Es`, y a 300 px la parte de «versión partida» no se evalúa (falla antes la del título).
