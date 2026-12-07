@@ -1283,7 +1283,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-143
 - Refs: T32
-- Status: open
+- Status: answered
 - Asked: 2026-12-07
 - Question: T32: ¿qué leves de register.tsx entran en la 1.0.2? a) refrescarTemp con dos sensores (Math.max por tipo); b) test que ate las paletas a marca.md; c) forma del id de tarea escrita una sola vez; d) último commit con varios ids; e) /gvterm mini y el Panel reabierto tras el await; f) /gvterm mini si otro mod intercepta ui.close; g) texto de panelSinLleno; h) compactaciones a 0 tras /clear; i) trocear con heredoc dentro de $(...)
 - Recommendation: todos (a-i): son leves pequeños, del mismo archivo y con test cada uno
+- Answer: todos (a-j, incluida la j de 40 columnas)
+- Answered: 2026-12-07
