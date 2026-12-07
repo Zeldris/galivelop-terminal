@@ -334,15 +334,16 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn encuentra_un_programa_que_solo_esta_en_la_carpeta_local() {
-        // Un enlace a `echo` y no un script escrito aquí: otro test que lance un proceso mientras el script sigue
-        // abierto para escribir haría fallar su ejecución con «Text file busy».
+        // Un enlace a `sh` y no un script escrito aquí: otro test que lance un proceso mientras el script sigue
+        // abierto para escribir haría fallar su ejecución con «Text file busy». No a `echo`: en Ubuntu puede ser un
+        // binario multiuso (uutils) que elige qué hacer por el nombre con que se le llama.
         let casa = tempfile::tempdir().unwrap();
         let bin = casa.path().join(".local").join("bin");
         std::fs::create_dir_all(&bin).unwrap();
-        std::os::unix::fs::symlink("/bin/echo", bin.join("gvterm-solo-local")).unwrap();
+        std::os::unix::fs::symlink("/bin/sh", bin.join("gvterm-solo-local")).unwrap();
         let path = path_de_ordenes(Some("/gvterm/sin/nada".into()), Some(casa.path())).unwrap();
         let salida = Command::new("gvterm-solo-local")
-            .arg("local")
+            .args(["-c", "echo local"])
             .env("PATH", path)
             .output()
             .unwrap();
