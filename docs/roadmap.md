@@ -111,6 +111,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T36 | El Instalador reconoce el Mod puesto a mano (`gvterm@inline`) y no ofrece INSTALARLO otra vez; el «Detalle» de «No encuentro claude» dice el `PATH` en que buscó (retro de la 1.0.3, R2) | hecho (2026-12-07) |
 | T37 | Barrido de `scripts/limpiar.py`: cerrojo retenido durante el borrado de `installer/target`, `tamano` sin contar dos veces los hard links, `ExecStart` con comillas y `%%`, unidad con `Nice=` e `IOSchedulingClass=idle` y sin apuntar a un worktree, y los casos que faltan en `test_limpiar.py` (retro de la 1.0.3, R3) | hecho (2026-12-07) |
 
+## `1.0.5` — Arreglos de la 1.0.4
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T38 | Barrido de `scripts/limpiar.py`: los leves de la revisión de bloque de T37 en `pending.md` (`raiz_principal` en submódulo o repo bare, huérfanas con su proceso vivo, `ABIERTAS` repetida en `test_pruebas.py`, `tamano` sin bloques de directorio, «Casos límite» de `test_limpiar.py`, tests de umbral con `st_blocks`); la persona elige cuáles entran (retro de la 1.0.4, R2) | pendiente |
+
 ## `1.1` — Barrido del Instalador
 
 | Id | Tarea | Estado |

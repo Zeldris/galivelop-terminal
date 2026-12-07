@@ -1,6 +1,6 @@
 # Retro de la 1.0.4 (T36 y T37)
 
-**Estado:** pendiente de la persona.
+**Estado:** aprobada por la persona el 2026-12-08 y aplicada: R1 en la 1.0.4 (`check_changelog.py` en ramas `version/X.Y.Z`), R2 (T38) a la 1.0.5 y R3 al flujo, abajo.
 
 Sesión de T37 (tras el `/clear` de T36): barrido de `scripts/limpiar.py` con un `gw-worker`, revisión de bloque con
 `gw-reviewer` (2 medios arreglados por otro `gw-worker`, 6 leves a pendientes), CI en verde en `9f8b0eb` y `13fb957`.

@@ -8,6 +8,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 - `scripts/limpiar.py` aparta `installer/target` con un renombrado antes de borrarlo y lo devuelve si cargo lo toma en
   ese momento; mide el tamaño como `du` (sin contar dos veces los hard links); la unidad de `systemd` cita la ruta,
   corre con `Nice=19` e `IOSchedulingClass=idle` y apunta siempre al repo principal, no a un worktree (T37).
+- `scripts/check_changelog.py` exige también la entrada en las ramas de arreglos (`version/X.Y.Z`), con las tareas
+  hechas de su sección del roadmap (retro de la 1.0.4, R1).
 
 ## 1.0.3 — Limpieza del disco
 
