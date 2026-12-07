@@ -2,6 +2,18 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 1.0.2 — Barrido del Mod
+
+- El Panel coge la temperatura más alta cuando hay varios sensores, y la forma del id de tarea vive en un solo sitio
+  (T32).
+- El ámbito de una tarea se reconoce también cuando el último commit nombra varios ids, y las compactaciones vuelven a
+  0 tras `/clear` (T32).
+- `/gvterm mini` ya no reabre el Panel, y si no puede cerrarlo lo dice en vez de dar el resumen por puesto (T32).
+- Los Modelos de IA locales se reconocen también con heredoc, `<<<` y comentarios dentro de `$(…)` entre comillas
+  (T32).
+- La Línea de estado se corta con «…» por debajo de 31 columnas, y las paletas de los Temas se comprueban contra
+  `docs/marca.md` (T32).
+
 ## 1.0.1 — Arreglos de las pruebas manuales
 
 - Si falta `git`, el Instalador lo dice en una línea en vez de volcar la orden entera, y el detalle de una orden que
