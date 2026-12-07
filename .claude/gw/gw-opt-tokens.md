@@ -17,6 +17,9 @@ las crea una vez; desde entonces son del proyecto.
   `docs/questions.md` entero (T3: 7 lecturas, 57k arrastrados; retro de la 0.0.0, P2). Desde la 1.0.2 lo bloquea
   `wholeReadDenyPaths` (3 lecturas, 110k arrastrados pese a la regla; Q-144).
 
+- Pruebas manuales abiertas: `python3 scripts/pruebas.py pendientes` (`--estados " "` solo las `[ ]`), en vez de
+  leer `docs/pruebas-manuales.md` a trozos (1.0.3: 8 lecturas, ~214k arrastrados; gw-opt-tokens de la 1.0.3, P3).
+
 ## Costes conocidos
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
@@ -29,6 +32,10 @@ las crea una vez; desde entonces son del proyecto.
   por rangos repetidos (T25: 2 lecturas, 123k arrastrados; retro de la 1.0.0, P2).
 - API de un crate externo: la ficha de la tarea anota la ruta y las líneas que importan (`~/.cargo/registry/...`) para
   no rebuscarlas (T26, `mundy`; retro de la 1.0.0, P3).
+
+- Tests que lanzan un programa: enlace a `/bin/sh -c`, no script escrito ni `/bin/echo` (`REVIEW.md`, «Tests»); y una
+  orden de test con `| grep`/`| tail` lleva `set -o pipefail` delante, o el commit se decide por el código de `cargo`:
+  en T35 un `grep` se tragó un test en rojo y hubo tres vueltas de CI (~1,4 M; gw-opt-tokens de la 1.0.3, P1).
 
 ## Ajustes en vigor
 
@@ -59,3 +66,5 @@ las crea una vez; desde entonces son del proyecto.
   ~25 llamadas, contexto medio ~60k.
 - 2026-12-07, T32 de la 1.0.2 (barrido de 10 leves en 3 bloques y fase 1): principal 60 llamadas (Opus), contexto
   medio 86k, 5,17 M; subagentes 4 (82 llamadas, Sonnet), 3,54 M; total 8,7 M de entrada.
+- 2026-12-07, pruebas y cierre de la 1.0.3 (H14 y T35, fase 1): principal 84 llamadas, contexto medio 92k, 7,75 M;
+  subagentes 2 (12 llamadas, Sonnet), 0,3 M. ~12 llamadas (~1 M) en turnos extra para esperar el CI (P2, al flujo).

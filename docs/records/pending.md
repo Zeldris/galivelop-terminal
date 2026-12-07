@@ -4,6 +4,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- installer/nucleo/src/plugin.rs (1.0.4, gw-opt-tokens de la 1.0.3, P4): con `claude` no encontrado, el «Detalle» dice el `PATH` en que se buscó; H14 se habría visto en la captura sin diagnóstico.
 - T35 (revisión de fase 1, leve, Windows): `path_de_ordenes` compara la carpeta `.local\bin` distinguiendo mayúsculas; si el `PATH` la trae con otras, se añade dos veces (no rompe la búsqueda). Comparar sin mayúsculas en Windows. Y si el `PATH` tiene una entrada entre comillas con `;`, `join_paths` falla y se deja el heredado sin la carpeta.
 - Instalador (pruebas de la 1.0.3, propuesta sin decidir): con el Mod puesto a mano (`~/.claude/mods/gvterm`, `gvterm@inline` en `claude plugin list`) el bloque dice instalada «sin dato» y ofrece INSTALAR, que lo cargaría dos veces. Detectar `gvterm@inline` y avisar; propuesta para la 1.0.4.
 - 1.0.4 (persona, 2026-12-07): decidir el monograma (Q-66) y redactar el aviso `miniNoPuesto` en español e inglés.
