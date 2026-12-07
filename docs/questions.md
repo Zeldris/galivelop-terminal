@@ -1280,3 +1280,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Hacer ahora C3/C7-C10/C24-C26 y B16 en una tanda tuya de 15 min con el AppImage nuevo de 1.0.1 (que lleva H5 y H13), no con el de 1.0.0; D4-D5 cuando tengas Windows/Ubuntu a mano
 - Answer: ok (recomendación)
 - Answered: 2026-12-06
+
+## Q-143
+- Refs: T32
+- Status: open
+- Asked: 2026-12-07
+- Question: T32: ¿qué leves de register.tsx entran en la 1.0.2? a) refrescarTemp con dos sensores (Math.max por tipo); b) test que ate las paletas a marca.md; c) forma del id de tarea escrita una sola vez; d) último commit con varios ids; e) /gvterm mini y el Panel reabierto tras el await; f) /gvterm mini si otro mod intercepta ui.close; g) texto de panelSinLleno; h) compactaciones a 0 tras /clear; i) trocear con heredoc dentro de $(...)
+- Recommendation: todos (a-i): son leves pequeños, del mismo archivo y con test cada uno

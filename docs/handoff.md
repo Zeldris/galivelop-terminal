@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.0.1` (desde `claude/pruebas-manuales`; la 1.0.0 ya está en `main`) |
-| **Fase / tarea** | 1.0.1 — arreglos de las pruebas manuales: PR #31 fusionado en `main` (`fe4dc9e`, 2026-12-07) con confirmación de la persona y CI en verde (`check`, `versions`, `windows`). T29, T30 y T31 hechas; retro de la 1.0.1 aprobada y aplicada. Pendiente de la persona: monograma (Q-66) y ver en pantalla T9, T18, T23 y T24 |
-| **Último punto estable** | 1.0.1 en `main` (`fe4dc9e`); sin tag `v1.0.1` ni release todavía |
-| **Siguiente paso** | Etiquetar `v1.0.1` y publicar la release (`paquetes.yml`, como la 1.0.0) cuando la persona lo pida. Después, la 1.0.2 (T32, barrido de `register.tsx`; la persona elige los leves) desde `main`. Pruebas de la persona con el AppImage de la 1.0.1 (B16, C3, C7-C10, C15, C16, C24-C27, H13); H7 en Konsole; D4-D5 en Windows o Ubuntu. Al acabar pruebas, cerrar ventanas y `tmux` |
+| **Rama** | `version/1.0.2` (desde `main` con la 1.0.1, `fe4dc9e`) |
+| **Fase / tarea** | 1.0.2 — T32, barrido de los leves de `mod/hooks/register.tsx`; la persona elige cuáles entran (pregunta de T32 en `docs/questions.md`). 1.0.1 en `main` (PR #31), tag `v1.0.1` subido el 2026-12-07 con su confirmación; `paquetes.yml` publica la release. Pendiente de la persona: monograma (Q-66) y ver en pantalla T9, T18, T23 y T24 |
+| **Último punto estable** | 1.0.1 en `main` (`fe4dc9e`) con tag `v1.0.1` |
+| **Siguiente paso** | Comprobar que la release `v1.0.1` salió en verde (`gh run list --workflow paquetes.yml`). T32 con los leves que elija la persona, cada uno con su test. Pruebas de la persona con el AppImage de la 1.0.1 (B16, C3, C7-C10, C15, C16, C24-C27, H13); H7 en Konsole; D4-D5 en Windows o Ubuntu. Al acabar pruebas, cerrar ventanas y `tmux` |
 | **Check** | T26: `cargo test -p gvterm` en verde en local. T25 (paso 5): check completo en local en la fusión 4b9cd58; revisión con 1 medio arreglado; código de Windows sin compilar en local. T25 (paso 4): check completo en local en la fusión 774e086; revisión por trozos con 3 medios arreglados y leves en pendientes. T25 (paso 3): check completo en local; tests de marca, tipografías y dibujo vistos en rojo. T25 (paso 2): en 8daa192 `check.yml` y `windows.yml` en verde. T14: CI en verde en el PR #29 |
 
 ## Para la próxima publicación
