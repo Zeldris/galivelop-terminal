@@ -47,7 +47,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T9 (revisión, leve): el test «shows a magenta cross» de `mod/hooks/pane.test.ts` solo busca el texto `CI ✗`; comprobar el color (`#e0559a`, y alga cuando el CI es de otro commit).
 - T9 (revisión, leve): sin tests de los Recuadros con ◌ en ámbar, «◌ fría», «◌ ✚n sin commit», los Estados de la Tabla de subagentes ni el magenta claro `#a3135f`; las Etiquetas de herramienta solo se prueban en oscuro.
 - T9 (revisión, observación): con el CI de otro commit, el icono de Estado del CI sale en alga, sin su color.
-- Cierre 0.2.0 (revisión, leve): las paletas OSCURO y CLARO de `mod/hooks/register.tsx` (y los hex de `mod/hooks/palette.test.ts`) copian `docs/marca.md` sin nada que las ate; un test en `scripts/` que compare esos hex con las tablas de marca.md, como `installer/src/marca.test.ts` hace con `tokens.css`.
 - Cierre 0.2.0 (revisión, leve): `mod/hooks/pane.test.ts` no prueba que `tareaEnCurso` pase a la siguiente fuente cuando una no es un id: marca inválida con commit `docs(T8): x` debe dar T8, y rama `agent/arreglo-x` con marca T9 debe dar T9.
 - T18 (revisión, observación): en un repo desnudo con worktrees (`repo/.bare`, `repo.git`) el Proyecto sigue saliendo con el nombre del worktree; el test de T18 no cubre la vuelta a la raíz del árbol (submódulo, repo desnudo, git sin `--path-format`).
 - T10 (revisión, leve): una fila «desconocido» muestra «0s» de Tiempo; debería ir vacío (no se sabe cuánto duró).
@@ -80,7 +79,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T23 (revisión de fase 1, leve): observación: `ollama generate` quizá no es un subcomando de la CLI de Ollama; la rama no hace daño. Comprobarlo con un Ollama real.
 - T23 (revisión de fase 1, leve): observación: en Windows `ollama.exe` y `curl.exe` escritos así no se reconocen en `usoIA`, y una conexión a un puerto cerrado de localhost tarda ~2 s (con T13). Arreglo: aceptar `.exe` y probarlo en una máquina real.
 - T23 (revisión de fase 1, leve): observación: `accionesIA` no se vacía en `session.start`; depende de que `$.state` sea por sesión (la skill `plugin-authoring` dice que `/clear` empieza sin ello solo con `lasts: 'transcript'`). Arreglo: comprobarlo y, si no, vaciarla al empezar sesión.
-- T24 (revisión, leve): `trocear` (register.tsx): un heredoc dentro de `"$(cat <<'EOF' …)"` no se ve y una comilla suelta del cuerpo descuadra el resto. Arreglo: reconocer `$(` dentro de comillas dobles y saltar sus heredoc.
 - T24 (revisión, leve): `env -S`/`--split-string` toma la orden como valor de la opción y la salta. Arreglo: trocear ese valor y seguir.
 - T24 (revisión, leve): `sudo -r/--role` y `-t/--type` (SELinux) no están entre las opciones con valor de `ENVOLTORIOS`.
 - T24 (revisión, leve): `sudo -V|-K|-v|--help|--version` y `env|timeout --help|--version` no ejecutan la orden y cuentan como uso.
@@ -130,6 +128,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - «Comprobando el estado…» puede durar unos 13 min en el peor caso (60+60+300+300+60 s): un plazo total para leer el estado, o uno más corto para `marketplace update`.
   - Sin la orden `kill` en el PATH, parar una orden deja vivos a los nietos; `libc::killpg` no dependería del PATH. `matar_hijos` no corre tras un pánico ni con SIGINT/SIGTERM.
   - El detalle recortado de una orden fallida (H1) no se guarda en ningún sitio: ni registro ni plegable.
-  - La Línea de estado toma el ancho de `viewport.columns`: ver en pantalla a 40, 80 y 120 columnas si Claude Code la dibuja con relleno lateral y se pierde el último `7 d …%`. Por debajo de 40 columnas los % de límites se cortan sin «…».
+  - La Línea de estado toma el ancho de `viewport.columns`: ver en pantalla a 40, 80 y 120 columnas si Claude Code la dibuja con relleno lateral y se pierde el último `7 d …%`. Por debajo de 31 columnas los % de límites se cortan ya con «…» (T32).
   - El test de H13 solo prueba `Idioma::Es`, y a 300 px la parte de «versión partida» no se evalúa (falla antes la del título).
 - `pre-push` en la Deck (2026-12-07): compila el Instalador desde cero en un worktree bajo `/tmp` (tmpfs de 7,3 GB con `usrquota`) y se queda sin espacio en `cargo test` con el registro vacío; y el verde de `check.sh` no se reutiliza porque `docs/metrics/ledger.jsonl` cambia durante el propio check. Para subir, `CARGO_TARGET_DIR=<repo>/installer/target bash .claude/gw/scripts/push.sh <rama>`. Arreglo en el flujo: que el `pre-push` use el `target` del repo o una carpeta fuera de `/tmp`, y que el caché ignore el ledger.
