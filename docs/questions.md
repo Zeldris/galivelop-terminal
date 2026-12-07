@@ -1337,21 +1337,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-149
 - Refs: T34
-- Status: open
+- Status: answered
 - Asked: 2026-12-07
 - Question: Limpieza ya: borrar installer/target (7,7 GB; 3,2 GB son 11 binarios de test de ~270 MB, cada uno con Skia y su depuración). El siguiente cargo test recompila todo una vez
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-07
 
 ## Q-150
 - Refs: T34
-- Status: open
+- Status: answered
 - Asked: 2026-12-07
 - Question: Limpieza programada (T34, en la 1.0.3 delante de T33): un script del repo, scripts/limpiar.py, que vacía installer/target pasado un umbral (4 GB), borra /tmp/gw-* de más de un día, poda worktrees huérfanos y los scratchpads de Claude de más de 7 días. ¿Cómo se programa? a) temporizador diario de systemd --user (corre aunque no abras sesión; instala dos archivos en ~/.config/systemd/user); b) al empezar cada sesión, desde el gancho de inicio (nada fuera del repo; solo corre si abres sesión)
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-07
 
 ## Q-151
 - Refs: T34
-- Status: open
+- Status: answered
 - Asked: 2026-12-07
 - Question: Que T34 también ataje el crecimiento: depuración fuera para las dependencias ([profile.dev.package."*"] debug = false) y los 8 tests de integración del Instalador en un solo binario; target debería bajar a menos de la mitad
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-07
