@@ -7,6 +7,8 @@ Casos límite:
 - /tmp/gw-* de otro usuario no se toca; una FIFO vieja se borra sin abrirla; un enlace simbólico no se sigue;
 - scratchpads de más de 7 días se borran (hijos de s/ y carpetas de sesión dentro de cada proyecto), los recientes
   no; la carpeta del proyecto y los archivos sueltos de claude-<uid>/ nunca;
+- solo es proyecto una hija de claude-<uid>/ que empieza por `-`: bundled-skills/ y bash-edit-diff/ viejas no se tocan;
+- claude-<uid>/ (o s/, o un proyecto) que pueden escribir otros no se recorre y se avisa;
 - --simular no borra nada pero dice lo mismo, y pide el prune de worktrees con --dry-run;
 - un error de permisos se avisa y no para el resto;
 - instalar escribe las dos unidades y corre daemon-reload y enable --now; desinstalar corre disable --now, las quita y
@@ -213,7 +215,43 @@ class TmpGw(Base):
 class Scratchpads(Base):
     def setUp(self):
         super().setUp()
+        self.addCleanup(os.umask, os.umask(0o022))
         self.claude = os.path.join(self.tmp, f"claude-{self.uid}")
+
+    def test_solo_entra_en_carpetas_de_proyecto(self):
+        skills = os.path.join(self.claude, "bundled-skills", "2.1.336")
+        diff = os.path.join(self.claude, "bash-edit-diff", "x")
+        sesion = os.path.join(self.claude, "-home-x", "sesion-vieja")
+        for carpeta in (skills, diff, sesion):
+            escribir(os.path.join(carpeta, "a"), 10)
+            envejecer_arbol(carpeta, 30 * DIA)
+        self.limpiar()
+        self.assertTrue(os.path.exists(os.path.join(skills, "a")))
+        self.assertTrue(os.path.exists(os.path.join(diff, "a")))
+        self.assertFalse(os.path.exists(sesion))
+
+    def test_no_entra_si_la_pueden_escribir_otros(self):
+        s_viejo = os.path.join(self.claude, "s", "111")
+        sesion = os.path.join(self.claude, "-home-x", "sesion-vieja")
+        for carpeta in (s_viejo, sesion):
+            escribir(os.path.join(carpeta, "a"), 10)
+            envejecer_arbol(carpeta, 30 * DIA)
+        os.chmod(self.claude, 0o777)
+        texto = self.limpiar()
+        self.assertTrue(os.path.exists(s_viejo))
+        self.assertTrue(os.path.exists(sesion))
+        self.assertIn("aviso:", texto)
+        self.assertIn("la pueden escribir otros", texto)
+
+    def test_no_entra_en_un_proyecto_que_pueden_escribir_otros(self):
+        proyecto = os.path.join(self.claude, "-home-x")
+        sesion = os.path.join(proyecto, "sesion-vieja")
+        escribir(os.path.join(sesion, "a"), 10)
+        envejecer_arbol(sesion, 30 * DIA)
+        os.chmod(proyecto, 0o757)
+        texto = self.limpiar()
+        self.assertTrue(os.path.exists(sesion))
+        self.assertIn("la pueden escribir otros", texto)
 
     def test_viejos_se_borran_y_recientes_no(self):
         s_viejo = os.path.join(self.claude, "s", "111")

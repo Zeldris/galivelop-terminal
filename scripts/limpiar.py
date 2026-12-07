@@ -7,7 +7,8 @@ borrar nada. Limpia:
 - `/tmp/gw-*` del usuario cuya modificación más reciente (contando su contenido) sea de más de un día;
 - los worktrees huérfanos del repo (`git worktree prune`);
 - los scratchpads de Claude de más de 7 días: cada hijo de `/tmp/claude-<uid>/s/` y cada carpeta de sesión dentro de
-  `/tmp/claude-<uid>/<proyecto>/`.
+  `/tmp/claude-<uid>/<proyecto>/`, donde `<proyecto>` empieza por `-` (ruta codificada); `bundled-skills/` y demás
+  carpetas de Claude no se tocan. No se entra en una de esas carpetas si no es del usuario o la pueden escribir otros.
 Nunca sigue enlaces simbólicos ni abre las FIFOs. Lo que no se puede borrar se avisa y se sigue.
 
 `instalar` y `desinstalar` ponen o quitan un temporizador diario de `systemd --user` que lo corre.
@@ -152,6 +153,26 @@ def es_carpeta(ruta):
         return False
 
 
+def segura(ruta, uid, aviso):
+    """Una carpeta de nombre fijo en /tmp solo se recorre si es carpeta de verdad, del usuario y no la puede escribir
+    nadie más."""
+    try:
+        datos = os.lstat(ruta)
+    except OSError as error:
+        aviso(f"no se puede leer {ruta}: {error.strerror}")
+        return False
+    if not stat.S_ISDIR(datos.st_mode):
+        aviso(f"{ruta} no es una carpeta; no se entra")
+        return False
+    if datos.st_uid != uid:
+        aviso(f"{ruta} es de otro usuario; no se entra")
+        return False
+    if datos.st_mode & 0o022:
+        aviso(f"{ruta} la pueden escribir otros; no se entra")
+        return False
+    return True
+
+
 def limpiar(raiz, tmp, uid, ahora, ejecutar, simular=False, salida=sys.stdout, umbral_target=UMBRAL_TARGET):
     limpieza = Limpieza(simular, salida)
 
@@ -175,14 +196,17 @@ def limpiar(raiz, tmp, uid, ahora, ejecutar, simular=False, salida=sys.stdout, u
 
     claude = os.path.join(tmp, f"claude-{uid}")
     candidatas = []
-    if es_carpeta(claude):
+    if es_carpeta(claude) and segura(claude, uid, limpieza.aviso):
         for ruta in hijos(claude):
+            nombre = os.path.basename(ruta)
             if not es_carpeta(ruta):
                 continue
-            if os.path.basename(ruta) == "s":
-                candidatas.extend(hijos(ruta))
-            else:
-                candidatas.extend(r for r in hijos(ruta) if es_carpeta(r))
+            if nombre == "s":
+                if segura(ruta, uid, limpieza.aviso):
+                    candidatas.extend(hijos(ruta))
+            elif nombre.startswith("-"):  # ruta codificada de un proyecto; bundled-skills y demás no son proyectos
+                if segura(ruta, uid, limpieza.aviso):
+                    candidatas.extend(r for r in hijos(ruta) if es_carpeta(r))
     for ruta in candidatas:
         if limpieza.es_vieja(ruta, ahora, EDAD_SCRATCHPAD):
             limpieza.borrar(ruta)
