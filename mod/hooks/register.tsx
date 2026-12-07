@@ -49,6 +49,7 @@ const TXT = {
     descFull: 'GVTerm: abre el panel de estado a ventana entera',
     descMini: 'GVTerm: pone o quita el resumen de una fila sobre el prompt',
     miniPuesto: 'Resumen de GVTerm sobre el prompt.',
+    miniNoPuesto: 'El Panel de GVTerm sigue abierto (algo impidió cerrarlo): resumen no puesto.',
     miniQuitado: 'Resumen de GVTerm quitado.',
     argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full o /gvterm mini.`,
     miniSubagentes: (n: number) => `${n} subagente${n === 1 ? '' : 's'}`,
@@ -99,10 +100,11 @@ const TXT = {
     panelEspera: 'The panel opens once the terminal is wider.',
     descPanel: 'GVTerm: open or close the status panel (full: whole window; mini: one row above the prompt)',
     panelLleno: 'GVTerm panel in the whole window (Esc puts it back).',
-    panelSinLleno: 'The whole window needs Claude Code fullscreen layout: GVTerm panel opened where it fits.',
+    panelSinLleno: "The whole window needs Claude Code's fullscreen layout: GVTerm panel opened where it fits.",
     descFull: 'GVTerm: open the status panel in the whole window',
     descMini: 'GVTerm: show or hide the one-row summary above the prompt',
     miniPuesto: 'GVTerm summary above the prompt.',
+    miniNoPuesto: 'The GVTerm panel is still open (something kept it from closing): summary not set.',
     miniQuitado: 'GVTerm summary removed.',
     argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full or /gvterm mini.`,
     miniSubagentes: (n: number) => `${n} subagent${n === 1 ? '' : 's'}`,
@@ -1613,7 +1615,8 @@ async function abrirPanel($: EngineInterface, lleno = false) {
 async function ajustarPanel($: EngineInterface) {
   try {
     if (filasPanel() === filasPedidas) return
-    if ((await $.ui.panes()).some(p => p.id === PANEL)) await abrirPanel($)
+    // El mini pudo ponerse mientras se esperaba: el Panel no se reabre.
+    if ((await $.ui.panes()).some(p => p.id === PANEL) && !miniPuesto) await abrirPanel($)
   } catch { /* sin panel */ }
 }
 
@@ -1673,7 +1676,15 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
   }
   if (a === 'mini') {
     miniPuesto = !miniPuesto
-    if (miniPuesto && (await $.ui.panes()).some(p => p.id === PANEL)) await $.ui.close({ id: PANEL })
+    if (miniPuesto && (await $.ui.panes()).some(p => p.id === PANEL)) {
+      // Otro mod puede negar o atajar `ui.close`: el estado sigue a lo que pasó, no a lo pedido.
+      try { await $.ui.close({ id: PANEL }) } catch { /* negado */ }
+      if ((await $.ui.panes()).some(p => p.id === PANEL)) {
+        miniPuesto = false
+        $.ui.invalidate('ui.render')
+        return t().miniNoPuesto
+      }
+    }
     $.ui.invalidate('ui.render')
     return miniPuesto ? t().miniPuesto : t().miniQuitado
   }
@@ -1695,7 +1706,8 @@ async function cambiarIdioma($: EngineInterface, args: string): Promise<string> 
   try { await $.store.set('lang', nuevo) } catch { /* solo esta sesión */ }
   await registrarComandos($)
   // Un panel abierto cambia de título; uno cerrado se queda cerrado.
-  if ((await $.ui.panes()).some(p => p.id === PANEL)) {
+  // Salvo que el mini se haya puesto durante la espera.
+  if ((await $.ui.panes()).some(p => p.id === PANEL) && !miniPuesto) {
     await abrirPanel($)
   }
   firma = ''

@@ -206,14 +206,27 @@ function montar($: any, on: any, vacia = false) {
   let abierto = false
   const agente = (id: string, tipo: string, modelo: string) => ({ id, description: 'tarea ' + id, label: id, type: tipo, status: 'running',
     taskStatus: 'running', model: modelo, effort: 'medium', tokenCount: 45_000, startTime: T0 - 250_000, cost: { usd: 0.21 } })
-  const salidas: Record<string, any> = { 'sleep 1': { backgroundTaskId: 'b1' }, 'sleep 2': { backgroundTaskId: 'b2' },
+  const salidas: Record<string, any> = { 'sleep 1': { backgroundTaskId: 'b1' }, 'sleep 3': { backgroundTaskId: 'b3' }, 'sleep 2': { backgroundTaskId: 'b2' },
     'gh run watch': { taskId: 'm1' }, 'cron': { id: 'c1', recurring: false, nextFireAt: T0 + 12 * 60_000 } }
   const comandos: any[] = []
   on('command.register', (_: any, e: any) => { comandos.push(e); return { value: { command: 'gvterm' } } })
   on('store.get', () => ({ value: 'es' }) as any)
   on('ui.open', (_: any, e: any) => { abiertos.push(e); abierto = true; return { value: { isPlaced: true } } })
-  on('ui.panes', () => ({ value: abierto ? [{ id: 'gvterm' }] : [] }) as any)
-  on('ui.close', () => { abierto = false; return { value: undefined } as any })
+  // `retener`: la próxima lectura de `ui.panes` devuelve lo que había y espera a que se suelte (una carrera con otra orden).
+  let retener: Promise<void> | null = null
+  let tomada: () => void = () => {}
+  const lecturaTomada = new Promise<void>(r => { tomada = r })
+  // `negarCierre`: otro mod ataja `ui.close` y el Panel se queda.
+  let negarCierre = false
+  on('ui.panes', () => {
+    const v = { value: abierto ? [{ id: 'gvterm' }] : [] } as any
+    if (!retener) return v
+    const r = retener
+    retener = null
+    tomada()
+    return r.then(() => v)
+  })
+  on('ui.close', () => { if (!negarCierre) abierto = false; return { value: undefined } as any })
   on('ui.invalidate', () => ({ value: undefined }) as any)
   on('ui.toast', () => ({ value: undefined }) as any)
   on('agent.list', () => ({ value: vacia ? [] : [agente('a', 'gw-worker', 'claude-sonnet-5-5'), agente('b', 'gw-reviewer', 'claude-opus-5-5')] }) as any)
@@ -232,7 +245,12 @@ function montar($: any, on: any, vacia = false) {
     await $.turn.complete({ answer: '' } as any)
   }
   const orden = (args: string, extra: object = {}) => $.command.run({ command: 'gvterm', args, ...extra } as any)
-  return { abiertos, comandos, preparar, orden, abierto: () => abierto }
+  const retenerPanes = () => {
+    let soltar: () => void = () => {}
+    retener = new Promise<void>(r => { soltar = r })
+    return { soltar, lecturaTomada }
+  }
+  return { abiertos, comandos, preparar, orden, abierto: () => abierto, retenerPanes, negarCierre: () => { negarCierre = true } }
 }
 
 const textos = async (v: any) => ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
@@ -375,4 +393,55 @@ test('el mini, sin segundo plano ni cifras, solo dice la espera; en inglés, con
   const w = await $.ui.mount(banda(160))
   expect((await textos(w)).join('')).toBe('● working +3 │ ● 2 shells  ● 1 monitor  ◌ 1 scheduled')
   await w.unmount()
+})
+
+const hayMini = async ($: any) => {
+  const v = await $.ui.mount(banda(160))
+  const n = (await textos(v)).length
+  await v.unmount()
+  return n > 0
+}
+
+test('T32 e: un ajuste del Panel que esperaba no lo reabre si el mini se puso mientras', async ($, on) => {
+  const m = montar($, on)
+  await m.orden('')
+  await m.preparar()
+  const antes = m.abiertos.length
+  await $.tool.call({ tool: 'Bash', command: 'sleep 3', description: 'otro', run_in_background: true } as any) // más filas
+  const r = m.retenerPanes()
+  const turno = $.turn.complete({ answer: '' } as any) // refresca y lee ui.panes
+  await r.lecturaTomada
+  await m.orden('mini')
+  r.soltar()
+  await turno
+  expect([m.abierto(), m.abiertos.length, await hayMini($)]).toEqual([false, antes, true])
+})
+
+test('T32 e: cambiar el idioma que esperaba no reabre el Panel si el mini se puso mientras', async ($, on) => {
+  const m = montar($, on)
+  await m.orden('')
+  const antes = m.abiertos.length
+  const r = m.retenerPanes()
+  const lang = $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await r.lecturaTomada
+  await m.orden('mini')
+  r.soltar()
+  await lang
+  expect([m.abierto(), m.abiertos.length, await hayMini($)]).toEqual([false, antes, true])
+})
+
+test('T32 f: si algo ataja el cierre del Panel, el mini no se pone y se dice', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  await m.orden('')
+  m.negarCierre()
+  expect((await m.orden('mini')).text).toContain('sigue abierto')
+  expect([m.abierto(), await hayMini($)]).toEqual([true, false])
+})
+
+test('T32 g: el aviso sin pantalla completa, en inglés, dice «Claude Code\'s fullscreen layout»', async ($, on) => {
+  const m = montar($, on)
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  const r = await $.command.run({ command: 'gvterm', args: 'full', presentation: { isFullscreen: false } } as any)
+  expect(r.text).toContain("Claude Code's fullscreen layout")
 })
