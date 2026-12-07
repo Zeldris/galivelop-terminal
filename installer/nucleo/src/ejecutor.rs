@@ -128,18 +128,43 @@ fn carpeta_de_trabajo(casa: Option<std::ffi::OsString>) -> PathBuf {
 /// El `PATH` de las órdenes: el heredado con `<casa>/.local/bin` al final si falta. Es donde el instalador oficial de
 /// Claude Code deja `claude`, y el escritorio (un AppImage abierto con doble clic en KDE o GNOME) no lo pone en el
 /// `PATH`: solo lo hace el perfil de la shell. Sin esto, el Instalador abierto desde el escritorio no encuentra
-/// `claude` aunque en la terminal sí esté.
+/// `claude` aunque en la terminal sí esté. Sin `PATH` heredado, `None`: no se toca.
 fn path_de_ordenes(heredado: Option<OsString>, casa: Option<&Path>) -> Option<OsString> {
-    let mut rutas: Vec<PathBuf> = heredado
-        .as_deref()
-        .map(|p| std::env::split_paths(p).collect())
-        .unwrap_or_default();
+    // Sin `PATH` heredado no se pone ninguno: el sistema usa el suyo por defecto, donde están `git`, `sh`…
+    let mut rutas: Vec<PathBuf> = std::env::split_paths(heredado.as_deref()?).collect();
     if let Some(local) = casa.map(|c| c.join(".local").join("bin"))
         && !rutas.contains(&local)
     {
         rutas.push(local);
     }
     std::env::join_paths(rutas).ok().or(heredado)
+}
+
+/// La orden lista para lanzar: entradas y salidas en tubos, el `PATH` de [`path_de_ordenes`], la carpeta de
+/// [`carpeta_de_trabajo`], sin pedir credenciales a `git` y en su propio grupo.
+fn preparar(
+    programa: &str,
+    args: &[&str],
+    casa: Option<OsString>,
+    path: Option<OsString>,
+) -> Command {
+    let mut orden = Command::new(programa);
+    orden
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    // Con `PATH` cambiado en la orden, `Command` busca el programa en ese `PATH`, no en el del Instalador.
+    if let Some(path) = path_de_ordenes(path, casa.as_deref().map(Path::new)) {
+        orden.env("PATH", path);
+    }
+    orden.current_dir(carpeta_de_trabajo(casa));
+    // Un `git` que pidiera credenciales desde un grupo en segundo plano se pararía hasta agotar el plazo.
+    orden.env("GIT_TERMINAL_PROMPT", "0");
+    // Su propio grupo, para pararlo con lo que lance.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut orden, 0);
+    orden
 }
 
 /// Lo leído de un tubo hasta ahora, y si ya llegó a su fin.
@@ -194,25 +219,8 @@ impl EjecutorSistema {
         if CERRADO.load(Ordering::SeqCst) {
             return Err(ErrorEjecutar::Io("la ventana se cerró".into()));
         }
-        let mut orden = Command::new(programa);
-        orden
-            .args(args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
         let casa = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
-        // Con `PATH` cambiado en la orden, `Command` busca el programa en ese `PATH`, no en el del Instalador.
-        if let Some(path) =
-            path_de_ordenes(std::env::var_os("PATH"), casa.as_deref().map(Path::new))
-        {
-            orden.env("PATH", path);
-        }
-        orden.current_dir(carpeta_de_trabajo(casa));
-        // Un `git` que pidiera credenciales desde un grupo en segundo plano se pararía hasta agotar el plazo.
-        orden.env("GIT_TERMINAL_PROMPT", "0");
-        // Su propio grupo, para pararlo con lo que lance.
-        #[cfg(unix)]
-        std::os::unix::process::CommandExt::process_group(&mut orden, 0);
+        let mut orden = preparar(programa, args, casa, std::env::var_os("PATH"));
         let mut hijo = orden.spawn().map_err(error)?;
         // Se escribe desde otro hilo y se cierra la entrada: con entradas grandes, escribir y leer a la vez
         // evita que el hijo se bloquee con la salida llena.
@@ -323,8 +331,8 @@ mod tests {
             path_de_ordenes(Some(con_local.clone()), Some(casa)),
             Some(con_local)
         );
-        // Sin `PATH` heredado, solo la carpeta local; sin casa, el heredado tal cual.
-        assert_eq!(path_de_ordenes(None, Some(casa)), Some(unir(&[&local])));
+        // Sin `PATH` heredado, no se toca (el sistema usa el suyo); sin casa, el heredado tal cual.
+        assert_eq!(path_de_ordenes(None, Some(casa)), None);
         assert_eq!(
             path_de_ordenes(Some(unir(&[Path::new("/usr/bin")])), None),
             Some(unir(&[Path::new("/usr/bin")]))
@@ -341,12 +349,14 @@ mod tests {
         let bin = casa.path().join(".local").join("bin");
         std::fs::create_dir_all(&bin).unwrap();
         std::os::unix::fs::symlink("/bin/sh", bin.join("gvterm-solo-local")).unwrap();
-        let path = path_de_ordenes(Some("/gvterm/sin/nada".into()), Some(casa.path())).unwrap();
-        let salida = Command::new("gvterm-solo-local")
-            .args(["-c", "echo local"])
-            .env("PATH", path)
-            .output()
-            .unwrap();
+        let salida = preparar(
+            "gvterm-solo-local",
+            &["-c", "echo local"],
+            Some(casa.path().as_os_str().to_owned()),
+            Some("/gvterm/sin/nada".into()),
+        )
+        .output()
+        .unwrap();
         assert_eq!(String::from_utf8_lossy(&salida.stdout), "local\n");
     }
 
