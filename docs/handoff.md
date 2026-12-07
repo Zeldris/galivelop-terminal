@@ -10,8 +10,8 @@
 |---|---|
 | **Rama** | `version/1.0.3` (desde `main` con la 1.0.2, `4dc3e17`) |
 | **Fase / tarea** | 1.0.3 — sin empezar: T34 (limpieza del disco, Q-149 a Q-151) y luego T33 (leves de `register.tsx` que T32 no recogió). Pendiente de la persona: monograma (Q-66), redacción de `miniNoPuesto` (es/en) y ver en pantalla T9, T18, T23 y T24 |
-| **Último punto estable** | 1.0.2 en `main` (PR #32, `4dc3e17`, fusionado con confirmación de la persona el 2026-12-07 y CI en verde en `ee5a36b`), tag `v1.0.2`; release del workflow `paquetes.yml` en curso |
-| **Siguiente paso** | Comprobar que la release `v1.0.2` salió con sus cuatro paquetes. Luego T34: `scripts/limpiar.py`, temporizador de `systemd --user` con su instalación y desinstalación, `debug = false` en las dependencias y los tests de integración del Instalador en un solo binario (`installer/target` ya borrado a mano el 2026-12-07). Después T33. Pruebas de la persona con el AppImage de la 1.0.1 (B16, C3, C7-C10, C15, C16, C24-C27, H13); H7 en Konsole; D4-D5 en Windows o Ubuntu. Al acabar pruebas, cerrar ventanas y `tmux` |
+| **Último punto estable** | 1.0.2 en `main` (PR #32, `4dc3e17`, fusionado con confirmación de la persona el 2026-12-07 y CI en verde en `ee5a36b`), tag `v1.0.2` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
+| **Siguiente paso** | T34: `scripts/limpiar.py`, temporizador de `systemd --user` con su instalación y desinstalación, `debug = false` en las dependencias y los tests de integración del Instalador en un solo binario (`installer/target` ya borrado a mano el 2026-12-07). Después T33. Pruebas de la persona con el AppImage de la 1.0.1 (B16, C3, C7-C10, C15, C16, C24-C27, H13); H7 en Konsole; D4-D5 en Windows o Ubuntu. Al acabar pruebas, cerrar ventanas y `tmux` |
 | **Check** | T26: `cargo test -p gvterm` en verde en local. T25 (paso 5): check completo en local en la fusión 4b9cd58; revisión con 1 medio arreglado; código de Windows sin compilar en local. T25 (paso 4): check completo en local en la fusión 774e086; revisión por trozos con 3 medios arreglados y leves en pendientes. T25 (paso 3): check completo en local; tests de marca, tipografías y dibujo vistos en rojo. T25 (paso 2): en 8daa192 `check.yml` y `windows.yml` en verde. T14: CI en verde en el PR #29 |
 
 ## Para la próxima publicación
@@ -23,7 +23,7 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-07 — 1.0.2 en main (PR #32, 4dc3e17) y tag v1.0.2: T32, barrido de los leves de register.tsx.
+1. 2026-12-07 — 1.0.2 en main (PR #32, 4dc3e17), tag v1.0.2 y release: T32, barrido de los leves de register.tsx.
 2. 2026-12-07 — T32 (1.0.2): barrido de los leves de register.tsx en tres bloques — a, c, d, h (7f3d17f): temperatura máxima por tipo, id de rama por soloId, primer id del ámbito, compactaciones a 0 en session.end con reason clear; e, f, g (70eb376): el Panel no se reabre tras /gvterm mini, mini fiel a ui.close con aviso miniNoPuesto, panelSinLleno con «Claude Code's»; b, i, j (a6834b3): scripts/test_paletas_marca.py ata las paletas a marca.md, finSustitucion salta heredoc dentro de «"$(…)"» en trocear, elegirLinea acorta con «…» bajo 31 columnas.
 3. 2026-12-05 — T25 paso 4: pantalla del Instalador en Freya (textos, banda del Mod, fichas de Temas y disposición), 774e086.
 4. 2026-12-05 — T25: diseño del Instalador en Freya (Q-131 a Q-136, ADR 0006 y ficha).
