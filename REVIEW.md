@@ -114,3 +114,10 @@ creada.
 ## Reglas del proyecto
 
 <!-- Las rellena el proyecto: lo que nunca se publica, reglas del dominio, accesibilidad, rendimiento, seguridad. -->
+
+- **Troceador de órdenes de shell** (`trocear`, `palabrasDe` y `finSustitucion` de `mod/hooks/register.tsx`): es una
+  heurística para reconocer el uso de una IA local, no un intérprete de shell. Un caso es hallazgo solo si una orden que
+  una persona escribiría da en pantalla un uso de IA equivocado (uno real que no sale o uno falso); los demás
+  (aritmética con `<<`, comillas inversas con heredoc) no se informan (retro de la 1.0.2, R1).
+- **Un leve que va a `docs/records/pending.md` empieza por la ruta del archivo que toca**, para que el barrido por script
+  lo encuentre (retro de la 1.0.2, R3).

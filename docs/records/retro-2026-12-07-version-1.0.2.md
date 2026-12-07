@@ -1,6 +1,6 @@
 # Retro de la 1.0.2 (T32, barrido del Mod)
 
-**Estado:** pendiente de la persona (R1-R3).
+**Estado:** aprobada y aplicada (R1, R2 y R3; Q-146 a Q-148, 2026-12-07): regla del troceador y de la ruta en los leves en `REVIEW.md`, T33 en la 1.0.3 con los 7 leves de T10 y los 3 de opciones de T24; `$[1<<2]` y las comillas inversas, cerrados como fuera de alcance.
 
 Sesión: T32 en tres bloques con `gw-worker` (Sonnet), revisión de bloque en sesión y fase 1 con `gw-reviewer`.
 Gasto: 8,7 M de entrada (principal 5,17 M en Opus, 60 llamadas a 86k de media; subagentes 3,54 M). `gw-opt-tokens`

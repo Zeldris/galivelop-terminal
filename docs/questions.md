@@ -1310,21 +1310,48 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-146
 - Refs: T32
-- Status: open
+- Status: answered
 - Asked: 2026-12-07
 - Question: Retro 1.0.2, R1: regla en REVIEW.md: trocear/palabrasDe son una heurística; un caso solo es hallazgo si una orden real da un uso de IA visto mal en pantalla; $[1<<2], let x<<=2 y comillas inversas con heredoc se cierran como fuera de alcance
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-07
 
 ## Q-147
 - Refs: T32
-- Status: open
+- Status: answered
 - Asked: 2026-12-07
 - Question: Retro 1.0.2, R2: crear T33 en la 1.0.3, barrido de los leves de register.tsx que T32 no recogió; ¿cuáles entran?
 - Recommendation: sí, con los 7 de T10 y los 3 de opciones de T24 (env -S, sudo -r/-t, --help/--version)
+- Answer: sí
+- Answered: 2026-12-07
 
 ## Q-148
 - Refs: T32
-- Status: open
+- Status: answered
 - Asked: 2026-12-07
 - Question: Retro 1.0.2, R3: cada leve nuevo de pending.md empieza por la ruta del archivo (en el proyecto) y se propone al flujo que add-pending la pida
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-07
+
+## Q-149
+- Refs: T34
+- Status: open
+- Asked: 2026-12-07
+- Question: Limpieza ya: borrar installer/target (7,7 GB; 3,2 GB son 11 binarios de test de ~270 MB, cada uno con Skia y su depuración). El siguiente cargo test recompila todo una vez
+- Recommendation: sí
+
+## Q-150
+- Refs: T34
+- Status: open
+- Asked: 2026-12-07
+- Question: Limpieza programada (T34, en la 1.0.3 delante de T33): un script del repo, scripts/limpiar.py, que vacía installer/target pasado un umbral (4 GB), borra /tmp/gw-* de más de un día, poda worktrees huérfanos y los scratchpads de Claude de más de 7 días. ¿Cómo se programa? a) temporizador diario de systemd --user (corre aunque no abras sesión; instala dos archivos en ~/.config/systemd/user); b) al empezar cada sesión, desde el gancho de inicio (nada fuera del repo; solo corre si abres sesión)
+- Recommendation: a
+
+## Q-151
+- Refs: T34
+- Status: open
+- Asked: 2026-12-07
+- Question: Que T34 también ataje el crecimiento: depuración fuera para las dependencias ([profile.dev.package."*"] debug = false) y los 8 tests de integración del Instalador en un solo binario; target debería bajar a menos de la mitad
 - Recommendation: sí
