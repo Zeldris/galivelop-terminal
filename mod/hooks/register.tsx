@@ -464,6 +464,8 @@ function estado(s: AgentInfo['status']): { icono: string; texto: string; color: 
 //
 // Vive en $.state: sobrevive a recargar el mod. Los subagentes siguen saliendo de $.agent.list().
 // Se cambia el tag de forma si cambian los campos de Trabajo (lo guardado con otro tag se lee vacío).
+// `caduca`: programada que se repite con `maxAgeMs`, cuándo deja de saltar (ms). Opcional: no cambia el tag.
+type TrabajoReg = Trabajo & { caduca?: number }
 const registro = atom({ plugin: 'gvterm', key: 'trabajos' } as const, [], { shape: 'trabajos-2' })
 
 // Dice si el registro cambió (no si la función devolvió otra lista con lo mismo).
@@ -507,15 +509,33 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
       }
       break
     case 'Workflow':
-      if (texto(salida.taskId)) {
+      // Con `error` falló al validar el guion: no llegó a arrancar.
+      if (texto(salida.taskId) && !texto(salida.error)) {
         await alta({ id: salida.taskId, tipo: 'workflow', estado: 'running',
           desc: primeraLinea(salida.workflowName) || primeraLinea(salida.summary) })
       }
       break
     case 'CronCreate':
       if (texto(salida.id)) {
+        // `maxAgeMs` (0 = nunca): edad a la que una que se repite deja de saltar.
+        const caduca = typeof salida.maxAgeMs === 'number' && salida.maxAgeMs > 0 ? ahora + salida.maxAgeMs : undefined
         await alta({ id: salida.id, tipo: 'programada', estado: 'scheduled', desc: primeraLinea(e.prompt),
-          repite: salida.recurring === true, salta: typeof salida.nextFireAt === 'number' ? salida.nextFireAt : undefined })
+          repite: salida.recurring === true, salta: typeof salida.nextFireAt === 'number' ? salida.nextFireAt : undefined,
+          ...(caduca === undefined ? {} : { caduca }) } as Partial<TrabajoReg> as Trabajo)
+        // `otherOneShots` lista las de un salto que aún no han saltado: las que no salen ya saltaron.
+        if (Array.isArray(salida.otherOneShots)) {
+          const quedan = new Set(salida.otherOneShots.map((o: any) => o?.id))
+          const salto = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && !x.repite && x.id !== salida.id && !quedan.has(x.id)
+          cambio = (await anotar($, l => l.some(salto) ? l.filter(x => !salto(x)) : l)) || cambio
+        }
+      }
+      break
+    case 'CronList':
+      // La lista entera de tareas programadas: lo que no sale ya no está.
+      if (Array.isArray(salida.jobs)) {
+        const hay = new Set(salida.jobs.map((j: any) => j?.id))
+        const fuera = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && !hay.has(x.id)
+        cambio = (await anotar($, l => l.some(fuera) ? l.filter(x => !fuera(x)) : l)) || cambio
       }
       break
     case 'ScheduleWakeup':
@@ -527,7 +547,10 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
       }
       break
     case 'CronDelete':
-      if (texto(salida.id)) cambio = (await anotar($, l => l.filter(x => x.id !== salida.id))) || cambio
+      // `endedLoopWakeup`: borrar esa tarea terminó también el /loop dinámico, con sus despertares.
+      if (texto(salida.id)) {
+        cambio = (await anotar($, l => l.filter(x => x.id !== salida.id && !(salida.endedLoopWakeup === true && x.despertar)))) || cambio
+      }
       break
     case 'TaskStop':
       if (texto(salida.task_id)) {
@@ -538,6 +561,10 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
   }
   return cambio
 }
+
+// Lo que dura el aviso de fin: corto si acabó bien, largo si falló o se detuvo.
+const AVISO_BIEN_MS = 6000
+const AVISO_MAL_MS = 15000
 
 const ESTADO_AVISO: Record<string, Trabajo['estado']> = {
   completed: 'completed', failed: 'failed', killed: 'killed', stopped: 'killed',
@@ -634,8 +661,10 @@ async function limpiarRegistro($: EngineInterface, ahora: number): Promise<{ tab
           recien.push(x)
           return { ...x, avisado: true }
         }
-        // Una de un salto desaparece cuando pasa su hora; una que se repite sigue hasta CronDelete.
-        return x.estado === 'scheduled' && !x.repite && x.salta !== undefined && ahora >= x.salta
+        // Una de un salto desaparece cuando pasa su hora; una que se repite sigue hasta CronDelete o su `maxAgeMs`.
+        const caduca = (x as TrabajoReg).caduca
+        return x.estado === 'scheduled' && ((!x.repite && x.salta !== undefined && ahora >= x.salta)
+          || (caduca !== undefined && ahora >= caduca))
           ? { ...x, fin: ahora, oculto: true } : x
       })
       return nueva.some((x, i) => x !== l[i]) ? nueva : l
@@ -658,10 +687,11 @@ function estadoTrabajo(x: Trabajo): { icono: string; texto: string; color: strin
 }
 
 // «en 12m», «en 1h05», «en 30s» («in 12m» en inglés).
+// Los minutos se redondean una vez y luego se parten: 3599 s es «en 1h00», no «en 60m».
 function enTiempo(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000))
-  const x = s < 60 ? `${s}s` : s < 3600 ? `${Math.ceil(s / 60)}m`
-    : `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`
+  const m = Math.ceil(s / 60)
+  const x = s < 60 ? `${s}s` : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`
   return t().dentroDe(x)
 }
 
@@ -1167,18 +1197,19 @@ async function refrescar($: EngineInterface) {
   refrescarIA($, foto.ahora)
   await leerAcciones($, foto.ahora)
   for (const x of reg.recien) {
-    if (x.tipo === 'programada') continue
+    // Q-88: avisan shells, monitores y workflows; ni las programadas ni lo desconocido.
+    if (x.tipo === 'programada' || x.tipo === 'desconocido') continue
     const e = estadoTrabajo(x)
     try {
       $.ui.toast(`${e.icono} ${x.desc} · ${e.texto} (${tiempoTrabajo(x)})`,
-        { timeoutMs: x.estado === 'completed' || x.estado === 'ended' ? 6000 : 15000 })
+        { timeoutMs: x.estado === 'completed' || x.estado === 'ended' ? AVISO_BIEN_MS : AVISO_MAL_MS })
     } catch { /* sin avisos */ }
   }
   for (const a of recien) {
     const e = estado(estadoAgente(a))
     try {
       $.ui.toast(`${e.icono} ${a.description || a.label} · ${e.texto} (${tiempoDe(a)}, ${dolares(a.cost)})`,
-        { timeoutMs: estadoAgente(a) === 'completed' ? 6000 : 15000 })
+        { timeoutMs: estadoAgente(a) === 'completed' ? AVISO_BIEN_MS : AVISO_MAL_MS })
     } catch { /* sin avisos */ }
   }
   // Lo que acaba de terminar se quita a los RESTO_MS justos, sin esperar al siguiente reloj de 10 s.
