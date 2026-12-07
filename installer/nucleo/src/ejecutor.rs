@@ -334,15 +334,15 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn encuentra_un_programa_que_solo_esta_en_la_carpeta_local() {
-        use std::os::unix::fs::PermissionsExt;
+        // Un enlace a `echo` y no un script escrito aquí: otro test que lance un proceso mientras el script sigue
+        // abierto para escribir haría fallar su ejecución con «Text file busy».
         let casa = tempfile::tempdir().unwrap();
         let bin = casa.path().join(".local").join("bin");
         std::fs::create_dir_all(&bin).unwrap();
-        let programa = bin.join("gvterm-solo-local");
-        std::fs::write(&programa, "#!/bin/sh\necho local\n").unwrap();
-        std::fs::set_permissions(&programa, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let path = path_de_ordenes(Some("/usr/bin:/bin".into()), Some(casa.path())).unwrap();
+        std::os::unix::fs::symlink("/bin/echo", bin.join("gvterm-solo-local")).unwrap();
+        let path = path_de_ordenes(Some("/gvterm/sin/nada".into()), Some(casa.path())).unwrap();
         let salida = Command::new("gvterm-solo-local")
+            .arg("local")
             .env("PATH", path)
             .output()
             .unwrap();
