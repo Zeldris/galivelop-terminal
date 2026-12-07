@@ -225,7 +225,16 @@ def limpiar(raiz, tmp, uid, ahora, ejecutar, simular=False, salida=sys.stdout, u
             except OSError as error:
                 limpieza.aviso(f"no se puede apartar {target}: {error.strerror}")
             else:
-                limpieza.borrar(copia, "installer/target")
+                # Un cargo pudo tomar el cerrojo entre la comprobación y el rename: se vuelve a mirar ya apartado.
+                if cerrojo_tomado(copia):
+                    try:
+                        os.rename(copia, target)
+                    except OSError as error:
+                        limpieza.aviso(f"cargo tomó {target} al apartarlo y no se pudo devolver: {error.strerror}")
+                    else:
+                        print("installer/target: cargo lo cerró al apartarlo; se devuelve y no se toca", file=salida)
+                else:
+                    limpieza.borrar(copia, "installer/target")
 
     for ruta in hijos(tmp):
         if not os.path.basename(ruta).startswith("gw-"):

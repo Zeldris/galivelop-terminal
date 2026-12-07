@@ -138,6 +138,41 @@ class Target(Base):
         self.assertEqual(visto, [(copia, False)], "se borró installer/target en su sitio, sin apartarlo")
         self.assertFalse(os.path.lexists(copia))
 
+    def test_cerrojo_tomado_tras_el_rename_se_devuelve(self):
+        escribir(os.path.join(self.target, "debug", "grande"), 2000)
+        cerrojo = os.path.join(self.target, "debug", ".cargo-lock")
+        escribir(cerrojo, 0)
+        original = os.rename
+        fds = []
+
+        def renombrar(origen, destino):
+            if not fds:  # cargo toma el cerrojo justo en el hueco entre la comprobación y el rename
+                fd = os.open(cerrojo, os.O_RDWR)
+                fcntl.flock(fd, fcntl.LOCK_EX)
+                fds.append(fd)
+                self.addCleanup(os.close, fd)
+            return original(origen, destino)
+
+        limpiar.os.rename = renombrar
+        self.addCleanup(setattr, limpiar.os, "rename", original)
+        texto = self.limpiar()
+        self.assertTrue(os.path.exists(os.path.join(self.target, "debug", "grande")))
+        self.assertIn("se devuelve y no se toca", texto)
+
+    def test_si_no_se_puede_apartar_avisa_y_no_borra(self):
+        escribir(os.path.join(self.target, "debug", "grande"), 2000)
+        original = os.rename
+
+        def falla(origen, destino):
+            raise PermissionError(13, "Permission denied")
+
+        limpiar.os.rename = falla
+        self.addCleanup(setattr, limpiar.os, "rename", original)
+        texto = self.limpiar()
+        self.assertTrue(os.path.exists(os.path.join(self.target, "debug", "grande")))
+        self.assertIn("no se puede apartar", texto)
+        self.assertIn("Permission denied", texto)
+
     def test_copia_huerfana_se_borra(self):
         huerfana = os.path.join(self.raiz, "installer", "target.borrando-99999")
         escribir(os.path.join(huerfana, "debug", "x"), 10)
