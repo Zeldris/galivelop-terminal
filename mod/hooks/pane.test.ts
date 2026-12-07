@@ -157,3 +157,87 @@ test('project: in a linked worktree it is the main repo, not the task folder', a
   expect(await v.find({ type: 'Text', text: /^T18$/ })).toBeTruthy()
   await v.unmount()
 })
+
+test('T32 a: con dos sensores del mismo tipo se muestra el más caliente', async ($, on) => {
+  mock.clock(on)
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.panes', () => ({ value: [] }) as any)
+  on('agent.list', () => ({ value: [] }) as any)
+  on('process.run', (_, e: any) => {
+    const out = JSON.stringify(e).includes('hwmon') ? 'coretemp 81000\ncoretemp 52000\namdgpu 77000\namdgpu 40000\n' : ''
+    return { value: { exitCode: 0, stdout: out, stderr: '' } } as any
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('turn.complete', () => ({ text: '' }) as any)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.complete({ answer: '' } as any)
+  const v = await $.ui.mount(pane(160))
+  expect(await v.find({ type: 'Text', text: /^81 °C$/ })).toBeTruthy()
+  expect(await v.find({ type: 'Text', text: /^77 °C$/ })).toBeTruthy()
+  await v.unmount()
+})
+
+// La tarea en curso sale de la rama, de la marca o del ámbito del último commit.
+async function tareaMostrada($: any, on: any, rama: string, asunto: string, esperada: RegExp) {
+  mock.clock(on)
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.panes', () => ({ value: [] }) as any)
+  on('agent.list', () => ({ value: [] }) as any)
+  on('process.run', (_, e: any) => {
+    const c = JSON.stringify(e)
+    const out = c.includes('--show-current') ? rama : c.includes('--format=%s') ? asunto : ''
+    return { value: { exitCode: 0, stdout: out, stderr: '' } } as any
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('turn.complete', () => ({ text: '' }) as any)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.complete({ answer: '' } as any)
+  const v = await $.ui.mount(pane(160))
+  expect(await v.find({ type: 'Text', text: esperada })).toBeTruthy()
+  await v.unmount()
+}
+
+test('T32 d: varios ids en el ámbito del último commit, el primero', async ($, on) => {
+  await tareaMostrada($, on, 'trabajo', 'docs(T4,T6,T7,T15): cierra la versión', /^T4$/)
+})
+
+test('T32 c: la rama agent/<id>-… pasa por la misma forma de id (N24.d2)', async ($, on) => {
+  await tareaMostrada($, on, 'agent/N24.d2-algo', 'docs(T9): x', /^N24\.d2$/)
+})
+
+test('T32 h: un /clear devuelve las compactaciones de FLUJO a 0', async ($, on) => {
+  mock.clock(on)
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.panes', () => ({ value: [] }) as any)
+  on('agent.list', () => ({ value: [] }) as any)
+  on('fs.read', (_, e: any) => {
+    const p = String(e.path ?? '')
+    return { value: p.endsWith('gw.json') ? '{}' : p.endsWith('handoff.md') ? 'Presupuesto de compactaciones: 9\n' : '' } as any
+  })
+  on('process.run', (_, e: any) => {
+    const c = JSON.stringify(e)
+    const out = c.includes('--show-toplevel') ? '/x/repo' : ''
+    return { value: { exitCode: 0, stdout: out, stderr: '' } } as any
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.compact', () => ({ messages: [{ role: 'user', text: 'x', toolUses: [] }] }) as any)
+  on('session.end', () => ({ sessionId: 's' }) as any)
+  on('turn.complete', () => ({ text: '' }) as any)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'x', toolUses: [] }] } as any)
+  await $.turn.complete({ answer: '' } as any)
+  let v = await $.ui.mount(pane(160))
+  expect(await v.find({ type: 'Text', text: /1\/9/ })).toBeTruthy()
+  await v.unmount()
+  await $.session.end({ reason: 'clear' } as any)
+  await $.turn.complete({ answer: '' } as any)
+  v = await $.ui.mount(pane(160))
+  expect(await v.find({ type: 'Text', text: /0\/9/ })).toBeTruthy()
+  await v.unmount()
+})

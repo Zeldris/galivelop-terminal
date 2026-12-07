@@ -327,8 +327,8 @@ const soloId = (s: string | undefined) => s && ID_TAREA.test(s) ? s : ''
 // La tarea en curso: la de una rama `agent/<id>-…`, la marca del flujo (`gw/current-task`) o,
 // sin ninguna, el ámbito del último commit: «tipo(N24.d2): …» → «N24.d2». Solo vale un id.
 async function tareaEnCurso($: EngineInterface, rama: string): Promise<string> {
-  const deRama = /^agent\/([A-Za-z]+\d+(?:\.\w+)?)(?:-|$)/.exec(rama)
-  if (deRama) return deRama[1] ?? ''
+  const deRama = soloId(/^agent\/([^-]+)/.exec(rama)?.[1])
+  if (deRama) return deRama
   const ruta = await $.process.run(['git', 'rev-parse', '--git-path', 'gw/current-task'], { timeoutMs: 3000 })
   if (ruta.exitCode === 0) {
     const marca = await $.process.run(['cat', ruta.stdout.trim()], { timeoutMs: 3000 })
@@ -336,7 +336,9 @@ async function tareaEnCurso($: EngineInterface, rama: string): Promise<string> {
     if (id) return id
   }
   const log = await $.process.run(['git', 'log', '-1', '--format=%s'], { timeoutMs: 3000 })
-  return soloId(log.exitCode === 0 ? /^\w+\(([^)]+)\)!?:/.exec(log.stdout.trim())?.[1] : '')
+  // Con varios ids en el ámbito («docs(T4,T6,T7): …»), el primero.
+  const ambito = log.exitCode === 0 ? /^\w+\(([^)]+)\)!?:/.exec(log.stdout.trim())?.[1] : ''
+  return soloId(ambito?.split(/[,\s]+/).find(Boolean))
 }
 
 // Estado del CI de la rama en GitHub, con `gh`: los runs del commit más reciente que tenga alguno.
@@ -394,13 +396,16 @@ async function refrescarTemp($: EngineInterface) {
   try {
     const r = await $.process.run(['sh', '-c', LEER_TEMP], { timeoutMs: 3000 })
     if (r.exitCode !== 0) return
+    let cpu: number | undefined, gpu: number | undefined
     for (const linea of r.stdout.split('\n')) {
       const [n, v] = linea.trim().split(' ')
       const c = Number(v) / 1000
       if (!Number.isFinite(c) || c <= 0) continue
-      if (n === 'k10temp' || n === 'coretemp') foto.temp.cpu = c
-      if (n === 'amdgpu' || n === 'radeon') foto.temp.gpu = c
+      if (n === 'k10temp' || n === 'coretemp') cpu = Math.max(cpu ?? 0, c)
+      if (n === 'amdgpu' || n === 'radeon') gpu = Math.max(gpu ?? 0, c)
     }
+    if (cpu !== undefined) foto.temp.cpu = cpu
+    if (gpu !== undefined) foto.temp.gpu = gpu
   } catch { /* sin sensores */ }
 }
 
@@ -1840,6 +1845,12 @@ export const register: Register = on => {
       sesion.marcaLimite = true
       $.ui.invalidate('ui.render')
     }
+    return next(e)
+  })
+
+  // Un `/clear` acaba la sesión sin `session.start` nuevo: las compactaciones vuelven a 0.
+  on('session.end', async ($, e, next) => {
+    if (e.reason === 'clear') { compactaciones = 0; $.ui.invalidate('ui.render') }
     return next(e)
   })
 
