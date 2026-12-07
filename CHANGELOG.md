@@ -2,6 +2,8 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 1.0.5 — Arreglos de la 1.0.4 (en curso)
+
 ## 1.0.4 — Arreglos de la 1.0.3
 
 - El Instalador reconoce el Mod puesto a mano y el «Detalle» dice el `PATH` que usa (T36).
