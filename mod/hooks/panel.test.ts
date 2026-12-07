@@ -130,8 +130,8 @@ test('H3: la Línea de estado quita trozos enteros por prioridad y conserva esta
   expect(anchoTexto(a40)).toBe(40)
 })
 
-// T32: por debajo de 40 columnas los % de límites se acortan con «…» en vez de dejar que el Box los corte.
-test('H3: por debajo de 40 columnas la línea cabe y el final se acorta con «…»', () => {
+// T32: con 30 columnas o menos los % de límites se acortan con «…» en vez de dejar que el Box los corte.
+test('H3: con 30 columnas o menos la línea cabe y el final se acorta con «…»', () => {
   for (let ancho = 39; ancho >= 8; ancho--) {
     if (ancho > 30) continue
     const txt = pintar(elegirLinea(lineaB41(), ancho))

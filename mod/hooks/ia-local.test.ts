@@ -212,6 +212,10 @@ test('palabrasDe: heredoc dentro de «$(…)» entre comillas dobles', () => {
   expect(palabrasDe(`echo "$(echo "a)" ')')" && ollama run m1`)[1]).toEqual(sigue[0])
   // sin cerrar: no se cuelga y lo que hay sigue en una sola palabra
   expect(palabrasDe(`echo "$(cat <<'EOF'\ncuerpo`)).toEqual([['echo', `$(cat <<'EOF'\ncuerpo`]])
+  // «<<<» no abre un heredoc, aunque haya un salto de línea dentro
+  expect(palabrasDe(`echo "$(cat <<< foo\necho hi)" && ollama run m1`)[1]).toEqual(sigue[0])
+  // un apóstrofo en un comentario «#» de la sustitución no abre una comilla
+  expect(palabrasDe(`echo "$(echo a # it's\n)" && ollama run m1`)[1]).toEqual(sigue[0])
   // el uso de IA tras la sustitución se ve
   expect(usoIA(`echo "$(cat <<'EOF'\ndice "hola\nEOF\n)" && ollama run m1 "p"`)).toEqual({ servidor: 'ollama', modelo: 'm1', prompt: 'p' })
 })

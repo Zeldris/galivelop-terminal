@@ -814,6 +814,7 @@ function finSustitucion(comando: string, desde: number): number {
   for (let i = desde + 2; i < comando.length; i++) {
     const c = comando[i]
     if (c === "'") { const f = comando.indexOf("'", i + 1); i = f < 0 ? comando.length : f }
+    else if (c === '#' && (i === desde + 2 || /[\s;|&(]/.test(comando[i - 1]))) { const f = comando.indexOf('\n', i); i = f < 0 ? comando.length : f - 1 }
     else if (c === '"') {
       for (i++; i < comando.length && comando[i] !== '"'; i++) {
         if (comando[i] === '\\') i++
@@ -824,7 +825,8 @@ function finSustitucion(comando: string, desde: number): number {
     else if (c === '(') hondo++
     else if (c === ')') { if (--hondo === 0) return i }
     else if (c === '\n') { if (heredocs.length) { i = saltarHeredocs(comando, i, heredocs); heredocs = [] } }
-    else if (c === '<' && comando[i + 1] === '<' && comando[i + 2] !== '<') {
+    else if (c === '<' && comando[i + 1] === '<') {
+      if (comando[i + 2] === '<') { i += 2; continue }
       const largo = comando[i + 2] === '-' ? 3 : 2
       const fin = delimitador(comando, i + largo)
       if (fin) heredocs.push({ fin, tabs: largo === 3 })
@@ -1391,7 +1393,7 @@ export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number): Anchos
 }
 
 // Un trozo de la Línea de estado. `pega`: lo que lo separa del anterior de su grupo; `quita`: su prioridad al
-// faltar sitio (1 se quita antes; sin ella, no se quita nunca); `rama`: se acorta con «…» en vez de quitarse.
+// faltar sitio (1 se quita antes; sin ella, solo se quita del final con menos columnas de las que piden los trozos fijos); `rama`: se acorta con «…» en vez de quitarse.
 export type TrozoLinea = { texto: string; color?: string; bold?: boolean; pega?: string; quita?: number; rama?: boolean }
 export const SEP_LINEA = ' │ '
 // La rama no baja de estas celdas mientras quede algo que quitar.
@@ -1405,7 +1407,8 @@ const anchoLinea = (grupos: TrozoLinea[][], rama: (x: TrozoLinea) => number) => 
 
 // Qué sale en la Línea de estado con `ancho` columnas: se quitan trozos enteros por prioridad (los de `quita` 1, luego
 // 2…) hasta que cabe con la rama en RAMA_MIN celdas; la rama se queda con lo que sobre, acortada con «…». Los trozos
-// sin `quita` (la espera, la rama y los % de límites) no se quitan. Los grupos vacíos no salen.
+// sin `quita` (la espera, la rama y los % de límites) no se quitan por prioridad; solo si aun así no caben, el final se
+// acorta con «…» y, con muy pocas columnas, se quitan trozos enteros desde el final. Los grupos vacíos no salen.
 export function elegirLinea(grupos: TrozoLinea[][], ancho: number): TrozoLinea[][] {
   let quedan = grupos.map(g => g.slice())
   const prioridades = [...new Set(grupos.flat().map(x => x.quita).filter((q): q is number => q !== undefined))].sort((a, b) => a - b)
@@ -1937,7 +1940,7 @@ export const register: Register = on => {
   })
 
   // Pie bajo el prompt: una línea de resumen; el detalle, en el panel (/gvterm). Sin sitio, quita trozos enteros
-  // por prioridad (elegirLinea) y acorta la rama con «…».
+  // por prioridad (elegirLinea), acorta la rama con «…» y, con muy pocas columnas, también el final.
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     if (!foto.proyecto) {
       return next(e)
