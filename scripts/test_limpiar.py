@@ -100,7 +100,7 @@ class Target(Base):
 
     def test_por_debajo_del_umbral_no_se_toca(self):
         escribir(os.path.join(self.target, "debug", "chico"), 500)
-        texto = self.limpiar()
+        texto = self.limpiar(umbral=1 << 20)
         self.assertTrue(os.path.exists(os.path.join(self.target, "debug", "chico")))
         self.assertNotIn("installer/target", texto)
 
@@ -121,6 +121,41 @@ class Target(Base):
         escribir(os.path.join(self.target, "release", ".cargo-lock"), 0)
         self.limpiar()
         self.assertFalse(os.path.exists(os.path.join(self.target, "debug", "grande")))
+
+    def test_se_aparta_con_un_rename_antes_de_borrar(self):
+        escribir(os.path.join(self.target, "debug", "grande"), 2000)
+        visto = []
+        original = limpiar.Limpieza.borrar
+
+        def espiar(limpieza, ruta, nombre=None):
+            visto.append((ruta, os.path.lexists(self.target)))
+            return original(limpieza, ruta, nombre)
+
+        limpiar.Limpieza.borrar = espiar
+        self.addCleanup(setattr, limpiar.Limpieza, "borrar", original)
+        self.limpiar()
+        copia = os.path.join(self.raiz, "installer", f"target.borrando-{os.getpid()}")
+        self.assertEqual(visto, [(copia, False)], "se borró installer/target en su sitio, sin apartarlo")
+        self.assertFalse(os.path.lexists(copia))
+
+    def test_copia_huerfana_se_borra(self):
+        huerfana = os.path.join(self.raiz, "installer", "target.borrando-99999")
+        escribir(os.path.join(huerfana, "debug", "x"), 10)
+        escribir(os.path.join(self.target, "debug", "chico"), 10)
+        texto = self.limpiar(umbral=1 << 20)
+        self.assertFalse(os.path.lexists(huerfana))
+        self.assertIn("installer/target.borrando-99999", texto)
+        self.assertTrue(os.path.exists(os.path.join(self.target, "debug", "chico")))
+
+    def test_target_enlace_simbolico_no_se_sigue(self):
+        fuera = os.path.join(self.base, "fuera")
+        escribir(os.path.join(fuera, "debug", "grande"), 2000)
+        os.rmdir(os.path.join(self.target, "debug"))
+        os.rmdir(self.target)
+        os.symlink(fuera, self.target)
+        self.limpiar()
+        self.assertTrue(os.path.exists(os.path.join(fuera, "debug", "grande")))
+        self.assertTrue(os.path.islink(self.target))
 
     def test_simular_no_lo_vacia(self):
         escribir(os.path.join(self.target, "debug", "grande"), 2000)
@@ -253,6 +288,25 @@ class Scratchpads(Base):
         self.assertTrue(os.path.exists(sesion))
         self.assertIn("la pueden escribir otros", texto)
 
+    def test_s_enlace_simbolico_no_se_sigue(self):
+        fuera = os.path.join(self.base, "fuera")
+        escribir(os.path.join(fuera, "111", "a"), 10)
+        envejecer_arbol(fuera, 30 * DIA)
+        os.makedirs(self.claude)
+        os.symlink(fuera, os.path.join(self.claude, "s"))
+        self.limpiar()
+        self.assertTrue(os.path.exists(os.path.join(fuera, "111", "a")))
+
+    def test_proyecto_enlace_simbolico_no_se_sigue(self):
+        fuera = os.path.join(self.base, "fuera")
+        escribir(os.path.join(fuera, "sesion-vieja", "a"), 10)
+        envejecer_arbol(fuera, 30 * DIA)
+        os.makedirs(self.claude)
+        os.symlink(fuera, os.path.join(self.claude, "-home-x"))
+        self.limpiar()
+        self.assertTrue(os.path.exists(os.path.join(fuera, "sesion-vieja", "a")))
+        self.assertTrue(os.path.islink(os.path.join(self.claude, "-home-x")))
+
     def test_viejos_se_borran_y_recientes_no(self):
         s_viejo = os.path.join(self.claude, "s", "111")
         s_reciente = os.path.join(self.claude, "s", "222")
@@ -308,6 +362,43 @@ class Worktrees(Base):
         self.assertIn("worktrees/viejo", texto)
 
 
+class GitReal(Base):
+    def git(self, *args, cwd=None):
+        return subprocess.run(["git", "-C", cwd or self.raiz, *args], check=True, capture_output=True, text=True)
+
+    def repo(self):
+        self.git("init", "-q")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
+        otro = os.path.join(self.base, "otro")
+        self.git("worktree", "add", "-q", otro)
+        return otro
+
+    def test_prune_quita_un_worktree_huerfano(self):
+        otro = self.repo()
+        import shutil
+        shutil.rmtree(otro)
+        self.assertIn("otro", self.git("worktree", "list").stdout)
+        limpiar.limpiar(self.raiz, self.tmp, self.uid, AHORA, limpiar.correr, salida=io.StringIO())
+        self.assertNotIn("otro", self.git("worktree", "list").stdout)
+
+    def test_raiz_principal_desde_un_worktree(self):
+        otro = self.repo()
+        self.assertEqual(os.path.realpath(limpiar.raiz_principal(otro, limpiar.correr)), os.path.realpath(self.raiz))
+
+    def test_raiz_principal_sin_git_da_la_misma(self):
+        self.assertEqual(limpiar.raiz_principal(self.tmp, limpiar.correr), self.tmp)
+
+
+class Tamano(Base):
+    def test_hard_links_cuentan_una_vez(self):
+        a = os.path.join(self.tmp, "c", "a")
+        escribir(a, 10000)
+        solo = limpiar.tamano(os.path.join(self.tmp, "c"))
+        os.link(a, os.path.join(self.tmp, "c", "b"))
+        self.assertEqual(limpiar.tamano(os.path.join(self.tmp, "c")), solo)
+        self.assertEqual(solo, os.lstat(a).st_blocks * 512)
+
+
 class Unidades(Base):
     def setUp(self):
         super().setUp()
@@ -329,7 +420,9 @@ class Unidades(Base):
         with open(os.path.join(self.carpeta, "gvterm-limpiar.timer"), encoding="utf-8") as fh:
             timer = fh.read()
         self.assertIn("Type=oneshot", servicio)
-        self.assertIn(f"ExecStart=/usr/bin/env python3 {self.script}", servicio)
+        self.assertIn(f'ExecStart=/usr/bin/env python3 "{self.script}"', servicio)
+        self.assertIn("Nice=19", servicio)
+        self.assertIn("IOSchedulingClass=idle", servicio)
         self.assertIn("Description=", servicio)
         self.assertIn("OnCalendar=daily", timer)
         self.assertIn("Persistent=true", timer)
@@ -338,6 +431,14 @@ class Unidades(Base):
             ["systemctl", "--user", "daemon-reload"],
             ["systemctl", "--user", "enable", "--now", "gvterm-limpiar.timer"],
         ])
+
+    def test_ruta_con_espacio_y_porcentaje_se_cita(self):
+        self.script = os.path.join(self.base, "mi repo", "100%", 'a"b$', "limpiar.py")
+        self.assertEqual(self.correr(limpiar.instalar)[0], 0)
+        with open(os.path.join(self.carpeta, "gvterm-limpiar.service"), encoding="utf-8") as fh:
+            servicio = fh.read()
+        citada = os.path.join(self.base, "mi repo", "100%%", 'a\\"b$$', "limpiar.py")
+        self.assertIn(f'ExecStart=/usr/bin/env python3 "{citada}"\n', servicio)
 
     def test_instalar_dos_veces_no_falla(self):
         self.assertEqual(self.correr(limpiar.instalar)[0], 0)
