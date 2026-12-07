@@ -12,6 +12,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - **Terminal:** `tmux new-session -d -s gvt -x 140 -y 50 -c "$PWD" "claude --plugin-dir $PWD/mod"`, `tmux send-keys` y `tmux capture-pane -p`; el ancho con `tmux resize-window -x N -y M`. No escribir nada en el prompt salvo `/gvterm…`: cualquier otro texto se manda al modelo y gasta cuota. Una carpeta nueva pide confianza (`Down`, `Enter`).
 - **Matar procesos:** nunca `pkill -f` ni `pgrep -f` con un patrón que aparezca en el propio comando (mata el comando). Usar `pkill -x`, o recorrer `/proc/<pid>/cmdline`.
 - **Instalador:** `bash installer/cargo.sh run -p gvterm` (dentro de `gvterm-dev`; el binario pide glibc 2.44 y no corre en la Deck). Captura con `spectacle -b -n -f -o <ruta>.png` y se lee con Read. El contenedor tiene `git` instalado a mano con `pacman`.
+- **Instalador como lo abre la persona:** el escritorio no lleva `~/.local/bin` en el `PATH` (H14). Se lanza con su entorno: `env PATH="$(tr '\0' '\n' < /proc/$(pgrep -x plasmashell)/environ | sed -n 's/^PATH=//p')" <AppImage>`.
 - **Modelos locales:** hay un servidor real en `11434` sin modelos. Para probar con falsos, `OLLAMA_HOST=127.0.0.1:11435` y servidores en 11435 (Ollama, `/api/ps`), 8080 (llama.cpp, `/v1/models`) y 1234 (LM Studio, `/api/v0/models`, con `state: loaded`).
 - **Reabrir la sesión probada:** `claude --continue` abre la conversación más reciente de la carpeta, que puede ser la del agente que prueba: usar `claude --resume <id>` o, si pasó a segundo plano, `claude attach <id>` (el id sale en `ps`, `--session-id`).
 - **La sesión probada sigue el flujo:** su gancho `Stop` le pide la bitácora y el push, y puede hacer commits con los cambios que haya sin subir. Subir lo propio antes de mandarle prompts, y acabar cada prompt con «ni commits, ni bitácora».
@@ -132,6 +133,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] C29 `WINIT_X11_SCALE_FACTOR` 1, 1.5 y 2: con 960 px lógicos, 3 columnas en las tres; textos y marca escalan nítidos y nada se corta. Claude
 - [x] C30 En inglés y en español, de 1280 a 400 de ancho, ningún botón ni ficha desborda; por debajo de 360 el título se monta sobre ES/EN (H13). Claude
 - [x] C31 El error largo de H1 (sin `git` en el `PATH`) se ajusta dentro de su recuadro a 960 y a 400 y la página se desplaza; sigue siendo ilegible (H1). Claude
+- [ ] C32 Abierto con doble clic desde el escritorio (o con el `PATH` de Plasma), el bloque del Mod lee el estado y no dice «No encuentro claude» (H14, retro de la 1.0.3, R1). Persona
 
 ## D. Paquetes y publicación
 

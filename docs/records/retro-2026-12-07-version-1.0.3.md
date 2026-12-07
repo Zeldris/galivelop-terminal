@@ -1,6 +1,6 @@
 # Retro de la 1.0.3 (T33, T34, T35 y pruebas de la persona)
 
-**Estado:** propuesta presentada a la persona el 2026-12-07; su decisión se escribe aquí antes de `reviewed.sh`.
+**Estado:** aprobada por la persona el 2026-12-07 y aplicada: R1 (cómo lanzar el Instalador con el `PATH` del escritorio y prueba C32), R2 (T36) y R3 (T37, los cinco leves) en la 1.0.4; R4 al flujo, abajo.
 
 Sesión: pruebas de la persona con el AppImage de la 1.0.3 (A y B bien), H14 hallado por la persona y arreglado en T35,
 fase 1 con `gw-reviewer` (3 leves: 2 arreglados por `gw-worker`, 1 a pendientes). Gasto: principal 84 llamadas a
