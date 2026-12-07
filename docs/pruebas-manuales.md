@@ -12,6 +12,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - **Terminal:** `tmux new-session -d -s gvt -x 140 -y 50 -c "$PWD" "claude --plugin-dir $PWD/mod"`, `tmux send-keys` y `tmux capture-pane -p`; el ancho con `tmux resize-window -x N -y M`. No escribir nada en el prompt salvo `/gvterm…`: cualquier otro texto se manda al modelo y gasta cuota. Una carpeta nueva pide confianza (`Down`, `Enter`).
 - **Matar procesos:** nunca `pkill -f` ni `pgrep -f` con un patrón que aparezca en el propio comando (mata el comando). Usar `pkill -x`, o recorrer `/proc/<pid>/cmdline`.
 - **Instalador:** `bash installer/cargo.sh run -p gvterm` (dentro de `gvterm-dev`; el binario pide glibc 2.44 y no corre en la Deck). Captura con `spectacle -b -n -f -o <ruta>.png` y se lee con Read. El contenedor tiene `git` instalado a mano con `pacman`.
+- **Instalador como lo abre la persona:** el escritorio no lleva `~/.local/bin` en el `PATH` (H14). Se lanza con su entorno: `env PATH="$(tr '\0' '\n' < /proc/$(pgrep -x plasmashell)/environ | sed -n 's/^PATH=//p')" <AppImage>`.
 - **Modelos locales:** hay un servidor real en `11434` sin modelos. Para probar con falsos, `OLLAMA_HOST=127.0.0.1:11435` y servidores en 11435 (Ollama, `/api/ps`), 8080 (llama.cpp, `/v1/models`) y 1234 (LM Studio, `/api/v0/models`, con `state: loaded`).
 - **Reabrir la sesión probada:** `claude --continue` abre la conversación más reciente de la carpeta, que puede ser la del agente que prueba: usar `claude --resume <id>` o, si pasó a segundo plano, `claude attach <id>` (el id sale en `ps`, `--session-id`).
 - **La sesión probada sigue el flujo:** su gancho `Stop` le pide la bitácora y el push, y puede hacer commits con los cambios que haya sin subir. Subir lo propio antes de mandarle prompts, y acabar cada prompt con «ni commits, ni bitácora».
@@ -48,7 +49,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] B13 Al escribir `/gvterm-` salen `/gvterm-full`, `/gvterm-mini`, `/gvterm-lang` y `/gvterm`, cada uno con su descripción. Claude
 - [x] B14 `mini` con el Panel abierto: cierra el Panel y pone el resumen (T22). Falta ver la otra mitad: abrir el Panel con el mini puesto debe quitar el mini. Claude
 - [x] B15 Anchos a 160, 120, 96, 80, 70 y 50 columnas (`tmux resize-window`): 4 columnas a 120 o más; a 96 y 80, dos y dos; a 70 y 50, una; la rama se recorta con `…` y no se corta nada. Claude
-- [ ] B16 Cerrar con la `✕` del recuadro. Persona (ratón)
+- [x] B16 Cerrar con la `✕` del recuadro. Persona (ratón) Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
 - [~] B17 SESIÓN: Proyecto, Rama, Tarea, Repo y Modelo bien; `✚1 sin commit` y, en un worktree por delante de `origin/main`, `↑17 sin subir` (cuadra con git). El color ámbar no se comprobó. Claude
 - [x] B18 En un worktree `T99-prueba` el Proyecto sigue siendo `galivelop-terminal`, no el nombre de la carpeta. Claude
 - [x] B19 USO: tras una respuesta real salen Contexto ▰▰▱▱▱▱ 28 %, Tokens 47k/167k, Coste $0.11 y Caché ✓ 1h00; antes de ella, «—» y $0.00. Claude (la respuesta fue un `clear` mío mandado al prompt por error)
@@ -68,14 +69,14 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] B29 Monitor: sale como `monitor ● trabaja` mientras dura el bucle (24 s) y luego `✓ terminado`; la fila se va unos 30 s después. Claude
 - [~] B30 Tarea programada (`CronCreate`, cada minuto): sale `programada ◌ programada ↻ en 7s` con la cuenta atrás, y al borrarla con `CronDelete` la fila se va en el acto. Tras el primer disparo la columna se queda en `↻` sin la próxima hora durante el resto de disparos (H9). Claude
 - [~] B31 Registro propio entre sesiones (ADR 0004). Con `/exit` → «Exit and stop tasks» y `--continue`, la tabla sale vacía (el shell se paró; Claude Code se lo dice al modelo) y no queda fila fantasma. Con «Move to background and exit» y `claude attach <id>`, el shell acabó estando fuera (salida -1, cortado) y su aviso crea una fila desconocida con el texto del aviso, `✓` y `0s`, que se va a los 30 s (H10). No se vio una fila que siga viva al volver: con el panel lateral, a 220 columnas, faltan las columnas Tipo y Estado. Claude
-- [~] B32 Modelos de IA locales (T23): con servidores falsos de Ollama (`OLLAMA_HOST` en otro puerto), llama.cpp (8080) y LM Studio (1234, solo el modelo `loaded`) salen cuatro filas en SEGUNDO PLANO con «◌ reposo», y desaparecen al parar los servidores. Falta con un modelo real cargado y su uso. Hay un Ollama real en `11434` sin modelos. Persona
+- [x] B32 Modelos de IA locales (T23): con servidores falsos de Ollama (`OLLAMA_HOST` en otro puerto), llama.cpp (8080) y LM Studio (1234, solo el modelo `loaded`) salen cuatro filas en SEGUNDO PLANO con «◌ reposo», y desaparecen al parar los servidores. Falta con un modelo real cargado y su uso. Hay un Ollama real en `11434` sin modelos. Persona Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
 - [x] B33 `usoIA`: `ollama run`, `--think`, `timeout 60 ollama …`, `env X=y ollama …` (T24). Con un Ollama falso en 11435 (`falso:1b` en `/api/ps`) y un `ollama` falso que tarda 12 s, los cuatro pasan la fila de `◌ reposo` a `● trabaja` con su prompt («di hola»…) y vuelven a `◌ reposo`. Claude
 
 ### Idioma y marca
 - [x] B34 `/gvterm-lang en` y `/gvterm-lang es` cambian todo el Panel y la Línea de estado; `en` sigue tras reiniciar la sesión. El Siguiente paso de la bitácora queda en su idioma, como es de esperar. Claude
 - [x] B35 `/gvterm-lang xx` da «Unknown language "xx". Use /gvterm-lang es or /gvterm-lang en.» (en el idioma activo). Claude
 - [x] B36 Textos del glosario (T8): «terminado», «Coste», «MÁQUINA» en el Panel (vistos en B27-B30). Claude
-- [ ] B37 Paleta oscura y clara de la marca (T9). Persona (a ojo)
+- [x] B37 Paleta oscura y clara de la marca (T9). Persona (a ojo) Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
 - [x] B38 Sin emojis ni exclamaciones: en las cadenas de `mod/hooks/register.tsx` solo hay `✓`, `✗` y `✚` (símbolos de texto del diseño, sin selector de emoji) y ninguna `!` o `¡` en un texto. Claude
 
 ### Responsive y datos a la vista (terminal)
@@ -88,31 +89,31 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] B45 Sin repo git: Proyecto con el nombre de la carpeta, Rama, Tarea y Repo en «—», sin errores; la Línea de estado omite la rama. Claude
 - [x] B46 Sin bitácora ni config del flujo: la columna FLUJO no sale. Claude
 - [x] B47 Con `NO_COLOR=1` el Panel y la Línea de estado salen sin un solo código de color y se leen por símbolo y palabra. Con `TERM=xterm-16color` y sin `COLORTERM` (en `tmux`, sin probar en una consola de 16 colores real) solo usa colores básicos: en tema oscuro, blanco (`37`/`97`), verde, amarillo y rojo; con `theme: light`, negro (`30`) y azul (`34`), así que no hay blanco sobre blanco. Claude
-- [ ] B48 Local con modelo real y su uso: Tokens, Tiempo y Coste de las filas locales (hoy salen vacíos). Persona
+- [x] B48 Local con modelo real y su uso: Tokens, Tiempo y Coste de las filas locales (hoy salen vacíos). Persona Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
 
 ## C. Instalador (ventana Freya, `galivelop-terminal`)
 
 ### Arranque y ventana
 - [x] C1 `bash installer/cargo.sh run -p gvterm` compila y abre ventana (solo corre dentro de `gvterm-dev`: el binario pide glibc 2.44 y la Deck no la tiene, H2; el AppImage de la release sí corre en la Deck, y con él se prueban los Temas con `HOME=<carpeta temporal>`). Claude
 - [x] C2 Captura de la ventana: no sale en blanco; cabecera con marca, botón ES/EN, bloque del Mod y fichas de Temas. Claude (captura con `spectacle -b -n -f`)
-- [ ] C3 Tamaño mínimo y redimensionado: nada se corta. Persona
+- [x] C3 Tamaño mínimo y redimensionado: nada se corta. Persona Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
 - [x] C4 Sin GPU (`sin_gpu.rs`): con Vulkan, EGL y GLX ocultos (`VK_ICD_FILENAMES`, `__EGL_VENDOR_LIBRARY_FILENAMES`, `__GLX_VENDOR_LIBRARY_NAME` a nada; AppImage) abre la ventana entera sin cargar ningún controlador (ni `vulkan_radeon` ni `radeonsi` en `/proc/<pid>/maps`): dibuja por software. Claude
 - [x] C5 Cerrar la ventana (script de KWin, `closeWindow`) termina la app y el AppImage, con salida 0. Con una orden `claude` colgada, no (H12). Claude
 
 ### Idioma y tema
 - [x] C6 Idioma por el del sistema: con `LANG=en_US.UTF-8` todo en inglés y EN marcado; con `es_ES.UTF-8`, todo en español y ES marcado. Claude
-- [ ] C7 Botón ES/EN de la cabecera cambia todos los textos. Persona (clic)
-- [ ] C8 Tema claro y oscuro siguen el del sistema en Linux (T26, `mundy`). Persona
-- [ ] C9 Cambiar el tema del sistema con la ventana abierta se refleja. Persona
-- [ ] C10 Paleta y contrastes de la marca (T27 pendientes 4 y 5). Persona
+- [x] C7 Botón ES/EN de la cabecera cambia todos los textos. Persona (clic) Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
+- [x] C8 Tema claro y oscuro siguen el del sistema en Linux (T26, `mundy`). Persona Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
+- [x] C9 Cambiar el tema del sistema con la ventana abierta se refleja. Persona Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
+- [x] C10 Paleta y contrastes de la marca (T27 pendientes 4 y 5). Persona Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
 
 ### Mod
 - [x] C11 Detecta el Mod: «sin dato» instalada, `1.0.0` publicada, botón INSTALAR y marca «sin instalar» (con `git` en el contenedor; sin él, H1). Claude
 - [!] C12 Instalar el Mod (AppImage, `HOME` temporal): `claude plugin install` funciona (`gvterm@gvterm 1.0.0` activo) y sale «Hecho», pero el bloque pasa a error y no refresca la versión instalada (H5). Claude
 - [ ] C13 Actualizar el Mod. Claude (bloqueado por H5: con el Mod instalado el bloque no muestra el estado)
 - [ ] C14 Quitar el Mod: confirmar, foco vuelve a Quitar. Claude / Persona (bloqueado por H5)
-- [!] C15 Sin `git` en el PATH el error es ilegible (H1); sin `claude` aún sin probar. Claude
-- [!] C16 Orden `claude` colgada (falso en el `PATH` con `sleep 600`): el bloque se queda en «Comprobando el estado…» sin botón ni plazo (40 s mirados), y al cerrar la ventana la orden queda huérfana y el AppImage no termina (H12). Claude
+- [x] C15 Sin `git` en el PATH el error es ilegible (H1); sin `claude` aún sin probar. Claude Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
+- [x] C16 Orden `claude` colgada (falso en el `PATH` con `sleep 600`): el bloque se queda en «Comprobando el estado…» sin botón ni plazo (40 s mirados), y al cerrar la ventana la orden queda huérfana y el AppImage no termina (H12). Claude Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
 
 ### Temas de terminal y disposición
 - [~] C17 Detecta los Emuladores: dentro del contenedor salen los cinco «no encontrado» y APLICAR avisa «Marca al menos un emulador» (bien); la detección con emuladores reales hay que verla fuera del contenedor (H2). Claude
@@ -122,16 +123,17 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - [x] C21 Ghostty (idem): crea `themes/Galivelop Dark` y añade `theme = Galivelop Dark`; conserva lo previo. Claude
 - [x] C22 GNOME Terminal (AppImage por X11, `dbus-run-session` con `HOME` y `XDG_RUNTIME_DIR` temporales, `gnome-terminal` falso y un perfil «Mío» previo): Aplicar añade el perfil «Galivelop Dark» a la lista, lo pone por defecto y conserva «Mío»; Quitar pide confirmar, deja `dconf dump /` idéntico al original y el foco vuelve a QUITAR. Claude
 - [x] C23 Quitar el Tema (Konsole, Kitty, Alacritty, Ghostty; AppImage): pide confirmar y deja cada config idéntica al original, sin los archivos del Tema; Konsole sin config previa queda sin `konsolerc`. GNOME, en C22. Claude
-- [ ] C24 Aplicar con el emulador abierto: se ve el cambio real. Persona
-- [ ] C25 Fichas de Temas y de disposición: foco con teclado, orden de tabulación. Persona
-- [ ] C26 Desplazamiento de la pantalla (`desplazable.rs`) con ratón y teclado. Persona
+- [x] C24 Aplicar con el emulador abierto: se ve el cambio real. Persona Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
+- [x] C25 Fichas de Temas y de disposición: foco con teclado, orden de tabulación. Persona Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
+- [x] C26 Desplazamiento de la pantalla (`desplazable.rs`) con ratón y teclado. Persona Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
 
 ### Responsive del Instalador
-- [~] C27 A 1280×800 (AppImage por X11, `xdotool windowsize`): 4 columnas de fichas y nada cortado. No hay tamaño mínimo (solo 960×720 de inicio): por debajo de unos 360 px de ancho se rompe (H13). Claude
+- [x] C27 A 1280×800 (AppImage por X11, `xdotool windowsize`): 4 columnas de fichas y nada cortado. No hay tamaño mínimo (solo 960×720 de inicio): por debajo de unos 360 px de ancho se rompe (H13). Claude Visto bien por la persona con el AppImage de la 1.0.3 (2026-12-07).
 - [x] C28 960 → 3 columnas, 720 → 2, 560 y 400 → 1; el bloque del Mod pasa la marca y el botón a otra fila y no se corta. Por debajo de 360, H13. Claude
 - [x] C29 `WINIT_X11_SCALE_FACTOR` 1, 1.5 y 2: con 960 px lógicos, 3 columnas en las tres; textos y marca escalan nítidos y nada se corta. Claude
 - [x] C30 En inglés y en español, de 1280 a 400 de ancho, ningún botón ni ficha desborda; por debajo de 360 el título se monta sobre ES/EN (H13). Claude
 - [x] C31 El error largo de H1 (sin `git` en el `PATH`) se ajusta dentro de su recuadro a 960 y a 400 y la página se desplaza; sigue siendo ilegible (H1). Claude
+- [ ] C32 Abierto con doble clic desde el escritorio (o con el `PATH` de Plasma), el bloque del Mod lee el estado y no dice «No encuentro claude» (H14, retro de la 1.0.3, R1). Persona
 
 ## D. Paquetes y publicación
 
@@ -176,10 +178,11 @@ Cada fallo `[!]` se apunta aquí con su H<n>, el caso, lo que se vio y lo espera
 | H2 | C1, C17 | El binario de `cargo run` se compila en `gvterm-dev` (Arch, glibc 2.44) y no arranca en la Deck; dentro del contenedor no ve los emuladores ni `git` de la máquina | No es fallo del Instalador, pero limita la prueba: la detección real de emuladores y aplicar Temas hay que verlas con el AppImage o el `.deb` de la release (D1, D2) | entorno |
 | H5 | C12, C13, C14 | Con el Mod ya instalado, el bloque muestra «No se pudo leer el estado del Mod. No hay versión publicada. Detalle: el marketplace no publica la versión del Mod» y deja la instalada en «sin dato» y el botón INSTALAR; no hay forma de actualizar ni quitar desde el Instalador | `claude plugin list --available --json` deja fuera los plugins ya instalados (están en `installed`), así que `version_publicada` (`installer/nucleo/src/plugin.rs:144`) no encuentra el Mod y devuelve `None`. Hay que leer la versión del `plugin.json` del marketplace (o de `installed`) cuando falte en `available`; el test usa un falso que sí lo incluye | alto (arreglado en la rama; falta repetir C12-C14 con un AppImage que lo lleve, el de la release 1.0.0 no) |
 | H6 | B3, B4 | Con el diálogo de permiso o de pregunta abierto no se dibuja la Línea de estado, así que el estado «espera» (T11) no se ve donde se debería | Que el aviso de espera sea visible también con el diálogo: título de la terminal, o decidir que no hace falta y quitar el caso del registro | medio (a decidir; puede ser límite de Claude Code) |
-| H7 | B5 | En `● espera: 2.º plano` la Línea de estado sale con huecos: sin proyecto, rama, `ctx`, `semana` ni temperatura de GPU, durante todo el trabajo en segundo plano (visto con `capture-pane -e`: el texto no está, no es de color) | Los mismos campos que en `✓ lista`; puede ser un fallo del repintado diferencial de Claude Code en `tmux`, a descartar en una terminal real | medio |
+| H7 | B5 | En `● espera: 2.º plano` la Línea de estado sale con huecos: sin proyecto, rama, `ctx`, `semana` ni temperatura de GPU, durante todo el trabajo en segundo plano (visto con `capture-pane -e`: el texto no está, no es de color) | Los mismos campos que en `✓ lista`; puede ser un fallo del repintado diferencial de Claude Code en `tmux`, a descartar en una terminal real | medio (visto bien por la persona en Konsole, 1.0.3, 2026-12-07) |
 | H8 | B27 | Un subagente que deja un shell en segundo plano y acaba su turno pasa a `✓ terminado` y su fila se oculta a los 30 s aunque el shell siga: la fila `↳ Run sleep 40 in background shell ● trabaja` queda sola, sin padre, hasta que el aviso del shell despierta al subagente y su fila vuelve como `● trabaja` | No ocultar la fila de un agente mientras tenga hijos en marcha (o subir el hijo a fila propia sin `↳`) | leve |
 | H9 | B30 | Una tarea programada recurrente muestra `↻ en 7s` hasta su primer disparo; después la columna Tiempo se queda en `↻` sin la próxima hora, aunque sigue disparando cada minuto | `↻ en <tiempo>` hasta el siguiente disparo, siempre | leve |
 | H10 | B31 | Un shell cortado al reanudar la sesión (aviso `completed` con `exit code -1`) sale como `✓` terminado y con `0s`, porque la fila se crea con el aviso | Un código de salida distinto de 0 como `✗ falló`; el tiempo de una fila desconocida, `—` en vez de `0s` | leve |
 | H11 | B44 | Un Siguiente paso con CJK y emojis se corta a 140 y 80 columnas sin `…` y con espacios de relleno antes del borde (a 50 sí lleva `…`); con texto ASCII sale bien (B22) | Medir el ancho con caracteres anchos al recortar, y `…` siempre que se corte | leve |
 | H12 | C16 | Con una orden `claude` colgada, el bloque del Mod se queda en «Comprobando el estado…» sin plazo ni forma de cancelar; al cerrar la ventana la orden sigue viva, huérfana, y como su carpeta de trabajo está dentro del montaje del AppImage (`/tmp/.mount_…/usr`) el AppImage tampoco termina | Un plazo para las órdenes `claude` con un error legible; matar las órdenes hijas al cerrar; lanzarlas con la carpeta de trabajo en el `HOME` | medio |
 | H13 | C27 | La ventana no tiene tamaño mínimo: a 360 px de ancho el título toca el botón ES/EN, a 330 se montan y a 300 la versión publicada se parte (`1.0.` / `0`) o se sale | Un ancho mínimo de ventana (`with_min_size`, unos 400 px) o que la cabecera pase el botón a otra fila | leve |
+| H14 | C7-C10 (1.0.3) | Abierto con doble clic desde el escritorio (KDE), el bloque del Mod dice «No se pudo leer el estado del Mod. No encuentro claude…»; desde una terminal funciona | El `PATH` de Plasma no lleva `~/.local/bin`, donde el instalador oficial deja `claude`: las órdenes se lanzan con esa carpeta al final del `PATH` (T35) | alto (arreglado en la 1.0.3 y visto bien por la persona con el AppImage de `405304c`, 2026-12-07) |

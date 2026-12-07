@@ -138,7 +138,10 @@ fn el_idioma_del_sistema_sale_del_entorno() {
             hijo.env_remove(variable);
         }
         let salida = hijo
-            .args(["--exact", "el_idioma_del_sistema_sale_del_entorno"])
+            .args([
+                "--exact",
+                &super::nombre_del_test(module_path!(), "el_idioma_del_sistema_sale_del_entorno"),
+            ])
             .envs(entorno.iter().copied())
             .env(ESPERADO, esperado)
             .output()
@@ -185,8 +188,10 @@ fn tipos_de(fuente: &str) -> Vec<&str> {
 
 #[test]
 fn cada_tipo_de_error_de_las_acciones_tiene_su_texto() {
-    let mut tipos = tipos_de(include_str!("../../nucleo/src/acciones/errores.rs"));
-    tipos.extend(tipos_de(include_str!("../../nucleo/src/acciones/mod.rs")));
+    let mut tipos = tipos_de(include_str!("../../../nucleo/src/acciones/errores.rs"));
+    tipos.extend(tipos_de(include_str!(
+        "../../../nucleo/src/acciones/mod.rs"
+    )));
     tipos.sort_unstable();
     tipos.dedup();
     assert!(

@@ -435,7 +435,7 @@ fn si_la_lista_no_se_lee_reintentar_vuelve_a_leer() {
     const NOMBRE: &str = "si_la_lista_no_se_lee_reintentar_vuelve_a_leer";
     if std::env::var("BLOCKING_MAX_THREADS").as_deref() != Ok("1") {
         let hijo = Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", NOMBRE])
+            .args(["--exact", &super::nombre_del_test(module_path!(), NOMBRE)])
             .env("BLOCKING_MAX_THREADS", "1")
             .output()
             .unwrap();

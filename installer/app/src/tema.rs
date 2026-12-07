@@ -1,4 +1,4 @@
-//! Los tokens de la marca (docs/marca.md) como valores de Freya: **único sitio con colores** (`tests/marca.rs`).
+//! Los tokens de la marca (docs/marca.md) como valores de Freya: **único sitio con colores** (`tests/integracion/marca.rs`).
 //! Claro y oscuro, tipografías, tamaños, espaciados, grosores y medidas de la pantalla.
 
 use freya::engine::prelude::{Canvas, Paint, PathBuilder, SkRect};

@@ -71,10 +71,17 @@ test('un shell sin descripción usa el comando', async ($, on) => {
 })
 
 test('un Bash sin backgroundTaskId no da fila', async ($, on) => {
-  const m = montar($, on, { Bash: { stdout: 'hola' } })
+  const salidas: Record<string, any> = { Bash: { stdout: 'hola' } }
+  const m = montar($, on, salidas)
   await $.tool.call({ tool: 'Bash', command: 'ls' } as any)
   await m.turno()
   expect(await m.texto(160, /SEGUNDO PLANO/)).toBeFalsy()
+  // El mismo motor sí da fila al que lo trae: la de arriba no sale porque no lo traía.
+  salidas.Bash = { backgroundTaskId: 'b1' }
+  await $.tool.call({ tool: 'Bash', command: 'sleep 9', description: 'Dos' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Dos$/)).toBeTruthy()
+  expect(await m.texto(160, /^ls$/)).toBeFalsy()
 })
 
 test('monitor y workflow: alta con su tipo y su descripción', async ($, on) => {
@@ -155,6 +162,8 @@ test('el hook devuelve el evento sin cambiarlo', async ($, on) => {
   const r: any = await $.prompt.submit({ text: texto, origin: { kind: 'task-notification' } } as any)
   expect(r.text).toBe(texto)
   await m.turno()
+  // Y el aviso sí se leyó: sale su fila.
+  expect(await m.texto(160, /^desconocido$/)).toBeTruthy()
 })
 
 test('un aviso con un id que el registro no tiene sale como desconocido, con el resumen', async ($, on) => {
@@ -644,4 +653,138 @@ test('backgroundEndsWithFinalResponse: SubagentStop antes que turn.complete deja
   await m.turno({ agentId: 'ag7' })
   expect(await m.texto(160, /^✗ detenido$/)).toBeTruthy()
   expect(await m.texto(160, /^○ acabó$/)).toBeFalsy()
+})
+
+test('T33: un Workflow con error (falló al validar) no da fila', async ($, on) => {
+  const m = montar($, on, { Workflow: { taskId: 'w1', workflowName: 'roto', error: 'SyntaxError: x' } })
+  await $.tool.call({ tool: 'Workflow', workflow: 'r' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^roto$/)).toBeFalsy()
+  expect(await m.texto(160, /SEGUNDO PLANO/)).toBeFalsy()
+})
+
+test('T33: CronDelete con endedLoopWakeup quita también los despertares', async ($, on) => {
+  const m = montar($, on, {
+    CronCreate: { id: 'c1', recurring: true, nextFireAt: T0 + 5 * MIN },
+    ScheduleWakeup: { scheduledFor: T0 + 20 * MIN },
+    CronDelete: { id: 'c1', endedLoopWakeup: true },
+  })
+  await $.tool.call({ tool: 'CronCreate', cron: '*/5 * * * *', prompt: 'Bucle' } as any)
+  await $.tool.call({ tool: 'ScheduleWakeup', delaySeconds: 1200, reason: 'Despierta luego', prompt: 'x' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Despierta luego$/)).toBeTruthy()
+  await $.tool.call({ tool: 'CronDelete', id: 'c1' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Bucle$/)).toBeFalsy()
+  expect(await m.texto(160, /^Despierta luego$/)).toBeFalsy()
+})
+
+test('T33: una de un salto sin nextFireAt se va cuando otherOneShots o CronList ya no la listan', async ($, on) => {
+  const salidas: Record<string, any> = { CronCreate: { id: 'c1', recurring: false } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Primera' } as any)
+  salidas.CronCreate = { id: 'c2', recurring: false, otherOneShots: [] }
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Segunda' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Primera$/)).toBeFalsy()
+  expect(await m.texto(160, /^Segunda$/)).toBeTruthy()
+  salidas.CronList = { jobs: [] }
+  await $.tool.call({ tool: 'CronList' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Segunda$/)).toBeFalsy()
+})
+
+test('T33: una durable de un salto sigue tras otro CronCreate con otherOneShots vacío', async ($, on) => {
+  const salidas: Record<string, any> = { CronCreate: { id: 'c1', recurring: false } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Durable', durable: true } as any)
+  salidas.CronCreate = { id: 'c2', recurring: false, otherOneShots: [] }
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Segunda' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Durable$/)).toBeTruthy()
+})
+
+test('T33: tras conciliarla fuera, el aviso de fin de esa tarea no crea «desconocido»', async ($, on) => {
+  const salidas: Record<string, any> = { CronCreate: { id: 'c1', recurring: false } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Primera' } as any)
+  salidas.CronCreate = { id: 'c2', recurring: false, otherOneShots: [] }
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Segunda' } as any)
+  await m.turno()
+  await m.fin(aviso('c1', 'completed', 'hecho'))
+  await m.turno()
+  expect(await m.texto(160, /desconocido/)).toBeFalsy()
+})
+
+test('T33: tras CronDelete con endedLoopWakeup, el aviso tardío de un despertar no crea «desconocido»', async ($, on) => {
+  const salidas: Record<string, any> = { ScheduleWakeup: { scheduledFor: T0 + 20 * MIN },
+    CronDelete: { id: 'c9', endedLoopWakeup: true } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'ScheduleWakeup', delaySeconds: 1200, reason: 'Despierta', prompt: 'x' } as any)
+  await $.tool.call({ tool: 'CronDelete', id: 'c9' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Despierta$/)).toBeFalsy()
+  await m.fin(aviso(`despertar-${T0 + 20 * MIN}`, 'completed', 'hecho'))
+  await m.turno()
+  expect(await m.texto(160, /desconocido/)).toBeFalsy()
+})
+
+test('T33: la conciliación deja las listadas, las que se repiten y los despertares', async ($, on) => {
+  const salidas: Record<string, any> = { CronCreate: { id: 'c1', recurring: false },
+    ScheduleWakeup: { scheduledFor: T0 + 20 * MIN } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Listada' } as any)
+  salidas.CronCreate = { id: 'c2', recurring: true }
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Repite' } as any)
+  await $.tool.call({ tool: 'ScheduleWakeup', delaySeconds: 1200, reason: 'Despierta', prompt: 'x' } as any)
+  salidas.CronCreate = { id: 'c3', recurring: false, otherOneShots: [{ id: 'c1' }] }
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Tercera' } as any)
+  await m.turno()
+  for (const re of [/^Listada$/, /^Repite$/, /^Despierta$/, /^Tercera$/]) expect(await m.texto(160, re)).toBeTruthy()
+  salidas.CronList = { jobs: [{ id: 'c2' }] }
+  await $.tool.call({ tool: 'CronList' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Repite$/)).toBeTruthy()
+  expect(await m.texto(160, /^Despierta$/)).toBeTruthy()
+  expect(await m.texto(160, /^Listada$/)).toBeFalsy()
+})
+
+test('T33: una que se repite se oculta al llegar a su maxAgeMs', async ($, on) => {
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: true, nextFireAt: T0 + 5 * MIN, maxAgeMs: 60 * MIN } })
+  await $.tool.call({ tool: 'CronCreate', cron: '*/5 * * * *', prompt: 'Caduca' } as any)
+  await m.reloj.advance(59 * MIN)
+  await m.turno()
+  expect(await m.texto(160, /^Caduca$/)).toBeTruthy()
+  await m.reloj.advance(2 * MIN)
+  await m.turno()
+  expect(await m.texto(160, /^Caduca$/)).toBeFalsy()
+  expect(m.toasts.length).toBe(0)
+})
+
+test('T33: «en» redondea los minutos una vez: 3599 s es «en 1h00» y 3540 s «en 59m»', async ($, on) => {
+  const salidas: Record<string, any> = { CronCreate: { id: 'c1', recurring: false, nextFireAt: T0 + 3599_000 } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'A' } as any)
+  salidas.CronCreate = { id: 'c2', recurring: false, nextFireAt: T0 + 3540_000 }
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'B' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^en 1h00$/)).toBeTruthy()
+  expect(await m.texto(160, /^en 59m$/)).toBeTruthy()
+  expect(await m.texto(160, /^en 60m$/)).toBeFalsy()
+})
+
+test('T33: una fila desconocida no avisa al terminar', async ($, on) => {
+  const m = montar($, on)
+  await m.fin(aviso('zz9', 'completed', 'Background command "make" completed (exit code 0)'))
+  await m.turno()
+  expect(await m.texto(160, /^desconocido$/)).toBeTruthy()
+  expect(m.toasts.length).toBe(0)
+})
+
+test('T33: una tarea programada no avisa cuando llega su aviso de fin', async ($, on) => {
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: false, nextFireAt: T0 + 12 * MIN } })
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Programada' } as any)
+  await m.fin(aviso('c1', 'completed', 'Scheduled task done'))
+  await m.turno()
+  expect(m.toasts.length).toBe(0)
 })

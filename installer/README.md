@@ -25,3 +25,19 @@ bash installer/cargo.sh test -q --workspace
 Está en `app/` (paquete `gvterm`, binario `galivelop-terminal`; [ADR 0006](../docs/adr/0006-instalador-con-freya.md)).
 No hace falta Node ni npm: la interfaz y el núcleo son Rust. Los paquetes (AppImage, deb y NSIS) los genera
 `.github/workflows/paquetes.yml` con cargo-packager (`[package.metadata.packager]` en `app/Cargo.toml`).
+
+## Limpiar el disco
+
+Los binarios de test del Instalador pesan cientos de MB cada uno y `installer/target` crece hasta decenas de GB.
+`scripts/limpiar.py` vacía `installer/target` si pasa de 4 GB (salvo que `cargo` lo esté usando), borra los
+`/tmp/gw-*` de más de un día, los worktrees huérfanos del repo y los scratchpads de Claude de más de 7 días:
+
+```
+python3 scripts/limpiar.py --simular     # dice lo que borraría, sin borrar nada
+python3 scripts/limpiar.py               # limpia
+python3 scripts/limpiar.py instalar      # lo corre a diario con un temporizador de systemd --user
+python3 scripts/limpiar.py desinstalar   # quita el temporizador
+```
+
+`instalar` escribe `gvterm-limpiar.service` y `gvterm-limpiar.timer` en `~/.config/systemd/user` (o
+`$XDG_CONFIG_HOME/systemd/user`); `systemctl --user list-timers` lo muestra. Sin `systemd`, lo dice y sale en 1.
