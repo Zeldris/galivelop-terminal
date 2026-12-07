@@ -65,7 +65,10 @@ impl Ejecutor for Compartido {
             drop(falso.retener());
         }
         if *falso.sin_claude.lock().unwrap() {
-            return Err(ErrorEjecutar::NoEncontrado(programa.into()));
+            return Err(ErrorEjecutar::NoEncontrado {
+                programa: programa.into(),
+                path: None,
+            });
         }
         let cambia =
             orden.starts_with("claude plugin install") || orden.starts_with("claude plugin update");

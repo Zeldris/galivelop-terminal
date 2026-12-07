@@ -26,15 +26,24 @@ impl Salida {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ErrorEjecutar {
-    /// El programa no existe o no está en el `PATH`.
-    NoEncontrado(String),
+    /// El programa no existe o no está en el `PATH`; `path` es aquel en que se buscó, si se sabe.
+    NoEncontrado {
+        programa: String,
+        path: Option<String>,
+    },
     Io(String),
 }
 
 impl fmt::Display for ErrorEjecutar {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ErrorEjecutar::NoEncontrado(p) => write!(f, "no se encontró el programa {p}"),
+            ErrorEjecutar::NoEncontrado { programa, path } => {
+                write!(f, "no se encontró el programa {programa}")?;
+                if let Some(path) = path {
+                    write!(f, " (busqué en PATH: {path})")?;
+                }
+                Ok(())
+            }
             ErrorEjecutar::Io(d) => write!(f, "no se pudo lanzar el programa: {d}"),
         }
     }
@@ -209,17 +218,24 @@ impl EjecutorSistema {
         entrada: &str,
         plazo: Option<Duration>,
     ) -> Result<Option<Salida>, ErrorEjecutar> {
-        let error = |e: std::io::Error| {
-            if e.kind() == ErrorKind::NotFound {
-                ErrorEjecutar::NoEncontrado(programa.to_string())
-            } else {
-                ErrorEjecutar::Io(e.to_string())
-            }
-        };
         if CERRADO.load(Ordering::SeqCst) {
             return Err(ErrorEjecutar::Io("la ventana se cerró".into()));
         }
         let casa = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+        // El mismo `PATH` que usa la orden, para decir dónde se buscó si no se encuentra.
+        let path_buscado =
+            path_de_ordenes(std::env::var_os("PATH"), casa.as_deref().map(Path::new))
+                .map(|p| p.to_string_lossy().into_owned());
+        let error = |e: std::io::Error| {
+            if e.kind() == ErrorKind::NotFound {
+                ErrorEjecutar::NoEncontrado {
+                    programa: programa.to_string(),
+                    path: path_buscado.clone(),
+                }
+            } else {
+                ErrorEjecutar::Io(e.to_string())
+            }
+        };
         let mut orden = preparar(programa, args, casa, std::env::var_os("PATH"));
         let mut hijo = orden.spawn().map_err(error)?;
         // Se escribe desde otro hilo y se cierra la entrada: con entradas grandes, escribir y leer a la vez
@@ -363,12 +379,16 @@ mod tests {
     #[test]
     fn programa_inexistente_da_no_encontrado() {
         let r = EjecutorSistema.ejecutar("gvterm-programa-que-no-existe", &[]);
-        assert_eq!(
-            r,
-            Err(ErrorEjecutar::NoEncontrado(
-                "gvterm-programa-que-no-existe".into()
-            ))
-        );
+        match r {
+            Err(ErrorEjecutar::NoEncontrado { programa, path }) => {
+                assert_eq!(programa, "gvterm-programa-que-no-existe");
+                // El `PATH` buscado es el de las órdenes: el heredado, con `~/.local/bin`.
+                if std::env::var_os("PATH").is_some() {
+                    assert!(path.is_some());
+                }
+            }
+            otro => panic!("resultado inesperado: {otro:?}"),
+        }
     }
 
     #[cfg(unix)]

@@ -31,9 +31,10 @@ impl Ejecutor for Falso {
         _: &str,
     ) -> Result<Salida, ErrorEjecutar> {
         if programa == "git" {
-            return self
-                .siguiente()
-                .ok_or(ErrorEjecutar::NoEncontrado("git".into()));
+            return self.siguiente().ok_or(ErrorEjecutar::NoEncontrado {
+                programa: "git".into(),
+                path: None,
+            });
         }
         // Sin plazo, una orden colgada lo estaría para siempre.
         Ok(self.siguiente().expect("una orden claude sin plazo"))

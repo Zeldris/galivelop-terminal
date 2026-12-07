@@ -66,10 +66,11 @@ impl ResultadoEmulador {
 }
 
 pub fn estado_mod(ej: &dyn Ejecutor) -> Result<EstadoMod, ErrorComando> {
-    let instalada = plugin::version_instalada(ej)?;
+    let instalado = plugin::mod_instalado(ej)?;
     let publicada = plugin::version_publicada(ej)?;
-    Ok(plugin::estado_mod(
-        instalada.as_deref(),
+    Ok(plugin::estado_mod_con_inline(
+        instalado.version.as_deref(),
+        instalado.inline,
         publicada.as_deref(),
     )?)
 }
@@ -242,7 +243,12 @@ mod tests {
         fn clone_resultado(&self) -> Self {
             match self {
                 Ok(s) => Ok(s.clone()),
-                Err(ErrorEjecutar::NoEncontrado(p)) => Err(ErrorEjecutar::NoEncontrado(p.clone())),
+                Err(ErrorEjecutar::NoEncontrado { programa, path }) => {
+                    Err(ErrorEjecutar::NoEncontrado {
+                        programa: programa.clone(),
+                        path: path.clone(),
+                    })
+                }
                 Err(ErrorEjecutar::Io(d)) => Err(ErrorEjecutar::Io(d.clone())),
             }
         }
@@ -316,7 +322,10 @@ mod tests {
     fn estado_mod_sin_claude_es_un_error_propio() {
         let ej = EjecutorFalso(vec![(
             "claude plugin list --json",
-            Err(ErrorEjecutar::NoEncontrado("claude".into())),
+            Err(ErrorEjecutar::NoEncontrado {
+                programa: "claude".into(),
+                path: None,
+            }),
         )]);
         let e = estado_mod(&ej).unwrap_err();
         assert_eq!(e.tipo, "sin_claude");

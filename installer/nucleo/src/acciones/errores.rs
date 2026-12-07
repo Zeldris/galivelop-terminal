@@ -23,7 +23,7 @@ impl ErrorComando {
 impl From<ErrorMod> for ErrorComando {
     fn from(e: ErrorMod) -> Self {
         let tipo = match &e {
-            ErrorMod::SinClaude => "sin_claude",
+            ErrorMod::SinClaude { .. } => "sin_claude",
             ErrorMod::Orden { .. } => "orden_fallida",
             ErrorMod::Json { .. } => "json_invalido",
             ErrorMod::Io(_) => "io",

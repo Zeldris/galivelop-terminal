@@ -183,6 +183,14 @@ impl Component for BandaMod {
                     t.bloque_mod.sin_instalar,
                     Some((t.bloque_mod.instalar, Orden::Instalar)),
                 ),
+                // Copiado a mano: instalarlo cargaría el Mod dos veces.
+                EstadoMod::PuestoAMano { publicada } => (
+                    Some(t.bloque_mod.a_mano),
+                    publicada.as_deref(),
+                    Estado::Bien,
+                    t.bloque_mod.puesto_a_mano,
+                    None,
+                ),
                 EstadoMod::AlDia {
                     instalada,
                     publicada,

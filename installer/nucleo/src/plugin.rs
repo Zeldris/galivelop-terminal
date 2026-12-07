@@ -13,11 +13,15 @@ use std::time::Duration;
 pub const FUENTE_MARKETPLACE: &str = "Zeldris/galivelop-terminal";
 pub const MARKETPLACE: &str = "gvterm";
 pub const ID_PLUGIN: &str = "gvterm@gvterm";
+/// El Mod puesto a mano en `~/.claude/mods/gvterm`, como lo lista `claude plugin list`.
+pub const ID_INLINE: &str = "gvterm@inline";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ErrorMod {
-    /// No hay `claude` en el `PATH`.
-    SinClaude,
+    /// No hay `claude` en el `PATH`; `path` es aquel en que se buscó, si se sabe.
+    SinClaude {
+        path: Option<String>,
+    },
     Orden {
         orden: String,
         codigo: Option<i32>,
@@ -97,8 +101,12 @@ fn falta_git(salida: &str) -> bool {
 impl fmt::Display for ErrorMod {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ErrorMod::SinClaude => {
-                write!(f, "falta Claude Code: instálalo antes de instalar el Mod")
+            ErrorMod::SinClaude { path } => {
+                write!(f, "falta Claude Code: instálalo antes de instalar el Mod")?;
+                if let Some(path) = path {
+                    write!(f, " (busqué en PATH: {path})")?;
+                }
+                Ok(())
             }
             ErrorMod::Orden {
                 orden,
@@ -145,7 +153,7 @@ fn claude(ej: &dyn Ejecutor, args: &[&str], plazo: Duration) -> Result<Salida, E
     let s = ej
         .ejecutar_con_plazo("claude", args, plazo)
         .map_err(|e| match e {
-            ErrorEjecutar::NoEncontrado(_) => ErrorMod::SinClaude,
+            ErrorEjecutar::NoEncontrado { path, .. } => ErrorMod::SinClaude { path },
             ErrorEjecutar::Io(d) => ErrorMod::Io(d),
         })?
         .ok_or_else(|| ErrorMod::Plazo {
@@ -159,7 +167,7 @@ fn claude(ej: &dyn Ejecutor, args: &[&str], plazo: Duration) -> Result<Salida, E
         let git_falta = (falta_git(&s.stdout) || falta_git(&s.stderr))
             && matches!(
                 ej.ejecutar("git", &["--version"]),
-                Err(ErrorEjecutar::NoEncontrado(_))
+                Err(ErrorEjecutar::NoEncontrado { .. })
             );
         let salida = if s.stderr.trim().is_empty() {
             s.stdout
@@ -192,15 +200,33 @@ fn cadena(v: &Value, campo: &str) -> Option<String> {
     v.get(campo)?.as_str().map(str::to_string)
 }
 
-/// Versión del Mod instalado desde el marketplace; otras copias (`gvterm@inline`) no cuentan.
-pub fn version_instalada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> {
+/// El Mod según `claude plugin list`: la versión instalada desde el marketplace y si hay una copia puesta a mano.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ModInstalado {
+    /// Versión de `gvterm@gvterm`, si está.
+    pub version: Option<String>,
+    /// Si está `gvterm@inline`: el Mod copiado a mano en `~/.claude/mods/gvterm`.
+    pub inline: bool,
+}
+
+/// Lee `claude plugin list --json`: el Mod del marketplace y si hay copia puesta a mano.
+pub fn mod_instalado(ej: &dyn Ejecutor) -> Result<ModInstalado, ErrorMod> {
     let args = ["plugin", "list", "--json"];
     let v = claude_json(ej, &args)?;
-    Ok(v.as_array()
-        .into_iter()
-        .flatten()
-        .find(|e| cadena(e, "id").as_deref() == Some(ID_PLUGIN))
-        .and_then(|e| cadena(e, "version")))
+    let entradas: Vec<&Value> = v.as_array().into_iter().flatten().collect();
+    let id = |e: &Value| cadena(e, "id");
+    Ok(ModInstalado {
+        version: entradas
+            .iter()
+            .find(|e| id(e).as_deref() == Some(ID_PLUGIN))
+            .and_then(|e| cadena(e, "version")),
+        inline: entradas.iter().any(|e| id(e).as_deref() == Some(ID_INLINE)),
+    })
+}
+
+/// Versión del Mod instalado desde el marketplace; la copia puesta a mano (`gvterm@inline`) no cuenta aquí.
+pub fn version_instalada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> {
+    Ok(mod_instalado(ej)?.version)
 }
 
 /// Carpeta local del marketplace `gvterm`, si está añadido.
@@ -298,6 +324,10 @@ pub enum EstadoMod {
     SinInstalar {
         publicada: Option<String>,
     },
+    /// Sin el del marketplace pero con el Mod copiado a mano en `~/.claude/mods/gvterm`: no hay que instalarlo.
+    PuestoAMano {
+        publicada: Option<String>,
+    },
     AlDia {
         instalada: String,
         publicada: String,
@@ -312,9 +342,22 @@ pub enum EstadoMod {
 /// día. Si alguna de las dos no es semver (la CLI da `unknown` a veces) es `ErrorMod::VersionInvalida`, nunca un
 /// estado inventado; instalado sin versión publicada es `ErrorMod::SinVersionPublicada`.
 pub fn estado_mod(instalada: Option<&str>, publicada: Option<&str>) -> Result<EstadoMod, ErrorMod> {
+    estado_mod_con_inline(instalada, false, publicada)
+}
+
+/// Como [`estado_mod`], sabiendo si hay copia puesta a mano (`gvterm@inline`): sin el del marketplace, es
+/// `EstadoMod::PuestoAMano`; con los dos, manda el del marketplace.
+pub fn estado_mod_con_inline(
+    instalada: Option<&str>,
+    inline: bool,
+    publicada: Option<&str>,
+) -> Result<EstadoMod, ErrorMod> {
     let Some(i) = instalada else {
-        return Ok(EstadoMod::SinInstalar {
-            publicada: publicada.map(str::to_string),
+        let publicada = publicada.map(str::to_string);
+        return Ok(if inline {
+            EstadoMod::PuestoAMano { publicada }
+        } else {
+            EstadoMod::SinInstalar { publicada }
         });
     };
     let p = publicada.ok_or(ErrorMod::SinVersionPublicada)?;
@@ -468,9 +511,48 @@ mod tests {
     }
 
     #[test]
-    fn instalada_ausente_y_inline_no_cuenta() {
+    fn instalada_ausente_e_inline_se_distingue() {
         let ej = EjecutorFalso::new(vec![ok(LISTA_SOLO_INLINE)]);
-        assert_eq!(version_instalada(&ej), Ok(None));
+        assert_eq!(
+            mod_instalado(&ej),
+            Ok(ModInstalado {
+                version: None,
+                inline: true
+            })
+        );
+    }
+
+    fn estado_desde_lista(lista: &str) -> EstadoMod {
+        let m = mod_instalado(&EjecutorFalso::new(vec![ok(lista)])).unwrap();
+        estado_mod_con_inline(m.version.as_deref(), m.inline, Some("0.1.0")).unwrap()
+    }
+
+    #[test]
+    fn solo_inline_es_puesto_a_mano() {
+        assert_eq!(
+            estado_desde_lista(LISTA_SOLO_INLINE),
+            EstadoMod::PuestoAMano {
+                publicada: Some("0.1.0".into())
+            }
+        );
+    }
+
+    #[test]
+    fn con_inline_y_marketplace_manda_el_marketplace() {
+        assert!(matches!(
+            estado_desde_lista(LISTA_CON_MOD),
+            EstadoMod::AlDia { .. }
+        ));
+    }
+
+    #[test]
+    fn sin_ninguno_es_sin_instalar() {
+        assert_eq!(
+            estado_desde_lista(r#"[{"id":"otro@x","version":"1.0.0"}]"#),
+            EstadoMod::SinInstalar {
+                publicada: Some("0.1.0".into())
+            }
+        );
     }
 
     #[test]
@@ -554,10 +636,32 @@ mod tests {
 
     #[test]
     fn sin_claude() {
-        let ej = EjecutorFalso::new(vec![Err(ErrorEjecutar::NoEncontrado("claude".into()))]);
+        let ej = EjecutorFalso::new(vec![Err(ErrorEjecutar::NoEncontrado {
+            programa: "claude".into(),
+            path: None,
+        })]);
         let e = version_instalada(&ej).unwrap_err();
-        assert_eq!(e, ErrorMod::SinClaude);
-        assert!(e.to_string().contains("Claude Code"));
+        assert_eq!(e, ErrorMod::SinClaude { path: None });
+        let texto = e.to_string();
+        assert!(texto.contains("Claude Code"));
+        assert!(!texto.contains("PATH"), "{texto}");
+        assert!(!texto.contains('('), "{texto}");
+    }
+
+    #[test]
+    fn sin_claude_dice_el_path_buscado() {
+        let path = "/usr/bin:/casa/.local/bin";
+        let ej = EjecutorFalso::new(vec![Err(ErrorEjecutar::NoEncontrado {
+            programa: "claude".into(),
+            path: Some(path.into()),
+        })]);
+        let e = version_instalada(&ej).unwrap_err();
+        assert_eq!(
+            e.to_string(),
+            format!(
+                "falta Claude Code: instálalo antes de instalar el Mod (busqué en PATH: {path})"
+            )
+        );
     }
 
     #[test]
