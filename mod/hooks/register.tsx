@@ -49,6 +49,7 @@ const TXT = {
     descFull: 'GVTerm: abre el panel de estado a ventana entera',
     descMini: 'GVTerm: pone o quita el resumen de una fila sobre el prompt',
     miniPuesto: 'Resumen de GVTerm sobre el prompt.',
+    miniNoPuesto: 'El Panel de GVTerm sigue abierto (algo impidió cerrarlo): resumen no puesto.',
     miniQuitado: 'Resumen de GVTerm quitado.',
     argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full o /gvterm mini.`,
     miniSubagentes: (n: number) => `${n} subagente${n === 1 ? '' : 's'}`,
@@ -99,10 +100,11 @@ const TXT = {
     panelEspera: 'The panel opens once the terminal is wider.',
     descPanel: 'GVTerm: open or close the status panel (full: whole window; mini: one row above the prompt)',
     panelLleno: 'GVTerm panel in the whole window (Esc puts it back).',
-    panelSinLleno: 'The whole window needs Claude Code fullscreen layout: GVTerm panel opened where it fits.',
+    panelSinLleno: "The whole window needs Claude Code's fullscreen layout: GVTerm panel opened where it fits.",
     descFull: 'GVTerm: open the status panel in the whole window',
     descMini: 'GVTerm: show or hide the one-row summary above the prompt',
     miniPuesto: 'GVTerm summary above the prompt.',
+    miniNoPuesto: 'The GVTerm panel is still open (something kept it from closing): summary not set.',
     miniQuitado: 'GVTerm summary removed.',
     argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full or /gvterm mini.`,
     miniSubagentes: (n: number) => `${n} subagent${n === 1 ? '' : 's'}`,
@@ -327,8 +329,8 @@ const soloId = (s: string | undefined) => s && ID_TAREA.test(s) ? s : ''
 // La tarea en curso: la de una rama `agent/<id>-…`, la marca del flujo (`gw/current-task`) o,
 // sin ninguna, el ámbito del último commit: «tipo(N24.d2): …» → «N24.d2». Solo vale un id.
 async function tareaEnCurso($: EngineInterface, rama: string): Promise<string> {
-  const deRama = /^agent\/([A-Za-z]+\d+(?:\.\w+)?)(?:-|$)/.exec(rama)
-  if (deRama) return deRama[1] ?? ''
+  const deRama = soloId(/^agent\/([^-]+)/.exec(rama)?.[1])
+  if (deRama) return deRama
   const ruta = await $.process.run(['git', 'rev-parse', '--git-path', 'gw/current-task'], { timeoutMs: 3000 })
   if (ruta.exitCode === 0) {
     const marca = await $.process.run(['cat', ruta.stdout.trim()], { timeoutMs: 3000 })
@@ -336,7 +338,9 @@ async function tareaEnCurso($: EngineInterface, rama: string): Promise<string> {
     if (id) return id
   }
   const log = await $.process.run(['git', 'log', '-1', '--format=%s'], { timeoutMs: 3000 })
-  return soloId(log.exitCode === 0 ? /^\w+\(([^)]+)\)!?:/.exec(log.stdout.trim())?.[1] : '')
+  // Con varios ids en el ámbito («docs(T4,T6,T7): …»), el primero.
+  const ambito = log.exitCode === 0 ? /^\w+\(([^)]+)\)!?:/.exec(log.stdout.trim())?.[1] : ''
+  return soloId(ambito?.split(/[,\s]+/).find(Boolean))
 }
 
 // Estado del CI de la rama en GitHub, con `gh`: los runs del commit más reciente que tenga alguno.
@@ -394,13 +398,16 @@ async function refrescarTemp($: EngineInterface) {
   try {
     const r = await $.process.run(['sh', '-c', LEER_TEMP], { timeoutMs: 3000 })
     if (r.exitCode !== 0) return
+    let cpu: number | undefined, gpu: number | undefined
     for (const linea of r.stdout.split('\n')) {
       const [n, v] = linea.trim().split(' ')
       const c = Number(v) / 1000
       if (!Number.isFinite(c) || c <= 0) continue
-      if (n === 'k10temp' || n === 'coretemp') foto.temp.cpu = c
-      if (n === 'amdgpu' || n === 'radeon') foto.temp.gpu = c
+      if (n === 'k10temp' || n === 'coretemp') cpu = Math.max(cpu ?? 0, c)
+      if (n === 'amdgpu' || n === 'radeon') gpu = Math.max(gpu ?? 0, c)
     }
+    if (cpu !== undefined) foto.temp.cpu = cpu
+    if (gpu !== undefined) foto.temp.gpu = gpu
   } catch { /* sin sensores */ }
 }
 
@@ -798,6 +805,37 @@ function finAritmetica(comando: string, desde: number): number {
   return -1
 }
 
+// El índice del «)» que cierra el «$(» que empieza en `desde`, o el final del comando si no se cierra. Mira las comillas,
+// los «$(» anidados y los heredoc (su cuerpo, con comillas sueltas, no cuenta), para que un «"$(cat <<'EOF' … EOF)"» no
+// termine la comilla doble en una comilla del cuerpo.
+function finSustitucion(comando: string, desde: number): number {
+  let hondo = 1
+  let heredocs: { fin: string; tabs: boolean }[] = []
+  for (let i = desde + 2; i < comando.length; i++) {
+    const c = comando[i]
+    if (c === "'") { const f = comando.indexOf("'", i + 1); i = f < 0 ? comando.length : f }
+    else if (c === '#' && (i === desde + 2 || /[\s;|&(]/.test(comando[i - 1]))) { const f = comando.indexOf('\n', i); i = f < 0 ? comando.length : f - 1 }
+    else if (c === '"') {
+      for (i++; i < comando.length && comando[i] !== '"'; i++) {
+        if (comando[i] === '\\') i++
+        else if (comando[i] === '$' && comando[i + 1] === '(') i = finSustitucion(comando, i)
+      }
+    } else if (c === '\\') i++
+    else if (c === '$' && comando[i + 1] === '(') i = finSustitucion(comando, i)
+    else if (c === '(') hondo++
+    else if (c === ')') { if (--hondo === 0) return i }
+    else if (c === '\n') { if (heredocs.length) { i = saltarHeredocs(comando, i, heredocs); heredocs = [] } }
+    else if (c === '<' && comando[i + 1] === '<') {
+      if (comando[i + 2] === '<') { i += 2; continue }
+      const largo = comando[i + 2] === '-' ? 3 : 2
+      const fin = delimitador(comando, i + largo)
+      if (fin) heredocs.push({ fin, tabs: largo === 3 })
+      i += largo - 1
+    }
+  }
+  return comando.length
+}
+
 // Trozos de un comando de shell: parte en `&&`, `||`, `;`, `|`, `&` y saltos de línea, quita comillas y salta el cuerpo
 // de los heredoc. Sin expansiones: no es un parser de shell completo, solo lo que hace falta para ver `ollama run` y `curl`.
 function trocear(comando: string): Palabra[][] {
@@ -823,6 +861,12 @@ function trocear(comando: string): Palabra[][] {
     } else if (c === '"') {
       cita()
       for (i++; i < comando.length && comando[i] !== '"'; i++) {
+        if (comando[i] === '$' && comando[i + 1] === '(') {
+          const f = finSustitucion(comando, i)
+          cur += comando.slice(i, f + 1)
+          i = f
+          continue
+        }
         if (comando[i] === '\\' && '"\\$`'.includes(comando[i + 1] ?? '')) i++
         cur += comando[i]
       }
@@ -1349,7 +1393,7 @@ export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number): Anchos
 }
 
 // Un trozo de la Línea de estado. `pega`: lo que lo separa del anterior de su grupo; `quita`: su prioridad al
-// faltar sitio (1 se quita antes; sin ella, no se quita nunca); `rama`: se acorta con «…» en vez de quitarse.
+// faltar sitio (1 se quita antes; sin ella, solo se quita del final con menos columnas de las que piden los trozos fijos); `rama`: se acorta con «…» en vez de quitarse.
 export type TrozoLinea = { texto: string; color?: string; bold?: boolean; pega?: string; quita?: number; rama?: boolean }
 export const SEP_LINEA = ' │ '
 // La rama no baja de estas celdas mientras quede algo que quitar.
@@ -1363,7 +1407,8 @@ const anchoLinea = (grupos: TrozoLinea[][], rama: (x: TrozoLinea) => number) => 
 
 // Qué sale en la Línea de estado con `ancho` columnas: se quitan trozos enteros por prioridad (los de `quita` 1, luego
 // 2…) hasta que cabe con la rama en RAMA_MIN celdas; la rama se queda con lo que sobre, acortada con «…». Los trozos
-// sin `quita` (la espera, la rama y los % de límites) no se quitan. Los grupos vacíos no salen.
+// sin `quita` (la espera, la rama y los % de límites) no se quitan por prioridad; solo si aun así no caben, el final se
+// acorta con «…» y, con muy pocas columnas, se quitan trozos enteros desde el final. Los grupos vacíos no salen.
 export function elegirLinea(grupos: TrozoLinea[][], ancho: number): TrozoLinea[][] {
   let quedan = grupos.map(g => g.slice())
   const prioridades = [...new Set(grupos.flat().map(x => x.quita).filter((q): q is number => q !== undefined))].sort((a, b) => a - b)
@@ -1373,7 +1418,27 @@ export function elegirLinea(grupos: TrozoLinea[][], ancho: number): TrozoLinea[]
   }
   quedan = quedan.filter(g => g.length > 0)
   const sobra = ancho - anchoLinea(quedan, () => 0)
-  return quedan.map(g => g.map(x => x.rama ? { ...x, texto: cortar(x.texto, Math.max(2, sobra)) } : x))
+  const salida = quedan.map(g => g.map(x => x.rama ? { ...x, texto: cortar(x.texto, Math.max(2, sobra)) } : x))
+  let quitado = false
+  // Con menos columnas de las que piden los trozos fijos, el final se acorta con «…» en vez de dejar que el Box lo corte.
+  for (let falta = anchoLinea(salida, x => anchoTexto(x.texto)) - ancho; falta > 0 && salida.length > 0; falta = anchoLinea(salida, x => anchoTexto(x.texto)) - ancho) {
+    const g = salida[salida.length - 1]
+    const x = g[g.length - 1]
+    const w = anchoTexto(x.texto)
+    if (w - falta >= 2 || (salida.length === 1 && g.length === 1)) g[g.length - 1] = { ...x, texto: cortar(x.texto, Math.max(0, w - falta)) }
+    else {
+      if (g.length > 1) g.pop()
+      else salida.pop()
+      quitado = true
+    }
+  }
+  // Si se quitó un trozo entero, el que queda al final lo dice con «…».
+  const ult = salida[salida.length - 1]
+  if (quitado && ult && !ult[ult.length - 1].texto.endsWith('…')) {
+    const x = ult[ult.length - 1]
+    ult[ult.length - 1] = { ...x, texto: cortar(x.texto, anchoTexto(x.texto) - 1) }
+  }
+  return salida
 }
 
 // Separador de los trozos del mini.
@@ -1608,7 +1673,8 @@ async function abrirPanel($: EngineInterface, lleno = false) {
 async function ajustarPanel($: EngineInterface) {
   try {
     if (filasPanel() === filasPedidas) return
-    if ((await $.ui.panes()).some(p => p.id === PANEL)) await abrirPanel($)
+    // El mini pudo ponerse mientras se esperaba: el Panel no se reabre.
+    if ((await $.ui.panes()).some(p => p.id === PANEL) && !miniPuesto) await abrirPanel($)
   } catch { /* sin panel */ }
 }
 
@@ -1668,7 +1734,15 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
   }
   if (a === 'mini') {
     miniPuesto = !miniPuesto
-    if (miniPuesto && (await $.ui.panes()).some(p => p.id === PANEL)) await $.ui.close({ id: PANEL })
+    if (miniPuesto && (await $.ui.panes()).some(p => p.id === PANEL)) {
+      // Otro mod puede negar o atajar `ui.close`: el estado sigue a lo que pasó, no a lo pedido.
+      try { await $.ui.close({ id: PANEL }) } catch { /* negado */ }
+      if ((await $.ui.panes()).some(p => p.id === PANEL)) {
+        miniPuesto = false
+        $.ui.invalidate('ui.render')
+        return t().miniNoPuesto
+      }
+    }
     $.ui.invalidate('ui.render')
     return miniPuesto ? t().miniPuesto : t().miniQuitado
   }
@@ -1690,7 +1764,8 @@ async function cambiarIdioma($: EngineInterface, args: string): Promise<string> 
   try { await $.store.set('lang', nuevo) } catch { /* solo esta sesión */ }
   await registrarComandos($)
   // Un panel abierto cambia de título; uno cerrado se queda cerrado.
-  if ((await $.ui.panes()).some(p => p.id === PANEL)) {
+  // Salvo que el mini se haya puesto durante la espera.
+  if ((await $.ui.panes()).some(p => p.id === PANEL) && !miniPuesto) {
     await abrirPanel($)
   }
   firma = ''
@@ -1843,6 +1918,12 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // Un `/clear` acaba la sesión sin `session.start` nuevo: las compactaciones vuelven a 0.
+  on('session.end', async ($, e, next) => {
+    if (e.reason === 'clear') { compactaciones = 0; $.ui.invalidate('ui.render') }
+    return next(e)
+  })
+
   // Una compactación hecha (no la que se vetó, ni la que solo se precalcula, ni la de un subagente) suma una.
   on('session.compact', async ($, e, next) => {
     const r = await next(e)
@@ -1859,7 +1940,7 @@ export const register: Register = on => {
   })
 
   // Pie bajo el prompt: una línea de resumen; el detalle, en el panel (/gvterm). Sin sitio, quita trozos enteros
-  // por prioridad (elegirLinea) y acorta la rama con «…».
+  // por prioridad (elegirLinea), acorta la rama con «…» y, con muy pocas columnas, también el final.
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     if (!foto.proyecto) {
       return next(e)

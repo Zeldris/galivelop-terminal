@@ -94,7 +94,14 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T32 | Barrido de los leves de `docs/records/pending.md` que tocan `mod/hooks/register.tsx` (retro de la 1.0.1, R3): sensores dobles en `refrescarTemp`, paletas copiadas de `marca.md`, forma del id de tarea duplicada, último commit con varios ids, `/gvterm mini` y el Panel (dos), texto de `panelSinLleno`, compactaciones tras `/clear`, `trocear` con heredoc y Línea de estado por debajo de 40 columnas; la persona elige cuáles entran | pendiente |
+| T32 | Barrido de los leves de `docs/records/pending.md` que tocan `mod/hooks/register.tsx` (retro de la 1.0.1, R3): sensores dobles en `refrescarTemp`, paletas copiadas de `marca.md`, forma del id de tarea duplicada, último commit con varios ids, `/gvterm mini` y el Panel (dos), texto de `panelSinLleno`, compactaciones tras `/clear`, `trocear` con heredoc y Línea de estado por debajo de 40 columnas; la persona elige cuáles entran | hecho (2026-12-07; barrido de los diez leves (a-j)) |
+
+## `1.0.3` — Resto del barrido del Mod
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T34 | Limpieza del disco (la Deck se llenó: ~40 GB de `installer/target`; Q-149 a Q-151): `scripts/limpiar.py` vacía `installer/target` pasado 4 GB, borra `/tmp/gw-*` de más de un día, poda los worktrees huérfanos y los scratchpads de Claude de más de 7 días; lo corre un temporizador diario de `systemd --user` (instalado por un script del repo, con su desinstalación); y el crecimiento se ataja: dependencias sin depuración (`[profile.dev.package."*"] debug = false`) y los 8 tests de integración del Instalador en un solo binario | pendiente |
+| T33 | Barrido de los leves de `docs/records/pending.md` en `mod/hooks/register.tsx` que T32 no recogió (retro de la 1.0.2, R2): los siete de T10 (fila «desconocido» con «0s», `Workflow` con `result.error`, `CronDelete` y `CronCreate` sin `nextFireAt`, redondeo de `enTiempo`, constantes 6000 y 15000, avisos de filas «desconocido», tests de `segundo-plano.test.ts` que pasan sin el código) y tres de T24 (`env -S`, `sudo -r/-t`, `--help`/`--version` que no ejecutan la orden); cada uno con su test en rojo sin el arreglo | pendiente |
 
 ## `1.1` — Barrido del Instalador
 

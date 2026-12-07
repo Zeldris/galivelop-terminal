@@ -14,14 +14,13 @@ las crea una vez; desde entonces son del proyecto.
   que la reescriba (cierre de la 0.2.0: dos veces; retro de la 0.2.0, P4).
 
 - Preguntas de una tarea: `python3 .claude/gw/scripts/questions.py list --all --refs T<n>`, en vez de leer o filtrar
-  `docs/questions.md` entero (T3: 7 lecturas, 57k arrastrados; retro de la 0.0.0, P2).
+  `docs/questions.md` entero (T3: 7 lecturas, 57k arrastrados; retro de la 0.0.0, P2). Desde la 1.0.2 lo bloquea
+  `wholeReadDenyPaths` (3 lecturas, 110k arrastrados pese a la regla; Q-144).
 
 ## Costes conocidos
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
 - `.claude/gw.json` entero (~6k tokens): denegado por `wholeReadDenyPaths`; se lee con `config.py get <clave>`.
-- `gw-reviewer` + `/code-review` revisan dos veces el mismo diff hasta que el flujo lo arregle (F1 de la retro
-  del 2026-12-03).
 - Informes largos de subagentes `Explore`: se arrastran en cada llamada siguiente (T2: 7 informes, ~12k, ~300k de
   entrada). Regla en vigor: el encargo pide como mucho 350 palabras y el detalle en un archivo del scratchpad, que la
   sesión lee solo si lo necesita (retro de T2, P2).
@@ -38,9 +37,8 @@ las crea una vez; desde entonces son del proyecto.
 - Encargos de pantalla: llevan la composición (`designReferences`), no solo los tokens; rehacer la de T7 costó ~8,5 M
   (retro de T7, P1).
 
-- Revisión de fase 1 de una tarea: `/code-review --max-findings all` desde la sesión principal tras el `/clear` de
-  cierre, no con un `gw-reviewer`, que solo lanza otro subagente y paga la revisión dos veces (~0,9 M en T23; retro de
-  la 0.3.0, P2). Vale hasta que el flujo arregle F1.
+- Revisión de fase 1: vale un `gw-reviewer` (Sonnet); ya no paga dos veces (1.0.2: un solo registro, 23 llamadas,
+  1,39 M). La regla de la 0.3.0 (P2) que lo prohibía se retiró en la 1.0.2 (Q-145).
 - Diff ya revisado por `gw-reviewer`: la sesión principal lee solo `git diff --stat` y el informe, no el diff
   (releer `register.tsx` y `ejecutor.rs` arrastró ~165k en la 1.0.1; retro de la 1.0.1, O2).
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.
@@ -59,3 +57,5 @@ las crea una vez; desde entonces son del proyecto.
 - 2026-12-05, T23 entera (diseño e implementación en una sesión): principal 88 llamadas, contexto medio 113k,
   9,94 M; subagentes 3 (87 llamadas), 6,25 M; total 16,2 M de entrada. Cierre de la 0.3.0 (fases 1 y 2): principal
   ~25 llamadas, contexto medio ~60k.
+- 2026-12-07, T32 de la 1.0.2 (barrido de 10 leves en 3 bloques y fase 1): principal 60 llamadas (Opus), contexto
+  medio 86k, 5,17 M; subagentes 4 (82 llamadas, Sonnet), 3,54 M; total 8,7 M de entrada.

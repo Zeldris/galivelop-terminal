@@ -35,7 +35,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T5 (revisión, leve): con `core.autocrlf=true`, `--check` y los tests saldrían en rojo (sin probar en Windows); `themes/** text eol=lf` en `.gitattributes`.
 - T5 (revisión, observación): los pasos no avisan de que colores ya puestos en Alacritty, Kitty o Ghostty pueden imponerse al tema (sin probar); no hay versión mínima de Python declarada (`tomllib` pide 3.11).
 - T15 (otra máquina, lo comprueba la persona en T13): `coretemp` y `radeon` solo están probados con un test; verlos en un equipo con CPU Intel y otro con GPU AMD antigua.
-- T15 (revisión de la 0.1.0, leve): con dos sensores del mismo tipo (dos `coretemp` en multisocket, iGPU y dGPU `amdgpu`), `refrescarTemp` de `mod/hooks/register.tsx` se queda con el último leído, no con el más caliente. Arreglo: `Math.max` por tipo.
 - T5 (observación): en `scripts/test_build_themes.py`, un error dentro de `Formats.each()` sale como `RuntimeError: generator ignored GeneratorExit` y tapa el motivo.
 - T7 (revisión del paso 3, leve): un pánico en `aplicar` o `quitar` de un Emulador aborta el `spawn_blocking` y se pierden los resultados de los demás (`tarea_interrumpida`); `catch_unwind` no sirve con `panic = "abort"` en release, así que se queda como está salvo que aparezca un pánico real.
 - T7 (revisión del paso 3, leve): `parsear_semver` acepta `1.0.0+`, `1.0.0+a+b` y `1.0.0-01`, y compara como texto un identificador numérico que desborda `u64`; validar o usar la crate `semver`.
@@ -48,11 +47,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T9 (revisión, leve): el test «shows a magenta cross» de `mod/hooks/pane.test.ts` solo busca el texto `CI ✗`; comprobar el color (`#e0559a`, y alga cuando el CI es de otro commit).
 - T9 (revisión, leve): sin tests de los Recuadros con ◌ en ámbar, «◌ fría», «◌ ✚n sin commit», los Estados de la Tabla de subagentes ni el magenta claro `#a3135f`; las Etiquetas de herramienta solo se prueban en oscuro.
 - T9 (revisión, observación): con el CI de otro commit, el icono de Estado del CI sale en alga, sin su color.
-- Cierre 0.2.0 (revisión, leve): las paletas OSCURO y CLARO de `mod/hooks/register.tsx` (y los hex de `mod/hooks/palette.test.ts`) copian `docs/marca.md` sin nada que las ate; un test en `scripts/` que compare esos hex con las tablas de marca.md, como `installer/src/marca.test.ts` hace con `tokens.css`.
 - Cierre 0.2.0 (revisión, leve): `mod/hooks/pane.test.ts` no prueba que `tareaEnCurso` pase a la siguiente fuente cuando una no es un id: marca inválida con commit `docs(T8): x` debe dar T8, y rama `agent/arreglo-x` con marca T9 debe dar T9.
 - T18 (revisión, observación): en un repo desnudo con worktrees (`repo/.bare`, `repo.git`) el Proyecto sigue saliendo con el nombre del worktree; el test de T18 no cubre la vuelta a la raíz del árbol (submódulo, repo desnudo, git sin `--path-format`).
-- Cierre 0.2.0 (revisión, leve): `mod/hooks/register.tsx` escribe la forma del id de tarea dos veces (`ID_TAREA`, línea 270, y la regex de la rama, 276); casar `agent/([^-]+)` y pasarlo por `soloId`.
-- Cierre 0.2.0 (revisión, leve): un último commit con varios ids en el ámbito (`docs(T4,T6,T7,T15): …`), sin rama `agent/` ni marca, deja la Tarea en curso en «—» (`register.tsx:285`); partir el ámbito por `[,\s]+`, quedarse con el primer id y probarlo con ese commit real.
 - T10 (revisión, leve): una fila «desconocido» muestra «0s» de Tiempo; debería ir vacío (no se sabe cuánto duró).
 - T10 (revisión, leve): un `Workflow` con `result.error` (falló al validar) se registra igual y se queda «● trabaja».
 - T10 (revisión, leve): `CronDelete` con `endedLoopWakeup` no quita las filas de despertar; una `CronCreate` de un salto sin `nextFireAt` no se va nunca; una que se repite y llega a `maxAgeMs` deja de saltar pero su fila sigue (guardar `maxAgeMs` y ocultarla pasado `inicio + maxAgeMs`).
@@ -71,12 +67,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T11 (revisión, observación): `waiting` con un `waitingFor` desconocido (uno nuevo de la API) cae en «● trabajando» o «✓ lista»; un «◌ espera» genérico en ámbar aguantaría razones nuevas.
 - T11 (revisión, observación): la marca de límite y la herramienta del permiso viven en memoria: al recargar el mod se pierden (el `session.state` que se vuelve a emitir solo trae el estado). Como `miniPuesto`.
 - T11 (lo mira la persona en pantalla): la hora del Límite («· 14:30») sale en hora local con `getHours`; los tests no distinguen local de UTC. Comprobar que coincide con la del reloj de la persona cuando se llegue a un Límite.
-- T22 (leve, revisión): `ajustarPanel` y `cambiarIdioma` pueden reabrir el Panel justo después de que `/gvterm mini` lo cierre; no vuelven a mirar `miniPuesto` tras el `await` (`mod/hooks/register.tsx`).
-- T22 (leve, revisión): `/gvterm mini` pone `miniPuesto` antes de cerrar el Panel; si otro mod niega o intercepta `ui.close`, quedan los dos (`mod/hooks/register.tsx`).
 - T22 (leve, revisión): `/gvterm-full` no se prueba con `isFullscreen` falso (`mod/hooks/panel.test.ts`).
 - T22 (leve, revisión): las secciones en inglés de `mod/README.md` y `README.md` no cuentan que mini y Panel se excluyen ni qué hace `full` sin pantalla completa; la de `mod/README.md` tampoco nombra `/gvterm-full` y `/gvterm-mini`.
-- T22 (leve, revisión): «needs Claude Code fullscreen layout» → «needs Claude Code's fullscreen layout» (`mod/hooks/register.tsx`, `panelSinLleno`).
-- T12 (leve, revisión en sesión): las compactaciones de FLUJO no vuelven a 0 tras un `/clear` si el Mod no se recarga (`compactaciones` en `mod/hooks/register.tsx`); mirar si `session.load` sirve para reiniciarlas.
 - T12 (leve, revisión en sesión): las líneas de Revisión cuentan también lo que `changeSize.exclude` deja fuera (p. ej. `docs/metrics/ledger.jsonl`), a diferencia del `commit-msg`.
 - T20 (leve, revisión): rojo falso posible si un PR solo de documentación fusionó `main` y la rama de versión cambió el mismo archivo de código: el commit de merge de GitHub en `HEAD` lo lista como propio; recorrer desde `HEAD^2` y probar ese merge (`scripts/check_reviewed_pr.py`).
 - T20 (leve, revisión, para el flujo): `ci-local.py` pone siempre `GITHUB_BASE_REF` a la rama protegida, así que el CI en local de un PR a `version/*` pasa sin exigir `Findings:`.
@@ -87,11 +79,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T23 (revisión de fase 1, leve): observación: `ollama generate` quizá no es un subcomando de la CLI de Ollama; la rama no hace daño. Comprobarlo con un Ollama real.
 - T23 (revisión de fase 1, leve): observación: en Windows `ollama.exe` y `curl.exe` escritos así no se reconocen en `usoIA`, y una conexión a un puerto cerrado de localhost tarda ~2 s (con T13). Arreglo: aceptar `.exe` y probarlo en una máquina real.
 - T23 (revisión de fase 1, leve): observación: `accionesIA` no se vacía en `session.start`; depende de que `$.state` sea por sesión (la skill `plugin-authoring` dice que `/clear` empieza sin ello solo con `lasts: 'transcript'`). Arreglo: comprobarlo y, si no, vaciarla al empezar sesión.
-- T24 (revisión, leve): `trocear` (register.tsx): un heredoc dentro de `"$(cat <<'EOF' …)"` no se ve y una comilla suelta del cuerpo descuadra el resto. Arreglo: reconocer `$(` dentro de comillas dobles y saltar sus heredoc.
 - T24 (revisión, leve): `env -S`/`--split-string` toma la orden como valor de la opción y la salta. Arreglo: trocear ese valor y seguir.
 - T24 (revisión, leve): `sudo -r/--role` y `-t/--type` (SELinux) no están entre las opciones con valor de `ENVOLTORIOS`.
 - T24 (revisión, leve): `sudo -V|-K|-v|--help|--version` y `env|timeout --help|--version` no ejecutan la orden y cuentan como uso.
-- T24 (revisión, leve): `$[1<<2]` y `let x<<=2` abren un heredoc falso y se tragan el resto.
 - T24 (revisión, leve): `palabrasDe`: una continuación `\` + salto de línea entre espacios deja una palabra vacía (`ollama run \`⏎`m` daría modelo vacío); anterior a T24, visto leyendo el código, sin probar.
 - T25: el pre-push compila en un worktree temporal de `/tmp` y falló con «Disk quota exceeded (os error 122)»; `check.sh` y `push.sh` se corren con `TMPDIR` en una carpeta nueva de `~/.cache` (mirar antes el espacio libre y borrarla después).
 - T25: `claude plugin test mod` falló una vez (152 de 153) en el pre-push de 58fe4fe, con `TMPDIR` en `~/.cache`, tras pasar en `check.sh` sobre el mismo commit; no quedó el nombre del test.
@@ -137,6 +127,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
   - «Comprobando el estado…» puede durar unos 13 min en el peor caso (60+60+300+300+60 s): un plazo total para leer el estado, o uno más corto para `marketplace update`.
   - Sin la orden `kill` en el PATH, parar una orden deja vivos a los nietos; `libc::killpg` no dependería del PATH. `matar_hijos` no corre tras un pánico ni con SIGINT/SIGTERM.
   - El detalle recortado de una orden fallida (H1) no se guarda en ningún sitio: ni registro ni plegable.
-  - La Línea de estado toma el ancho de `viewport.columns`: ver en pantalla a 40, 80 y 120 columnas si Claude Code la dibuja con relleno lateral y se pierde el último `7 d …%`. Por debajo de 40 columnas los % de límites se cortan sin «…».
+  - La Línea de estado toma el ancho de `viewport.columns`: ver en pantalla a 40, 80 y 120 columnas si Claude Code la dibuja con relleno lateral y se pierde el último `7 d …%`. Por debajo de 31 columnas los % de límites se cortan ya con «…» (T32).
   - El test de H13 solo prueba `Idioma::Es`, y a 300 px la parte de «versión partida» no se evalúa (falla antes la del título).
 - `pre-push` en la Deck (2026-12-07): compila el Instalador desde cero en un worktree bajo `/tmp` (tmpfs de 7,3 GB con `usrquota`) y se queda sin espacio en `cargo test` con el registro vacío; y el verde de `check.sh` no se reutiliza porque `docs/metrics/ledger.jsonl` cambia durante el propio check. Para subir, `CARGO_TARGET_DIR=<repo>/installer/target bash .claude/gw/scripts/push.sh <rama>`. Arreglo en el flujo: que el `pre-push` use el `target` del repo o una carpeta fuera de `/tmp`, y que el caché ignore el ledger.
+- T32 (revisión de la 1.0.2, leve): `scripts/test_paletas_marca.py:60`, `diferencias` solo recorre las claves del código: si se borra una clave de `DARK` o `LIGHT` en `palette.test.ts` (p. ej. `alga`), sigue en verde. Exigir que las claves del código sean las siete de marca.md.
+- T32 (revisión de la 1.0.2, leve): `scripts/test_paletas_marca.py:92`, los tests de mutación llevan los hex a mano (`#3fb27f`, `#5341c9`); si marca.md cambia fallan por `assertNotEqual` con un motivo que no es el real. Sacar el hex de `paleta_en_codigo` y mutar ese.
