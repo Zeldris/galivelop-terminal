@@ -15,6 +15,8 @@ use gvterm_nucleo::rutas::{Rutas, Sistema};
 #[derive(Default)]
 struct Falso {
     instalada: Mutex<Option<&'static str>>,
+    /// `claude plugin list` trae también `gvterm@inline`: el Mod copiado a mano.
+    inline: bool,
     publicada: Option<&'static str>,
     sin_claude: Mutex<bool>,
     /// Las órdenes que cambian el Mod fallan.
@@ -89,10 +91,16 @@ impl Ejecutor for Compartido {
             *falso.instalada.lock().unwrap() = falso.publicada;
         }
         let stdout = match orden.as_str() {
-            "claude plugin list --json" => match *falso.instalada.lock().unwrap() {
-                Some(v) => format!(r#"[{{"id":"gvterm@gvterm","version":"{v}"}}]"#),
-                None => "[]".into(),
-            },
+            "claude plugin list --json" => {
+                let mut entradas = Vec::new();
+                if falso.inline {
+                    entradas.push(r#"{"id":"gvterm@inline","version":"0.0.0"}"#.to_string());
+                }
+                if let Some(v) = *falso.instalada.lock().unwrap() {
+                    entradas.push(format!(r#"{{"id":"gvterm@gvterm","version":"{v}"}}"#));
+                }
+                format!("[{}]", entradas.join(","))
+            }
             "claude plugin marketplace list --json" => {
                 r#"[{"name":"gvterm","installLocation":"/casa/mkt"}]"#.into()
             }
@@ -210,6 +218,29 @@ fn sin_instalar_ofrece_instalar() {
     }
     assert!(!desactivado(&prueba, "INSTALAR"));
     assert!(!se_ve(&prueba, "ACTUALIZAR"));
+}
+
+#[test]
+fn puesto_a_mano_no_ofrece_instalar() {
+    let falso = Arc::new(Falso {
+        inline: true,
+        ..Falso::con(None)
+    });
+    let mut prueba = abrir(&falso, Idioma::Es);
+    let aviso = "Puesto a mano en ~/.claude/mods/gvterm: no hace falta instalarlo.";
+    let desde = Instant::now();
+    while !textos(&prueba).iter().any(|t| t.contains(aviso)) {
+        assert!(
+            desde.elapsed() < Duration::from_secs(10),
+            "{:?}",
+            textos(&prueba)
+        );
+        prueba.poll_n(Duration::from_millis(5), 1);
+    }
+    prueba.sync_and_update();
+    assert!(se_ve(&prueba, "a mano"), "{:?}", textos(&prueba));
+    assert!(!se_ve(&prueba, "INSTALAR") && !se_ve(&prueba, "ACTUALIZAR"));
+    assert_eq!(falso.veces("claude plugin install"), 0);
 }
 
 #[test]

@@ -319,6 +319,21 @@ mod tests {
     }
 
     #[test]
+    fn estado_mod_solo_inline_es_puesto_a_mano() {
+        let mut ej = mod_con(None, Some("0.1.0"));
+        ej.0[0] = (
+            "claude plugin list --json",
+            ok(r#"[{"id":"gvterm@inline","version":"0.0.0","scope":"session"}]"#),
+        );
+        assert_eq!(
+            estado_mod(&ej).unwrap(),
+            EstadoMod::PuestoAMano {
+                publicada: Some("0.1.0".into())
+            }
+        );
+    }
+
+    #[test]
     fn estado_mod_sin_claude_es_un_error_propio() {
         let ej = EjecutorFalso(vec![(
             "claude plugin list --json",
