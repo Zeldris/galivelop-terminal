@@ -109,7 +109,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | Id | Tarea | Estado |
 |---|---|---|
 | T36 | El Instalador reconoce el Mod puesto a mano (`gvterm@inline`) y no ofrece INSTALARLO otra vez; el «Detalle» de «No encuentro claude» dice el `PATH` en que buscó (retro de la 1.0.3, R2) | hecho (2026-12-07) |
-| T37 | Barrido de `scripts/limpiar.py`: cerrojo retenido durante el borrado de `installer/target`, `tamano` sin contar dos veces los hard links, `ExecStart` con comillas y `%%`, unidad con `Nice=` e `IOSchedulingClass=idle` y sin apuntar a un worktree, y los casos que faltan en `test_limpiar.py` (retro de la 1.0.3, R3) | pendiente |
+| T37 | Barrido de `scripts/limpiar.py`: cerrojo retenido durante el borrado de `installer/target`, `tamano` sin contar dos veces los hard links, `ExecStart` con comillas y `%%`, unidad con `Nice=` e `IOSchedulingClass=idle` y sin apuntar a un worktree, y los casos que faltan en `test_limpiar.py` (retro de la 1.0.3, R3) | hecho (2026-12-07) |
 
 ## `1.1` — Barrido del Instalador
 
