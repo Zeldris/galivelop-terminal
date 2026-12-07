@@ -414,7 +414,7 @@ fn dconf(ej: &dyn Ejecutor, args: &[&str], entrada: &str) -> Result<Salida, Erro
     let s = ej
         .ejecutar_con_entrada("dconf", args, entrada)
         .map_err(|e| match e {
-            ErrorEjecutar::NoEncontrado(p) => ErrorTema::FaltaPrograma(p),
+            ErrorEjecutar::NoEncontrado { programa, .. } => ErrorTema::FaltaPrograma(programa),
             ErrorEjecutar::Io(d) => ErrorTema::Orden {
                 orden: orden.clone(),
                 codigo: None,
@@ -1040,7 +1040,10 @@ mod tests {
         ) -> Result<Salida, ErrorEjecutar> {
             assert_eq!(programa, "dconf");
             if self.ausente {
-                return Err(ErrorEjecutar::NoEncontrado(programa.to_string()));
+                return Err(ErrorEjecutar::NoEncontrado {
+                    programa: programa.to_string(),
+                    path: None,
+                });
             }
             self.llamadas
                 .borrow_mut()

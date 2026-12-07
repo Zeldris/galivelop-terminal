@@ -7,7 +7,8 @@ Casos límite:
 - GitHub Actions, push: GITHUB_REF_NAME (una etiqueta no es una rama);
 - GitHub Actions, pull_request: GITHUB_HEAD_REF y GITHUB_BASE_REF; solo cuenta el PR de version/X.Y.0 a main,
   no uno de agent/... hacia version/X.Y.0 ni uno de version/X.Y.0 a otra rama;
-- ramas que no son version/X.Y.0 (parche X.Y.1, sufijos, prefijos) pasan;
+- ramas que no son version/X.Y.Z (sufijos, prefijos, dos cifras) pasan; una de arreglos (X.Y.1) exige `## X.Y.1` y las
+  tareas hechas de la sección `X.Y.1` del roadmap, no las de `X.Y`;
 - `## 0.1.0` no vale con `## 0.1.01`, `## 10.1.0`, `### 0.1.0`, `## 0.1.0-rc1` ni una mención en el texto;
 - sin CHANGELOG.md falla;
 - el mensaje de fallo nombra el título que falta;
@@ -85,7 +86,7 @@ class LocalBranch(Base):
     def test_other_branches_pass(self):
         self.repo("main")
         self.changelog(WITHOUT_ENTRY)
-        for branch in ("main", "agent/T4-x", "version/0.1.1", "version/0.1", "version/0.1.0-x",
+        for branch in ("main", "agent/T4-x", "version/0.1", "version/0.1.0-x",
                        "agent/version/0.1.0", "version/0.1.0/x"):
             with self.subTest(branch=branch):
                 self.git("symbolic-ref", "HEAD", f"refs/heads/{branch}")  # basta con apuntar HEAD
@@ -233,6 +234,19 @@ class DoneTasks(Base):
         self.roadmap()
         self.changelog("## 0.1.0\n\n- quince (T15)\n")
         self.assert_lacks("T1")
+
+    def test_patch_branch_uses_its_own_section(self):
+        self.roadmap(ROADMAP + "\n## `0.1.1` — Arreglos\n\n| Id | Tarea | Estado |\n|----|-------|--------|\n"
+                               "| T30 | Treinta | hecho (2026-03-01) |\n")
+        env = dict(GITHUB_EVENT_NAME="push", GITHUB_REF_NAME="version/0.1.1")
+        self.changelog(WITH_ENTRY)
+        self.assert_missing("0.1.1", **env)
+        self.changelog("## 0.1.1\n\n- (T1, T15)\n\n" + WITH_ENTRY)
+        r = self.run_check(**env)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("le faltan las tareas hechas T30 de docs/roadmap.md", r.stderr)
+        self.changelog("## 0.1.1\n\n- (T30)\n\n" + WITH_ENTRY)
+        self.assert_passes(**env)
 
     def test_id_in_other_section_does_not_count(self):
         self.roadmap()

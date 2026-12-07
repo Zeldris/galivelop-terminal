@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Falla si en una rama `version/X.Y.0`, o en su PR a la rama protegida, falta `## X.Y.Z` en CHANGELOG.md.
+"""Falla si en una rama `version/X.Y.Z`, o en su PR a la rama protegida, falta `## X.Y.Z` en CHANGELOG.md.
 
 La rama sale de las variables de GitHub Actions (push: GITHUB_REF_NAME; pull_request: GITHUB_HEAD_REF y
 GITHUB_BASE_REF) y, fuera del CI, de git. Con HEAD separado no hay rama y no se exige nada.
 
-Además, cada fila de la versión `X.Y` marcada como hecha en docs/roadmap.md (última columna que empieza por
+Además, cada fila de la sección de la versión en docs/roadmap.md (`X.Y` para `X.Y.0`; `X.Y.Z` para una de arreglos) marcada como hecha en docs/roadmap.md (última columna que empieza por
 `hecho`) tiene que aparecer, como id de tarea entero (`T1` no casa con `T15`), dentro de la sección `## X.Y.Z` del
 CHANGELOG (hasta el siguiente `## `). Sin docs/roadmap.md, o sin sección de esa versión, solo se exige el título.
 """
@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION_BRANCH = re.compile(r"version/([0-9]+\.[0-9]+\.0)")
+VERSION_BRANCH = re.compile(r"version/([0-9]+\.[0-9]+\.[0-9]+)")
 
 
 class CheckError(Exception):
@@ -68,12 +68,18 @@ def check(root):
     if not heading:
         raise CheckError(f"CHANGELOG.md: {needed}; añade esa entrada")
     section = re.split(r"^## ", text[heading.end():], maxsplit=1, flags=re.MULTILINE)[0]
-    missing = [t for t in done_tasks(root, version.rsplit(".", 1)[0])
+    missing = [t for t in done_tasks(root, roadmap_section(version))
                if not re.search(rf"(?<![A-Za-z0-9]){t}(?![A-Za-z0-9])", section)]
     if missing:
         raise CheckError(f"CHANGELOG.md: a `## {version}` le faltan las tareas hechas {', '.join(missing)} de "
                          "docs/roadmap.md; añade una línea por cada una")
     return f"CHANGELOG.md tiene `## {version}`"
+
+
+def roadmap_section(version):
+    """La sección del roadmap de `version`: `X.Y` para `X.Y.0`; la versión entera para una de arreglos."""
+    minor, patch = version.rsplit(".", 1)
+    return minor if patch == "0" else version
 
 
 def done_tasks(root, minor):

@@ -3,7 +3,9 @@
 
 Sin argumentos limpia e imprime una línea por cosa borrada y el total liberado; con `--simular` dice lo mismo sin
 borrar nada. Limpia:
-- `installer/target`, entero, si pasa de 4 GB y cargo no lo tiene cerrado (`.cargo-lock` tomado con flock);
+- `installer/target`, entero, si pasa de 4 GB y cargo no lo tiene cerrado (`.cargo-lock` tomado con flock); se
+  renombra antes a `target.borrando-<pid>` para que un cargo que arranque después no pierda nada, y una copia
+  `target.borrando-*` que dejó una ejecución anterior también se borra;
 - `/tmp/gw-*` del usuario cuya modificación más reciente (contando su contenido) sea de más de un día;
 - los worktrees huérfanos del repo (`git worktree prune`);
 - los scratchpads de Claude de más de 7 días: cada hijo de `/tmp/claude-<uid>/s/` y cada carpeta de sesión dentro de
@@ -11,7 +13,8 @@ borrar nada. Limpia:
   carpetas de Claude no se tocan. No se entra en una de esas carpetas si no es del usuario o la pueden escribir otros.
 Nunca sigue enlaces simbólicos ni abre las FIFOs. Lo que no se puede borrar se avisa y se sigue.
 
-`instalar` y `desinstalar` ponen o quitan un temporizador diario de `systemd --user` que lo corre.
+`instalar` y `desinstalar` ponen o quitan un temporizador diario de `systemd --user` que lo corre (con `Nice=` e IO
+`idle`), apuntando al script del repo principal aunque se lance desde un worktree.
 """
 
 import argparse
@@ -34,6 +37,8 @@ Description=Limpieza del disco de galivelop-terminal
 
 [Service]
 Type=oneshot
+Nice=19
+IOSchedulingClass=idle
 ExecStart=/usr/bin/env python3 {script}
 """
 
@@ -76,7 +81,33 @@ def recorrer(ruta, aviso):
 
 
 def tamano(ruta, aviso=lambda _: None):
-    return sum(d.st_size for d in recorrer(ruta, aviso) if not stat.S_ISDIR(d.st_mode))
+    """Lo que ocupa en disco, como `du`: bloques reales y cada hard link una sola vez."""
+    vistos = set()
+    total = 0
+    for d in recorrer(ruta, aviso):
+        if stat.S_ISDIR(d.st_mode) or (d.st_dev, d.st_ino) in vistos:
+            continue
+        vistos.add((d.st_dev, d.st_ino))
+        total += d.st_blocks * 512
+    return total
+
+
+def citar_systemd(ruta):
+    """Una palabra de `ExecStart=` entre comillas: `\\` y `"` escapados, `%` como `%%` y `$` como `$$`."""
+    texto = ruta.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$")
+    return f'"{texto}"'
+
+
+def raiz_principal(raiz, ejecutar):
+    """La raíz del repo principal (no la del worktree), o `raiz` si git no la da."""
+    try:
+        hecho = ejecutar(["git", "-C", raiz, "rev-parse", "--path-format=absolute", "--git-common-dir"])
+    except OSError:
+        return raiz
+    comun = (hecho.stdout or "").strip()
+    if hecho.returncode != 0 or not comun:
+        return raiz
+    return os.path.dirname(os.path.normpath(comun))
 
 
 def mtime_reciente(ruta, aviso=lambda _: None):
@@ -176,12 +207,34 @@ def segura(ruta, uid, aviso):
 def limpiar(raiz, tmp, uid, ahora, ejecutar, simular=False, salida=sys.stdout, umbral_target=UMBRAL_TARGET):
     limpieza = Limpieza(simular, salida)
 
-    target = os.path.join(raiz, "installer", "target")
+    installer = os.path.join(raiz, "installer")
+    for ruta in hijos(installer):
+        if os.path.basename(ruta).startswith("target.borrando-") and es_carpeta(ruta):
+            limpieza.borrar(ruta, f"installer/{os.path.basename(ruta)}")
+    target = os.path.join(installer, "target")
     if es_carpeta(target) and tamano(target, limpieza.aviso) > umbral_target:
         if cerrojo_tomado(target):
             print("installer/target: cargo lo tiene cerrado; no se toca", file=salida)
-        else:
+        elif simular:
             limpieza.borrar(target, "installer/target")
+        else:
+            # Renombrar es atómico: un cargo que arranque ahora crea un target nuevo y no pierde el suyo.
+            copia = os.path.join(installer, f"target.borrando-{os.getpid()}")
+            try:
+                os.rename(target, copia)
+            except OSError as error:
+                limpieza.aviso(f"no se puede apartar {target}: {error.strerror}")
+            else:
+                # Un cargo pudo tomar el cerrojo entre la comprobación y el rename: se vuelve a mirar ya apartado.
+                if cerrojo_tomado(copia):
+                    try:
+                        os.rename(copia, target)
+                    except OSError as error:
+                        limpieza.aviso(f"cargo tomó {target} al apartarlo y no se pudo devolver: {error.strerror}")
+                    else:
+                        print("installer/target: cargo lo cerró al apartarlo; se devuelve y no se toca", file=salida)
+                else:
+                    limpieza.borrar(copia, "installer/target")
 
     for ruta in hijos(tmp):
         if not os.path.basename(ruta).startswith("gw-"):
@@ -238,7 +291,7 @@ def instalar(carpeta, script, ejecutar, salida=sys.stdout, buscar=shutil.which):
     if sin_systemd(buscar):
         return 1
     os.makedirs(carpeta, exist_ok=True)
-    for nombre, texto in ((f"{UNIDAD}.service", SERVICIO.format(script=script)), (f"{UNIDAD}.timer", TIMER)):
+    for nombre, texto in ((f"{UNIDAD}.service", SERVICIO.format(script=citar_systemd(script))), (f"{UNIDAD}.timer", TIMER)):
         with open(os.path.join(carpeta, nombre), "w", encoding="utf-8") as fh:
             fh.write(texto)
         print(f"escrito {os.path.join(carpeta, nombre)}", file=salida)
@@ -283,7 +336,8 @@ def main(argv=None):
         config = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
         carpeta = os.path.join(config, "systemd", "user")
         funcion = instalar if args.accion == "instalar" else desinstalar
-        return funcion(carpeta, os.path.abspath(__file__), correr)
+        script = os.path.join(raiz_principal(RAIZ, correr), "scripts", "limpiar.py")
+        return funcion(carpeta, script, correr)
     limpiar(RAIZ, "/tmp", os.getuid(), time.time(), correr, simular=args.simular)
     return 0
 

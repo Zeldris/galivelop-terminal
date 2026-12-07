@@ -42,9 +42,12 @@ class Pendientes(unittest.TestCase):
 
     def test_el_registro_real_se_lee(self):
         with open(p.ARCHIVO, encoding="utf-8") as f:
-            filas = p.pendientes(f.read())
-        self.assertTrue(filas, "docs/pruebas-manuales.md no tiene pruebas abiertas o cambió de formato")
-        self.assertTrue(all(f[2][0].isalpha() for f in filas))
+            texto = f.read()
+        # Con todas cerradas no queda ninguna abierta: el formato se comprueba con todas las pruebas, también las [x].
+        todas = p.pendientes(texto, " ~!-x")
+        self.assertTrue(todas, "docs/pruebas-manuales.md no tiene pruebas o cambió de formato")
+        self.assertTrue(all(f[2][0].isalpha() for f in todas))
+        self.assertTrue(set(p.pendientes(texto)) <= set(todas))
 
 
 if __name__ == "__main__":
