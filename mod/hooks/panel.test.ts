@@ -130,6 +130,18 @@ test('H3: la Línea de estado quita trozos enteros por prioridad y conserva esta
   expect(anchoTexto(a40)).toBe(40)
 })
 
+// T32: por debajo de 40 columnas los % de límites se acortan con «…» en vez de dejar que el Box los corte.
+test('H3: por debajo de 40 columnas la línea cabe y el final se acorta con «…»', () => {
+  for (let ancho = 39; ancho >= 8; ancho--) {
+    if (ancho > 30) continue
+    const txt = pintar(elegirLinea(lineaB41(), ancho))
+    expect(anchoTexto(txt)).toBeLessThanOrEqual(ancho)
+    expect(txt.endsWith('…')).toBe(true)
+  }
+  expect(pintar(elegirLinea(lineaB41(), 30))).toBe('⎇… │ ✓ lista │ 5 h 34%  7 d 1…')
+  expect(pintar(elegirLinea(lineaB41(), 40))).toBe('⎇ version/… │ ✓ lista │ 5 h 34%  7 d 12%')
+})
+
 test('H3: una rama larga con CJK y 🚀 se acorta con «…» antes de quitar el modelo, y la línea cabe', () => {
   const rama = 'agent/T30-rama-muy-larga-con-tildes-ñandú-日本語-🚀-y-más-texto'
   for (const ancho of [120, 100, 80]) {

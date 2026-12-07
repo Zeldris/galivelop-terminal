@@ -195,6 +195,27 @@ test('palabrasDe: comillas, && ; | y saltos de línea', () => {
   expect(palabrasDe(`echo ''`)).toEqual([['echo', '']])
 })
 
+// T32: `"$(cat <<'EOF' … EOF)"`: el cuerpo del heredoc, con comillas sueltas, no descuadra el resto.
+test('palabrasDe: heredoc dentro de «$(…)» entre comillas dobles', () => {
+  const sigue = [['ollama', 'run', 'm1']]
+  // delimitador entre comillas simples y comilla doble suelta en el cuerpo
+  expect(palabrasDe(`echo "$(cat <<'EOF'\ndice "hola\nEOF\n)" && ollama run m1`)).toEqual([['echo', `$(cat <<'EOF'\ndice "hola\nEOF\n)`], ...sigue])
+  // delimitador sin comillas y apóstrofo en el cuerpo
+  expect(palabrasDe(`echo "$(cat <<EOF\nit's "x\nEOF\n)" && ollama run m1`)[1]).toEqual(sigue[0])
+  // «<<-» con tabuladores antes del delimitador
+  expect(palabrasDe(`echo "$(cat <<-EOF\n\ta " b\n\tEOF\n)" && ollama run m1`)[1]).toEqual(sigue[0])
+  // dos heredoc en la misma sustitución
+  expect(palabrasDe(`echo "$(cat <<A; cat <<'B'\n" uno\nA\n" dos\nB\n)" && ollama run m1`)[1]).toEqual(sigue[0])
+  // «$(» anidado, con su heredoc dentro
+  expect(palabrasDe(`echo "$(echo $(cat <<'EOF'\n" x\nEOF\n))" && ollama run m1`)[1]).toEqual(sigue[0])
+  // comillas dobles y paréntesis dentro de la sustitución, sin heredoc
+  expect(palabrasDe(`echo "$(echo "a)" ')')" && ollama run m1`)[1]).toEqual(sigue[0])
+  // sin cerrar: no se cuelga y lo que hay sigue en una sola palabra
+  expect(palabrasDe(`echo "$(cat <<'EOF'\ncuerpo`)).toEqual([['echo', `$(cat <<'EOF'\ncuerpo`]])
+  // el uso de IA tras la sustitución se ve
+  expect(usoIA(`echo "$(cat <<'EOF'\ndice "hola\nEOF\n)" && ollama run m1 "p"`)).toEqual({ servidor: 'ollama', modelo: 'm1', prompt: 'p' })
+})
+
 test('usoIA: ollama run y generate, con prompt, con flags, tras cd y con env', () => {
   expect(usoIA('ollama run llama3 "di hola"')).toEqual({ servidor: 'ollama', modelo: 'llama3', prompt: 'di hola' })
   expect(usoIA('cd /tmp && ollama generate qwen2.5:7b hola mundo')).toEqual({ servidor: 'ollama', modelo: 'qwen2.5:7b', prompt: 'hola mundo' })

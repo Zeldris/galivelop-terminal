@@ -805,6 +805,35 @@ function finAritmetica(comando: string, desde: number): number {
   return -1
 }
 
+// El índice del «)» que cierra el «$(» que empieza en `desde`, o el final del comando si no se cierra. Mira las comillas,
+// los «$(» anidados y los heredoc (su cuerpo, con comillas sueltas, no cuenta), para que un «"$(cat <<'EOF' … EOF)"» no
+// termine la comilla doble en una comilla del cuerpo.
+function finSustitucion(comando: string, desde: number): number {
+  let hondo = 1
+  let heredocs: { fin: string; tabs: boolean }[] = []
+  for (let i = desde + 2; i < comando.length; i++) {
+    const c = comando[i]
+    if (c === "'") { const f = comando.indexOf("'", i + 1); i = f < 0 ? comando.length : f }
+    else if (c === '"') {
+      for (i++; i < comando.length && comando[i] !== '"'; i++) {
+        if (comando[i] === '\\') i++
+        else if (comando[i] === '$' && comando[i + 1] === '(') i = finSustitucion(comando, i)
+      }
+    } else if (c === '\\') i++
+    else if (c === '$' && comando[i + 1] === '(') i = finSustitucion(comando, i)
+    else if (c === '(') hondo++
+    else if (c === ')') { if (--hondo === 0) return i }
+    else if (c === '\n') { if (heredocs.length) { i = saltarHeredocs(comando, i, heredocs); heredocs = [] } }
+    else if (c === '<' && comando[i + 1] === '<' && comando[i + 2] !== '<') {
+      const largo = comando[i + 2] === '-' ? 3 : 2
+      const fin = delimitador(comando, i + largo)
+      if (fin) heredocs.push({ fin, tabs: largo === 3 })
+      i += largo - 1
+    }
+  }
+  return comando.length
+}
+
 // Trozos de un comando de shell: parte en `&&`, `||`, `;`, `|`, `&` y saltos de línea, quita comillas y salta el cuerpo
 // de los heredoc. Sin expansiones: no es un parser de shell completo, solo lo que hace falta para ver `ollama run` y `curl`.
 function trocear(comando: string): Palabra[][] {
@@ -830,6 +859,12 @@ function trocear(comando: string): Palabra[][] {
     } else if (c === '"') {
       cita()
       for (i++; i < comando.length && comando[i] !== '"'; i++) {
+        if (comando[i] === '$' && comando[i + 1] === '(') {
+          const f = finSustitucion(comando, i)
+          cur += comando.slice(i, f + 1)
+          i = f
+          continue
+        }
         if (comando[i] === '\\' && '"\\$`'.includes(comando[i + 1] ?? '')) i++
         cur += comando[i]
       }
@@ -1380,7 +1415,27 @@ export function elegirLinea(grupos: TrozoLinea[][], ancho: number): TrozoLinea[]
   }
   quedan = quedan.filter(g => g.length > 0)
   const sobra = ancho - anchoLinea(quedan, () => 0)
-  return quedan.map(g => g.map(x => x.rama ? { ...x, texto: cortar(x.texto, Math.max(2, sobra)) } : x))
+  const salida = quedan.map(g => g.map(x => x.rama ? { ...x, texto: cortar(x.texto, Math.max(2, sobra)) } : x))
+  let quitado = false
+  // Con menos columnas de las que piden los trozos fijos, el final se acorta con «…» en vez de dejar que el Box lo corte.
+  for (let falta = anchoLinea(salida, x => anchoTexto(x.texto)) - ancho; falta > 0 && salida.length > 0; falta = anchoLinea(salida, x => anchoTexto(x.texto)) - ancho) {
+    const g = salida[salida.length - 1]
+    const x = g[g.length - 1]
+    const w = anchoTexto(x.texto)
+    if (w - falta >= 2 || (salida.length === 1 && g.length === 1)) g[g.length - 1] = { ...x, texto: cortar(x.texto, Math.max(0, w - falta)) }
+    else {
+      if (g.length > 1) g.pop()
+      else salida.pop()
+      quitado = true
+    }
+  }
+  // Si se quitó un trozo entero, el que queda al final lo dice con «…».
+  const ult = salida[salida.length - 1]
+  if (quitado && ult && !ult[ult.length - 1].texto.endsWith('…')) {
+    const x = ult[ult.length - 1]
+    ult[ult.length - 1] = { ...x, texto: cortar(x.texto, anchoTexto(x.texto) - 1) }
+  }
+  return salida
 }
 
 // Separador de los trozos del mini.
