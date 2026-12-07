@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Limpia lo que crece solo en el disco (T34).
+
+Sin argumentos limpia e imprime una línea por cosa borrada y el total liberado; con `--simular` dice lo mismo sin
+borrar nada. Limpia:
+- `installer/target`, entero, si pasa de 4 GB y cargo no lo tiene cerrado (`.cargo-lock` tomado con flock);
+- `/tmp/gw-*` del usuario cuya modificación más reciente (contando su contenido) sea de más de un día;
+- los worktrees huérfanos del repo (`git worktree prune`);
+- los scratchpads de Claude de más de 7 días: cada hijo de `/tmp/claude-<uid>/s/` y cada carpeta de sesión dentro de
+  `/tmp/claude-<uid>/<proyecto>/`.
+Nunca sigue enlaces simbólicos ni abre las FIFOs. Lo que no se puede borrar se avisa y se sigue.
+
+`instalar` y `desinstalar` ponen o quitan un temporizador diario de `systemd --user` que lo corre.
+"""
+
+import argparse
+import fcntl
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import time
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+UMBRAL_TARGET = 4 * 1024 ** 3
+EDAD_GW = 86400
+EDAD_SCRATCHPAD = 7 * 86400
+UNIDAD = "gvterm-limpiar"
+
+SERVICIO = """[Unit]
+Description=Limpieza del disco de galivelop-terminal
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env python3 {script}
+"""
+
+TIMER = """[Unit]
+Description=Limpieza diaria del disco de galivelop-terminal
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+"""
+
+
+def legible(n):
+    for unidad in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unidad == "GB":
+            return f"{n} B" if unidad == "B" else f"{n:.1f} {unidad}"
+        n /= 1024
+    return f"{n:.1f} TB"
+
+
+def recorrer(ruta, aviso):
+    """Devuelve las lstat de la ruta y de todo su contenido, sin seguir enlaces."""
+    try:
+        datos = [os.lstat(ruta)]
+    except OSError as error:
+        aviso(f"no se puede leer {ruta}: {error.strerror}")
+        return []
+    if not stat.S_ISDIR(datos[0].st_mode):
+        return datos
+    for raiz, dirs, archivos in os.walk(ruta, onerror=lambda e: aviso(f"no se puede leer {e.filename}: {e.strerror}")):
+        for nombre in dirs + archivos:
+            try:
+                datos.append(os.lstat(os.path.join(raiz, nombre)))
+            except OSError:
+                pass
+    return datos
+
+
+def tamano(ruta, aviso=lambda _: None):
+    return sum(d.st_size for d in recorrer(ruta, aviso) if not stat.S_ISDIR(d.st_mode))
+
+
+def mtime_reciente(ruta, aviso=lambda _: None):
+    return max((d.st_mtime for d in recorrer(ruta, aviso)), default=None)
+
+
+def cerrojo_tomado(target):
+    for perfil in ("debug", "release"):
+        cerrojo = os.path.join(target, perfil, ".cargo-lock")
+        if not os.path.isfile(cerrojo):
+            continue
+        try:
+            fd = os.open(cerrojo, os.O_RDONLY)
+        except OSError:
+            return True
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        except OSError:
+            return True
+        finally:
+            os.close(fd)
+    return False
+
+
+class Limpieza:
+    def __init__(self, simular, salida):
+        self.simular = simular
+        self.salida = salida
+        self.total = 0
+
+    def aviso(self, texto):
+        print(f"aviso: {texto}", file=self.salida)
+
+    def borrar(self, ruta, nombre=None):
+        antes = tamano(ruta, self.aviso)
+        nombre = nombre or ruta
+        if self.simular:
+            print(f"se borraría {nombre} ({legible(antes)})", file=self.salida)
+            self.total += antes
+            return
+        try:
+            if os.path.isdir(ruta) and not os.path.islink(ruta):
+                fallo = lambda _f, r, e: self.aviso(f"no se puede borrar {r}: {getattr(e, 'strerror', None) or e}")
+                if sys.version_info >= (3, 12):
+                    shutil.rmtree(ruta, onexc=fallo)
+                else:
+                    shutil.rmtree(ruta, onerror=lambda f, r, e: fallo(f, r, e[1]))
+            else:
+                os.unlink(ruta)
+        except OSError as error:
+            self.aviso(f"no se puede borrar {ruta}: {error.strerror}")
+        queda = tamano(ruta) if os.path.lexists(ruta) else 0
+        liberado = max(antes - queda, 0)
+        self.total += liberado
+        print(f"borrado {nombre} ({legible(liberado)})", file=self.salida)
+
+    def es_vieja(self, ruta, ahora, edad):
+        reciente = mtime_reciente(ruta, self.aviso)
+        return reciente is not None and ahora - reciente > edad
+
+
+def hijos(carpeta):
+    try:
+        return sorted(os.path.join(carpeta, n) for n in os.listdir(carpeta))
+    except OSError:
+        return []
+
+
+def es_carpeta(ruta):
+    try:
+        return stat.S_ISDIR(os.lstat(ruta).st_mode)
+    except OSError:
+        return False
+
+
+def limpiar(raiz, tmp, uid, ahora, ejecutar, simular=False, salida=sys.stdout, umbral_target=UMBRAL_TARGET):
+    limpieza = Limpieza(simular, salida)
+
+    target = os.path.join(raiz, "installer", "target")
+    if es_carpeta(target) and tamano(target, limpieza.aviso) > umbral_target:
+        if cerrojo_tomado(target):
+            print("installer/target: cargo lo tiene cerrado; no se toca", file=salida)
+        else:
+            limpieza.borrar(target, "installer/target")
+
+    for ruta in hijos(tmp):
+        if not os.path.basename(ruta).startswith("gw-"):
+            continue
+        try:
+            if os.lstat(ruta).st_uid != uid:
+                continue
+        except OSError:
+            continue
+        if limpieza.es_vieja(ruta, ahora, EDAD_GW):
+            limpieza.borrar(ruta)
+
+    claude = os.path.join(tmp, f"claude-{uid}")
+    candidatas = []
+    if es_carpeta(claude):
+        for ruta in hijos(claude):
+            if not es_carpeta(ruta):
+                continue
+            if os.path.basename(ruta) == "s":
+                candidatas.extend(hijos(ruta))
+            else:
+                candidatas.extend(r for r in hijos(ruta) if es_carpeta(r))
+    for ruta in candidatas:
+        if limpieza.es_vieja(ruta, ahora, EDAD_SCRATCHPAD):
+            limpieza.borrar(ruta)
+
+    orden = ["git", "-C", raiz, "worktree", "prune"] + (["--dry-run"] if simular else []) + ["--verbose"]
+    try:
+        hecho = ejecutar(orden)
+        for linea in ((hecho.stdout or "") + (hecho.stderr or "")).splitlines():
+            if linea.strip():
+                print(f"worktree: {linea.strip()}", file=salida)
+        if hecho.returncode != 0:
+            limpieza.aviso(f"git worktree prune salió con {hecho.returncode}")
+    except OSError as error:
+        limpieza.aviso(f"no se pudo correr git: {error.strerror}")
+
+    verbo = "que se liberaría" if simular else "liberado"
+    print(f"Total {verbo}: {legible(limpieza.total)}", file=salida)
+    return limpieza.total
+
+
+def sin_systemd(buscar):
+    if buscar("systemctl") is None:
+        print("limpiar: no hay systemd (falta systemctl); no se puede poner el temporizador", file=sys.stderr)
+        return True
+    return False
+
+
+def instalar(carpeta, script, ejecutar, salida=sys.stdout, buscar=shutil.which):
+    if sin_systemd(buscar):
+        return 1
+    os.makedirs(carpeta, exist_ok=True)
+    for nombre, texto in ((f"{UNIDAD}.service", SERVICIO.format(script=script)), (f"{UNIDAD}.timer", TIMER)):
+        with open(os.path.join(carpeta, nombre), "w", encoding="utf-8") as fh:
+            fh.write(texto)
+        print(f"escrito {os.path.join(carpeta, nombre)}", file=salida)
+    for orden in (["systemctl", "--user", "daemon-reload"],
+                  ["systemctl", "--user", "enable", "--now", f"{UNIDAD}.timer"]):
+        hecho = ejecutar(orden)
+        if hecho.returncode != 0:
+            print(f"limpiar: {' '.join(orden)} falló: {(hecho.stderr or '').strip()}", file=sys.stderr)
+            return 1
+    print(f"temporizador {UNIDAD}.timer activo (diario)", file=salida)
+    return 0
+
+
+def desinstalar(carpeta, script, ejecutar, salida=sys.stdout, buscar=shutil.which):
+    if sin_systemd(buscar):
+        return 1
+    ejecutar(["systemctl", "--user", "disable", "--now", f"{UNIDAD}.timer"])  # puede no estar: da igual
+    for nombre in (f"{UNIDAD}.service", f"{UNIDAD}.timer"):
+        ruta = os.path.join(carpeta, nombre)
+        if os.path.lexists(ruta):
+            os.unlink(ruta)
+            print(f"borrado {ruta}", file=salida)
+    hecho = ejecutar(["systemctl", "--user", "daemon-reload"])
+    if hecho.returncode != 0:
+        print(f"limpiar: systemctl --user daemon-reload falló: {(hecho.stderr or '').strip()}", file=sys.stderr)
+        return 1
+    print(f"temporizador {UNIDAD}.timer quitado", file=salida)
+    return 0
+
+
+def correr(orden):
+    return subprocess.run(orden, capture_output=True, text=True)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Limpia lo que crece solo en el disco.")
+    parser.add_argument("accion", nargs="?", choices=["instalar", "desinstalar"],
+                        help="pone o quita el temporizador diario de systemd --user")
+    parser.add_argument("--simular", action="store_true", help="dice lo que borraría sin borrar nada")
+    args = parser.parse_args(argv)
+    if args.accion:
+        config = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+        carpeta = os.path.join(config, "systemd", "user")
+        funcion = instalar if args.accion == "instalar" else desinstalar
+        return funcion(carpeta, os.path.abspath(__file__), correr)
+    limpiar(RAIZ, "/tmp", os.getuid(), time.time(), correr, simular=args.simular)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
