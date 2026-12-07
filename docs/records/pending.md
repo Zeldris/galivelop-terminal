@@ -4,6 +4,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- T35 (revisión de fase 1, leve, Windows): `path_de_ordenes` compara la carpeta `.local\bin` distinguiendo mayúsculas; si el `PATH` la trae con otras, se añade dos veces (no rompe la búsqueda). Comparar sin mayúsculas en Windows. Y si el `PATH` tiene una entrada entre comillas con `;`, `join_paths` falla y se deja el heredado sin la carpeta.
 - Instalador (pruebas de la 1.0.3, propuesta sin decidir): con el Mod puesto a mano (`~/.claude/mods/gvterm`, `gvterm@inline` en `claude plugin list`) el bloque dice instalada «sin dato» y ofrece INSTALAR, que lo cargaría dos veces. Detectar `gvterm@inline` y avisar; propuesta para la 1.0.4.
 - 1.0.4 (persona, 2026-12-07): decidir el monograma (Q-66) y redactar el aviso `miniNoPuesto` en español e inglés.
 - T6 (revisión del bloque 2, leve): GNOME Terminal hace `reset -f` del perfil antes de `dconf load`; si `load` falla, `list` y `default` apuntan a un perfil vacío hasta quitar el Tema. Arreglo: `load` primero y luego `reset` de las claves que sobran del otro modo.
