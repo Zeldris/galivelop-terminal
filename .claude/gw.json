@@ -525,7 +525,8 @@
   "wholeReadPaths": [],
   "readPointers": {},
   "wholeReadDenyPaths": {
-    ".claude/gw.json": "python3 .claude/gw/scripts/config.py get <key>"
+    ".claude/gw.json": "python3 .claude/gw/scripts/config.py get <key>",
+    "docs/questions.md": "python3 .claude/gw/scripts/questions.py list --all --refs T<n> (o grep -n 'Q-<n>' docs/questions.md)"
   },
   "otherRepoReadWarn": true,
   "wholeReadRepeatOnly": true,

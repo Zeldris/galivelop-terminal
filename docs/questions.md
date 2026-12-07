@@ -1292,14 +1292,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-144
 - Refs: T32
-- Status: open
+- Status: answered
 - Asked: 2026-12-07
 - Question: gw-opt-tokens de la 1.0.2, P1: añadir docs/questions.md (55 kB) a wholeReadDenyPaths con el puntero 'questions.py list --all --refs T<n>', porque la regla de la 0.0.0 se siguió rompiendo (3 lecturas, 110k arrastrados)
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-07
 
 ## Q-145
 - Refs: T32
-- Status: open
+- Status: answered
 - Asked: 2026-12-07
 - Question: gw-opt-tokens de la 1.0.2, P2: en .claude/gw/gw-opt-tokens.md, retirar la regla de no usar gw-reviewer en la fase 1 (ya no paga dos veces: 1 log, 23 llamadas, 1,39 M en Sonnet) y apuntar la referencia medida de la 1.0.2
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-07
