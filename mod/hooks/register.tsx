@@ -933,19 +933,23 @@ export function palabrasDe(comando: string): string[][] {
 }
 
 // Envoltorios que `usoIA` salta. `cortas` (por letra) y `largas`: sus opciones cuyo valor puede ir en la palabra
-// siguiente; `args`: los argumentos propios antes de la orden; `noEjecuta`: opciones con las que no la ejecuta.
+// siguiente; `args`: los argumentos propios antes de la orden; `noEjecuta`: opciones con las que no la ejecuta;
+// `trocea`: la opción larga (con su corta `-S`) cuyo valor se parte en palabras que siguen la orden (`env -S`).
 // Fuente: `--help` de GNU coreutils 9.11 (timeout, env, nice) y de sudo 1.9.17p2, mirado el 2026-12-05.
-type Envoltorio = { cortas: string; largas: string[]; args?: number; noEjecuta?: string[] }
+type Envoltorio = { cortas: string; largas: string[]; args?: number; noEjecuta?: string[]; trocea?: string }
+const AYUDA = ['--help', '--version']
 const ENVOLTORIOS = new Map<string, Envoltorio>([
-  ['timeout', { cortas: 'ks', largas: ['--kill-after', '--signal'], args: 1 }],
-  ['env', { cortas: 'uCaS', largas: ['--unset', '--chdir', '--argv0', '--split-string'] }],
+  ['timeout', { cortas: 'ks', largas: ['--kill-after', '--signal'], args: 1, noEjecuta: AYUDA }],
+  ['env', { cortas: 'uCa', largas: ['--unset', '--chdir', '--argv0'], noEjecuta: AYUDA, trocea: '--split-string' }],
   ['nice', { cortas: 'n', largas: ['--adjustment'] }],
-  ['sudo', { cortas: 'CDghpRTUu', largas: ['--close-from', '--chdir', '--group', '--host', '--prompt', '--chroot',
-    '--command-timeout', '--other-user', '--user'], noEjecuta: ['-e', '-l', '--edit', '--list'] }],
+  ['sudo', { cortas: 'CDghprRtTUu', largas: ['--close-from', '--chdir', '--group', '--host', '--prompt', '--role', '--type',
+    '--chroot', '--command-timeout', '--other-user', '--user'],
+  noEjecuta: ['-e', '-l', '-V', '-K', '-v', '--edit', '--list', '--validate', '--remove-timestamp', ...AYUDA] }],
 ])
 const SIN_OPCIONES = ['time', 'nohup', 'exec', 'command']
 
 // Dónde empieza la orden de verdad en `p`: tras las asignaciones y los envoltorios con sus opciones. -1 si no ejecuta nada.
+// Cambia `p`: el valor de `env -S` queda partido en sus palabras.
 function inicioOrden(p: string[]): number {
   let i = 0
   while (i < p.length) {
@@ -957,6 +961,16 @@ function inicioOrden(p: string[]): number {
       const o = p[i] ?? ''
       if (o === '--') { i++; break }
       if (env.noEjecuta?.includes(o)) return -1
+      if (env.trocea) {
+        // «-S v», «-Sv», «--split-string v» o «--split-string=v»: el valor se parte y sus palabras van en su sitio.
+        const v = o === '-S' || o === env.trocea ? p[i + 1] : o.startsWith(env.trocea + '=') ? o.slice(env.trocea.length + 1)
+          : o.startsWith('-S') ? o.slice(2) : undefined
+        if (v !== undefined) {
+          p.splice(i, o === '-S' || o === env.trocea ? 2 : 1, ...v.split(/\s+/).filter(Boolean))
+          i--
+          continue
+        }
+      }
       if (o.startsWith('--')) { if (env.largas.includes(o)) i++; continue }
       for (let k = 1; k < o.length; k++) {
         if (env.noEjecuta?.includes('-' + o[k])) return -1

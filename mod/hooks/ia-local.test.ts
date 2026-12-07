@@ -543,3 +543,23 @@ test('T24 curl a [::] es esta máquina, también con OLLAMA_HOST=::', () => {
   expect(usoIA(c)?.servidor).toBe('ollama')
   expect(usoIA(c, { url: hostOllama('::'), puerto: 11434 })?.servidor).toBe('ollama')
 })
+
+test('T33: env -S trocea su valor y sigue con la orden', () => {
+  expect(modeloDe("env -S 'ollama run m1'")).toBe('m1')
+  expect(modeloDe('env -S"X=1 ollama run m2"')).toBe('m2')
+  expect(modeloDe("env --split-string='-u A ollama run m3'")).toBe('m3')
+  expect(modeloDe("env --split-string 'nice ollama run m4'")).toBe('m4')
+})
+
+test('T33: sudo -r/--role y -t/--type llevan valor, no son la orden', () => {
+  expect(modeloDe('sudo -r rol -t tipo ollama run m1')).toBe('m1')
+  expect(modeloDe('sudo --role rol --type tipo ollama run m2')).toBe('m2')
+  expect(usoIA('sudo -r ollama run m')).toBeNull()
+  expect(usoIA('sudo -t ollama run m')).toBeNull()
+})
+
+test('T33: --help, --version y las opciones de sudo que no ejecutan la orden no cuentan como uso', () => {
+  for (const c of ['sudo -V', 'sudo -K', 'sudo -v', 'sudo --help', 'sudo --version', 'env --help', 'env --version',
+    'timeout --help', 'timeout --version'])
+    expect([c, usoIA(`${c} ollama run m`)]).toEqual([c, null])
+})
