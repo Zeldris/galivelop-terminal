@@ -1307,3 +1307,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí
 - Answer: sí
 - Answered: 2026-12-07
+
+## Q-146
+- Refs: T32
+- Status: open
+- Asked: 2026-12-07
+- Question: Retro 1.0.2, R1: regla en REVIEW.md: trocear/palabrasDe son una heurística; un caso solo es hallazgo si una orden real da un uso de IA visto mal en pantalla; $[1<<2], let x<<=2 y comillas inversas con heredoc se cierran como fuera de alcance
+- Recommendation: sí
+
+## Q-147
+- Refs: T32
+- Status: open
+- Asked: 2026-12-07
+- Question: Retro 1.0.2, R2: crear T33 en la 1.0.3, barrido de los leves de register.tsx que T32 no recogió; ¿cuáles entran?
+- Recommendation: sí, con los 7 de T10 y los 3 de opciones de T24 (env -S, sudo -r/-t, --help/--version)
+
+## Q-148
+- Refs: T32
+- Status: open
+- Asked: 2026-12-07
+- Question: Retro 1.0.2, R3: cada leve nuevo de pending.md empieza por la ruta del archivo (en el proyecto) y se propone al flujo que add-pending la pida
+- Recommendation: sí
