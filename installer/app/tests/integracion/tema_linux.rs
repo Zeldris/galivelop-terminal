@@ -1,6 +1,5 @@
 //! T26: el tema del sistema en Linux. Lo que se lee del portal con `mundy` se traduce a la paleta de Freya; sin
 //! preferencia no se toca la que hay.
-#![cfg(target_os = "linux")]
 
 use freya::prelude::PreferredTheme;
 use gvterm::tema_linux::tema_de;

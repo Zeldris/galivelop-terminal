@@ -10,6 +10,11 @@ rust-version = "1.100"
 license = "MIT"
 publish = false
 
+# Las dependencias (Skia incluida) sin información de depuración; el código del workspace la conserva. Con ella, cada
+# binario de test pesaba unos 270 MB (T34, Q-151).
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 strip = true
 lto = true
