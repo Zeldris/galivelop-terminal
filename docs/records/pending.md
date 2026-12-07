@@ -4,6 +4,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- Instalador (pruebas de la 1.0.3, propuesta sin decidir): con el Mod puesto a mano (`~/.claude/mods/gvterm`, `gvterm@inline` en `claude plugin list`) el bloque dice instalada «sin dato» y ofrece INSTALAR, que lo cargaría dos veces. Detectar `gvterm@inline` y avisar; propuesta para la 1.0.4.
 - 1.0.4 (persona, 2026-12-07): decidir el monograma (Q-66) y redactar el aviso `miniNoPuesto` en español e inglés.
 - T6 (revisión del bloque 2, leve): GNOME Terminal hace `reset -f` del perfil antes de `dconf load`; si `load` falla, `list` y `default` apuntan a un perfil vacío hasta quitar el Tema. Arreglo: `load` primero y luego `reset` de las claves que sobran del otro modo.
 - T6 (revisión del bloque 2, leve): `dconf read` da el valor efectivo, también el de una base del sistema (`/etc/dconf/db`); si la distribución fija `list` o `default`, quitar hace `write` en vez de `reset` y deja en la base del usuario una clave que no tenía. Arreglo: guardar «sin valor» cuando la clave no es del usuario (`dconf dump` de la carpeta).

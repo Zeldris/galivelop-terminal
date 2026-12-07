@@ -4,6 +4,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 
 ## 1.0.3 — Limpieza del disco
 
+- El Instalador abierto desde el escritorio (doble clic en el AppImage) encuentra `claude` en `~/.local/bin`, donde lo
+  deja el instalador oficial aunque el escritorio no lo tenga en el `PATH` (T35).
 - `scripts/limpiar.py` vacía `installer/target` cuando pasa de 4 GB (si cargo no lo usa), borra los `/tmp/gw-*` de
   más de un día, los worktrees huérfanos y los scratchpads de Claude de más de 7 días; `--simular` lo dice sin borrar,
   e `instalar` lo deja corriendo a diario con un temporizador de `systemd --user` (T34).

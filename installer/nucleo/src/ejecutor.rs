@@ -1,9 +1,10 @@
 //! Lanzar programas externos, detrás de un trait para poder probar sin ellos.
 
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::fmt;
 use std::io::{ErrorKind, Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -124,6 +125,23 @@ fn carpeta_de_trabajo(casa: Option<std::ffi::OsString>) -> PathBuf {
         .unwrap_or_else(std::env::temp_dir)
 }
 
+/// El `PATH` de las órdenes: el heredado con `<casa>/.local/bin` al final si falta. Es donde el instalador oficial de
+/// Claude Code deja `claude`, y el escritorio (un AppImage abierto con doble clic en KDE o GNOME) no lo pone en el
+/// `PATH`: solo lo hace el perfil de la shell. Sin esto, el Instalador abierto desde el escritorio no encuentra
+/// `claude` aunque en la terminal sí esté.
+fn path_de_ordenes(heredado: Option<OsString>, casa: Option<&Path>) -> Option<OsString> {
+    let mut rutas: Vec<PathBuf> = heredado
+        .as_deref()
+        .map(|p| std::env::split_paths(p).collect())
+        .unwrap_or_default();
+    if let Some(local) = casa.map(|c| c.join(".local").join("bin"))
+        && !rutas.contains(&local)
+    {
+        rutas.push(local);
+    }
+    std::env::join_paths(rutas).ok().or(heredado)
+}
+
 /// Lo leído de un tubo hasta ahora, y si ya llegó a su fin.
 type Leido = Arc<Mutex<(Vec<u8>, bool)>>;
 
@@ -183,6 +201,12 @@ impl EjecutorSistema {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         let casa = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+        // Con `PATH` cambiado en la orden, `Command` busca el programa en ese `PATH`, no en el del Instalador.
+        if let Some(path) =
+            path_de_ordenes(std::env::var_os("PATH"), casa.as_deref().map(Path::new))
+        {
+            orden.env("PATH", path);
+        }
         orden.current_dir(carpeta_de_trabajo(casa));
         // Un `git` que pidiera credenciales desde un grupo en segundo plano se pararía hasta agotar el plazo.
         orden.env("GIT_TERMINAL_PROMPT", "0");
@@ -281,6 +305,48 @@ mod tests {
             carpeta_de_trabajo(Some(casa.path().as_os_str().to_owned())),
             casa.path()
         );
+    }
+
+    #[test]
+    fn el_path_de_las_ordenes_lleva_la_carpeta_local_de_la_casa() {
+        let casa = Path::new("/casa/gv");
+        let local = casa.join(".local").join("bin");
+        let unir = |r: &[&Path]| std::env::join_paths(r).unwrap();
+        // Desde el escritorio: el `PATH` no la tiene y se añade al final, sin quitar nada.
+        assert_eq!(
+            path_de_ordenes(Some(unir(&[Path::new("/usr/bin")])), Some(casa)),
+            Some(unir(&[Path::new("/usr/bin"), &local]))
+        );
+        // Desde una terminal que ya la tiene: igual que estaba, sin repetirla.
+        let con_local = unir(&[&local, Path::new("/usr/bin")]);
+        assert_eq!(
+            path_de_ordenes(Some(con_local.clone()), Some(casa)),
+            Some(con_local)
+        );
+        // Sin `PATH` heredado, solo la carpeta local; sin casa, el heredado tal cual.
+        assert_eq!(path_de_ordenes(None, Some(casa)), Some(unir(&[&local])));
+        assert_eq!(
+            path_de_ordenes(Some(unir(&[Path::new("/usr/bin")])), None),
+            Some(unir(&[Path::new("/usr/bin")]))
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn encuentra_un_programa_que_solo_esta_en_la_carpeta_local() {
+        use std::os::unix::fs::PermissionsExt;
+        let casa = tempfile::tempdir().unwrap();
+        let bin = casa.path().join(".local").join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let programa = bin.join("gvterm-solo-local");
+        std::fs::write(&programa, "#!/bin/sh\necho local\n").unwrap();
+        std::fs::set_permissions(&programa, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = path_de_ordenes(Some("/usr/bin:/bin".into()), Some(casa.path())).unwrap();
+        let salida = Command::new("gvterm-solo-local")
+            .env("PATH", path)
+            .output()
+            .unwrap();
+        assert_eq!(String::from_utf8_lossy(&salida.stdout), "local\n");
     }
 
     #[test]
