@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.0.3` (desde `main` con la 1.0.2, `4dc3e17`) |
-| **Fase / tarea** | 1.0.3 — T35 hecha (H14: `~/.local/bin` en el `PATH` de las órdenes del Instalador); T34 hecha (limpieza del disco; temporizador `gvterm-limpiar.timer` instalado en la Deck el 2026-12-07); T33 hecha (10 leves de T10 y T24 en `register.tsx`, con sus tests). Monograma (Q-66) y redacción de `miniNoPuesto` (es/en) pasan a la 1.0.4 (persona, 2026-12-07). Pendiente de la persona: ver en pantalla T9, T18, T23 y T24 (mod ya copiado en `~/.claude/mods/gvterm`) |
-| **Último punto estable** | 1.0.2 en `main` (PR #32, `4dc3e17`, fusionado con confirmación de la persona el 2026-12-07 y CI en verde en `ee5a36b`), tag `v1.0.2` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
-| **Siguiente paso** | 2026-12-07: retro de la 1.0.3 aprobada y aplicada (R1 prueba C32; T36 y T37 en la 1.0.4; R4 al flujo). Ahora: `reviewed.sh`, push y PR de `version/1.0.3` a `main`; fusionar solo con CI en verde y confirmación de la persona. D4-D5 (Windows, Ubuntu), más adelante |
+| **Rama** | `version/1.0.4` (desde `main` con la 1.0.3, `f17bff5`) |
+| **Fase / tarea** | 1.0.4 — sin empezar: T36 (Mod puesto a mano y `PATH` en el «Detalle») y T37 (barrido de `scripts/limpiar.py`); Q-66 (monograma) y `miniNoPuesto` (es/en) también van aquí. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24 |
+| **Último punto estable** | 1.0.3 en `main` (PR #33, `f17bff5`, fusionado con confirmación de la persona el 2026-12-07 y CI en verde en `afff81f`), tag `v1.0.3` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
+| **Siguiente paso** | Empezar la 1.0.4 por T36 (`roadmap.py show T36`); antes, `merge-main.py`. Leve de `scripts/test_pruebas.py` (falla cuando no quede ninguna prueba abierta) a `pending.md` con T37 |
 | **Check** | T34: CI en verde en `893346e` (`check.yml` y `windows.yml`); `installer/target` tras un test limpio, de 5,6G a 1,9G. T26: `cargo test -p gvterm` en verde en local. T25 (paso 5): check completo en local en la fusión 4b9cd58; revisión con 1 medio arreglado; código de Windows sin compilar en local. T25 (paso 4): check completo en local en la fusión 774e086; revisión por trozos con 3 medios arreglados y leves en pendientes. T25 (paso 3): check completo en local; tests de marca, tipografías y dibujo vistos en rojo. T25 (paso 2): en 8daa192 `check.yml` y `windows.yml` en verde. T14: CI en verde en el PR #29 |
 
 ## Para la próxima publicación
@@ -23,11 +23,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-07 — 1.0.2 en main (PR #32, 4dc3e17), tag v1.0.2 y release: T32, barrido de los leves de register.tsx.
-2. 2026-12-07 — T32 (1.0.2): barrido de los leves de register.tsx en tres bloques — a, c, d, h (7f3d17f): temperatura máxima por tipo, id de rama por soloId, primer id del ámbito, compactaciones a 0 en session.end con reason clear; e, f, g (70eb376): el Panel no se reabre tras /gvterm mini, mini fiel a ui.close con aviso miniNoPuesto, panelSinLleno con «Claude Code's»; b, i, j (a6834b3): scripts/test_paletas_marca.py ata las paletas a marca.md, finSustitucion salta heredoc dentro de «"$(…)"» en trocear, elegirLinea acorta con «…» bajo 31 columnas.
-3. 2026-12-05 — T25 paso 4: pantalla del Instalador en Freya (textos, banda del Mod, fichas de Temas y disposición), 774e086.
-4. 2026-12-05 — T25: diseño del Instalador en Freya (Q-131 a Q-136, ADR 0006 y ficha).
-5. 2026-12-05 — T24: barrido de `usoIA`, `hostOllama` y el sondeo de modelos de IA; 3 arreglos de su revisión.
+1. 2026-12-07 — 1.0.3 en main (PR #33, f17bff5), tag v1.0.3 y release: T33, T34 (limpieza del disco) y T35 (H14, `~/.local/bin` en el `PATH`).
+2. 2026-12-07 — 1.0.2 en main (PR #32, 4dc3e17), tag v1.0.2 y release: T32, barrido de los leves de register.tsx.
+3. 2026-12-07 — T32 (1.0.2): barrido de los leves de register.tsx en tres bloques — a, c, d, h (7f3d17f): temperatura máxima por tipo, id de rama por soloId, primer id del ámbito, compactaciones a 0 en session.end con reason clear; e, f, g (70eb376): el Panel no se reabre tras /gvterm mini, mini fiel a ui.close con aviso miniNoPuesto, panelSinLleno con «Claude Code's»; b, i, j (a6834b3): scripts/test_paletas_marca.py ata las paletas a marca.md, finSustitucion salta heredoc dentro de «"$(…)"» en trocear, elegirLinea acorta con «…» bajo 31 columnas.
+4. 2026-12-05 — T25 paso 4: pantalla del Instalador en Freya (textos, banda del Mod, fichas de Temas y disposición), 774e086.
+5. 2026-12-05 — T25: diseño del Instalador en Freya (Q-131 a Q-136, ADR 0006 y ficha).
 
 ## Pendiente
 
