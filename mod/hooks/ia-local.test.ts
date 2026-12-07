@@ -560,6 +560,6 @@ test('T33: sudo -r/--role y -t/--type llevan valor, no son la orden', () => {
 
 test('T33: --help, --version y las opciones de sudo que no ejecutan la orden no cuentan como uso', () => {
   for (const c of ['sudo -V', 'sudo -K', 'sudo -v', 'sudo --help', 'sudo --version', 'env --help', 'env --version',
-    'timeout --help', 'timeout --version'])
+    'timeout --help', 'timeout --version', 'nice --help', 'nice --version'])
     expect([c, usoIA(`${c} ollama run m`)]).toEqual([c, null])
 })

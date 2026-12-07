@@ -15,6 +15,10 @@ export type Trabajo = {
   repite?: boolean
   salta?: number
   despertar?: boolean
+  // Programada que se repite con `maxAgeMs`: cuándo deja de saltar (ms). Opcional: no cambia el tag del registro.
+  caduca?: number
+  // Programada que sobrevive a la sesión: `otherOneShots` de CronCreate no la lista.
+  durable?: boolean
   // Shell que acaba con la respuesta final de su subagente.
   conAgente?: boolean
   // Ya se avisó de su fin.

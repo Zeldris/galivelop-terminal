@@ -464,8 +464,6 @@ function estado(s: AgentInfo['status']): { icono: string; texto: string; color: 
 //
 // Vive en $.state: sobrevive a recargar el mod. Los subagentes siguen saliendo de $.agent.list().
 // Se cambia el tag de forma si cambian los campos de Trabajo (lo guardado con otro tag se lee vacío).
-// `caduca`: programada que se repite con `maxAgeMs`, cuándo deja de saltar (ms). Opcional: no cambia el tag.
-type TrabajoReg = Trabajo & { caduca?: number }
 const registro = atom({ plugin: 'gvterm', key: 'trabajos' } as const, [], { shape: 'trabajos-2' })
 
 // Dice si el registro cambió (no si la función devolvió otra lista con lo mismo).
@@ -521,12 +519,15 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
         const caduca = typeof salida.maxAgeMs === 'number' && salida.maxAgeMs > 0 ? ahora + salida.maxAgeMs : undefined
         await alta({ id: salida.id, tipo: 'programada', estado: 'scheduled', desc: primeraLinea(e.prompt),
           repite: salida.recurring === true, salta: typeof salida.nextFireAt === 'number' ? salida.nextFireAt : undefined,
-          ...(caduca === undefined ? {} : { caduca }) } as Partial<TrabajoReg> as Trabajo)
-        // `otherOneShots` lista las de un salto que aún no han saltado: las que no salen ya saltaron.
+          ...(caduca === undefined ? {} : { caduca }),
+          ...(e.durable === true || salida.durable === true ? { durable: true } : {}) })
+        // `otherOneShots` lista las de un salto de la sesión (no las durables) que aún no han saltado: las que no salen ya
+        // saltaron. Se ocultan con `fin` en vez de quitarlas, para que un aviso tardío no cree una fila «desconocido».
         if (Array.isArray(salida.otherOneShots)) {
           const quedan = new Set(salida.otherOneShots.map((o: any) => o?.id))
-          const salto = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && !x.repite && x.id !== salida.id && !quedan.has(x.id)
-          cambio = (await anotar($, l => l.some(salto) ? l.filter(x => !salto(x)) : l)) || cambio
+          const salto = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && !x.repite && x.fin === null
+            && !x.durable && x.id !== salida.id && !quedan.has(x.id)
+          cambio = (await anotar($, l => l.some(salto) ? l.map(x => salto(x) ? { ...x, fin: ahora, oculto: true } : x) : l)) || cambio
         }
       }
       break
@@ -534,8 +535,8 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
       // La lista entera de tareas programadas: lo que no sale ya no está.
       if (Array.isArray(salida.jobs)) {
         const hay = new Set(salida.jobs.map((j: any) => j?.id))
-        const fuera = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && !hay.has(x.id)
-        cambio = (await anotar($, l => l.some(fuera) ? l.filter(x => !fuera(x)) : l)) || cambio
+        const fuera = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && x.fin === null && !hay.has(x.id)
+        cambio = (await anotar($, l => l.some(fuera) ? l.map(x => fuera(x) ? { ...x, fin: ahora, oculto: true } : x) : l)) || cambio
       }
       break
     case 'ScheduleWakeup':
@@ -549,7 +550,12 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
     case 'CronDelete':
       // `endedLoopWakeup`: borrar esa tarea terminó también el /loop dinámico, con sus despertares.
       if (texto(salida.id)) {
-        cambio = (await anotar($, l => l.filter(x => x.id !== salida.id && !(salida.endedLoopWakeup === true && x.despertar)))) || cambio
+        // Los despertares se ocultan con `fin` en vez de quitarlos: un aviso tardío no crea una fila «desconocido».
+        const despierta = (x: Trabajo) => salida.endedLoopWakeup === true && x.despertar === true && x.fin === null
+        cambio = (await anotar($, l => {
+          const nueva = l.filter(x => x.id !== salida.id).map(x => despierta(x) ? { ...x, fin: ahora, oculto: true } : x)
+          return nueva.length === l.length && nueva.every((x, i) => x === l[i]) ? l : nueva
+        })) || cambio
       }
       break
     case 'TaskStop':
@@ -662,7 +668,7 @@ async function limpiarRegistro($: EngineInterface, ahora: number): Promise<{ tab
           return { ...x, avisado: true }
         }
         // Una de un salto desaparece cuando pasa su hora; una que se repite sigue hasta CronDelete o su `maxAgeMs`.
-        const caduca = (x as TrabajoReg).caduca
+        const caduca = x.caduca
         return x.estado === 'scheduled' && ((!x.repite && x.salta !== undefined && ahora >= x.salta)
           || (caduca !== undefined && ahora >= caduca))
           ? { ...x, fin: ahora, oculto: true } : x
@@ -941,7 +947,7 @@ const AYUDA = ['--help', '--version']
 const ENVOLTORIOS = new Map<string, Envoltorio>([
   ['timeout', { cortas: 'ks', largas: ['--kill-after', '--signal'], args: 1, noEjecuta: AYUDA }],
   ['env', { cortas: 'uCa', largas: ['--unset', '--chdir', '--argv0'], noEjecuta: AYUDA, trocea: '--split-string' }],
-  ['nice', { cortas: 'n', largas: ['--adjustment'] }],
+  ['nice', { cortas: 'n', largas: ['--adjustment'], noEjecuta: AYUDA }],
   ['sudo', { cortas: 'CDghprRtTUu', largas: ['--close-from', '--chdir', '--group', '--host', '--prompt', '--role', '--type',
     '--chroot', '--command-timeout', '--other-user', '--user'],
   noEjecuta: ['-e', '-l', '-V', '-K', '-v', '--edit', '--list', '--validate', '--remove-timestamp', ...AYUDA] }],

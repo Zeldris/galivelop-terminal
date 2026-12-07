@@ -694,6 +694,61 @@ test('T33: una de un salto sin nextFireAt se va cuando otherOneShots o CronList 
   expect(await m.texto(160, /^Segunda$/)).toBeFalsy()
 })
 
+test('T33: una durable de un salto sigue tras otro CronCreate con otherOneShots vacío', async ($, on) => {
+  const salidas: Record<string, any> = { CronCreate: { id: 'c1', recurring: false } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Durable', durable: true } as any)
+  salidas.CronCreate = { id: 'c2', recurring: false, otherOneShots: [] }
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Segunda' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Durable$/)).toBeTruthy()
+})
+
+test('T33: tras conciliarla fuera, el aviso de fin de esa tarea no crea «desconocido»', async ($, on) => {
+  const salidas: Record<string, any> = { CronCreate: { id: 'c1', recurring: false } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Primera' } as any)
+  salidas.CronCreate = { id: 'c2', recurring: false, otherOneShots: [] }
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Segunda' } as any)
+  await m.turno()
+  await m.fin(aviso('c1', 'completed', 'hecho'))
+  await m.turno()
+  expect(await m.texto(160, /desconocido/)).toBeFalsy()
+})
+
+test('T33: tras CronDelete con endedLoopWakeup, el aviso tardío de un despertar no crea «desconocido»', async ($, on) => {
+  const salidas: Record<string, any> = { ScheduleWakeup: { scheduledFor: T0 + 20 * MIN },
+    CronDelete: { id: 'c9', endedLoopWakeup: true } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'ScheduleWakeup', delaySeconds: 1200, reason: 'Despierta', prompt: 'x' } as any)
+  await $.tool.call({ tool: 'CronDelete', id: 'c9' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Despierta$/)).toBeFalsy()
+  await m.fin(aviso(`despertar-${T0 + 20 * MIN}`, 'completed', 'hecho'))
+  await m.turno()
+  expect(await m.texto(160, /desconocido/)).toBeFalsy()
+})
+
+test('T33: la conciliación deja las listadas, las que se repiten y los despertares', async ($, on) => {
+  const salidas: Record<string, any> = { CronCreate: { id: 'c1', recurring: false },
+    ScheduleWakeup: { scheduledFor: T0 + 20 * MIN } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Listada' } as any)
+  salidas.CronCreate = { id: 'c2', recurring: true }
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Repite' } as any)
+  await $.tool.call({ tool: 'ScheduleWakeup', delaySeconds: 1200, reason: 'Despierta', prompt: 'x' } as any)
+  salidas.CronCreate = { id: 'c3', recurring: false, otherOneShots: [{ id: 'c1' }] }
+  await $.tool.call({ tool: 'CronCreate', cron: '* * * * *', prompt: 'Tercera' } as any)
+  await m.turno()
+  for (const re of [/^Listada$/, /^Repite$/, /^Despierta$/, /^Tercera$/]) expect(await m.texto(160, re)).toBeTruthy()
+  salidas.CronList = { jobs: [{ id: 'c2' }] }
+  await $.tool.call({ tool: 'CronList' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Repite$/)).toBeTruthy()
+  expect(await m.texto(160, /^Despierta$/)).toBeTruthy()
+  expect(await m.texto(160, /^Listada$/)).toBeFalsy()
+})
+
 test('T33: una que se repite se oculta al llegar a su maxAgeMs', async ($, on) => {
   const m = montar($, on, { CronCreate: { id: 'c1', recurring: true, nextFireAt: T0 + 5 * MIN, maxAgeMs: 60 * MIN } })
   await $.tool.call({ tool: 'CronCreate', cron: '*/5 * * * *', prompt: 'Caduca' } as any)
