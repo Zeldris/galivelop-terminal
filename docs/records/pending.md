@@ -35,7 +35,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T5 (revisión, leve): con `core.autocrlf=true`, `--check` y los tests saldrían en rojo (sin probar en Windows); `themes/** text eol=lf` en `.gitattributes`.
 - T5 (revisión, observación): los pasos no avisan de que colores ya puestos en Alacritty, Kitty o Ghostty pueden imponerse al tema (sin probar); no hay versión mínima de Python declarada (`tomllib` pide 3.11).
 - T15 (otra máquina, lo comprueba la persona en T13): `coretemp` y `radeon` solo están probados con un test; verlos en un equipo con CPU Intel y otro con GPU AMD antigua.
-- T15 (revisión de la 0.1.0, leve): con dos sensores del mismo tipo (dos `coretemp` en multisocket, iGPU y dGPU `amdgpu`), `refrescarTemp` de `mod/hooks/register.tsx` se queda con el último leído, no con el más caliente. Arreglo: `Math.max` por tipo.
 - T5 (observación): en `scripts/test_build_themes.py`, un error dentro de `Formats.each()` sale como `RuntimeError: generator ignored GeneratorExit` y tapa el motivo.
 - T7 (revisión del paso 3, leve): un pánico en `aplicar` o `quitar` de un Emulador aborta el `spawn_blocking` y se pierden los resultados de los demás (`tarea_interrumpida`); `catch_unwind` no sirve con `panic = "abort"` en release, así que se queda como está salvo que aparezca un pánico real.
 - T7 (revisión del paso 3, leve): `parsear_semver` acepta `1.0.0+`, `1.0.0+a+b` y `1.0.0-01`, y compara como texto un identificador numérico que desborda `u64`; validar o usar la crate `semver`.
@@ -51,8 +50,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Cierre 0.2.0 (revisión, leve): las paletas OSCURO y CLARO de `mod/hooks/register.tsx` (y los hex de `mod/hooks/palette.test.ts`) copian `docs/marca.md` sin nada que las ate; un test en `scripts/` que compare esos hex con las tablas de marca.md, como `installer/src/marca.test.ts` hace con `tokens.css`.
 - Cierre 0.2.0 (revisión, leve): `mod/hooks/pane.test.ts` no prueba que `tareaEnCurso` pase a la siguiente fuente cuando una no es un id: marca inválida con commit `docs(T8): x` debe dar T8, y rama `agent/arreglo-x` con marca T9 debe dar T9.
 - T18 (revisión, observación): en un repo desnudo con worktrees (`repo/.bare`, `repo.git`) el Proyecto sigue saliendo con el nombre del worktree; el test de T18 no cubre la vuelta a la raíz del árbol (submódulo, repo desnudo, git sin `--path-format`).
-- Cierre 0.2.0 (revisión, leve): `mod/hooks/register.tsx` escribe la forma del id de tarea dos veces (`ID_TAREA`, línea 270, y la regex de la rama, 276); casar `agent/([^-]+)` y pasarlo por `soloId`.
-- Cierre 0.2.0 (revisión, leve): un último commit con varios ids en el ámbito (`docs(T4,T6,T7,T15): …`), sin rama `agent/` ni marca, deja la Tarea en curso en «—» (`register.tsx:285`); partir el ámbito por `[,\s]+`, quedarse con el primer id y probarlo con ese commit real.
 - T10 (revisión, leve): una fila «desconocido» muestra «0s» de Tiempo; debería ir vacío (no se sabe cuánto duró).
 - T10 (revisión, leve): un `Workflow` con `result.error` (falló al validar) se registra igual y se queda «● trabaja».
 - T10 (revisión, leve): `CronDelete` con `endedLoopWakeup` no quita las filas de despertar; una `CronCreate` de un salto sin `nextFireAt` no se va nunca; una que se repite y llega a `maxAgeMs` deja de saltar pero su fila sigue (guardar `maxAgeMs` y ocultarla pasado `inicio + maxAgeMs`).
@@ -76,7 +73,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T22 (leve, revisión): `/gvterm-full` no se prueba con `isFullscreen` falso (`mod/hooks/panel.test.ts`).
 - T22 (leve, revisión): las secciones en inglés de `mod/README.md` y `README.md` no cuentan que mini y Panel se excluyen ni qué hace `full` sin pantalla completa; la de `mod/README.md` tampoco nombra `/gvterm-full` y `/gvterm-mini`.
 - T22 (leve, revisión): «needs Claude Code fullscreen layout» → «needs Claude Code's fullscreen layout» (`mod/hooks/register.tsx`, `panelSinLleno`).
-- T12 (leve, revisión en sesión): las compactaciones de FLUJO no vuelven a 0 tras un `/clear` si el Mod no se recarga (`compactaciones` en `mod/hooks/register.tsx`); mirar si `session.load` sirve para reiniciarlas.
 - T12 (leve, revisión en sesión): las líneas de Revisión cuentan también lo que `changeSize.exclude` deja fuera (p. ej. `docs/metrics/ledger.jsonl`), a diferencia del `commit-msg`.
 - T20 (leve, revisión): rojo falso posible si un PR solo de documentación fusionó `main` y la rama de versión cambió el mismo archivo de código: el commit de merge de GitHub en `HEAD` lo lista como propio; recorrer desde `HEAD^2` y probar ese merge (`scripts/check_reviewed_pr.py`).
 - T20 (leve, revisión, para el flujo): `ci-local.py` pone siempre `GITHUB_BASE_REF` a la rama protegida, así que el CI en local de un PR a `version/*` pasa sin exigir `Findings:`.
