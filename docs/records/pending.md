@@ -75,6 +75,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T24 (revisión, leve): `palabrasDe`: una continuación `\` + salto de línea entre espacios deja una palabra vacía (`ollama run \`⏎`m` daría modelo vacío); anterior a T24, visto leyendo el código, sin probar.
 - T33 (revisión, leve): `env -S` solo se trocea si `-S` abre la palabra (`env -iS'ollama run m'` da null) y el reparto por espacios no quita comillas (`env -S 'ollama run "m1"'` deja el modelo con comillas).
 - T33 (revisión, observación): `!texto(salida.error)` solo descarta un `error` string en `Workflow`; sin mirar si la API lo da como objeto.
+- T33 (revisión, leve): `CronDelete` sigue quitando con `filter` la fila del propio id borrado; un aviso tardío de esa tarea crearía una fila «desconocido» (marcarla con `fin` y `oculto`, como los despertares).
+- T33 (revisión, observación, anterior a T33): `sudo -h` está entre las opciones con valor (`--host`), así que `sudo -h` solo (ayuda) toma la palabra siguiente como host; que `sudo -h ollama run m` dé null es casualidad.
 - T25: el pre-push compila en un worktree temporal de `/tmp` y falló con «Disk quota exceeded (os error 122)»; `check.sh` y `push.sh` se corren con `TMPDIR` en una carpeta nueva de `~/.cache` (mirar antes el espacio libre y borrarla después).
 - T25: `claude plugin test mod` falló una vez (152 de 153) en el pre-push de 58fe4fe, con `TMPDIR` en `~/.cache`, tras pasar en `check.sh` sobre el mismo commit; no quedó el nombre del test.
 - T25 (cobertura en Windows): los dos tests de `EjecutorSistema` que lanzan un programa (salida, código y entrada, en `installer/nucleo/src/ejecutor.rs`) son `cfg(unix)`; en Windows solo corre el de programa inexistente. Arreglo: uno equivalente con `cmd`.
