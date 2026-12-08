@@ -1,6 +1,6 @@
 {
   "$schema": "gw/schema/gw.schema.json",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "schemaVersion": 2,
   "languages": {
     "code": "es",
@@ -319,7 +319,9 @@
   "actionlintVersion": "1.7.12",
   "generated": [],
   "ciNodeDirs": [],
-  "ciRustDirs": ["installer"],
+  "ciRustDirs": [
+    "installer"
+  ],
   "ciIgnore": [],
   "releaseDocs": [],
   "marketingSheets": {
@@ -349,7 +351,9 @@
   "gitignoreStacks": [],
   "gitignoreCommon": true,
   "content": [
-    "^(mod|installer|themes)/README\\.md$", "^(mod/)?LICENSE$", "^docs/",
+    "^(mod|installer|themes)/README\\.md$",
+    "^(mod/)?LICENSE$",
+    "^docs/",
     "^(README|GLOSSARY|REVIEW|CLAUDE|AGENTS|CHANGELOG|CREDITS)(\\.[a-z]{2})?\\.md$",
     "^\\.claude/skills/.*\\.md$",
     "^\\.agents/skills/.*\\.md$"
@@ -359,7 +363,10 @@
     {
       "path": "docs/roadmap.md",
       "done": "hecho",
-      "open": ["pendiente", "en curso"]
+      "open": [
+        "pendiente",
+        "en curso"
+      ]
     }
   ],
   "selector": {
@@ -389,7 +396,9 @@
     "rules": [],
     "command": ""
   },
-  "plan": ["docs/roadmap.md"],
+  "plan": [
+    "docs/roadmap.md"
+  ],
   "taskId": "T\\d+",
   "subagentCap": 30,
   "subagentCapStep": 10,
@@ -522,8 +531,6 @@
     ".pdf",
     ".ipynb"
   ],
-  "wholeReadPaths": [],
-  "readPointers": {},
   "wholeReadDenyPaths": {
     ".claude/gw.json": "python3 .claude/gw/scripts/config.py get <key>",
     "docs/questions.md": "python3 .claude/gw/scripts/questions.py list --all --refs T<n> (o grep -n 'Q-<n>' docs/questions.md)"

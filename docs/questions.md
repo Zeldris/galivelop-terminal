@@ -1382,14 +1382,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-154
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: ¿Dónde aplico la actualización del flujo 0.10.1 → 0.10.2? a) en version/1.0.5, en un commit propio; b) en una rama nueva desde main (chore/gw-0.10.2) con su propio PR
 - Recommendation: a) en la propia version/1.0.5: va a main con la 1.0.5 y la revisión ya excluye lo copiado del flujo; evita otro PR y el lío del ledger sin commit
+- Answer: a
+- Answered: 2026-12-08
 
 ## Q-155
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: ¿Apruebas los cambios que pide la actualización? (1) apply.py --update: 85 archivos del flujo, 2 scripts nuevos (changelog.py, gvsd.py), 2 notas personales (gw-media-content*.md), merge de .claude/gw.json (versión) y de .claude/settings.json (gancho PreToolUse con el matcher ^mcp__.*github.*__|^Bash$, que el modo automático pide permiso para tocar); (2) en AGENTS.md la línea de branchCheck pasa a decir «el check completo» porque tu branchCheck es full (ahora dice, mal, «solo los tests relacionados»); resto de AGENTS.md, CLAUDE.md, REVIEW.md, GLOSSARY.md, bitácora y gw-opt-tokens.md: solo la marca v0.10.2; (3) git config core.hooksPath .githooks (hoy es una ruta absoluta y los worktrees corren los ganchos de otra rama); (4) .gitignore: añadir .claude/worktrees/
 - Recommendation: ok a todo
+- Answer: ok
+- Answered: 2026-12-08

@@ -1,9 +1,9 @@
-<!-- galivelop-workflow v0.10.1 -->
+<!-- galivelop-workflow v0.10.2 -->
 # galivelop-terminal — instrucciones para agentes
 
 Este proyecto se trabaja por relevos: una sesión puede acabarse en cualquier momento (tokens, contenedor, cambio de
 cuenta) y la siguiente tiene que seguir **sin perder nada y sin preguntar por dónde iba**. Todo lo de este archivo
-existe para eso. El flujo es Galivelop-workflow v0.10.1; sus scripts están en `.claude/gw/scripts/`, sus skills
+existe para eso. El flujo es Galivelop-workflow v0.10.2; sus scripts están en `.claude/gw/scripts/`, sus skills
 en `.claude/skills/` y su configuración en `.claude/gw.json` (solo la lee `.claude/gw/scripts/config.py`).
 
 ## Al empezar cualquier sesión
@@ -53,9 +53,10 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 - **El check del proyecto:** `claude plugin validate .`, `claude plugin validate mod`, `claude plugin test mod`,
   `python3 .claude/gw/scripts/ci-local.py --validate`, `python3 scripts/check_changelog.py` (en una rama `version/X.Y.0`, o
   en su PR a `main`, exige `## X.Y.Z` en `CHANGELOG.md`), `python3 scripts/check_reviewed_pr.py` (solo actúa en el CI de un PR a
-  `version/*`: si cambia código, algún commit lleva `Findings:`), `python3 -m unittest discover -s scripts`. `.githooks/pre-push` lo
-  corre sobre el commit que se sube a `main` o que cambia el entorno; a otra rama, solo los tests relacionados
-  (`branchCheck`). El CI (`.github/workflows/check.yml`) lo corre entero en cada pull request y, salvo con `ciOnPush: false`,
+  `version/*`: si cambia código, algún commit lleva `Findings:`), `python3 -m unittest discover -s scripts`,
+  `bash installer/cargo.sh fmt --all --check`, `bash installer/cargo.sh clippy -q --workspace --all-targets -- -D warnings`,
+  `bash installer/cargo.sh test -q --workspace`. `.githooks/pre-push` lo corre sobre el commit que se sube a `main` o que
+  cambia el entorno; a otra rama, el check completo (`branchCheck: full`; con `related`, solo los tests relacionados). El CI (`.github/workflows/check.yml`) lo corre entero en cada pull request y, salvo con `ciOnPush: false`,
   en cada push fuera de `main`.
 - **Antes de subir a `main`, pásalo con `bash .claude/gw/scripts/check.sh`**: corre el check y, si sale en verde,
   lo apunta; el `pre-push` no lo repite sobre el mismo árbol (`GW_CHECK_CACHE=0` lo desactiva).

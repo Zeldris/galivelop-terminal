@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.1 -->
+<!-- galivelop-workflow v0.10.2 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -11,7 +11,7 @@
 | **Rama** | `version/1.0.5` (desde `main` con la 1.0.4, `f1bc3b5`) |
 | **Fase / tarea** | 1.0.5 — T38 hecha (leves de `scripts/limpiar.py`; `check_changelog.py` compara la versión de `installer/Cargo.toml` y `mod/.claude-plugin/plugin.json` con la rama; versión en 1.0.5); Q-152: la 1.0.5 sale con el monograma provisional; Q-153: texto nuevo de `miniNoPuesto` (es/en) aplicado. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24 |
 | **Último punto estable** | 1.0.4 en `main` (PR #34, `c67ee72`, y PR #35 con la versión, `f1bc3b5`, fusionados con confirmación de la persona el 2026-12-08 y CI en verde), tag `v1.0.4` y release publicada (AppImage, deb, exe y `SHA256SUMS`). El primer tag `v1.0.4` falló porque la versión seguía en 1.0.3 y se borró sin publicar nada |
-| **Siguiente paso** | Actualización del flujo 0.10.1 → 0.10.2 (`/gw-update`, plan hecho con el clon de `v0.10.2` en el scratchpad porque `../Galivelop-workflow` tiene su ledger sin commit): esperando Q-154 (rama) y Q-155 (aprobar `apply.py --update`, línea de `branchCheck` en `AGENTS.md`, `core.hooksPath`, `.gitignore`). Después, las tres fases antes de `main` para la 1.0.5 (revisión del diff contra `origin/main`, `gw-opt-tokens` y retro presentadas a la persona, `reviewed.sh`) |
+| **Siguiente paso** | Flujo actualizado a 0.10.2 en esta rama (Q-154 a, Q-155 ok; `doctor.py` sin FAIL, `apply.py --check` en 0). Las tres fases antes de `main` para la 1.0.5 (revisión del diff contra `origin/main`, `gw-opt-tokens` y retro presentadas a la persona, `reviewed.sh`) |
 | **Check** | T38: `unittest discover -s scripts` (123 OK), `cargo metadata --locked` OK, `check_changelog.py` y `claude plugin validate .` en verde en local. 1.0.4: CI en verde en los PR #34 y #35 |
 
 ## Para la próxima publicación

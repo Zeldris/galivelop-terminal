@@ -8,6 +8,8 @@ mod/.claude-plugin/types/
 !.env.template
 .claude/settings.local.json
 *.gw-tmp
+__pycache__/
+.claude/worktrees/
 # galivelop-workflow:gitignore end
 # galivelop-workflow: private, never committed
 .claude/gw.local.json
@@ -15,3 +17,4 @@ mod/.claude-plugin/types/
 # Python bytecode left by the workflow scripts
 __pycache__/
 
+.claude/worktrees/
