@@ -2,6 +2,10 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 1.0.7 — Recursos de marca del Instalador (en curso)
+
+- La versión sube a 1.0.7.
+
 ## 1.0.6 — Arreglos de la 1.0.5
 
 - La versión sube a 1.0.6.
