@@ -10,6 +10,8 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 - `scripts/check_changelog.py` exige en una rama `version/X.Y.Z` que `installer/Cargo.toml` y
   `mod/.claude-plugin/plugin.json` lleven `X.Y.Z`, para que el tag no falle por una versión sin subir; la versión
   sube a 1.0.5 (T38).
+- El aviso de `/gvterm mini` cuando otro mod impide cerrar el Panel dice qué pasó: «No se pudo cerrar el Panel de
+  GVTerm (otro mod lo impide): el resumen no se ha puesto.» (Q-153).
 
 ## 1.0.4 — Arreglos de la 1.0.3
 
