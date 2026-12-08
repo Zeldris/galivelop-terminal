@@ -7,6 +7,7 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 - La versión sube a 1.0.7.
 - T42: el check del CHANGELOG compara solo los paquetes del workspace en `installer/Cargo.lock`; una dependencia por ruta o un `[patch]` local ya no lo hace fallar.
 - T43: los paquetes del Instalador (AppImage, deb y NSIS) llevan `licencias/` con los avisos de las crates (generados al empaquetar con cargo-about 0.9.3), las tres fuentes OFL, Skia y la licencia propia.
+- T40: el Instalador y sus paquetes llevan el monograma GVT aprobado en vez del provisional: iconos de Linux (16 a 512), `.ico` del exe y del instalador, y cabecera y lateral propios en el instalador de Windows.
 - T45: la prueba `un refresco no espera al sondeo` del Mod espera hasta 4 s en vez de 300 ms y deja de fallar a veces sin motivo.
 
 ## 1.0.6 — Arreglos de la 1.0.5
