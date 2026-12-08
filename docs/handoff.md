@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.6` (desde `main` con la 1.0.5, `0c0d045`) |
-| **Fase / tarea** | 1.0.6 — Arreglos de la 1.0.5: T39 (barrido de `scripts/check_changelog.py`, Q-157) sin empezar. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24. GVSDealer montado: skills `gvsd-inbox` y `gvsd-send`, suscrito a `galivelop-workflow`, Anuncio de la 1.0.5 (N-a97gmz) y Petición P-h0qgvs al flujo (ver `pending.md`) |
+| **Fase / tarea** | 1.0.6 — Arreglos de la 1.0.5: T39 (barrido de `scripts/check_changelog.py`, Q-157) sin empezar. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24. GVSDealer montado: skills `gvsd-inbox` y `gvsd-send`, suscrito a `galivelop-workflow`, Anuncio de la 1.0.5 (N-a97gmz) y Petición P-h0qgvs al flujo (ver `pending.md`). T40 (recursos de marca del Instalador: sección en `docs/marca.md` y Petición `activo` a galivelop-image-generator con gvsd; sin fila en el roadmap aún): propuesta hecha, esperando respuesta a Q-159 a Q-161 |
 | **Último punto estable** | 1.0.5 en `main` (PR #36, `0c0d045`, fusionado con confirmación de la persona el 2026-12-08 y CI en verde), tag `v1.0.5` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
-| **Siguiente paso** | T39: barrido de `scripts/check_changelog.py` (`python3 .claude/gw/scripts/roadmap.py show T39`); antes, entrada `## 1.0.6` en curso en el CHANGELOG y versión 1.0.6 en `installer/Cargo.toml`, `Cargo.lock` y `mod/.claude-plugin/plugin.json`, que exige `check_changelog.py` en esta rama |
+| **Siguiente paso** | T40: con las respuestas a Q-159 a Q-161, fila T40 en el roadmap, sección «Recursos» en `docs/marca.md` y Petición con `gvsd send` (texto enseñado a la persona antes de enviarlo). Luego T39: barrido de `scripts/check_changelog.py` (`python3 .claude/gw/scripts/roadmap.py show T39`); antes, entrada `## 1.0.6` en curso en el CHANGELOG y versión 1.0.6 en `installer/Cargo.toml`, `Cargo.lock` y `mod/.claude-plugin/plugin.json`, que exige `check_changelog.py` en esta rama |
 | **Check** | 1.0.5: CI en verde en el PR #36 (`95895c3`) y en `main` (`0c0d045`); `paquetes.yml` del tag `v1.0.5` en verde |
 
 ## Para la próxima publicación

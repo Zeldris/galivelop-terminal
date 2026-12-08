@@ -1424,3 +1424,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: ok
 - Answer: ok
 - Answered: 2026-12-08
+
+## Q-159
+- Refs: T40
+- Status: open
+- Asked: 2026-12-08
+- Question: Recursos de marca del Instalador: ¿qué piezas lleva la nueva sección de docs/marca.md?
+- Recommendation: a) Monograma GVT (el 59 aprobado el 2026-12-05) en dos SVG: una tinta con currentColor para la cabecera y la banda, y cuadrado índigo vivo #6C5CE7 con chaflán 28/128 para el icono; PNG 16, 24, 32, 48, 64, 128, 256 y 512; .ico de 16 a 256; BMP de 24 bits para el NSIS (cabecera 150×57 y lateral 164×314); imagen social de GitHub 1280×640. Las capturas las hace este repo.
+
+## Q-160
+- Refs: T40
+- Status: open
+- Asked: 2026-12-08
+- Question: ¿El Instalador (o el Mod) lleva voces o sonidos?
+- Recommendation: b) Sin audio: el Instalador no suena (carácter sereno, nada se mueve) y voice-generator no tiene sonidos de interfaz hasta su F7. Se apunta «sin audio» en la marca y se reabre si hay vídeo de presentación con locución.
+
+## Q-161
+- Refs: T40
+- Status: open
+- Asked: 2026-12-08
+- Question: ¿A qué repos se piden los recursos con gvsd?
+- Recommendation: c) Una sola Petición, tipo activo, a galivelop-image-generator con todo el paquete. Portal no: ya tiene el monograma y la OG de Terminal. Voice-generator no, por la 2.
