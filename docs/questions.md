@@ -1361,3 +1361,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí
 - Answer: sí
 - Answered: 2026-12-07
+
+## Q-152
+- Refs: Q-66
+- Status: open
+- Asked: 2026-12-08
+- Question: Monograma (Q-66): a) lo pides ahora en otra sesión de galivelop-image-generator y la 1.0.5 espera a tenerlo; b) la 1.0.5 sale con el provisional «GVT» y el monograma pasa a una versión posterior
+- Recommendation: b: el provisional «GVT» se queda en la 1.0.5; el monograma de verdad (pedido a galivelop-image-generator, que aún no lo tiene) entra en una versión posterior
+
+## Q-153
+- Refs: T32
+- Status: open
+- Asked: 2026-12-08
+- Question: Aviso miniNoPuesto: a) es «No se pudo cerrar el Panel de GVTerm (otro mod lo impide): el resumen no se ha puesto.» / en «Couldn't close the GVTerm panel (another mod is blocking it): summary not set.»; b) se quedan los de ahora («El Panel de GVTerm sigue abierto (algo impidió cerrarlo): resumen no puesto.»); c) los redactas tú
+- Recommendation: a
