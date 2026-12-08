@@ -1680,7 +1680,7 @@ dependencies = [
 
 [[package]]
 name = "gvterm"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "blocking",
  "freya",
@@ -1697,7 +1697,7 @@ dependencies = [
 
 [[package]]
 name = "gvterm-nucleo"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "jsonc-parser",
  "serde",

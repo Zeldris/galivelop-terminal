@@ -2,6 +2,10 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
+## 1.0.6 — Arreglos de la 1.0.5 (en curso)
+
+- La versión sube a 1.0.6.
+
 ## 1.0.5 — Arreglos de la 1.0.4
 
 - `scripts/limpiar.py` no borra un `target.borrando-<pid>` cuyo proceso sigue vivo y, si el repo principal no tiene
