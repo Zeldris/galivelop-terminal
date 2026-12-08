@@ -2,7 +2,9 @@
 
 Casos límite:
 - rama actual en local (version/X.Y.0 y otras);
-- HEAD separado: sin rama de versión que lo apunte pasa; con una, se exige su entrada; con varias, falla;
+- HEAD separado: sin rama de versión que lo apunte pasa; con una, se exige su entrada; con varias, pasa con la entrada
+  de alguna y, sin ninguna, falla nombrando ramas y entradas; una etiqueta homónima no esconde la rama; una rama
+  `version/notas` no cuenta como rama de versión;
 - GIT_DIR heredado de un gancho: manda la carpeta que se comprueba;
 - GitHub Actions, push: GITHUB_REF_NAME (una etiqueta no es una rama);
 - GitHub Actions, pull_request: GITHUB_HEAD_REF y GITHUB_BASE_REF; solo cuenta el PR de version/X.Y.0 a main,
@@ -121,16 +123,48 @@ class LocalBranch(Base):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("falta el título `## 0.1.0`", r.stderr)
 
-    def test_detached_head_with_several_version_branches_fails(self):
+    def several_branches(self, changelog):
         self.repo("version/0.1.0")
         self.git("branch", "version/0.2.0")
-        self.changelog(WITH_ENTRY)
+        self.changelog(changelog)
         self.git("checkout", "-q", "--detach")
+
+    def test_detached_head_with_several_version_branches_passes_with_one_entry(self):
+        self.several_branches(WITH_ENTRY)  # la de version/0.1.0
+        self.assert_passes()
+        self.changelog("## 0.2.0\n")  # la de version/0.2.0
+        self.assert_passes()
+
+    def test_detached_head_with_several_version_branches_without_entries_fails(self):
+        self.several_branches(WITHOUT_ENTRY)
         r = self.run_check()
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        self.assertIn("varias ramas de versión (", r.stderr)
-        self.assertIn("version/0.1.0", r.stderr)
-        self.assertIn("version/0.2.0", r.stderr)
+        self.assertIn("varias ramas de versión", r.stderr)
+        self.assertIn("`## 0.1.0` (version/0.1.0)", r.stderr)
+        self.assertIn("`## 0.2.0` (version/0.2.0)", r.stderr)
+
+    def test_detached_head_with_several_branches_checks_files_of_the_one_with_entry(self):
+        self.several_branches("## 0.2.0\n")
+        os.makedirs(os.path.join(self.root, "mod", ".claude-plugin"))
+        with open(os.path.join(self.root, "mod", ".claude-plugin", "plugin.json"), "w", encoding="utf-8") as fh:
+            fh.write('{"version": "0.1.0"}')
+        r = self.run_check()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("la rama version/0.2.0 pide la versión 0.2.0", r.stderr)
+
+    def test_detached_head_with_homonymous_tag_is_enforced(self):
+        self.repo("version/0.1.0")
+        self.git("tag", "version/0.1.0")
+        self.changelog(WITHOUT_ENTRY)
+        self.git("checkout", "-q", "--detach")
+        self.assert_missing("0.1.0")
+
+    def test_detached_head_non_version_branch_does_not_count(self):
+        self.repo("version/0.1.0")
+        self.git("branch", "version/notas")
+        self.changelog(WITHOUT_ENTRY)
+        self.git("checkout", "-q", "--detach")
+        self.assert_missing("0.1.0")
 
     def test_detached_head_on_other_branch_passes(self):
         self.repo("main")

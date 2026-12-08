@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.6` (desde `main` con la 1.0.5, `0c0d045`) |
-| **Fase / tarea** | 1.0.6 — Arreglos de la 1.0.5: T39 hecha. P-wttvg0 de galivelop-runtime (leer `grun status --json` en la Tabla) aceptada (Q-162): fila T41 en la 1.1, entregada con el commit de la fila. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24. Petición P-h0qgvs al flujo abierta (ver `pending.md`). T40 (recursos de marca del Instalador: sección en `docs/marca.md` y Petición `activo` a galivelop-image-generator con gvsd): sección «Recursos» escrita en `docs/marca.md` (Q-159 a Q-161 respondidas); Petición P-pjh5mp enviada a galivelop-image-generator (ver `pending.md`); se cierra al llegar la Entrega (a 2026-12-08 solo tiene ack). Revisión del bloque T39 adelantada: 1 medio (`check_changelog.py` falla con varias ramas `version/*` en el mismo commit con HEAD separado) en arreglo, con el leve de `refname:short`; los otros 3 leves, a `pending.md` |
+| **Fase / tarea** | 1.0.6 — Arreglos de la 1.0.5: T39 hecha y revisada (bloque: 1 medio y 1 leve de `check_changelog.py` arreglados, 3 leves a `pending.md`). T41 (P-wttvg0, `grun status --json`) en la 1.1. T40 (recursos de marca del Instalador): sección «Recursos» en `docs/marca.md`; espera la Entrega de P-pjh5mp de galivelop-image-generator (a 2026-12-08, solo ack). P-h0qgvs al flujo abierta. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24 |
 | **Último punto estable** | 1.0.5 en `main` (PR #36, `0c0d045`, fusionado con confirmación de la persona el 2026-12-08 y CI en verde), tag `v1.0.5` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
-| **Siguiente paso** | Commit del arreglo de `check_changelog.py` con `Findings: 2`; T40 espera la Entrega de P-pjh5mp; después, revisión solo de lo que quede desde el último `Findings:` antes de `main` |
+| **Siguiente paso** | T40 espera la Entrega de P-pjh5mp (`gvsd show P-pjh5mp`); al llegar, copiar las piezas y cerrar T40; después, revisión solo de lo que quede desde el último `Findings:` y fases 2-3 antes de `main` |
 | **Check** | 1.0.5: CI en verde en el PR #36 (`95895c3`) y en `main` (`0c0d045`); `paquetes.yml` del tag `v1.0.5` en verde |
 
 ## Para la próxima publicación

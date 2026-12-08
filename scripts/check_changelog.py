@@ -3,8 +3,9 @@
 
 La rama sale de las variables de GitHub Actions (push: GITHUB_REF_NAME; pull_request: GITHUB_HEAD_REF y
 GITHUB_BASE_REF) y, fuera del CI, de git. Con HEAD separado (el `pre-push` comprueba en un worktree así) se busca
-entre las ramas locales `version/*` la que apunta a HEAD: una sola es la rama; ninguna, no se exige nada; varias, el
-commit es ambiguo y falla.
+entre las ramas locales `version/X.Y.Z` las que apuntan a HEAD: ninguna, no se exige nada; una, es la rama; varias
+(se sacó `version/1.0.7` de la punta de `version/1.0.6`), basta con que pase la de una de ellas, y si CHANGELOG.md no
+tiene la entrada de ninguna, falla nombrándolas. El CI exige siempre la de su rama exacta.
 
 Además, cada fila de la sección de la versión en docs/roadmap.md (`X.Y` para `X.Y.0`; `X.Y.Z` para una de arreglos) marcada como hecha en docs/roadmap.md (última columna que empieza por
 `hecho`) tiene que aparecer, como id de tarea entero (`T1` no casa con `T15`), dentro de la sección `## X.Y.Z` del
@@ -51,50 +52,75 @@ def protected_branch():
     return r.stdout.strip()
 
 
-def current_branch(root):
-    """La rama que se comprueba, o None si no hay ninguna a la que exigir la entrada."""
+def current_branches(root):
+    """Las ramas de versión que se comprueban: ninguna, una o, con HEAD separado, varias que apuntan al commit."""
     env = os.environ
     if env.get("GITHUB_HEAD_REF"):  # solo en un pull request
-        return env["GITHUB_HEAD_REF"] if env.get("GITHUB_BASE_REF") == protected_branch() else None
-    if env.get("GITHUB_REF_NAME"):
-        return None if env.get("GITHUB_REF_TYPE") == "tag" else env["GITHUB_REF_NAME"]
-    r = run(["git", "-C", root, "symbolic-ref", "--quiet", "--short", "HEAD"])
-    if r.returncode == 0:
-        return r.stdout.strip()
-    if r.returncode == 1:  # HEAD separado
-        return detached_branch(root)
-    raise CheckError(f"no se puede leer la rama de {root}: {r.stderr.strip()}")
+        names = [env["GITHUB_HEAD_REF"]] if env.get("GITHUB_BASE_REF") == protected_branch() else []
+    elif env.get("GITHUB_REF_NAME"):
+        names = [] if env.get("GITHUB_REF_TYPE") == "tag" else [env["GITHUB_REF_NAME"]]
+    else:
+        r = run(["git", "-C", root, "symbolic-ref", "--quiet", "--short", "HEAD"])
+        if r.returncode == 0:
+            names = [r.stdout.strip()]
+        elif r.returncode == 1:  # HEAD separado
+            names = detached_branches(root)
+        else:
+            raise CheckError(f"no se puede leer la rama de {root}: {r.stderr.strip()}")
+    return [n for n in names if VERSION_BRANCH.fullmatch(n)]
 
 
-def detached_branch(root):
-    """Con HEAD separado, la única rama local `version/*` que apunta a HEAD; None si no hay ninguna."""
-    r = run(["git", "-C", root, "for-each-ref", "--points-at", "HEAD", "--format=%(refname:short)",
+def detached_branches(root):
+    """Con HEAD separado, las ramas locales `version/X.Y.Z` que apuntan a HEAD (puede no haber ninguna)."""
+    # lstrip=2 y no short: con una etiqueta del mismo nombre, short da `heads/version/...`.
+    r = run(["git", "-C", root, "for-each-ref", "--points-at", "HEAD", "--format=%(refname:lstrip=2)",
              "refs/heads/version/"])
     if r.returncode != 0:
         raise CheckError(f"no se pueden leer las ramas de {root}: {r.stderr.strip()}")
-    names = r.stdout.split()
-    if len(names) > 1:
-        raise CheckError(f"HEAD separado en {root} y lo apuntan varias ramas de versión ({', '.join(names)}); "
-                         "el commit es ambiguo: comprueba desde una de ellas")
-    return names[0] if names else None
+    return [n for n in r.stdout.split() if VERSION_BRANCH.fullmatch(n)]
 
 
 def check(root):
-    branch = current_branch(root)
-    match = VERSION_BRANCH.fullmatch(branch or "")
-    if not match:
+    branches = current_branches(root)
+    if not branches:
         return "no es una rama de versión ni su PR; nada que exigir"
-    version = match.group(1)
-    needed = f"falta el título `## {version}` que exige la rama {branch}"
     try:
         with open(os.path.join(root, "CHANGELOG.md"), encoding="utf-8") as fh:
             text = fh.read()
     except FileNotFoundError:
-        raise CheckError(f"no existe CHANGELOG.md: {needed}; créalo con esa entrada") from None
-    heading = re.search(rf"^## {re.escape(version)}(?=\s|$)", text, re.MULTILINE)
-    if not heading:
-        raise CheckError(f"CHANGELOG.md: {needed}; añade esa entrada")
-    section = re.split(r"^## ", text[heading.end():], maxsplit=1, flags=re.MULTILINE)[0]
+        raise CheckError(f"no existe CHANGELOG.md: {needed(branches)}; créalo con esa entrada") from None
+    with_entry = [b for b in branches if heading(text, version_of(b))]
+    if not with_entry:
+        raise CheckError(f"CHANGELOG.md: {needed(branches)}; añade esa entrada")
+    first_error = None
+    for branch in with_entry:  # con varias ramas en HEAD, basta con que pase una
+        try:
+            return check_branch(root, text, branch)
+        except CheckError as exc:
+            first_error = first_error or exc
+    raise first_error
+
+
+def version_of(branch):
+    return VERSION_BRANCH.fullmatch(branch).group(1)
+
+
+def heading(text, version):
+    return re.search(rf"^## {re.escape(version)}(?=\s|$)", text, re.MULTILINE)
+
+
+def needed(branches):
+    """El título que falta: el de la rama o, con varias en HEAD, el de alguna de ellas."""
+    if len(branches) == 1:
+        return f"falta el título `## {version_of(branches[0])}` que exige la rama {branches[0]}"
+    wanted = ", ".join(f"`## {version_of(b)}` ({b})" for b in branches)
+    return (f"HEAD separado y lo apuntan varias ramas de versión; falta el título de alguna de ellas: {wanted}")
+
+
+def check_branch(root, text, branch):
+    """Las tareas hechas y la versión de los archivos para `branch`, cuyo título ya está en `text`."""
+    version = version_of(branch)
+    section = re.split(r"^## ", text[heading(text, version).end():], maxsplit=1, flags=re.MULTILINE)[0]
     missing = [t for t in done_tasks(root, roadmap_section(version))
                if not re.search(rf"(?<![A-Za-z0-9]){t}(?![A-Za-z0-9])", section)]
     if missing:
