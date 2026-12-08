@@ -5,6 +5,7 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 ## 1.0.7 — Recursos de marca del Instalador (en curso)
 
 - La versión sube a 1.0.7.
+- T42: el check del CHANGELOG compara solo los paquetes del workspace en `installer/Cargo.lock`; una dependencia por ruta o un `[patch]` local ya no lo hace fallar.
 
 ## 1.0.6 — Arreglos de la 1.0.5
 
