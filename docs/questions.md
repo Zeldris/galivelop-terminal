@@ -1478,3 +1478,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) esperar: galivelop-image-generator está con su PR #39 (nota-090) y la Petición es de hoy; mientras, nada en la rama
 - Answer: a
 - Answered: 2026-12-08
+
+## Q-165
+- Refs:
+- Status: open
+- Asked: 2026-12-08
+- Question: ¿Dónde van «¿Qué es?», el Manual y las preguntas frecuentes? a) una vista «Ayuda» en el Instalador (qué es, qué toca en tu equipo, preguntas frecuentes, privacidad y licencias) y el manual completo del Mod en el README, enlazado desde ella; b) el manual completo también dentro del Instalador, en español e inglés
+- Recommendation: a) una vista «Ayuda» corta en el Instalador y el manual completo en el README, enlazado desde ella
+
+## Q-166
+- Refs:
+- Status: open
+- Asked: 2026-12-08
+- Question: ¿Aviso legal y política de privacidad formales en el Instalador? a) no: una nota de privacidad corta (no recoge ni envía datos; la instalación descarga el Mod de GitHub con Claude Code; el Mod solo consulta servidores de IA en 127.0.0.1) y «no afiliado a Anthropic»; b) sí, textos legales completos
+- Recommendation: a) sin aviso legal: no es una web ni recoge datos; basta una nota de privacidad dentro de «Ayuda»
+
+## Q-167
+- Refs:
+- Status: open
+- Asked: 2026-12-08
+- Question: ¿En qué versión? Hoy los paquetes no incluyen las licencias de las fuentes incrustadas (OFL: Literata, JetBrains Mono, Big Shoulders Display) ni las de las crates (MIT/Apache), y esas licencias lo exigen. a) los avisos de licencias en la 1.0.7 como arreglo, y la vista «Ayuda» en la 1.1; b) todo en la 1.1
+- Recommendation: a) los avisos de licencias en la 1.0.7, como arreglo, y la vista «Ayuda» en la 1.1 (es un evolutivo)
