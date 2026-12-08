@@ -1361,3 +1361,66 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí
 - Answer: sí
 - Answered: 2026-12-07
+
+## Q-152
+- Refs: Q-66
+- Status: answered
+- Asked: 2026-12-08
+- Question: Monograma (Q-66): a) lo pides ahora en otra sesión de galivelop-image-generator y la 1.0.5 espera a tenerlo; b) la 1.0.5 sale con el provisional «GVT» y el monograma pasa a una versión posterior
+- Recommendation: b: el provisional «GVT» se queda en la 1.0.5; el monograma de verdad (pedido a galivelop-image-generator, que aún no lo tiene) entra en una versión posterior
+- Answer: b
+- Answered: 2026-12-08
+
+## Q-153
+- Refs: T32
+- Status: answered
+- Asked: 2026-12-08
+- Question: Aviso miniNoPuesto: a) es «No se pudo cerrar el Panel de GVTerm (otro mod lo impide): el resumen no se ha puesto.» / en «Couldn't close the GVTerm panel (another mod is blocking it): summary not set.»; b) se quedan los de ahora («El Panel de GVTerm sigue abierto (algo impidió cerrarlo): resumen no puesto.»); c) los redactas tú
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-154
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: ¿Dónde aplico la actualización del flujo 0.10.1 → 0.10.2? a) en version/1.0.5, en un commit propio; b) en una rama nueva desde main (chore/gw-0.10.2) con su propio PR
+- Recommendation: a) en la propia version/1.0.5: va a main con la 1.0.5 y la revisión ya excluye lo copiado del flujo; evita otro PR y el lío del ledger sin commit
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-155
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: ¿Apruebas los cambios que pide la actualización? (1) apply.py --update: 85 archivos del flujo, 2 scripts nuevos (changelog.py, gvsd.py), 2 notas personales (gw-media-content*.md), merge de .claude/gw.json (versión) y de .claude/settings.json (gancho PreToolUse con el matcher ^mcp__.*github.*__|^Bash$, que el modo automático pide permiso para tocar); (2) en AGENTS.md la línea de branchCheck pasa a decir «el check completo» porque tu branchCheck es full (ahora dice, mal, «solo los tests relacionados»); resto de AGENTS.md, CLAUDE.md, REVIEW.md, GLOSSARY.md, bitácora y gw-opt-tokens.md: solo la marca v0.10.2; (3) git config core.hooksPath .githooks (hoy es una ruta absoluta y los worktrees corren los ganchos de otra rama); (4) .gitignore: añadir .claude/worktrees/
+- Recommendation: ok a todo
+- Answer: ok
+- Answered: 2026-12-08
+
+## Q-156
+- Refs: T38
+- Status: answered
+- Asked: 2026-12-08
+- Question: Retro 1.0.5, P1: ¿añado un test en scripts/ que falle si un scripts/test_*.py tiene código después de su bloque __main__?
+- Recommendation: ok
+- Answer: ok
+- Answered: 2026-12-08
+
+## Q-157
+- Refs: T38
+- Status: answered
+- Asked: 2026-12-08
+- Question: Retro 1.0.5, P2: ¿abro T39 en la 1.0.6 para barrer los 3 leves de scripts/check_changelog.py (HEAD separado en pre-push, Cargo.lock sin comparar, workspace_version duplicada)?
+- Recommendation: ok
+- Answer: ok
+- Answered: 2026-12-08
+
+## Q-158
+- Refs: T38
+- Status: answered
+- Asked: 2026-12-08
+- Question: Retro 1.0.5, P3: ¿dejo para Galivelop-workflow que gw-update resuma la actualización (o la lea un subagente) en vez de leer el CHANGELOG, el dry-run y los diffs en la sesión principal?
+- Recommendation: ok
+- Answer: ok
+- Answered: 2026-12-08

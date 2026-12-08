@@ -7,9 +7,13 @@ GITHUB_BASE_REF) y, fuera del CI, de git. Con HEAD separado no hay rama y no se 
 Además, cada fila de la sección de la versión en docs/roadmap.md (`X.Y` para `X.Y.0`; `X.Y.Z` para una de arreglos) marcada como hecha en docs/roadmap.md (última columna que empieza por
 `hecho`) tiene que aparecer, como id de tarea entero (`T1` no casa con `T15`), dentro de la sección `## X.Y.Z` del
 CHANGELOG (hasta el siguiente `## `). Sin docs/roadmap.md, o sin sección de esa versión, solo se exige el título.
+
+En esa misma rama, installer/Cargo.toml (`[workspace.package] version`) y mod/.claude-plugin/plugin.json (`version`)
+tienen que llevar `X.Y.Z`: así el tag `vX.Y.Z` no falla por una versión sin subir. Un archivo que no existe no se exige.
 """
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -17,6 +21,8 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERSION_BRANCH = re.compile(r"version/([0-9]+\.[0-9]+\.[0-9]+)")
+CARGO = "installer/Cargo.toml"
+PLUGIN = "mod/.claude-plugin/plugin.json"
 
 
 class CheckError(Exception):
@@ -73,7 +79,38 @@ def check(root):
     if missing:
         raise CheckError(f"CHANGELOG.md: a `## {version}` le faltan las tareas hechas {', '.join(missing)} de "
                          "docs/roadmap.md; añade una línea por cada una")
-    return f"CHANGELOG.md tiene `## {version}`"
+    wrong = [f"{path} lleva {found}" for path, found in file_versions(root) if found != version]
+    if wrong:
+        raise CheckError(f"la rama {branch} pide la versión {version}, pero {'; '.join(wrong)}; súbela a {version}")
+    return f"CHANGELOG.md tiene `## {version}` y la versión de los archivos casa"
+
+
+def file_versions(root):
+    """(ruta, versión) de installer/Cargo.toml y mod/.claude-plugin/plugin.json, los que existan."""
+    found = []
+    try:
+        with open(os.path.join(root, CARGO), encoding="utf-8") as fh:
+            text = fh.read()
+    except FileNotFoundError:
+        pass
+    else:
+        section = re.search(r"^\[workspace\.package\]\s*$(.*?)(?=^\[|\Z)", text, re.M | re.S)
+        value = re.search(r'^version\s*=\s*"([^"]+)"', section.group(1), re.M) if section else None
+        if not value:
+            raise CheckError(f"{CARGO} no tiene version en [workspace.package]")
+        found.append((CARGO, value.group(1)))
+    try:
+        with open(os.path.join(root, PLUGIN), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except FileNotFoundError:
+        pass
+    except json.JSONDecodeError as exc:
+        raise CheckError(f"{PLUGIN} no es JSON válido: {exc}") from None
+    else:
+        if not isinstance(data, dict) or not isinstance(data.get("version"), str):
+            raise CheckError(f"{PLUGIN} no tiene version")
+        found.append((PLUGIN, data["version"]))
+    return found
 
 
 def roadmap_section(version):

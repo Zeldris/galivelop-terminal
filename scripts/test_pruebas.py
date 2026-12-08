@@ -44,7 +44,7 @@ class Pendientes(unittest.TestCase):
         with open(p.ARCHIVO, encoding="utf-8") as f:
             texto = f.read()
         # Con todas cerradas no queda ninguna abierta: el formato se comprueba con todas las pruebas, también las [x].
-        todas = p.pendientes(texto, " ~!-x")
+        todas = p.pendientes(texto, p.ABIERTAS + "x")
         self.assertTrue(todas, "docs/pruebas-manuales.md no tiene pruebas o cambió de formato")
         self.assertTrue(all(f[2][0].isalpha() for f in todas))
         self.assertTrue(set(p.pendientes(texto)) <= set(todas))

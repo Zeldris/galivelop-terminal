@@ -3,6 +3,13 @@
 Casos límite:
 - installer/target por encima del umbral se vacía; por debajo (o justo en él) no se toca;
 - installer/target con el cerrojo de cargo tomado (flock en otro descriptor) no se toca y se dice;
+- installer/target se aparta con un rename a target.borrando-<pid> antes de borrarlo; si cargo toma el cerrojo justo
+  entonces se devuelve, y si el rename falla se avisa y no se borra; un target que es enlace simbólico no se sigue;
+- una copia target.borrando-<pid> de un proceso muerto (o con pid no numérico) se borra; la de un proceso vivo no;
+- raiz_principal desde un worktree da la raíz del repo principal; sin git, o si allí no está scripts/limpiar.py
+  (submódulo, repo bare), da la misma raíz;
+- los hard links cuentan una vez; los archivos de los tests no son comprimibles y pasan el umbral por varios bloques;
+- la ruta del script en ExecStart= se cita (espacios, `%`);
 - /tmp/gw-* viejo se borra y reciente no; uno viejo con un archivo reciente dentro tampoco (cuenta el contenido);
 - /tmp/gw-* de otro usuario no se toca; una FIFO vieja se borra sin abrirla; un enlace simbólico no se sigue;
 - scratchpads de más de 7 días se borran (hijos de s/ y carpetas de sesión dentro de cada proyecto), los recientes
@@ -33,12 +40,13 @@ import limpiar  # noqa: E402
 
 AHORA = 2_000_000_000.0
 DIA = 86400
+GRANDE = 64 * 1024  # varios bloques por encima del umbral de 1000 de los tests, aunque el sistema de archivos agrupe
 
 
 def escribir(ruta, tamano=10, edad=0.0):
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     with open(ruta, "wb") as fh:
-        fh.write(b"x" * tamano)
+        fh.write(os.urandom(tamano))  # no comprimible: en ZFS o con compresión ocupa bloques de verdad
     envejecer(ruta, edad)
 
 
@@ -92,7 +100,7 @@ class Target(Base):
         os.makedirs(os.path.join(self.target, "debug"))
 
     def test_por_encima_del_umbral_se_vacia(self):
-        escribir(os.path.join(self.target, "debug", "grande"), 2000)
+        escribir(os.path.join(self.target, "debug", "grande"), GRANDE)
         texto = self.limpiar()
         self.assertFalse(os.path.exists(os.path.join(self.target, "debug", "grande")))
         self.assertIn("installer/target", texto)
@@ -105,7 +113,7 @@ class Target(Base):
         self.assertNotIn("installer/target", texto)
 
     def test_con_el_cerrojo_tomado_no_se_toca(self):
-        escribir(os.path.join(self.target, "debug", "grande"), 2000)
+        escribir(os.path.join(self.target, "debug", "grande"), GRANDE)
         cerrojo = os.path.join(self.target, "debug", ".cargo-lock")
         escribir(cerrojo, 0)
         fd = os.open(cerrojo, os.O_RDWR)
@@ -117,13 +125,13 @@ class Target(Base):
         self.assertIn("no se toca", texto)
 
     def test_con_el_cerrojo_libre_se_vacia(self):
-        escribir(os.path.join(self.target, "debug", "grande"), 2000)
+        escribir(os.path.join(self.target, "debug", "grande"), GRANDE)
         escribir(os.path.join(self.target, "release", ".cargo-lock"), 0)
         self.limpiar()
         self.assertFalse(os.path.exists(os.path.join(self.target, "debug", "grande")))
 
     def test_se_aparta_con_un_rename_antes_de_borrar(self):
-        escribir(os.path.join(self.target, "debug", "grande"), 2000)
+        escribir(os.path.join(self.target, "debug", "grande"), GRANDE)
         visto = []
         original = limpiar.Limpieza.borrar
 
@@ -139,7 +147,7 @@ class Target(Base):
         self.assertFalse(os.path.lexists(copia))
 
     def test_cerrojo_tomado_tras_el_rename_se_devuelve(self):
-        escribir(os.path.join(self.target, "debug", "grande"), 2000)
+        escribir(os.path.join(self.target, "debug", "grande"), GRANDE)
         cerrojo = os.path.join(self.target, "debug", ".cargo-lock")
         escribir(cerrojo, 0)
         original = os.rename
@@ -160,7 +168,7 @@ class Target(Base):
         self.assertIn("se devuelve y no se toca", texto)
 
     def test_si_no_se_puede_apartar_avisa_y_no_borra(self):
-        escribir(os.path.join(self.target, "debug", "grande"), 2000)
+        escribir(os.path.join(self.target, "debug", "grande"), GRANDE)
         original = os.rename
 
         def falla(origen, destino):
@@ -173,18 +181,38 @@ class Target(Base):
         self.assertIn("no se puede apartar", texto)
         self.assertIn("Permission denied", texto)
 
+    def pid_muerto(self):
+        hijo = subprocess.Popen([sys.executable, "-c", "pass"])
+        hijo.wait()
+        return hijo.pid
+
+    def test_copia_de_un_proceso_vivo_no_se_borra(self):
+        viva = os.path.join(self.raiz, "installer", f"target.borrando-{os.getpid()}")
+        escribir(os.path.join(viva, "debug", "x"), 10)
+        texto = self.limpiar(umbral=1 << 30)
+        self.assertTrue(os.path.lexists(viva), "se borró la copia de un proceso que sigue vivo")
+        self.assertNotIn("target.borrando", texto)
+
+    def test_copia_con_pid_no_numerico_se_borra(self):
+        rara = os.path.join(self.raiz, "installer", "target.borrando-abc")
+        escribir(os.path.join(rara, "debug", "x"), 10)
+        texto = self.limpiar(umbral=1 << 30)
+        self.assertFalse(os.path.lexists(rara))
+        self.assertIn("installer/target.borrando-abc", texto)
+
     def test_copia_huerfana_se_borra(self):
-        huerfana = os.path.join(self.raiz, "installer", "target.borrando-99999")
+        muerto = self.pid_muerto()
+        huerfana = os.path.join(self.raiz, "installer", f"target.borrando-{muerto}")
         escribir(os.path.join(huerfana, "debug", "x"), 10)
         escribir(os.path.join(self.target, "debug", "chico"), 10)
         texto = self.limpiar(umbral=1 << 20)
         self.assertFalse(os.path.lexists(huerfana))
-        self.assertIn("installer/target.borrando-99999", texto)
+        self.assertIn(f"installer/target.borrando-{muerto}", texto)
         self.assertTrue(os.path.exists(os.path.join(self.target, "debug", "chico")))
 
     def test_target_enlace_simbolico_no_se_sigue(self):
         fuera = os.path.join(self.base, "fuera")
-        escribir(os.path.join(fuera, "debug", "grande"), 2000)
+        escribir(os.path.join(fuera, "debug", "grande"), GRANDE)
         os.rmdir(os.path.join(self.target, "debug"))
         os.rmdir(self.target)
         os.symlink(fuera, self.target)
@@ -193,7 +221,7 @@ class Target(Base):
         self.assertTrue(os.path.islink(self.target))
 
     def test_simular_no_lo_vacia(self):
-        escribir(os.path.join(self.target, "debug", "grande"), 2000)
+        escribir(os.path.join(self.target, "debug", "grande"), GRANDE)
         texto = self.limpiar(simular=True)
         self.assertTrue(os.path.exists(os.path.join(self.target, "debug", "grande")))
         self.assertIn("installer/target", texto)
@@ -418,7 +446,12 @@ class GitReal(Base):
 
     def test_raiz_principal_desde_un_worktree(self):
         otro = self.repo()
+        escribir(os.path.join(self.raiz, "scripts", "limpiar.py"), 0)
         self.assertEqual(os.path.realpath(limpiar.raiz_principal(otro, limpiar.correr)), os.path.realpath(self.raiz))
+
+    def test_raiz_principal_sin_el_script_da_la_misma(self):
+        otro = self.repo()  # como un submódulo o un repo bare: en <common-dir>/.. no está scripts/limpiar.py
+        self.assertEqual(limpiar.raiz_principal(otro, limpiar.correr), otro)
 
     def test_raiz_principal_sin_git_da_la_misma(self):
         self.assertEqual(limpiar.raiz_principal(self.tmp, limpiar.correr), self.tmp)

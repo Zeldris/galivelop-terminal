@@ -447,7 +447,7 @@ test('T32 f: si algo ataja el cierre del Panel, el mini no se pone y se dice', a
   await m.preparar()
   await m.orden('')
   m.negarCierre()
-  expect((await m.orden('mini')).text).toContain('sigue abierto')
+  expect((await m.orden('mini')).text).toContain('No se pudo cerrar el Panel')
   expect([m.abierto(), await hayMini($)]).toEqual([true, false])
 })
 

@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.1 -->
+<!-- galivelop-workflow v0.10.2 -->
 # gw-opt-tokens — notas del proyecto
 
 Las lee la skill `gw-opt-tokens` antes de proponer nada, y se actualizan cuando la persona aprueba un cambio. El flujo
@@ -68,3 +68,6 @@ las crea una vez; desde entonces son del proyecto.
   medio 86k, 5,17 M; subagentes 4 (82 llamadas, Sonnet), 3,54 M; total 8,7 M de entrada.
 - 2026-12-07, pruebas y cierre de la 1.0.3 (H14 y T35, fase 1): principal 84 llamadas, contexto medio 92k, 7,75 M;
   subagentes 2 (12 llamadas, Sonnet), 0,3 M. ~12 llamadas (~1 M) en turnos extra para esperar el CI (P2, al flujo).
+- 2026-12-08, T38 y flujo 0.10.2 de la 1.0.5 (antes del `/clear` de la fase 1): principal 35 llamadas (Opus), contexto
+  medio 73k, 2,56 M; fase 1 con un `gw-reviewer`, 45k. Leer el repo del flujo en la principal durante `gw-update`
+  arrastró ~170k (propuesto al flujo, retro de la 1.0.5, P3).

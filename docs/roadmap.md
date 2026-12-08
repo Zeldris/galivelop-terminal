@@ -115,7 +115,13 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T38 | Barrido de `scripts/limpiar.py`: los leves de la revisión de bloque de T37 en `pending.md` (`raiz_principal` en submódulo o repo bare, huérfanas con su proceso vivo, `ABIERTAS` repetida en `test_pruebas.py`, `tamano` sin bloques de directorio, «Casos límite» de `test_limpiar.py`, tests de umbral con `st_blocks`); la persona elige cuáles entran (retro de la 1.0.4, R2) | pendiente |
+| T38 | Barrido de `scripts/limpiar.py`: los leves de la revisión de bloque de T37 en `pending.md` (`raiz_principal` en submódulo o repo bare, huérfanas con su proceso vivo, `ABIERTAS` repetida en `test_pruebas.py`, `tamano` sin bloques de directorio, «Casos límite» de `test_limpiar.py`, tests de umbral con `st_blocks`); la persona elige cuáles entran (retro de la 1.0.4, R2) | hecho (2026-12-08) |
+
+## `1.0.6` — Arreglos de la 1.0.5
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T39 | Barrido de `scripts/check_changelog.py`: el `pre-push` con HEAD separado mira la rama local y no la de destino (T4), `installer/Cargo.lock` sin comparar con la versión de la rama, `workspace_version` duplicada con `scripts/check_tag_version.py` (retro de la 1.0.5, Q-157) | pendiente |
 
 ## `1.1` — Barrido del Instalador
 
