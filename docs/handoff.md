@@ -11,7 +11,7 @@
 | **Rama** | `version/1.0.6` (desde `main` con la 1.0.5, `0c0d045`) |
 | **Fase / tarea** | 1.0.6 — Arreglos de la 1.0.5: T39 hecha y revisada (bloque: 1 medio y 1 leve de `check_changelog.py` arreglados, 3 leves a `pending.md`). T41 (P-wttvg0, `grun status --json`) en la 1.1. T40 (recursos de marca del Instalador) pasa a la 1.0.7 (Q-163, 2026-12-08): sección «Recursos» en `docs/marca.md` hecha; espera la Entrega de P-pjh5mp de galivelop-image-generator (solo ack). Cierre de la 1.0.6: fase 1 sin nada nuevo desde `aaa0cfc` (solo documentos). P-h0qgvs al flujo abierta. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24 |
 | **Último punto estable** | 1.0.5 en `main` (PR #36, `0c0d045`, fusionado con confirmación de la persona el 2026-12-08 y CI en verde), tag `v1.0.5` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
-| **Siguiente paso** | Fase 2 de la 1.0.6: `gw-opt-tokens` y retro, presentadas a la persona; luego fase 3 (`reviewed.sh`) y PR a `main`. T40, en la 1.0.7 cuando llegue la Entrega de P-pjh5mp (`gvsd show P-pjh5mp`) |
+| **Siguiente paso** | Fase 2 de la 1.0.6: gw-opt-tokens hecha (P1 a la retro para el flujo, P2 y P4 en `.claude/gw/gw-opt-tokens.md`); retro `docs/records/retro-2026-12-08-version-1.0.6.md` presentada, falta la decisión de la persona (P1 = T42, P2-P5 al flujo); luego fase 3 (`reviewed.sh`) y PR a `main`. T40, en la 1.0.7 cuando llegue la Entrega de P-pjh5mp (`gvsd show P-pjh5mp`) |
 | **Check** | 1.0.5: CI en verde en el PR #36 (`95895c3`) y en `main` (`0c0d045`); `paquetes.yml` del tag `v1.0.5` en verde |
 
 ## Para la próxima publicación
