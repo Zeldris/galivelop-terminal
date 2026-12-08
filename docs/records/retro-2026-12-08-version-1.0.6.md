@@ -1,6 +1,6 @@
 # Retro de la 1.0.6 (T39 y T40 a medias)
 
-**Estado:** pendiente de la persona.
+**Estado:** aprobada (2026-12-08, la persona sigue las recomendaciones): P1 aplicada (T42 en la 1.0.7 del roadmap); P2 a P5 aprobadas y dejadas para el flujo en «For Galivelop-workflow».
 
 ## Qué pasó
 
