@@ -1400,21 +1400,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-156
 - Refs: T38
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: Retro 1.0.5, P1: ¿añado un test en scripts/ que falle si un scripts/test_*.py tiene código después de su bloque __main__?
 - Recommendation: ok
+- Answer: ok
+- Answered: 2026-12-08
 
 ## Q-157
 - Refs: T38
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: Retro 1.0.5, P2: ¿abro T39 en la 1.0.6 para barrer los 3 leves de scripts/check_changelog.py (HEAD separado en pre-push, Cargo.lock sin comparar, workspace_version duplicada)?
 - Recommendation: ok
+- Answer: ok
+- Answered: 2026-12-08
 
 ## Q-158
 - Refs: T38
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: Retro 1.0.5, P3: ¿dejo para Galivelop-workflow que gw-update resuma la actualización (o la lea un subagente) en vez de leer el CHANGELOG, el dry-run y los diffs en la sesión principal?
 - Recommendation: ok
+- Answer: ok
+- Answered: 2026-12-08

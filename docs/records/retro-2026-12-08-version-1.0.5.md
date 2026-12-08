@@ -1,6 +1,6 @@
 # Retro de la 1.0.5 (T38 y flujo 0.10.2)
 
-**Estado:** pendiente de la persona.
+**Estado:** aprobada y aplicada (2026-12-08, Q-156 a Q-158 ok): P1 aplicada (`scripts/test_main_al_final.py`), P2 aplicada (T39 en la 1.0.6 del roadmap), P3 aprobada y dejada para el flujo en «For Galivelop-workflow». Además, la persona pidió activar GVSDealer: `gvsd` 0.1.0 instalado con `uv tool install` y `gvsd.enabled: true` en `.claude/gw.json`.
 
 ## Qué pasó
 
