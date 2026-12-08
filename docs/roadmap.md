@@ -121,7 +121,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T39 | Barrido de `scripts/check_changelog.py`: el `pre-push` con HEAD separado mira la rama local y no la de destino (T4), `installer/Cargo.lock` sin comparar con la versión de la rama, `workspace_version` duplicada con `scripts/check_tag_version.py` (retro de la 1.0.5, Q-157) | pendiente |
+| T39 | Barrido de `scripts/check_changelog.py`: el `pre-push` con HEAD separado mira la rama local y no la de destino (T4), `installer/Cargo.lock` sin comparar con la versión de la rama, `workspace_version` duplicada con `scripts/check_tag_version.py` (retro de la 1.0.5, Q-157) | hecho (2026-12-08) |
 | T40 | Recursos de marca del Instalador: sección «Recursos» en `docs/marca.md` (piezas, formatos y quién las hace) y Petición con gvsd a galivelop-image-generator (Q-159 a Q-161) | pendiente |
 
 ## `1.1` — Barrido del Instalador

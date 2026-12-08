@@ -2,7 +2,7 @@
 
 Casos límite:
 - rama actual en local (version/X.Y.0 y otras);
-- HEAD separado: no hay rama, pasa;
+- HEAD separado: sin rama de versión que lo apunte pasa; con una, se exige su entrada; con varias, falla;
 - GIT_DIR heredado de un gancho: manda la carpeta que se comprueba;
 - GitHub Actions, push: GITHUB_REF_NAME (una etiqueta no es una rama);
 - GitHub Actions, pull_request: GITHUB_HEAD_REF y GITHUB_BASE_REF; solo cuenta el PR de version/X.Y.0 a main,
@@ -98,6 +98,43 @@ class LocalBranch(Base):
 
     def test_detached_head_passes(self):
         self.repo("version/0.1.0")
+        self.changelog(WITHOUT_ENTRY)
+        self.git("checkout", "-q", "--detach")
+        self.git("commit", "-q", "--allow-empty", "-m", "y")  # ninguna rama apunta ya a HEAD
+        self.assert_passes()
+
+    def test_detached_head_on_version_branch_is_enforced(self):
+        self.repo("version/0.1.0")
+        self.changelog(WITHOUT_ENTRY)
+        self.git("checkout", "-q", "--detach")
+        self.assert_missing("0.1.0")
+
+    def test_detached_head_in_linked_worktree_is_enforced(self):
+        self.repo("version/0.1.0")
+        other = tempfile.TemporaryDirectory()
+        self.addCleanup(other.cleanup)
+        wt = os.path.join(other.name, "wt")
+        self.git("worktree", "add", "-q", "--detach", wt)
+        with open(os.path.join(wt, "CHANGELOG.md"), "w", encoding="utf-8") as fh:
+            fh.write(WITHOUT_ENTRY)
+        r = subprocess.run([sys.executable, SCRIPT, "--root", wt], capture_output=True, text=True, env=clean_env())
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("falta el título `## 0.1.0`", r.stderr)
+
+    def test_detached_head_with_several_version_branches_fails(self):
+        self.repo("version/0.1.0")
+        self.git("branch", "version/0.2.0")
+        self.changelog(WITH_ENTRY)
+        self.git("checkout", "-q", "--detach")
+        r = self.run_check()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("varias ramas de versión (", r.stderr)
+        self.assertIn("version/0.1.0", r.stderr)
+        self.assertIn("version/0.2.0", r.stderr)
+
+    def test_detached_head_on_other_branch_passes(self):
+        self.repo("main")
+        self.git("branch", "agent/T4-x")
         self.changelog(WITHOUT_ENTRY)
         self.git("checkout", "-q", "--detach")
         self.assert_passes()
@@ -323,6 +360,23 @@ class FileVersions(Base):
     def test_plugin_without_version_fails(self):
         self.write("mod/.claude-plugin/plugin.json", '{"name": "gvterm"}')
         self.assert_fails("plugin.json no tiene version")
+
+    LOCK = '# lock\nversion = 4\n\n[[package]]\nname = "serde"\nversion = "1.0.0"\nsource = "registry+x"\n\n' \
+           '[[package]]\nname = "gvterm"\nversion = "{}"\n\n[[package]]\nname = "gvterm-nucleo"\nversion = "{}"\n'
+
+    def test_old_lock_version_fails(self):
+        self.files()
+        self.write("installer/Cargo.lock", self.LOCK.format("0.1.0", "0.0.9"))
+        self.assert_fails("installer/Cargo.lock (gvterm-nucleo) lleva 0.0.9")
+
+    def test_matching_lock_passes_and_ignores_registry_packages(self):
+        self.files()
+        self.write("installer/Cargo.lock", self.LOCK.format("0.1.0", "0.1.0"))
+        self.assert_passes()
+
+    def test_lock_without_own_packages_fails(self):
+        self.write("installer/Cargo.lock", '[[package]]\nname = "a"\nversion = "1.0.0"\nsource = "registry+x"\n')
+        self.assert_fails("no tiene ningún paquete propio")
 
     def test_other_branch_ignores_versions(self):
         self.files(cargo="0.0.9", plugin="0.0.9")

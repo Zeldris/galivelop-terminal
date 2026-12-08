@@ -2,14 +2,18 @@
 """Falla si en una rama `version/X.Y.Z`, o en su PR a la rama protegida, falta `## X.Y.Z` en CHANGELOG.md.
 
 La rama sale de las variables de GitHub Actions (push: GITHUB_REF_NAME; pull_request: GITHUB_HEAD_REF y
-GITHUB_BASE_REF) y, fuera del CI, de git. Con HEAD separado no hay rama y no se exige nada.
+GITHUB_BASE_REF) y, fuera del CI, de git. Con HEAD separado (el `pre-push` comprueba en un worktree así) se busca
+entre las ramas locales `version/*` la que apunta a HEAD: una sola es la rama; ninguna, no se exige nada; varias, el
+commit es ambiguo y falla.
 
 Además, cada fila de la sección de la versión en docs/roadmap.md (`X.Y` para `X.Y.0`; `X.Y.Z` para una de arreglos) marcada como hecha en docs/roadmap.md (última columna que empieza por
 `hecho`) tiene que aparecer, como id de tarea entero (`T1` no casa con `T15`), dentro de la sección `## X.Y.Z` del
 CHANGELOG (hasta el siguiente `## `). Sin docs/roadmap.md, o sin sección de esa versión, solo se exige el título.
 
-En esa misma rama, installer/Cargo.toml (`[workspace.package] version`) y mod/.claude-plugin/plugin.json (`version`)
-tienen que llevar `X.Y.Z`: así el tag `vX.Y.Z` no falla por una versión sin subir. Un archivo que no existe no se exige.
+En esa misma rama, installer/Cargo.toml (`[workspace.package] version`), mod/.claude-plugin/plugin.json (`version`) y
+los paquetes propios (sin `source`) de installer/Cargo.lock tienen que llevar `X.Y.Z`: así el tag `vX.Y.Z` no falla
+por una versión sin subir ni por un lock sin subir (`paquetes.yml` compila con `--locked`). Un archivo que no existe no
+se exige.
 """
 
 import argparse
@@ -19,9 +23,13 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from check_tag_version import CheckError as TagCheckError, workspace_version  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERSION_BRANCH = re.compile(r"version/([0-9]+\.[0-9]+\.[0-9]+)")
 CARGO = "installer/Cargo.toml"
+LOCK = "installer/Cargo.lock"
 PLUGIN = "mod/.claude-plugin/plugin.json"
 
 
@@ -54,8 +62,21 @@ def current_branch(root):
     if r.returncode == 0:
         return r.stdout.strip()
     if r.returncode == 1:  # HEAD separado
-        return None
+        return detached_branch(root)
     raise CheckError(f"no se puede leer la rama de {root}: {r.stderr.strip()}")
+
+
+def detached_branch(root):
+    """Con HEAD separado, la única rama local `version/*` que apunta a HEAD; None si no hay ninguna."""
+    r = run(["git", "-C", root, "for-each-ref", "--points-at", "HEAD", "--format=%(refname:short)",
+             "refs/heads/version/"])
+    if r.returncode != 0:
+        raise CheckError(f"no se pueden leer las ramas de {root}: {r.stderr.strip()}")
+    names = r.stdout.split()
+    if len(names) > 1:
+        raise CheckError(f"HEAD separado en {root} y lo apuntan varias ramas de versión ({', '.join(names)}); "
+                         "el commit es ambiguo: comprueba desde una de ellas")
+    return names[0] if names else None
 
 
 def check(root):
@@ -86,7 +107,7 @@ def check(root):
 
 
 def file_versions(root):
-    """(ruta, versión) de installer/Cargo.toml y mod/.claude-plugin/plugin.json, los que existan."""
+    """(ruta, versión) de installer/Cargo.toml, installer/Cargo.lock (paquetes propios) y plugin.json, los que existan."""
     found = []
     try:
         with open(os.path.join(root, CARGO), encoding="utf-8") as fh:
@@ -94,11 +115,23 @@ def file_versions(root):
     except FileNotFoundError:
         pass
     else:
-        section = re.search(r"^\[workspace\.package\]\s*$(.*?)(?=^\[|\Z)", text, re.M | re.S)
-        value = re.search(r'^version\s*=\s*"([^"]+)"', section.group(1), re.M) if section else None
-        if not value:
-            raise CheckError(f"{CARGO} no tiene version en [workspace.package]")
-        found.append((CARGO, value.group(1)))
+        try:
+            version = workspace_version(text)
+        except TagCheckError as exc:
+            raise CheckError(str(exc)) from None
+        found.append((CARGO, version))
+    try:
+        with open(os.path.join(root, LOCK), encoding="utf-8") as fh:
+            lock = fh.read()
+    except FileNotFoundError:
+        pass
+    else:
+        own = [(m.group(1), m.group(2)) for block in re.split(r"^\[\[package\]\]\s*$", lock, flags=re.M)[1:]
+               if not re.search(r"^source\s*=", block, re.M)
+               and (m := re.search(r'^name\s*=\s*"([^"]+)"\s*\nversion\s*=\s*"([^"]+)"', block, re.M))]
+        if not own:
+            raise CheckError(f"{LOCK} no tiene ningún paquete propio (sin source)")
+        found.extend((f"{LOCK} ({name})", ver) for name, ver in own)
     try:
         with open(os.path.join(root, PLUGIN), encoding="utf-8") as fh:
             data = json.load(fh)
