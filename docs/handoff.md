@@ -11,7 +11,7 @@
 | **Rama** | `version/1.0.5` (desde `main` con la 1.0.4, `f1bc3b5`) |
 | **Fase / tarea** | 1.0.5 — T38 hecha (leves de `scripts/limpiar.py`; `check_changelog.py` compara la versión de `installer/Cargo.toml` y `mod/.claude-plugin/plugin.json` con la rama; versión en 1.0.5); Q-152: la 1.0.5 sale con el monograma provisional; Q-153: texto nuevo de `miniNoPuesto` (es/en) aplicado. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24 |
 | **Último punto estable** | 1.0.4 en `main` (PR #34, `c67ee72`, y PR #35 con la versión, `f1bc3b5`, fusionados con confirmación de la persona el 2026-12-08 y CI en verde), tag `v1.0.4` y release publicada (AppImage, deb, exe y `SHA256SUMS`). El primer tag `v1.0.4` falló porque la versión seguía en 1.0.3 y se borró sin publicar nada |
-| **Siguiente paso** | Fase 1 hecha (revisión del diff contra `origin/main`: 1 media arreglada, `__main__` de `test_check_changelog.py` al final; 3 leves a `pending.md`). Falta la fase 2 (`gw-opt-tokens` y retro presentadas a la persona) y la 3 (`reviewed.sh`, PR a `main`) |
+| **Siguiente paso** | Fase 1 hecha (1 media arreglada en `46eb8f2`; 3 leves a `pending.md`). Fase 2: `gw-opt-tokens` y retro escritas (`docs/records/retro-2026-12-08-version-1.0.5.md`) y presentadas; esperan la respuesta de la persona a Q-156 a Q-158. Luego: apuntar la decisión en el `**Estado:**`, aplicar lo aprobado y fase 3 (`reviewed.sh`, PR a `main`) |
 | **Check** | T38: `unittest discover -s scripts` (123 OK), `cargo metadata --locked` OK, `check_changelog.py` y `claude plugin validate .` en verde en local. 1.0.4: CI en verde en los PR #34 y #35 |
 
 ## Para la próxima publicación
