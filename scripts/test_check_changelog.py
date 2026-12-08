@@ -267,8 +267,6 @@ class DoneTasks(Base):
         self.assert_passes(**self.ENV)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 CARGO_TOML = '[workspace]\nmembers = ["app"]\n\n[workspace.package]\nversion = "{}"\nedition = "2024"\n\n[x]\nversion = "9.9.9"\n'
@@ -330,3 +328,7 @@ class FileVersions(Base):
         self.files(cargo="0.0.9", plugin="0.0.9")
         self.git("symbolic-ref", "HEAD", "refs/heads/main")
         self.assert_passes()
+
+
+if __name__ == "__main__":
+    unittest.main()
