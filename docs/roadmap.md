@@ -122,7 +122,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | Id | Tarea | Estado |
 |---|---|---|
 | T39 | Barrido de `scripts/check_changelog.py`: el `pre-push` con HEAD separado mira la rama local y no la de destino (T4), `installer/Cargo.lock` sin comparar con la versión de la rama, `workspace_version` duplicada con `scripts/check_tag_version.py` (retro de la 1.0.5, Q-157) | hecho (2026-12-08) |
-| T40 | Recursos de marca del Instalador: sección «Recursos» en `docs/marca.md` (piezas, formatos y quién las hace) y Petición con gvsd a galivelop-image-generator (Q-159 a Q-161) | pendiente |
+
+## `1.0.7` — Recursos de marca del Instalador
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T40 | Recursos de marca del Instalador: sección «Recursos» en `docs/marca.md` (piezas, formatos y quién las hace) y Petición con gvsd a galivelop-image-generator (Q-159 a Q-161); falta copiar las piezas de la Entrega de P-pjh5mp a `installer/app/iconos/` y comprobarlas en el paquete de cada sistema (pasada de la 1.0.6 por Q-163) | pendiente |
 
 ## `1.1` — Barrido del Instalador
 

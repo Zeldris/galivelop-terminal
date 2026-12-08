@@ -1463,7 +1463,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-163
 - Refs: T40
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: P-pjh5mp sigue solo con ack de galivelop-image-generator. ¿a) T40 a la 1.0.7 y cerrar la 1.0.6 ya, o b) esperar la Entrega con la 1.0.6 abierta?
 - Recommendation: a) pasar T40 a la 1.0.7 y cerrar ya la 1.0.6 (revisión, retro, PR); la 1.0.6 solo trae T39 y la Entrega sigue en ack
+- Answer: a
+- Answered: 2026-12-08

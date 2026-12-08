@@ -2,7 +2,7 @@
 
 Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
 
-## 1.0.6 — Arreglos de la 1.0.5 (en curso)
+## 1.0.6 — Arreglos de la 1.0.5
 
 - La versión sube a 1.0.6.
 - `scripts/check_changelog.py` exige la entrada también con HEAD separado (el `pre-push`) si una única rama local
