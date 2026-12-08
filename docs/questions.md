@@ -1472,7 +1472,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-164
 - Refs: T40
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: T40 está bloqueada: P-pjh5mp solo tiene el acuse de recibo, sin Entrega, y es la única tarea abierta de la 1.0.7. ¿Qué hacemos? a) esperar a la Entrega; b) cerrar la 1.0.7 solo con T42 (a main) y pasar T40 a la 1.0.8; c) empezar la 1.1 (T27, T28 o T41) en una rama aparte mientras llega
 - Recommendation: a) esperar: galivelop-image-generator está con su PR #39 (nota-090) y la Petición es de hoy; mientras, nada en la rama
+- Answer: a
+- Answered: 2026-12-08
