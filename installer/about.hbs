@@ -1,0 +1,23 @@
+Licencias de terceros de las crates de Galivelop Terminal (gvterm)
+===================================================================
+
+Generado con cargo-about al empaquetar; no se edita a mano
+
+Resumen
+-------
+{{#each overview}}
+- {{{name}}} ({{count}} crates)
+{{/each}}
+
+{{#each licenses}}
+================================================================================
+{{{name}}}
+
+Usada por:
+{{#each used_by}}
+- {{crate.name}} {{crate.version}}{{#if crate.repository}} ({{crate.repository}}){{/if}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}

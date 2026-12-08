@@ -69,6 +69,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev libfreetype-dev libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev libegl1-mesa-dev
       - name: cargo-packager
         run: cargo install cargo-packager --version =0.11.8 --locked
+      - name: Licencias de las crates (T43, Q-168)
+        # cargo-about 0.9.3 (la última estable el 2026-12-08; `--features cli` lo pide su binario) genera
+        # app/licencias/Terceros-crates.txt con installer/about.toml: no se guarda en el repo y entra en el paquete por
+        # `resources` de app/Cargo.toml. La misma orden que scripts/licencias_terceros.py.
+        working-directory: installer
+        run: |
+          cargo install cargo-about --version =0.9.3 --locked --features cli
+          cargo about generate --locked --workspace -c about.toml about.hbs -o app/licencias/Terceros-crates.txt
+          test -s app/licencias/Terceros-crates.txt
       - name: Binario de la aplicación
         working-directory: installer
         run: cargo build --release --locked -p gvterm
@@ -126,6 +135,15 @@ jobs:
           save-if: ${{ github.ref_type != 'tag' }}
       - name: cargo-packager
         run: cargo install cargo-packager --version =0.11.8 --locked
+      - name: Licencias de las crates (T43, Q-168)
+        # cargo-about 0.9.3 (la última estable el 2026-12-08; `--features cli` lo pide su binario) genera
+        # app/licencias/Terceros-crates.txt con installer/about.toml: no se guarda en el repo y entra en el paquete por
+        # `resources` de app/Cargo.toml. La misma orden que scripts/licencias_terceros.py.
+        working-directory: installer
+        run: |
+          cargo install cargo-about --version =0.9.3 --locked --features cli
+          cargo about generate --locked --workspace -c about.toml about.hbs -o app/licencias/Terceros-crates.txt
+          test -s app/licencias/Terceros-crates.txt
       - name: Binario de la aplicación
         working-directory: installer
         run: cargo build --release --locked -p gvterm

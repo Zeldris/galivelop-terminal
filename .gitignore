@@ -18,3 +18,6 @@ __pycache__/
 __pycache__/
 
 .claude/worktrees/
+
+# Generado al empaquetar (T43, Q-168): scripts/licencias_terceros.py en local, paquetes.yml en el CI
+installer/app/licencias/Terceros-crates.txt

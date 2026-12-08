@@ -401,7 +401,9 @@ test('un refresco no espera al sondeo: los ganchos no se frenan con un servidor 
   let liberar!: () => void
   const lento = new Promise<void>(r => { liberar = r })
   const m = montar($, on, { ':11434/api/ps': OLLAMA }, {}, lento)
-  const fin = await Promise.race([m.turno().then(() => 'hecho'), new Promise(r => setTimeout(() => r('colgado'), 300))])
+  // El fallo que se busca es un gancho colgado para siempre (el sondeo no se libera hasta después): basta un plazo
+  // amplio. Con 300 ms fallaba a veces sin fallo, por lo que tarda el primer turn.complete de un arnés nuevo (T45).
+  const fin = await Promise.race([m.turno().then(() => 'hecho'), new Promise(r => setTimeout(() => r('colgado'), 4000))])
   liberar()
   expect(fin).toBe('hecho')
 })

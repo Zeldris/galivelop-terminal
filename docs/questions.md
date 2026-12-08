@@ -1505,3 +1505,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) los avisos de licencias en la 1.0.7, como arreglo, y la vista «Ayuda» en la 1.1 (es un evolutivo)
 - Answer: a
 - Answered: 2026-12-08
+
+## Q-168
+- Refs: T43
+- Status: answered
+- Asked: 2026-12-08
+- Question: El pre-push rechaza Terceros-crates.txt (T43) por las 122 direcciones de correo de los avisos de copyright de terceros (expat y otros), que no se pueden quitar. ¿Cómo seguimos? a) no guardarlo en el repo: paquetes.yml instala cargo-about y lo genera antes de empaquetar (sin test de huella); b) añadir esas direcciones a privateCheck.allowEmails de .claude/gw.json y mantenerlas al regenerar. En los dos casos se rehacen los 6 commits sin subir (reset --soft a 08e1e8f y 3 commits nuevos)
+- Recommendation: a) generarlo al empaquetar: ninguna dirección en el repo y nunca desfasado
+- Answer: a
+- Answered: 2026-12-08
