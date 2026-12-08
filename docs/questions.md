@@ -1424,3 +1424,48 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: ok
 - Answer: ok
 - Answered: 2026-12-08
+
+## Q-159
+- Refs: T40
+- Status: answered
+- Asked: 2026-12-08
+- Question: Recursos de marca del Instalador: ¿qué piezas lleva la nueva sección de docs/marca.md?
+- Recommendation: a) Monograma GVT (el 59 aprobado el 2026-12-05) en dos SVG: una tinta con currentColor para la cabecera y la banda, y cuadrado índigo vivo #6C5CE7 con chaflán 28/128 para el icono; PNG 16, 24, 32, 48, 64, 128, 256 y 512; .ico de 16 a 256; BMP de 24 bits para el NSIS (cabecera 150×57 y lateral 164×314); imagen social de GitHub 1280×640. Las capturas las hace este repo.
+- Answer: ok
+- Answered: 2026-12-08
+
+## Q-160
+- Refs: T40
+- Status: answered
+- Asked: 2026-12-08
+- Question: ¿El Instalador (o el Mod) lleva voces o sonidos?
+- Recommendation: b) Sin audio: el Instalador no suena (carácter sereno, nada se mueve) y voice-generator no tiene sonidos de interfaz hasta su F7. Se apunta «sin audio» en la marca y se reabre si hay vídeo de presentación con locución.
+- Answer: ok
+- Answered: 2026-12-08
+
+## Q-161
+- Refs: T40
+- Status: answered
+- Asked: 2026-12-08
+- Question: ¿A qué repos se piden los recursos con gvsd?
+- Recommendation: c) Una sola Petición, tipo activo, a galivelop-image-generator con todo el paquete. Portal no: ya tiene el monograma y la OG de Terminal. Voice-generator no, por la 2.
+- Answer: ok
+- Answered: 2026-12-08
+
+## Q-162
+- Refs: P-wttvg0
+- Status: answered
+- Asked: 2026-12-08
+- Question: Petición P-wttvg0 de galivelop-runtime: que la Tabla de trabajo lea también `grun status --json` (quién tiene GPU/CPU, quién espera, aviso `ollama_without_gpu`) para decir por qué espera un modelo de IA local. Dice que T23 está «hecha como diseño», pero T23 ya está implementada (0.3). a) aceptar con una fila nueva en la 1.1.0; b) aceptar y hacerlo en la 1.0.6; c) rechazar
+- Recommendation: a) aceptar y entregar solo una fila nueva del roadmap en la 1.1.0 (evolutivo, no arreglo); cuesta un commit de docs ahora y la implementación después, en mod/hooks/register.tsx
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-163
+- Refs: T40
+- Status: answered
+- Asked: 2026-12-08
+- Question: P-pjh5mp sigue solo con ack de galivelop-image-generator. ¿a) T40 a la 1.0.7 y cerrar la 1.0.6 ya, o b) esperar la Entrega con la 1.0.6 abierta?
+- Recommendation: a) pasar T40 a la 1.0.7 y cerrar ya la 1.0.6 (revisión, retro, PR); la 1.0.6 solo trae T39 y la Entrega sigue en ack
+- Answer: a
+- Answered: 2026-12-08

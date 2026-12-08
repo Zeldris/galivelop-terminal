@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.0.5` (desde `main` con la 1.0.4, `f1bc3b5`) |
-| **Fase / tarea** | 1.0.5 — T38 hecha (leves de `scripts/limpiar.py`; `check_changelog.py` compara la versión de `installer/Cargo.toml` y `mod/.claude-plugin/plugin.json` con la rama; versión en 1.0.5); Q-152: la 1.0.5 sale con el monograma provisional; Q-153: texto nuevo de `miniNoPuesto` (es/en) aplicado. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24 |
-| **Último punto estable** | 1.0.4 en `main` (PR #34, `c67ee72`, y PR #35 con la versión, `f1bc3b5`, fusionados con confirmación de la persona el 2026-12-08 y CI en verde), tag `v1.0.4` y release publicada (AppImage, deb, exe y `SHA256SUMS`). El primer tag `v1.0.4` falló porque la versión seguía en 1.0.3 y se borró sin publicar nada |
-| **Siguiente paso** | Fases 1 a 3 hechas (marca de revisión `bf3404f`, CI en verde; GVSDealer activo). PR de `version/1.0.5` a `main` abierto con confirmación de la persona el 2026-12-08: esperar su CI en verde y fusionar solo con confirmación de la persona; luego tag `v1.0.5` y release |
-| **Check** | T38: `unittest discover -s scripts` (123 OK), `cargo metadata --locked` OK, `check_changelog.py` y `claude plugin validate .` en verde en local. 1.0.4: CI en verde en los PR #34 y #35 |
+| **Rama** | `version/1.0.6` (desde `main` con la 1.0.5, `0c0d045`) |
+| **Fase / tarea** | 1.0.6 — Arreglos de la 1.0.5: T39 hecha y revisada (bloque: 1 medio y 1 leve de `check_changelog.py` arreglados, 3 leves a `pending.md`). T41 (P-wttvg0, `grun status --json`) en la 1.1. T40 (recursos de marca del Instalador) pasa a la 1.0.7 (Q-163, 2026-12-08): sección «Recursos» en `docs/marca.md` hecha; espera la Entrega de P-pjh5mp de galivelop-image-generator (solo ack). Cierre de la 1.0.6: fase 1 sin nada nuevo desde `aaa0cfc` (solo documentos). P-h0qgvs al flujo abierta. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24 |
+| **Último punto estable** | 1.0.5 en `main` (PR #36, `0c0d045`, fusionado con confirmación de la persona el 2026-12-08 y CI en verde), tag `v1.0.5` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
+| **Siguiente paso** | Fase 2 de la 1.0.6: gw-opt-tokens hecha (P1 a la retro para el flujo, P2 y P4 en `.claude/gw/gw-opt-tokens.md`); retro `docs/records/retro-2026-12-08-version-1.0.6.md` aprobada (T42 en la 1.0.7; P2-P5 al flujo). Fase 3: `reviewed.sh`, push y PR a `main` (skill `pr`); fusionar solo con CI en verde y confirmación de la persona. T40, en la 1.0.7 cuando llegue la Entrega de P-pjh5mp (`gvsd show P-pjh5mp`) |
+| **Check** | 1.0.5: CI en verde en el PR #36 (`95895c3`) y en `main` (`0c0d045`); `paquetes.yml` del tag `v1.0.5` en verde |
 
 ## Para la próxima publicación
 
@@ -23,11 +23,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-08 — 1.0.4 en main (PR #34 c67ee72 y #35 f1bc3b5), tag v1.0.4 y release: T36 (Mod puesto a mano), T37 (barrido de limpiar.py) y R1 de la retro (check_changelog en ramas de arreglos).
-2. 2026-12-07 — 1.0.3 en main (PR #33, f17bff5), tag v1.0.3 y release: T33, T34 (limpieza del disco) y T35 (H14, `~/.local/bin` en el `PATH`).
-3. 2026-12-07 — 1.0.2 en main (PR #32, 4dc3e17), tag v1.0.2 y release: T32, barrido de los leves de register.tsx.
-4. 2026-12-07 — T32 (1.0.2): barrido de los leves de register.tsx en tres bloques — a, c, d, h (7f3d17f): temperatura máxima por tipo, id de rama por soloId, primer id del ámbito, compactaciones a 0 en session.end con reason clear; e, f, g (70eb376): el Panel no se reabre tras /gvterm mini, mini fiel a ui.close con aviso miniNoPuesto, panelSinLleno con «Claude Code's»; b, i, j (a6834b3): scripts/test_paletas_marca.py ata las paletas a marca.md, finSustitucion salta heredoc dentro de «"$(…)"» en trocear, elegirLinea acorta con «…» bajo 31 columnas.
-5. 2026-12-05 — T25 paso 4: pantalla del Instalador en Freya (textos, banda del Mod, fichas de Temas y disposición), 774e086.
+1. 2026-12-08 — GVSDealer montado (2026-12-08): skills `gvsd-inbox` y `gvsd-send`, suscrito a `galivelop-workflow`, Anuncio de la 1.0.5 (N-a97gmz)
+2. 2026-12-08 — 1.0.5 en main (PR #36, 0c0d045), tag v1.0.5 y release: T38 (leves de limpiar.py; check_changelog compara la versión de Cargo.toml y plugin.json con la rama), Q-153 (miniNoPuesto nuevo), flujo v0.10.2, retro (test_main_al_final.py) y GVSDealer activo.
+3. 2026-12-08 — 1.0.4 en main (PR #34 c67ee72 y #35 f1bc3b5), tag v1.0.4 y release: T36 (Mod puesto a mano), T37 (barrido de limpiar.py) y R1 de la retro (check_changelog en ramas de arreglos).
+4. 2026-12-07 — 1.0.3 en main (PR #33, f17bff5), tag v1.0.3 y release: T33, T34 (limpieza del disco) y T35 (H14, `~/.local/bin` en el `PATH`).
+5. 2026-12-07 — 1.0.2 en main (PR #32, 4dc3e17), tag v1.0.2 y release: T32, barrido de los leves de register.tsx.
 
 ## Pendiente
 

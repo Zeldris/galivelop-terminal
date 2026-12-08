@@ -121,7 +121,14 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T39 | Barrido de `scripts/check_changelog.py`: el `pre-push` con HEAD separado mira la rama local y no la de destino (T4), `installer/Cargo.lock` sin comparar con la versión de la rama, `workspace_version` duplicada con `scripts/check_tag_version.py` (retro de la 1.0.5, Q-157) | pendiente |
+| T39 | Barrido de `scripts/check_changelog.py`: el `pre-push` con HEAD separado mira la rama local y no la de destino (T4), `installer/Cargo.lock` sin comparar con la versión de la rama, `workspace_version` duplicada con `scripts/check_tag_version.py` (retro de la 1.0.5, Q-157) | hecho (2026-12-08) |
+
+## `1.0.7` — Recursos de marca del Instalador
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T40 | Recursos de marca del Instalador: sección «Recursos» en `docs/marca.md` (piezas, formatos y quién las hace) y Petición con gvsd a galivelop-image-generator (Q-159 a Q-161); falta copiar las piezas de la Entrega de P-pjh5mp a `installer/app/iconos/` y comprobarlas en el paquete de cada sistema (pasada de la 1.0.6 por Q-163) | pendiente |
+| T42 | Barrido de `scripts/check_changelog.py`: los 3 leves de la revisión de T39 en `pending.md` (el `pre-push` mira la rama local y no la de destino, paquetes de `installer/Cargo.lock` sin `source` tomados como propios, test del error de `detached_branch`); arreglo en Opus por ser del `pre-push` (retro de la 1.0.6, P1) | pendiente |
 
 ## `1.1` — Barrido del Instalador
 
@@ -129,6 +136,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 |---|---|---|
 | T27 | Barrido de los leves de `docs/records/pending.md` que tocan `installer/app/src/tema.rs`, `marca.rs` y `disposicion.rs` (retro de la 1.0.0, P1); la persona elige cuáles entran; cada uno con su test en rojo sin el arreglo | pendiente |
 | T28 | Datos que el Panel, la Línea de estado y el Instalador no muestran, de la revisión G1 a G12 de [`docs/pruebas-manuales.md`](pruebas-manuales.md) (decisión de la persona, 2026-12-06: lo que falta va a la 1.1.0): uso de los modelos locales (memoria, tokens por segundo, desde cuándo), si cuentan como Agentes, modelos locales y segundo plano en la Línea de estado, adelantado o atrasado respecto a `origin`, PR y CI con su commit, ritmo de los límites, falta para compactar en tokens, batería, RAM y disco, próxima ejecución de las programadas, pregunta más antigua y Temas ya aplicados; entran todos (G1 a G12, decisión de la persona, 2026-12-06); queda abierto si van en el Panel actual o en varias vistas (otras skills que saquen datos distintos), a decidir al llegar a ella y después de cerrar la 1.0.x | pendiente |
+| T41 | La Tabla de trabajo en segundo plano lee también `grun status --json` de galivelop-runtime (esquema `schemas/grun.status.0.json`, desde su 0.6): quién tiene la GPU y la CPU, quién espera y el aviso `ollama_without_gpu`, para decir por qué espera un Modelo de IA local; sin `grun`, la Tabla sigue como con T23 (Petición P-wttvg0, aceptada por la persona el 2026-12-08, Q-162) | pendiente |
 
 ## Ideas
 

@@ -2,14 +2,19 @@
 """Falla si en una rama `version/X.Y.Z`, o en su PR a la rama protegida, falta `## X.Y.Z` en CHANGELOG.md.
 
 La rama sale de las variables de GitHub Actions (push: GITHUB_REF_NAME; pull_request: GITHUB_HEAD_REF y
-GITHUB_BASE_REF) y, fuera del CI, de git. Con HEAD separado no hay rama y no se exige nada.
+GITHUB_BASE_REF) y, fuera del CI, de git. Con HEAD separado (el `pre-push` comprueba en un worktree así) se busca
+entre las ramas locales `version/X.Y.Z` las que apuntan a HEAD: ninguna, no se exige nada; una, es la rama; varias
+(se sacó `version/1.0.7` de la punta de `version/1.0.6`), basta con que pase la de una de ellas, y si CHANGELOG.md no
+tiene la entrada de ninguna, falla nombrándolas. El CI exige siempre la de su rama exacta.
 
 Además, cada fila de la sección de la versión en docs/roadmap.md (`X.Y` para `X.Y.0`; `X.Y.Z` para una de arreglos) marcada como hecha en docs/roadmap.md (última columna que empieza por
 `hecho`) tiene que aparecer, como id de tarea entero (`T1` no casa con `T15`), dentro de la sección `## X.Y.Z` del
 CHANGELOG (hasta el siguiente `## `). Sin docs/roadmap.md, o sin sección de esa versión, solo se exige el título.
 
-En esa misma rama, installer/Cargo.toml (`[workspace.package] version`) y mod/.claude-plugin/plugin.json (`version`)
-tienen que llevar `X.Y.Z`: así el tag `vX.Y.Z` no falla por una versión sin subir. Un archivo que no existe no se exige.
+En esa misma rama, installer/Cargo.toml (`[workspace.package] version`), mod/.claude-plugin/plugin.json (`version`) y
+los paquetes propios (sin `source`) de installer/Cargo.lock tienen que llevar `X.Y.Z`: así el tag `vX.Y.Z` no falla
+por una versión sin subir ni por un lock sin subir (`paquetes.yml` compila con `--locked`). Un archivo que no existe no
+se exige.
 """
 
 import argparse
@@ -19,9 +24,13 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from check_tag_version import CheckError as TagCheckError, workspace_version  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERSION_BRANCH = re.compile(r"version/([0-9]+\.[0-9]+\.[0-9]+)")
 CARGO = "installer/Cargo.toml"
+LOCK = "installer/Cargo.lock"
 PLUGIN = "mod/.claude-plugin/plugin.json"
 
 
@@ -43,37 +52,75 @@ def protected_branch():
     return r.stdout.strip()
 
 
-def current_branch(root):
-    """La rama que se comprueba, o None si no hay ninguna a la que exigir la entrada."""
+def current_branches(root):
+    """Las ramas de versión que se comprueban: ninguna, una o, con HEAD separado, varias que apuntan al commit."""
     env = os.environ
     if env.get("GITHUB_HEAD_REF"):  # solo en un pull request
-        return env["GITHUB_HEAD_REF"] if env.get("GITHUB_BASE_REF") == protected_branch() else None
-    if env.get("GITHUB_REF_NAME"):
-        return None if env.get("GITHUB_REF_TYPE") == "tag" else env["GITHUB_REF_NAME"]
-    r = run(["git", "-C", root, "symbolic-ref", "--quiet", "--short", "HEAD"])
-    if r.returncode == 0:
-        return r.stdout.strip()
-    if r.returncode == 1:  # HEAD separado
-        return None
-    raise CheckError(f"no se puede leer la rama de {root}: {r.stderr.strip()}")
+        names = [env["GITHUB_HEAD_REF"]] if env.get("GITHUB_BASE_REF") == protected_branch() else []
+    elif env.get("GITHUB_REF_NAME"):
+        names = [] if env.get("GITHUB_REF_TYPE") == "tag" else [env["GITHUB_REF_NAME"]]
+    else:
+        r = run(["git", "-C", root, "symbolic-ref", "--quiet", "--short", "HEAD"])
+        if r.returncode == 0:
+            names = [r.stdout.strip()]
+        elif r.returncode == 1:  # HEAD separado
+            names = detached_branches(root)
+        else:
+            raise CheckError(f"no se puede leer la rama de {root}: {r.stderr.strip()}")
+    return [n for n in names if VERSION_BRANCH.fullmatch(n)]
+
+
+def detached_branches(root):
+    """Con HEAD separado, las ramas locales `version/X.Y.Z` que apuntan a HEAD (puede no haber ninguna)."""
+    # lstrip=2 y no short: con una etiqueta del mismo nombre, short da `heads/version/...`.
+    r = run(["git", "-C", root, "for-each-ref", "--points-at", "HEAD", "--format=%(refname:lstrip=2)",
+             "refs/heads/version/"])
+    if r.returncode != 0:
+        raise CheckError(f"no se pueden leer las ramas de {root}: {r.stderr.strip()}")
+    return [n for n in r.stdout.split() if VERSION_BRANCH.fullmatch(n)]
 
 
 def check(root):
-    branch = current_branch(root)
-    match = VERSION_BRANCH.fullmatch(branch or "")
-    if not match:
+    branches = current_branches(root)
+    if not branches:
         return "no es una rama de versión ni su PR; nada que exigir"
-    version = match.group(1)
-    needed = f"falta el título `## {version}` que exige la rama {branch}"
     try:
         with open(os.path.join(root, "CHANGELOG.md"), encoding="utf-8") as fh:
             text = fh.read()
     except FileNotFoundError:
-        raise CheckError(f"no existe CHANGELOG.md: {needed}; créalo con esa entrada") from None
-    heading = re.search(rf"^## {re.escape(version)}(?=\s|$)", text, re.MULTILINE)
-    if not heading:
-        raise CheckError(f"CHANGELOG.md: {needed}; añade esa entrada")
-    section = re.split(r"^## ", text[heading.end():], maxsplit=1, flags=re.MULTILINE)[0]
+        raise CheckError(f"no existe CHANGELOG.md: {needed(branches)}; créalo con esa entrada") from None
+    with_entry = [b for b in branches if heading(text, version_of(b))]
+    if not with_entry:
+        raise CheckError(f"CHANGELOG.md: {needed(branches)}; añade esa entrada")
+    first_error = None
+    for branch in with_entry:  # con varias ramas en HEAD, basta con que pase una
+        try:
+            return check_branch(root, text, branch)
+        except CheckError as exc:
+            first_error = first_error or exc
+    raise first_error
+
+
+def version_of(branch):
+    return VERSION_BRANCH.fullmatch(branch).group(1)
+
+
+def heading(text, version):
+    return re.search(rf"^## {re.escape(version)}(?=\s|$)", text, re.MULTILINE)
+
+
+def needed(branches):
+    """El título que falta: el de la rama o, con varias en HEAD, el de alguna de ellas."""
+    if len(branches) == 1:
+        return f"falta el título `## {version_of(branches[0])}` que exige la rama {branches[0]}"
+    wanted = ", ".join(f"`## {version_of(b)}` ({b})" for b in branches)
+    return (f"HEAD separado y lo apuntan varias ramas de versión; falta el título de alguna de ellas: {wanted}")
+
+
+def check_branch(root, text, branch):
+    """Las tareas hechas y la versión de los archivos para `branch`, cuyo título ya está en `text`."""
+    version = version_of(branch)
+    section = re.split(r"^## ", text[heading(text, version).end():], maxsplit=1, flags=re.MULTILINE)[0]
     missing = [t for t in done_tasks(root, roadmap_section(version))
                if not re.search(rf"(?<![A-Za-z0-9]){t}(?![A-Za-z0-9])", section)]
     if missing:
@@ -86,7 +133,7 @@ def check(root):
 
 
 def file_versions(root):
-    """(ruta, versión) de installer/Cargo.toml y mod/.claude-plugin/plugin.json, los que existan."""
+    """(ruta, versión) de installer/Cargo.toml, installer/Cargo.lock (paquetes propios) y plugin.json, los que existan."""
     found = []
     try:
         with open(os.path.join(root, CARGO), encoding="utf-8") as fh:
@@ -94,11 +141,23 @@ def file_versions(root):
     except FileNotFoundError:
         pass
     else:
-        section = re.search(r"^\[workspace\.package\]\s*$(.*?)(?=^\[|\Z)", text, re.M | re.S)
-        value = re.search(r'^version\s*=\s*"([^"]+)"', section.group(1), re.M) if section else None
-        if not value:
-            raise CheckError(f"{CARGO} no tiene version en [workspace.package]")
-        found.append((CARGO, value.group(1)))
+        try:
+            version = workspace_version(text)
+        except TagCheckError as exc:
+            raise CheckError(str(exc)) from None
+        found.append((CARGO, version))
+    try:
+        with open(os.path.join(root, LOCK), encoding="utf-8") as fh:
+            lock = fh.read()
+    except FileNotFoundError:
+        pass
+    else:
+        own = [(m.group(1), m.group(2)) for block in re.split(r"^\[\[package\]\]\s*$", lock, flags=re.M)[1:]
+               if not re.search(r"^source\s*=", block, re.M)
+               and (m := re.search(r'^name\s*=\s*"([^"]+)"\s*\nversion\s*=\s*"([^"]+)"', block, re.M))]
+        if not own:
+            raise CheckError(f"{LOCK} no tiene ningún paquete propio (sin source)")
+        found.extend((f"{LOCK} ({name})", ver) for name, ver in own)
     try:
         with open(os.path.join(root, PLUGIN), encoding="utf-8") as fh:
             data = json.load(fh)

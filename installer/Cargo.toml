@@ -3,7 +3,7 @@ resolver = "3"
 members = ["app", "nucleo"]
 
 [workspace.package]
-version = "1.0.5"
+version = "1.0.6"
 edition = "2024"
 # Fijada el 2026-12-04, igual que rust-toolchain.toml (rustc 1.100.1, compilador del 2026-11-25).
 rust-version = "1.100"
