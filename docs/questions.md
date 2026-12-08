@@ -1454,7 +1454,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-162
 - Refs: P-wttvg0
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: Petición P-wttvg0 de galivelop-runtime: que la Tabla de trabajo lea también `grun status --json` (quién tiene GPU/CPU, quién espera, aviso `ollama_without_gpu`) para decir por qué espera un modelo de IA local. Dice que T23 está «hecha como diseño», pero T23 ya está implementada (0.3). a) aceptar con una fila nueva en la 1.1.0; b) aceptar y hacerlo en la 1.0.6; c) rechazar
 - Recommendation: a) aceptar y entregar solo una fila nueva del roadmap en la 1.1.0 (evolutivo, no arreglo); cuesta un commit de docs ahora y la implementación después, en mod/hooks/register.tsx
+- Answer: a
+- Answered: 2026-12-08

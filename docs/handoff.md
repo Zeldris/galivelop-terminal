@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.6` (desde `main` con la 1.0.5, `0c0d045`) |
-| **Fase / tarea** | 1.0.6 — Arreglos de la 1.0.5: T39 hecha. P-wttvg0 de galivelop-runtime (leer `grun status --json` en la Tabla) pendiente de la persona: Q-162. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24. GVSDealer montado: skills `gvsd-inbox` y `gvsd-send`, suscrito a `galivelop-workflow`, Anuncio de la 1.0.5 (N-a97gmz) y Petición P-h0qgvs al flujo (ver `pending.md`). T40 (recursos de marca del Instalador: sección en `docs/marca.md` y Petición `activo` a galivelop-image-generator con gvsd; sin fila en el roadmap aún): sección «Recursos» escrita en `docs/marca.md` (Q-159 a Q-161 respondidas); Petición P-pjh5mp enviada a galivelop-image-generator (ver `pending.md`); se cierra al llegar la Entrega |
+| **Fase / tarea** | 1.0.6 — Arreglos de la 1.0.5: T39 hecha. P-wttvg0 de galivelop-runtime (leer `grun status --json` en la Tabla) aceptada (Q-162): fila T41 en la 1.1, entregada con el commit de la fila. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24. Petición P-h0qgvs al flujo abierta (ver `pending.md`). T40 (recursos de marca del Instalador: sección en `docs/marca.md` y Petición `activo` a galivelop-image-generator con gvsd): sección «Recursos» escrita en `docs/marca.md` (Q-159 a Q-161 respondidas); Petición P-pjh5mp enviada a galivelop-image-generator (ver `pending.md`); se cierra al llegar la Entrega |
 | **Último punto estable** | 1.0.5 en `main` (PR #36, `0c0d045`, fusionado con confirmación de la persona el 2026-12-08 y CI en verde), tag `v1.0.5` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
-| **Siguiente paso** | Q-162 (P-wttvg0) con la persona; T40 espera la Entrega de P-pjh5mp; después, revisión de la 1.0.6 antes de `main` |
+| **Siguiente paso** | T40 espera la Entrega de P-pjh5mp; después, revisión de la 1.0.6 antes de `main` |
 | **Check** | 1.0.5: CI en verde en el PR #36 (`95895c3`) y en `main` (`0c0d045`); `paquetes.yml` del tag `v1.0.5` en verde |
 
 ## Para la próxima publicación
@@ -23,11 +23,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-08 — 1.0.5 en main (PR #36, 0c0d045), tag v1.0.5 y release: T38 (leves de limpiar.py; check_changelog compara la versión de Cargo.toml y plugin.json con la rama), Q-153 (miniNoPuesto nuevo), flujo v0.10.2, retro (test_main_al_final.py) y GVSDealer activo.
-2. 2026-12-08 — 1.0.4 en main (PR #34 c67ee72 y #35 f1bc3b5), tag v1.0.4 y release: T36 (Mod puesto a mano), T37 (barrido de limpiar.py) y R1 de la retro (check_changelog en ramas de arreglos).
-3. 2026-12-07 — 1.0.3 en main (PR #33, f17bff5), tag v1.0.3 y release: T33, T34 (limpieza del disco) y T35 (H14, `~/.local/bin` en el `PATH`).
-4. 2026-12-07 — 1.0.2 en main (PR #32, 4dc3e17), tag v1.0.2 y release: T32, barrido de los leves de register.tsx.
-5. 2026-12-07 — T32 (1.0.2): barrido de los leves de register.tsx en tres bloques — a, c, d, h (7f3d17f): temperatura máxima por tipo, id de rama por soloId, primer id del ámbito, compactaciones a 0 en session.end con reason clear; e, f, g (70eb376): el Panel no se reabre tras /gvterm mini, mini fiel a ui.close con aviso miniNoPuesto, panelSinLleno con «Claude Code's»; b, i, j (a6834b3): scripts/test_paletas_marca.py ata las paletas a marca.md, finSustitucion salta heredoc dentro de «"$(…)"» en trocear, elegirLinea acorta con «…» bajo 31 columnas.
+1. 2026-12-08 — GVSDealer montado (2026-12-08): skills `gvsd-inbox` y `gvsd-send`, suscrito a `galivelop-workflow`, Anuncio de la 1.0.5 (N-a97gmz)
+2. 2026-12-08 — 1.0.5 en main (PR #36, 0c0d045), tag v1.0.5 y release: T38 (leves de limpiar.py; check_changelog compara la versión de Cargo.toml y plugin.json con la rama), Q-153 (miniNoPuesto nuevo), flujo v0.10.2, retro (test_main_al_final.py) y GVSDealer activo.
+3. 2026-12-08 — 1.0.4 en main (PR #34 c67ee72 y #35 f1bc3b5), tag v1.0.4 y release: T36 (Mod puesto a mano), T37 (barrido de limpiar.py) y R1 de la retro (check_changelog en ramas de arreglos).
+4. 2026-12-07 — 1.0.3 en main (PR #33, f17bff5), tag v1.0.3 y release: T33, T34 (limpieza del disco) y T35 (H14, `~/.local/bin` en el `PATH`).
+5. 2026-12-07 — 1.0.2 en main (PR #32, 4dc3e17), tag v1.0.2 y release: T32, barrido de los leves de register.tsx.
 
 ## Pendiente
 
