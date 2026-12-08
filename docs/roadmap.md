@@ -128,7 +128,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | Id | Tarea | Estado |
 |---|---|---|
 | T40 | Recursos de marca del Instalador: sección «Recursos» en `docs/marca.md` (piezas, formatos y quién las hace) y Petición con gvsd a galivelop-image-generator (Q-159 a Q-161); falta copiar las piezas de la Entrega de P-pjh5mp a `installer/app/iconos/` y comprobarlas en el paquete de cada sistema (pasada de la 1.0.6 por Q-163) | pendiente |
-| T42 | Barrido de `scripts/check_changelog.py`: los 3 leves de la revisión de T39 en `pending.md` (el `pre-push` mira la rama local y no la de destino, paquetes de `installer/Cargo.lock` sin `source` tomados como propios, test del error de `detached_branch`); arreglo en Opus por ser del `pre-push` (retro de la 1.0.6, P1) | pendiente |
+| T42 | Barrido de `scripts/check_changelog.py`: los 3 leves de la revisión de T39 en `pending.md` (el `pre-push` mira la rama local y no la de destino, paquetes de `installer/Cargo.lock` sin `source` tomados como propios, test del error de `detached_branch`); arreglo en Opus por ser del `pre-push` (retro de la 1.0.6, P1) | hecho (2026-12-08) |
 
 ## `1.1` — Barrido del Instalador
 

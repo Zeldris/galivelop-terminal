@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.7` (desde `main` con la 1.0.6, `aeaa1f5`) |
-| **Fase / tarea** | 1.0.7 — Recursos de marca del Instalador: versión subida a 1.0.7 (`installer/Cargo.toml`, `Cargo.lock` solo `gvterm` y `gvterm-nucleo`, `plugin.json`, copiado a `~/.claude/mods/gvterm`). T40 espera la Entrega de P-pjh5mp de galivelop-image-generator (solo ack). T42 (3 leves de `check_changelog.py`, retro de la 1.0.6) sin empezar. T41 (P-wttvg0, `grun status --json`) en la 1.1. P-h0qgvs al flujo abierta. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24 |
+| **Fase / tarea** | 1.0.7 — Recursos de marca del Instalador: versión subida a 1.0.7 (`installer/Cargo.toml`, `Cargo.lock` solo `gvterm` y `gvterm-nucleo`, `plugin.json`, copiado a `~/.claude/mods/gvterm`). T40 espera la Entrega de P-pjh5mp de galivelop-image-generator (solo ack). T42 hecha: `check_changelog.py` compara solo los miembros del workspace en `Cargo.lock` y hay test del error de `detached_branches`; el tercer leve (el `pre-push` no da la rama de destino) espera P-q5gb5r al flujo. T41 (P-wttvg0, `grun status --json`) en la 1.1. P-h0qgvs al flujo abierta. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24 |
 | **Último punto estable** | 1.0.6 en `main` (PR #37, `aeaa1f5`, fusionado con confirmación de la persona el 2026-12-08 y CI en verde), tag `v1.0.6` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
-| **Siguiente paso** | T42 con un `gw-worker` (arreglo en Opus: script del `pre-push`); T40 cuando llegue la Entrega de P-pjh5mp (`gvsd show P-pjh5mp`): copiar las piezas a `installer/app/iconos/` y probarlas en cada paquete |
+| **Siguiente paso** | T40 cuando llegue la Entrega de P-pjh5mp (`gvsd show P-pjh5mp`): copiar las piezas a `installer/app/iconos/` y probarlas en cada paquete |
 | **Check** | 1.0.6: CI en verde en el PR #37 (`48d3802`); `paquetes.yml` del tag `v1.0.6` en verde; `version/1.0.7` subida (`5b76618`) con el `pre-push` en verde al segundo intento (prueba intermitente a `pending.md`) |
 
 ## Para la próxima publicación

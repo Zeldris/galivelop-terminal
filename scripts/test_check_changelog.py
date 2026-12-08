@@ -21,10 +21,13 @@ Casos límite:
 - versión de los archivos: installer/Cargo.toml (`[workspace.package]`, no la de otra sección) y
   mod/.claude-plugin/plugin.json tienen que llevar la versión de la rama; el mensaje nombra el archivo y la versión
   que lleva; sin esos archivos pasa; uno sin versión o un JSON roto fallan con su motivo; fuera de una rama de
-  versión no se miran.
+  versión no se miran; en installer/Cargo.lock solo cuentan los miembros del workspace (una dependencia por ruta
+  o un `[patch]` local con otra versión no falla);
+- con HEAD separado, si `git for-each-ref` falla, falla nombrando la carpeta.
 """
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -180,6 +183,23 @@ class LocalBranch(Base):
         self.addCleanup(other.cleanup)
         self.repo("main", root=other.name)
         self.assert_missing("0.1.0", GIT_DIR=os.path.join(other.name, ".git"))
+
+    def test_unreadable_branches_in_detached_head_fail(self):
+        self.repo("version/0.1.0")
+        self.changelog(WITH_ENTRY)
+        self.git("checkout", "-q", "--detach")
+        # Un `git` delante en PATH que falla solo en `for-each-ref`; el resto va al git real.
+        real = shutil.which("git")
+        bindir = os.path.join(self.root, "bin")
+        os.makedirs(bindir)
+        fake = os.path.join(bindir, "git")
+        with open(fake, "w", encoding="utf-8") as fh:
+            fh.write(f'#!/bin/sh\ncase " $* " in *" for-each-ref "*) echo "refs rotas" >&2; exit 128;; esac\n'
+                     f'exec "{real}" "$@"\n')
+        os.chmod(fake, 0o755)
+        r = self.run_check(PATH=bindir + os.pathsep + os.environ.get("PATH", ""))
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn(f"no se pueden leer las ramas de {self.root}: refs rotas", r.stderr)
 
     def test_unreadable_branch_fails(self):
         self.changelog(WITH_ENTRY)  # sin repositorio
@@ -340,7 +360,7 @@ class DoneTasks(Base):
 
 
 
-CARGO_TOML = '[workspace]\nmembers = ["app"]\n\n[workspace.package]\nversion = "{}"\nedition = "2024"\n\n[x]\nversion = "9.9.9"\n'
+CARGO_TOML = '[workspace]\nmembers = ["app", "nucleo"]\n\n[workspace.package]\nversion = "{}"\nedition = "2024"\n\n[x]\nversion = "9.9.9"\n'
 
 
 class FileVersions(Base):
@@ -353,6 +373,8 @@ class FileVersions(Base):
     def files(self, cargo="0.1.0", plugin="0.1.0"):
         if cargo is not None:
             self.write("installer/Cargo.toml", CARGO_TOML.format(cargo))
+            self.write("installer/app/Cargo.toml", '[package]\nname = "gvterm"\nversion.workspace = true\n')
+            self.write("installer/nucleo/Cargo.toml", '[package]\nname = "gvterm-nucleo"\nversion.workspace = true\n')
         if plugin is not None:
             self.write("mod/.claude-plugin/plugin.json", '{"name": "gvterm", "version": "%s"}' % plugin)
 
@@ -407,6 +429,21 @@ class FileVersions(Base):
         self.files()
         self.write("installer/Cargo.lock", self.LOCK.format("0.1.0", "0.1.0"))
         self.assert_passes()
+
+    def test_lock_path_dependency_outside_workspace_is_ignored(self):
+        self.files()
+        self.write("installer/Cargo.lock", self.LOCK.format("0.1.0", "0.1.0")
+                   + '\n[[package]]\nname = "parche-local"\nversion = "3.2.1"\n')
+        self.assert_passes()
+
+    def test_lock_member_with_other_version_fails_beside_path_dependency(self):
+        self.files()
+        self.write("installer/Cargo.lock", self.LOCK.format("0.0.8", "0.1.0")
+                   + '\n[[package]]\nname = "parche-local"\nversion = "3.2.1"\n')
+        r = self.run_check()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("installer/Cargo.lock (gvterm) lleva 0.0.8", r.stderr)
+        self.assertNotIn("parche-local", r.stderr)
 
     def test_lock_without_own_packages_fails(self):
         self.write("installer/Cargo.lock", '[[package]]\nname = "a"\nversion = "1.0.0"\nsource = "registry+x"\n')
