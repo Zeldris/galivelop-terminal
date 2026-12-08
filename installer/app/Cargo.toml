@@ -99,6 +99,9 @@ depends = [
 [package.metadata.packager.nsis]
 installer-mode = "currentUser"
 installer-icon = "iconos/icon.ico"
+# Piezas 5 de «Recursos» en docs/marca.md (P-pjh5mp): BMP de 24 bits sin alfa, cabecera 150×57 y lateral 164×314.
+header-image = "iconos/nsis-cabecera.bmp"
+sidebar-image = "iconos/nsis-lateral.bmp"
 languages = ["Spanish", "English"]
 display-language-selector = false
 
