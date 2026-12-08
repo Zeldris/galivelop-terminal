@@ -15,7 +15,11 @@ Casos límite:
 - tareas hechas de docs/roadmap.md (sección `X.Y`): cada id tiene que estar en la sección `## X.Y.Z` del CHANGELOG,
   el mensaje nombra los que faltan; una fila pendiente no se exige; `T1` no lo satisface `T15`; un id en otra
   sección no cuenta; sin roadmap o sin sección de la versión pasa;
-- si git no puede decir la rama, falla (no pasa en silencio).
+- si git no puede decir la rama, falla (no pasa en silencio);
+- versión de los archivos: installer/Cargo.toml (`[workspace.package]`, no la de otra sección) y
+  mod/.claude-plugin/plugin.json tienen que llevar la versión de la rama; el mensaje nombra el archivo y la versión
+  que lleva; sin esos archivos pasa; uno sin versión o un JSON roto fallan con su motivo; fuera de una rama de
+  versión no se miran.
 """
 
 import os
@@ -265,3 +269,64 @@ class DoneTasks(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+CARGO_TOML = '[workspace]\nmembers = ["app"]\n\n[workspace.package]\nversion = "{}"\nedition = "2024"\n\n[x]\nversion = "9.9.9"\n'
+
+
+class FileVersions(Base):
+    def write(self, path, text):
+        full = os.path.join(self.root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def files(self, cargo="0.1.0", plugin="0.1.0"):
+        if cargo is not None:
+            self.write("installer/Cargo.toml", CARGO_TOML.format(cargo))
+        if plugin is not None:
+            self.write("mod/.claude-plugin/plugin.json", '{"name": "gvterm", "version": "%s"}' % plugin)
+
+    def assert_fails(self, *texts):
+        r = self.run_check()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        for text in texts:
+            self.assertIn(text, r.stderr)
+
+    def setUp(self):
+        super().setUp()
+        self.repo("version/0.1.0")
+        self.changelog(WITH_ENTRY)
+
+    def test_matching_versions_pass(self):
+        self.files()
+        self.assert_passes()
+
+    def test_old_cargo_version_fails(self):
+        self.files(cargo="0.0.9")
+        self.assert_fails("installer/Cargo.toml lleva 0.0.9", "versión 0.1.0")
+
+    def test_old_plugin_version_fails(self):
+        self.files(plugin="0.0.9")
+        self.assert_fails("mod/.claude-plugin/plugin.json lleva 0.0.9")
+
+    def test_missing_files_pass(self):
+        self.files(cargo=None, plugin=None)
+        self.assert_passes()
+
+    def test_cargo_without_workspace_version_fails(self):
+        self.write("installer/Cargo.toml", '[package]\nversion = "0.1.0"\n')
+        self.assert_fails("no tiene version en [workspace.package]")
+
+    def test_broken_plugin_json_fails(self):
+        self.write("mod/.claude-plugin/plugin.json", "{")
+        self.assert_fails("no es JSON válido")
+
+    def test_plugin_without_version_fails(self):
+        self.write("mod/.claude-plugin/plugin.json", '{"name": "gvterm"}')
+        self.assert_fails("plugin.json no tiene version")
+
+    def test_other_branch_ignores_versions(self):
+        self.files(cargo="0.0.9", plugin="0.0.9")
+        self.git("symbolic-ref", "HEAD", "refs/heads/main")
+        self.assert_passes()
