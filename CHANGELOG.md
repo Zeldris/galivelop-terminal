@@ -4,6 +4,10 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 
 ## 1.0.5 — Arreglos de la 1.0.4 (en curso)
 
+- `scripts/limpiar.py` no borra un `target.borrando-<pid>` cuyo proceso sigue vivo y, si el repo principal no tiene
+  `scripts/limpiar.py` (submódulo, repo bare), apunta el temporizador al propio; tests de umbral que no dependen del
+  sistema de archivos (T38).
+
 ## 1.0.4 — Arreglos de la 1.0.3
 
 - El Instalador reconoce el Mod puesto a mano y el «Detalle» dice el `PATH` que usa (T36).

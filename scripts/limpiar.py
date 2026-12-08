@@ -81,7 +81,8 @@ def recorrer(ruta, aviso):
 
 
 def tamano(ruta, aviso=lambda _: None):
-    """Lo que ocupa en disco, como `du`: bloques reales y cada hard link una sola vez."""
+    """Lo que ocupa en disco: bloques reales de los archivos y cada hard link una sola vez (a diferencia de `du`, no
+    suma los bloques de las propias carpetas)."""
     vistos = set()
     total = 0
     for d in recorrer(ruta, aviso):
@@ -99,7 +100,8 @@ def citar_systemd(ruta):
 
 
 def raiz_principal(raiz, ejecutar):
-    """La raíz del repo principal (no la del worktree), o `raiz` si git no la da."""
+    """La raíz del repo principal (no la del worktree), o `raiz` si git no la da o si en `<common-dir>/..` no está
+    `scripts/limpiar.py` (un submódulo, un repo bare con worktrees)."""
     try:
         hecho = ejecutar(["git", "-C", raiz, "rev-parse", "--path-format=absolute", "--git-common-dir"])
     except OSError:
@@ -107,7 +109,30 @@ def raiz_principal(raiz, ejecutar):
     comun = (hecho.stdout or "").strip()
     if hecho.returncode != 0 or not comun:
         return raiz
-    return os.path.dirname(os.path.normpath(comun))
+    principal = os.path.dirname(os.path.normpath(comun))
+    if not os.path.isfile(os.path.join(principal, "scripts", "limpiar.py")):
+        return raiz
+    return principal
+
+
+def proceso_vivo(pid):
+    """Si el proceso `pid` sigue vivo. El script solo corre en Unix (usa `fcntl`), así que `os.kill(pid, 0)` es fiable:
+    en Windows esa señal mataría el proceso, por eso no se usa allí ni hace falta."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def copia_huerfana(nombre):
+    """Una `target.borrando-<pid>` es huérfana si su proceso ya no vive; con un pid no numérico, también."""
+    pid = nombre[len("target.borrando-"):]
+    return not (pid.isdigit() and int(pid) > 0 and proceso_vivo(int(pid)))
 
 
 def mtime_reciente(ruta, aviso=lambda _: None):
@@ -209,7 +234,8 @@ def limpiar(raiz, tmp, uid, ahora, ejecutar, simular=False, salida=sys.stdout, u
 
     installer = os.path.join(raiz, "installer")
     for ruta in hijos(installer):
-        if os.path.basename(ruta).startswith("target.borrando-") and es_carpeta(ruta):
+        nombre = os.path.basename(ruta)
+        if nombre.startswith("target.borrando-") and es_carpeta(ruta) and copia_huerfana(nombre):
             limpieza.borrar(ruta, f"installer/{os.path.basename(ruta)}")
     target = os.path.join(installer, "target")
     if es_carpeta(target) and tamano(target, limpieza.aviso) > umbral_target:
