@@ -1460,3 +1460,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) aceptar y entregar solo una fila nueva del roadmap en la 1.1.0 (evolutivo, no arreglo); cuesta un commit de docs ahora y la implementación después, en mod/hooks/register.tsx
 - Answer: a
 - Answered: 2026-12-08
+
+## Q-163
+- Refs: T40
+- Status: open
+- Asked: 2026-12-08
+- Question: P-pjh5mp sigue solo con ack de galivelop-image-generator. ¿a) T40 a la 1.0.7 y cerrar la 1.0.6 ya, o b) esperar la Entrega con la 1.0.6 abierta?
+- Recommendation: a) pasar T40 a la 1.0.7 y cerrar ya la 1.0.6 (revisión, retro, PR); la 1.0.6 solo trae T39 y la Entrega sigue en ack
