@@ -1,6 +1,6 @@
 # Retro de la 1.0.7 (T40, T42, T43, T45, T46)
 
-**Estado:** pendiente de la decisión de la persona.
+**Estado:** aprobada y aplicada (P1 como T47 en la 1.0.8 con los cuatro leves, P2); P3 aplazada al flujo (`## For Galivelop-workflow`, para `gw-harvest`).
 
 Fuentes: `gw-opt-tokens` de esta sesión (aplicado: P1 y P2 en `.claude/gw/gw-opt-tokens.md`), `pending.md`, `task.py deviations` (sin desvíos nuevos en la 1.0.7), CHANGELOG y los commits de `version/1.0.7`.
 

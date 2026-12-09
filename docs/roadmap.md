@@ -133,6 +133,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T45 | Prueba intermitente `un refresco no espera al sondeo` (`mod/hooks/ia-local.test.ts`): su plazo de 300 ms de reloj real fallaba sin fallo (1 de 3 el 2026-12-08); plazo de 4 s, que sigue detectando el gancho colgado | hecho (2026-12-08) |
 | T46 | El Instalador decía «al día» con el Mod en la 0.3.0: con un marketplace `gvterm` de otra fuente (carpeta o clon viejo, otro repositorio) leía de él la versión publicada; el estado ofrece «Actualizar» y el botón lo cambia por el de GitHub (quitarlo desinstala el Mod, así que lo reinstala si estaba y restaura lo de antes si falla) (reproducido con la CLI en un HOME aislado, 2026-12-09) | hecho (2026-12-09) |
 
+## `1.0.8` — Arreglos de la 1.0.7
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T47 | Barrido de `installer/nucleo/src/plugin.rs` y `acciones/mod.rs`, los 4 leves de `pending.md`: el Mod se reinstala en el ámbito en que estaba (hoy siempre `user`) al sustituir un marketplace ajeno (T46); aviso en la interfaz antes de sustituir un marketplace `directory` (T46); prueba de humo de `marketplace list --json` contra `claude` real, saltada en local si falta (T46); `version_de_plugin_json` da `ErrorMod::Io` ante un `plugin.json` ilegible en vez de «no publicada» (T6) (retro de la 1.0.7, P1) | pendiente |
+
 ## `1.1` — Barrido del Instalador
 
 | Id | Tarea | Estado |
