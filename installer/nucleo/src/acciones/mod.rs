@@ -67,6 +67,17 @@ impl ResultadoEmulador {
 
 pub fn estado_mod(ej: &dyn Ejecutor) -> Result<EstadoMod, ErrorComando> {
     let instalado = plugin::mod_instalado(ej)?;
+    // Con un marketplace `gvterm` de otra fuente la versión publicada no es la de GitHub (decía «al día» con la
+    // 0.3.0): no se lee de ahí ni se toca nada; con el Mod puesto se ofrece actualizar, y el cambio lo hace el botón.
+    if plugin::marketplace_ajeno(ej)? {
+        return Ok(match instalado.version {
+            Some(instalada) => EstadoMod::ConActualizacion {
+                instalada,
+                publicada: "GitHub".into(),
+            },
+            None => plugin::estado_mod_con_inline(None, instalado.inline, None)?,
+        });
+    }
     let publicada = plugin::version_publicada(ej)?;
     Ok(plugin::estado_mod_con_inline(
         instalado.version.as_deref(),
@@ -347,6 +358,30 @@ mod tests {
         let e = estado_mod(&ej).unwrap_err();
         assert_eq!(e.tipo, "sin_claude");
         assert!(e.mensaje.contains("Claude Code"), "{}", e.mensaje);
+    }
+
+    #[test]
+    fn estado_mod_con_marketplace_de_otra_fuente_ofrece_actualizar_sin_tocar_nada() {
+        let ej = EjecutorFalso(vec![
+            (
+                "claude plugin list --json",
+                ok(r#"[{"id":"gvterm@gvterm","version":"0.3.0"}]"#),
+            ),
+            (
+                "claude plugin marketplace list --json",
+                ok(
+                    r#"[{"name":"gvterm","source":"directory","path":"/casa/viejo","installLocation":"/casa/viejo"}]"#,
+                ),
+            ),
+        ]);
+        // Cualquier otra orden (quitar, añadir, actualizar el marketplace) hace entrar en pánico al doble.
+        assert_eq!(
+            estado_mod(&ej).unwrap(),
+            EstadoMod::ConActualizacion {
+                instalada: "0.3.0".into(),
+                publicada: "GitHub".into(),
+            }
+        );
     }
 
     #[test]

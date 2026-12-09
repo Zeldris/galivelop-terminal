@@ -239,11 +239,40 @@ fn entrada_marketplace(ej: &dyn Ejecutor) -> Result<Option<Value>, ErrorMod> {
         .cloned())
 }
 
-/// Si el marketplace viene del repositorio de GitHub de siempre. Uno con el mismo nombre pero de otra fuente (una
-/// carpeta, un clon viejo, otro repositorio) publica otras versiones: el Instalador diría «al día» con la 0.3.0.
-fn es_de_github(entrada: &Value) -> bool {
-    cadena(entrada, "source").as_deref() == Some("github")
-        && cadena(entrada, "repo").is_some_and(|r| r.eq_ignore_ascii_case(FUENTE_MARKETPLACE))
+/// El repositorio de siempre escrito como URL de git: `https://github.com/Zeldris/galivelop-terminal[.git]`.
+fn es_url_del_repositorio(url: &str) -> bool {
+    let url = url.trim_end_matches('/');
+    let url = url.strip_suffix(".git").unwrap_or(url);
+    url.eq_ignore_ascii_case(&format!("https://github.com/{FUENTE_MARKETPLACE}"))
+}
+
+/// Si la entrada del marketplace viene de otra fuente que el repositorio de GitHub de siempre (una carpeta, un clon
+/// viejo, otro repositorio): publica otras versiones y el Instalador diría «al día» con la 0.3.0. Una entrada sin
+/// `source`, o con una que no se conoce, no se toca: no se sabe que sea ajena.
+fn es_ajeno(entrada: &Value) -> bool {
+    let Some(fuente) = cadena(entrada, "source") else {
+        return false;
+    };
+    match fuente.as_str() {
+        "github" => {
+            !cadena(entrada, "repo").is_some_and(|r| r.eq_ignore_ascii_case(FUENTE_MARKETPLACE))
+        }
+        "git" | "url" => !cadena(entrada, "url").is_some_and(|u| es_url_del_repositorio(&u)),
+        "directory" | "file" => true,
+        _ => false,
+    }
+}
+
+/// Lo que hay que pasar a `marketplace add` para volver a poner la fuente de una entrada.
+fn fuente_de(entrada: &Value) -> Option<String> {
+    ["repo", "url", "path"]
+        .iter()
+        .find_map(|c| cadena(entrada, c))
+}
+
+/// Si hay un marketplace `gvterm` de otra fuente. Solo lee.
+pub fn marketplace_ajeno(ej: &dyn Ejecutor) -> Result<bool, ErrorMod> {
+    Ok(entrada_marketplace(ej)?.is_some_and(|e| es_ajeno(&e)))
 }
 
 /// Carpeta local del marketplace `gvterm`, si está añadido.
@@ -253,28 +282,81 @@ pub fn marketplace_anadido(ej: &dyn Ejecutor) -> Result<Option<PathBuf>, ErrorMo
         .map(PathBuf::from))
 }
 
-/// Deja el marketplace `gvterm` añadido desde GitHub. Si falta, lo añade. Si existe con otra fuente, lo quita y lo
-/// añade de nuevo: quitar un marketplace desinstala sus plugins, así que, si el Mod estaba instalado desde él, se
-/// vuelve a instalar (ya con la versión de GitHub).
+/// Añade el marketplace de GitHub solo si falta. No toca uno que ya esté, venga de donde venga: esto lo llama también
+/// la lectura del estado, que no cambia nada ([`sustituir_marketplace_ajeno`] lo hace al instalar o actualizar).
 pub fn asegurar_marketplace(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
-    let anadir = ["plugin", "marketplace", "add", FUENTE_MARKETPLACE];
-    match entrada_marketplace(ej)? {
-        Some(e) if es_de_github(&e) => Ok(()),
-        Some(_) => {
-            let tenia_el_mod = version_instalada(ej)?.is_some();
-            claude(
-                ej,
-                &["plugin", "marketplace", "remove", MARKETPLACE],
-                PLAZO_CAMBIO,
-            )?;
-            claude(ej, &anadir, PLAZO_CAMBIO)?;
-            if tenia_el_mod {
-                claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO)?;
-            }
-            Ok(())
-        }
-        None => claude(ej, &anadir, PLAZO_CAMBIO).map(|_| ()),
+    if entrada_marketplace(ej)?.is_none() {
+        claude(
+            ej,
+            &["plugin", "marketplace", "add", FUENTE_MARKETPLACE],
+            PLAZO_CAMBIO,
+        )?;
     }
+    Ok(())
+}
+
+/// Si el marketplace `gvterm` es de otra fuente, lo cambia por el de GitHub y devuelve `Some(el Mod estaba puesto)`;
+/// si no lo es, `None`. Quitarlo desinstala el
+/// Mod, así que, si estaba puesto desde él, se vuelve a instalar (y a desactivar, si lo estaba). Si algo falla a
+/// medias, se intenta dejar lo que había (la fuente original y el Mod) y se devuelve el error de la orden que falló.
+pub fn sustituir_marketplace_ajeno(ej: &dyn Ejecutor) -> Result<Option<bool>, ErrorMod> {
+    match entrada_marketplace(ej)?.filter(es_ajeno) {
+        Some(entrada) => sustituir(ej, &entrada).map(Some),
+        None => Ok(None),
+    }
+}
+
+fn sustituir(ej: &dyn Ejecutor, entrada: &Value) -> Result<bool, ErrorMod> {
+    let (tenia_el_mod, estaba_activo) = estado_del_mod(ej)?;
+    let cambiar = |ej: &dyn Ejecutor| -> Result<(), ErrorMod> {
+        claude(
+            ej,
+            &["plugin", "marketplace", "remove", MARKETPLACE],
+            PLAZO_CAMBIO,
+        )?;
+        claude(
+            ej,
+            &["plugin", "marketplace", "add", FUENTE_MARKETPLACE],
+            PLAZO_CAMBIO,
+        )?;
+        if tenia_el_mod {
+            claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO)?;
+            if !estaba_activo {
+                claude(ej, &["plugin", "disable", ID_PLUGIN], PLAZO_CAMBIO)?;
+            }
+        }
+        Ok(())
+    };
+    if let Err(e) = cambiar(ej) {
+        // Mejor esfuerzo: se vuelve a poner la fuente de antes y el Mod; el error que se enseña es el primero.
+        if marketplace_anadido(ej).ok().flatten().is_none()
+            && let Some(fuente) = fuente_de(entrada)
+            && claude(ej, &["plugin", "marketplace", "add", &fuente], PLAZO_CAMBIO).is_ok()
+            && tenia_el_mod
+            && version_instalada(ej).ok().flatten().is_none()
+        {
+            let _ = claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO);
+        }
+        return Err(e);
+    }
+    Ok(tenia_el_mod)
+}
+
+/// Si el Mod del marketplace está instalado y si está activo.
+fn estado_del_mod(ej: &dyn Ejecutor) -> Result<(bool, bool), ErrorMod> {
+    let v = claude_json(ej, &["plugin", "list", "--json"])?;
+    let entrada = v
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|e| cadena(e, "id").as_deref() == Some(ID_PLUGIN));
+    Ok(match entrada {
+        Some(e) => (
+            true,
+            e.get("enabled").and_then(Value::as_bool) != Some(false),
+        ),
+        None => (false, true),
+    })
 }
 
 fn version_de_plugin_json(carpeta: &Path, fuente: &str) -> Option<String> {
@@ -333,12 +415,31 @@ pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> 
 }
 
 pub fn instalar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
-    asegurar_marketplace(ej)?;
+    match entrada_marketplace(ej)? {
+        // De otra fuente: se cambia por el de GitHub; si el Mod estaba puesto, ya queda instalado.
+        Some(e) if es_ajeno(&e) => {
+            if sustituir(ej, &e)? {
+                return Ok(());
+            }
+        }
+        Some(_) => {}
+        None => {
+            claude(
+                ej,
+                &["plugin", "marketplace", "add", FUENTE_MARKETPLACE],
+                PLAZO_CAMBIO,
+            )?;
+        }
+    }
     claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO)?;
     Ok(())
 }
 
 pub fn actualizar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
+    // Con un marketplace de otra fuente no hay nada que actualizar ahí: se pasa al de GitHub (y se reinstala).
+    if sustituir_marketplace_ajeno(ej)?.is_some() {
+        return Ok(());
+    }
     claude(ej, &["plugin", "update", ID_PLUGIN], PLAZO_CAMBIO)?;
     Ok(())
 }
@@ -700,11 +801,14 @@ mod tests {
 
     #[test]
     fn orden_fallida_lleva_la_salida_de_error() {
-        let ej = EjecutorFalso::new(vec![Ok(Salida {
-            codigo: Some(1),
-            stdout: String::new(),
-            stderr: "boom".into(),
-        })]);
+        let ej = EjecutorFalso::new(vec![
+            ok(MARKETPLACE_ANADIDO),
+            Ok(Salida {
+                codigo: Some(1),
+                stdout: String::new(),
+                stderr: "boom".into(),
+            }),
+        ]);
         let e = actualizar(&ej).unwrap_err();
         assert_eq!(
             e,
@@ -721,9 +825,17 @@ mod tests {
         {"name":"gvterm","source":"directory","path":"/casa/viejo","installLocation":"/casa/viejo"}
     ]"#;
 
+    fn orden_falla(stderr: &str) -> Result<Salida, ErrorEjecutar> {
+        Ok(Salida {
+            codigo: Some(1),
+            stdout: String::new(),
+            stderr: stderr.into(),
+        })
+    }
+
     /// El Instalador decía «al día» con la 0.3.0: un marketplace `gvterm` de otra fuente publicaba la 0.3.0.
     #[test]
-    fn marketplace_de_otra_fuente_se_cambia_por_el_de_github_y_reinstala_el_mod() {
+    fn actualizar_con_marketplace_de_otra_fuente_lo_cambia_y_reinstala_el_mod() {
         let ej = EjecutorFalso::new(vec![
             ok(MARKETPLACE_DE_CARPETA),
             ok(LISTA_CON_MOD),
@@ -731,7 +843,7 @@ mod tests {
             ok(""),
             ok(""),
         ]);
-        asegurar_marketplace(&ej).unwrap();
+        actualizar(&ej).unwrap();
         assert_eq!(
             ej.lanzadas(),
             [
@@ -745,28 +857,118 @@ mod tests {
     }
 
     #[test]
-    fn marketplace_de_otra_fuente_sin_el_mod_no_instala_nada() {
+    fn el_marketplace_ajeno_se_cambia_y_el_mod_desactivado_sigue_desactivado() {
+        let lista = r#"[{"id":"gvterm@gvterm","version":"0.3.0","enabled":false}]"#;
+        let ej = EjecutorFalso::new(vec![
+            ok(MARKETPLACE_DE_CARPETA),
+            ok(lista),
+            ok(""),
+            ok(""),
+            ok(""),
+            ok(""),
+        ]);
+        assert_eq!(sustituir_marketplace_ajeno(&ej), Ok(Some(true)));
+        assert_eq!(
+            ej.lanzadas().last().unwrap(),
+            "claude plugin disable gvterm@gvterm"
+        );
+    }
+
+    #[test]
+    fn instalar_con_marketplace_ajeno_y_sin_el_mod_lo_cambia_y_lo_instala() {
         let ej = EjecutorFalso::new(vec![
             ok(MARKETPLACE_DE_CARPETA),
             ok(LISTA_SOLO_INLINE),
             ok(""),
             ok(""),
+            ok(MARKETPLACE_ANADIDO),
+            ok(""),
         ]);
-        asegurar_marketplace(&ej).unwrap();
+        instalar(&ej).unwrap();
+        let l = ej.lanzadas();
+        assert!(l.contains(&"claude plugin marketplace remove gvterm".to_string()));
+        assert_eq!(l.last().unwrap(), "claude plugin install gvterm@gvterm");
+    }
+
+    #[test]
+    fn marketplace_de_github_de_otro_repositorio_es_ajeno() {
+        let otro = r#"[{"name":"gvterm","source":"github","repo":"alguien/galivelop-terminal","installLocation":"/casa/x"}]"#;
         assert_eq!(
-            ej.lanzadas().last().unwrap(),
-            "claude plugin marketplace add Zeldris/galivelop-terminal"
+            marketplace_ajeno(&EjecutorFalso::new(vec![ok(otro)])),
+            Ok(true)
         );
     }
 
     #[test]
-    fn marketplace_de_github_de_otro_repositorio_tambien_se_cambia() {
-        let otro = r#"[{"name":"gvterm","source":"github","repo":"alguien/galivelop-terminal","installLocation":"/casa/x"}]"#;
-        let ej = EjecutorFalso::new(vec![ok(otro), ok(LISTA_SOLO_INLINE), ok(""), ok("")]);
+    fn marketplace_del_mismo_repositorio_por_url_o_sin_fuente_conocida_no_es_ajeno() {
+        for listado in [
+            r#"[{"name":"gvterm","source":"git","url":"https://github.com/Zeldris/galivelop-terminal.git","installLocation":"/x"}]"#,
+            r#"[{"name":"gvterm","source":"github","repo":"zeldris/Galivelop-Terminal","installLocation":"/x"}]"#,
+            r#"[{"name":"gvterm","installLocation":"/x"}]"#,
+            r#"[{"name":"gvterm","source":"algo-nuevo","installLocation":"/x"}]"#,
+        ] {
+            assert_eq!(
+                marketplace_ajeno(&EjecutorFalso::new(vec![ok(listado)])),
+                Ok(false),
+                "{listado}"
+            );
+        }
+    }
+
+    #[test]
+    fn asegurar_marketplace_no_toca_uno_ajeno() {
+        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_DE_CARPETA)]);
         asegurar_marketplace(&ej).unwrap();
+        assert_eq!(ej.lanzadas(), ["claude plugin marketplace list --json"]);
+    }
+
+    /// Sin red, `add` falla tras `remove`: se vuelve a poner la carpeta de antes y el Mod, y el error es el de `add`.
+    #[test]
+    fn si_falla_el_add_se_restaura_la_fuente_y_el_mod() {
+        let ej = EjecutorFalso::new(vec![
+            ok(MARKETPLACE_DE_CARPETA),
+            ok(LISTA_CON_MOD),
+            ok(""),
+            orden_falla("sin red"),
+            ok(MARKETPLACE_OTROS),
+            ok(""),
+            ok(LISTA_SOLO_INLINE),
+            ok(""),
+        ]);
+        let e = sustituir_marketplace_ajeno(&ej).unwrap_err();
+        assert!(e.to_string().contains("sin red"), "{e}");
         assert!(
-            ej.lanzadas()
-                .contains(&"claude plugin marketplace remove gvterm".to_string())
+            e.to_string()
+                .contains("marketplace add Zeldris/galivelop-terminal"),
+            "{e}"
+        );
+        let l = ej.lanzadas();
+        assert_eq!(
+            l[l.len() - 2..],
+            [
+                "claude plugin list --json",
+                "claude plugin install gvterm@gvterm"
+            ]
+        );
+        assert!(l.contains(&"claude plugin marketplace add /casa/viejo".to_string()));
+    }
+
+    #[test]
+    fn si_falla_el_install_se_restaura_y_el_error_es_el_del_install() {
+        let ej = EjecutorFalso::new(vec![
+            ok(MARKETPLACE_DE_CARPETA),
+            ok(LISTA_CON_MOD),
+            ok(""),
+            ok(""),
+            orden_falla("no se pudo instalar"),
+            ok(MARKETPLACE_ANADIDO),
+        ]);
+        let e = sustituir_marketplace_ajeno(&ej).unwrap_err();
+        assert!(e.to_string().contains("no se pudo instalar"), "{e}");
+        // La fuente de GitHub ya estaba puesta: no se añade otra vez.
+        assert!(
+            !ej.lanzadas()
+                .contains(&"claude plugin marketplace add /casa/viejo".to_string())
         );
     }
 
@@ -799,14 +1001,26 @@ mod tests {
 
     #[test]
     fn actualizar_lanza_solo_update() {
-        let ej = EjecutorFalso::new(vec![ok("")]);
+        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_ANADIDO), ok("")]);
         actualizar(&ej).unwrap();
-        assert_eq!(ej.lanzadas(), ["claude plugin update gvterm@gvterm"]);
+        assert_eq!(
+            ej.lanzadas(),
+            [
+                "claude plugin marketplace list --json",
+                "claude plugin update gvterm@gvterm"
+            ]
+        );
     }
 
     #[test]
     fn ninguna_orden_acepta_sin_ver() {
-        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_OTROS), ok(""), ok(""), ok("")]);
+        let ej = EjecutorFalso::new(vec![
+            ok(MARKETPLACE_OTROS),
+            ok(""),
+            ok(""),
+            ok(MARKETPLACE_ANADIDO),
+            ok(""),
+        ]);
         instalar(&ej).unwrap();
         actualizar(&ej).unwrap();
         for orden in ej.lanzadas() {

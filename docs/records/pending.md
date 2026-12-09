@@ -4,6 +4,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
+- T46 (revisión, leve): al sustituir un marketplace `gvterm` de otra fuente, el Mod se reinstala siempre en ámbito `user` (y se desactiva si lo estaba); uno de ámbito `project` o `local` perdería ese ámbito. Leer `scope` de `plugin list --json` y pasar `--scope`, con la carpeta de trabajo que toque.
+- T46 (revisión, leve): `directory` se sustituye por el de GitHub sin avisar antes en la interfaz (una persona que desarrolla el Mod desde su carpeta lo pierde al pulsar «Actualizar»); avisar en el Detalle o no tocar `directory`.
+- T46 (revisión, leve): los dobles de `marketplace list --json` están escritos a mano; falta una prueba de humo contra `claude` real (saltada en local si falta). Comprobado a mano el 2026-12-09: `github` trae `source` y `repo`.
 - T36 (revisión, leve): el test `programa_inexistente_da_no_encontrado` de `installer/nucleo/src/ejecutor.rs` se apaga sin avisar si falta `PATH` y solo mira que haya un valor; compararlo con `path_de_ordenes(var_os("PATH"), casa)`. Y `ejecutor.rs` calcula `path_de_ordenes` dos veces (mensaje y `preparar`): calcularlo una vez.
 - T36 (revisión, leve): el test de pantalla `sin_claude_dice_que_hacer_y_deja_reintentar` no comprueba «(busqué en PATH: …)»; que el `Falso` devuelva un `path` fijo y el test lo lea en el Detalle.
 - T36 (revisión, observación): `mod_instalado` no mira `enabled` (un `gvterm@inline` desactivado da «puesto a mano»); la copia a mano trae versión y la banda podría enseñarla y avisar si va por detrás de la publicada; con las dos copias no avisa de que se carga dos veces; «(busqué en PATH: …)» sale en español con la interfaz en inglés; `version_instalada` y `estado_mod` de `plugin.rs` ya solo los usan los tests.
