@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.0.7` (desde `main` con la 1.0.6, `aeaa1f5`) |
-| **Fase / tarea** | 1.0.7 — Recursos de marca del Instalador: versión subida a 1.0.7 (`installer/Cargo.toml`, `Cargo.lock` solo `gvterm` y `gvterm-nucleo`, `plugin.json`, copiado a `~/.claude/mods/gvterm`). T40 hecha (P-pjh5mp cerrada). T42 hecha: `check_changelog.py` compara solo los miembros del workspace en `Cargo.lock` y hay test del error de `detached_branches`; el tercer leve (el `pre-push` no da la rama de destino) espera P-q5gb5r al flujo. T41 (P-wttvg0, `grun status --json`) en la 1.1. P-h0qgvs al flujo abierta. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 (doble clic desde el escritorio) y ver en pantalla T9, T18, T23 y T24 |
-| **Último punto estable** | 1.0.6 en `main` (PR #37, `aeaa1f5`, fusionado con confirmación de la persona el 2026-12-08 y CI en verde), tag `v1.0.6` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
-| **Siguiente paso** | Fase 2 hecha (retro decidida: T47 a la 1.0.8, P3 al flujo). Falta `reviewed.sh`, subir y el PR a `main` (skill `pr`), con confirmación de la persona; fusionar solo con el CI en verde. La persona prueba el AppImage en su WSL (T46); lo que comprueba en pantalla pasa a la 1.0.8 |
+| **Rama** | `claude/bitacora-1.0.7` desde `main`; la 1.0.8 se abre desde `main` con `chore(T47)` (versión 1.0.8) |
+| **Fase / tarea** | 1.0.7 cerrada y publicada (T40, T42, T43, T45, T46 hechas). P3 de la retro (`gw-reviewer` anida un `/code-review`) en `## For Galivelop-workflow` de la retro; P-q5gb5r y P-h0qgvs al flujo abiertas; T41 (P-wttvg0, `grun status --json`) en la 1.1 |
+| **Último punto estable** | 1.0.7 en `main` (PR #38, `c5bad3c`, fusionado con confirmación de la persona el 2026-12-09 y CI en verde), tag `v1.0.7` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48269785471) |
+| **Siguiente paso** | Abrir la 1.0.8 con T47 (barrido de `plugin.rs` y `acciones/mod.rs`, 4 leves; `roadmap.py show T47`). La persona prueba el AppImage en su WSL (T46); lo que comprueba en pantalla pasa a la 1.0.8. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 y ver en pantalla T9, T18, T23 y T24 |
 | **Check** | `version/1.0.7` en `f6554e7`: `pre-push` (check completo) y CI en verde; `paquetes.yml` en verde (run 48184577132) |
 
 ## Para la próxima publicación
