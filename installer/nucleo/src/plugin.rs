@@ -229,27 +229,52 @@ pub fn version_instalada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> 
     Ok(mod_instalado(ej)?.version)
 }
 
-/// Carpeta local del marketplace `gvterm`, si está añadido.
-pub fn marketplace_anadido(ej: &dyn Ejecutor) -> Result<Option<PathBuf>, ErrorMod> {
+/// La entrada del marketplace `gvterm` en `claude plugin marketplace list --json`, si está añadido.
+fn entrada_marketplace(ej: &dyn Ejecutor) -> Result<Option<Value>, ErrorMod> {
     let v = claude_json(ej, &["plugin", "marketplace", "list", "--json"])?;
     Ok(v.as_array()
         .into_iter()
         .flatten()
         .find(|e| cadena(e, "name").as_deref() == Some(MARKETPLACE))
-        .and_then(|e| cadena(e, "installLocation"))
+        .cloned())
+}
+
+/// Si el marketplace viene del repositorio de GitHub de siempre. Uno con el mismo nombre pero de otra fuente (una
+/// carpeta, un clon viejo, otro repositorio) publica otras versiones: el Instalador diría «al día» con la 0.3.0.
+fn es_de_github(entrada: &Value) -> bool {
+    cadena(entrada, "source").as_deref() == Some("github")
+        && cadena(entrada, "repo").is_some_and(|r| r.eq_ignore_ascii_case(FUENTE_MARKETPLACE))
+}
+
+/// Carpeta local del marketplace `gvterm`, si está añadido.
+pub fn marketplace_anadido(ej: &dyn Ejecutor) -> Result<Option<PathBuf>, ErrorMod> {
+    Ok(entrada_marketplace(ej)?
+        .and_then(|e| cadena(&e, "installLocation"))
         .map(PathBuf::from))
 }
 
-/// Añade el marketplace solo si falta.
+/// Deja el marketplace `gvterm` añadido desde GitHub. Si falta, lo añade. Si existe con otra fuente, lo quita y lo
+/// añade de nuevo: quitar un marketplace desinstala sus plugins, así que, si el Mod estaba instalado desde él, se
+/// vuelve a instalar (ya con la versión de GitHub).
 pub fn asegurar_marketplace(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
-    if marketplace_anadido(ej)?.is_none() {
-        claude(
-            ej,
-            &["plugin", "marketplace", "add", FUENTE_MARKETPLACE],
-            PLAZO_CAMBIO,
-        )?;
+    let anadir = ["plugin", "marketplace", "add", FUENTE_MARKETPLACE];
+    match entrada_marketplace(ej)? {
+        Some(e) if es_de_github(&e) => Ok(()),
+        Some(_) => {
+            let tenia_el_mod = version_instalada(ej)?.is_some();
+            claude(
+                ej,
+                &["plugin", "marketplace", "remove", MARKETPLACE],
+                PLAZO_CAMBIO,
+            )?;
+            claude(ej, &anadir, PLAZO_CAMBIO)?;
+            if tenia_el_mod {
+                claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO)?;
+            }
+            Ok(())
+        }
+        None => claude(ej, &anadir, PLAZO_CAMBIO).map(|_| ()),
     }
-    Ok(())
 }
 
 fn version_de_plugin_json(carpeta: &Path, fuente: &str) -> Option<String> {
@@ -690,6 +715,59 @@ mod tests {
             }
         );
         assert!(e.to_string().contains("boom"));
+    }
+
+    const MARKETPLACE_DE_CARPETA: &str = r#"[
+        {"name":"gvterm","source":"directory","path":"/casa/viejo","installLocation":"/casa/viejo"}
+    ]"#;
+
+    /// El Instalador decía «al día» con la 0.3.0: un marketplace `gvterm` de otra fuente publicaba la 0.3.0.
+    #[test]
+    fn marketplace_de_otra_fuente_se_cambia_por_el_de_github_y_reinstala_el_mod() {
+        let ej = EjecutorFalso::new(vec![
+            ok(MARKETPLACE_DE_CARPETA),
+            ok(LISTA_CON_MOD),
+            ok(""),
+            ok(""),
+            ok(""),
+        ]);
+        asegurar_marketplace(&ej).unwrap();
+        assert_eq!(
+            ej.lanzadas(),
+            [
+                "claude plugin marketplace list --json",
+                "claude plugin list --json",
+                "claude plugin marketplace remove gvterm",
+                "claude plugin marketplace add Zeldris/galivelop-terminal",
+                "claude plugin install gvterm@gvterm",
+            ]
+        );
+    }
+
+    #[test]
+    fn marketplace_de_otra_fuente_sin_el_mod_no_instala_nada() {
+        let ej = EjecutorFalso::new(vec![
+            ok(MARKETPLACE_DE_CARPETA),
+            ok(LISTA_SOLO_INLINE),
+            ok(""),
+            ok(""),
+        ]);
+        asegurar_marketplace(&ej).unwrap();
+        assert_eq!(
+            ej.lanzadas().last().unwrap(),
+            "claude plugin marketplace add Zeldris/galivelop-terminal"
+        );
+    }
+
+    #[test]
+    fn marketplace_de_github_de_otro_repositorio_tambien_se_cambia() {
+        let otro = r#"[{"name":"gvterm","source":"github","repo":"alguien/galivelop-terminal","installLocation":"/casa/x"}]"#;
+        let ej = EjecutorFalso::new(vec![ok(otro), ok(LISTA_SOLO_INLINE), ok(""), ok("")]);
+        asegurar_marketplace(&ej).unwrap();
+        assert!(
+            ej.lanzadas()
+                .contains(&"claude plugin marketplace remove gvterm".to_string())
+        );
     }
 
     #[test]

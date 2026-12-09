@@ -282,7 +282,9 @@ mod tests {
             ("claude plugin list --json", ok(&lista)),
             (
                 "claude plugin marketplace list --json",
-                ok(r#"[{"name":"gvterm","installLocation":"/casa/mkt"}]"#),
+                ok(
+                    r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/casa/mkt"}]"#,
+                ),
             ),
             ("claude plugin marketplace update gvterm", ok("")),
             ("claude plugin list --available --json", ok(&disponibles)),
@@ -359,7 +361,9 @@ mod tests {
         let ej = EjecutorFalso(vec![
             (
                 "claude plugin marketplace list --json",
-                ok(r#"[{"name":"gvterm","installLocation":"/x"}]"#),
+                ok(
+                    r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/x"}]"#,
+                ),
             ),
             ("claude plugin install gvterm@gvterm", ok("")),
             (

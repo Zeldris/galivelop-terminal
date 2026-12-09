@@ -51,7 +51,7 @@ impl Ejecutor for Falso {
                 None => "[]".into(),
             },
             "claude plugin marketplace list --json" => {
-                r#"[{"name":"gvterm","installLocation":"/casa/mkt"}]"#.into()
+                r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/casa/mkt"}]"#.into()
             }
             "claude plugin list --available --json" => {
                 r#"{"available":[{"pluginId":"gvterm@gvterm","source":"./mod","version":"0.10.0"}]}"#
