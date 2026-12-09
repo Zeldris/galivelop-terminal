@@ -127,8 +127,17 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T40 | Recursos de marca del Instalador: sección «Recursos» en `docs/marca.md` (piezas, formatos y quién las hace) y Petición con gvsd a galivelop-image-generator (Q-159 a Q-161); falta copiar las piezas de la Entrega de P-pjh5mp a `installer/app/iconos/` y comprobarlas en el paquete de cada sistema (pasada de la 1.0.6 por Q-163) | pendiente |
-| T42 | Barrido de `scripts/check_changelog.py`: los 3 leves de la revisión de T39 en `pending.md` (el `pre-push` mira la rama local y no la de destino, paquetes de `installer/Cargo.lock` sin `source` tomados como propios, test del error de `detached_branch`); arreglo en Opus por ser del `pre-push` (retro de la 1.0.6, P1) | pendiente |
+| T40 | Recursos de marca del Instalador: sección «Recursos» en `docs/marca.md` (piezas, formatos y quién las hace) y Petición con gvsd a galivelop-image-generator (Q-159 a Q-161); falta copiar las piezas de la Entrega de P-pjh5mp a `installer/app/iconos/` y comprobarlas en el paquete de cada sistema (pasada de la 1.0.6 por Q-163) | hecho (2026-12-09) |
+| T42 | Barrido de `scripts/check_changelog.py`: los 3 leves de la revisión de T39 en `pending.md` (el `pre-push` mira la rama local y no la de destino, paquetes de `installer/Cargo.lock` sin `source` tomados como propios, test del error de `detached_branch`); arreglo en Opus por ser del `pre-push` (retro de la 1.0.6, P1) | hecho (2026-12-08) |
+| T43 | Avisos de licencias de terceros en los paquetes del Instalador (AppImage, deb, NSIS): las tres fuentes incrustadas (OFL: Literata, JetBrains Mono, Big Shoulders Display) y las crates del binario (MIT, Apache y demás), con Skia y la licencia propia; el de las crates lo genera cargo-about al empaquetar y no se guarda en el repo, por los correos de sus avisos de copyright (Q-167 a, Q-168 a) | hecho (2026-12-08) |
+| T45 | Prueba intermitente `un refresco no espera al sondeo` (`mod/hooks/ia-local.test.ts`): su plazo de 300 ms de reloj real fallaba sin fallo (1 de 3 el 2026-12-08); plazo de 4 s, que sigue detectando el gancho colgado | hecho (2026-12-08) |
+| T46 | El Instalador decía «al día» con el Mod en la 0.3.0: con un marketplace `gvterm` de otra fuente (carpeta o clon viejo, otro repositorio) leía de él la versión publicada; el estado ofrece «Actualizar» y el botón lo cambia por el de GitHub (quitarlo desinstala el Mod, así que lo reinstala si estaba y restaura lo de antes si falla) (reproducido con la CLI en un HOME aislado, 2026-12-09) | hecho (2026-12-09) |
+
+## `1.0.8` — Arreglos de la 1.0.7
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T47 | Barrido de `installer/nucleo/src/plugin.rs` y `acciones/mod.rs`, los 4 leves de `pending.md`: el Mod se reinstala en el ámbito en que estaba (hoy siempre `user`) al sustituir un marketplace ajeno (T46); aviso en la interfaz antes de sustituir un marketplace `directory` (T46); prueba de humo de `marketplace list --json` contra `claude` real, saltada en local si falta (T46); `version_de_plugin_json` da `ErrorMod::Io` ante un `plugin.json` ilegible en vez de «no publicada» (T6) (retro de la 1.0.7, P1) | pendiente |
 
 ## `1.1` — Barrido del Instalador
 
@@ -137,6 +146,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T27 | Barrido de los leves de `docs/records/pending.md` que tocan `installer/app/src/tema.rs`, `marca.rs` y `disposicion.rs` (retro de la 1.0.0, P1); la persona elige cuáles entran; cada uno con su test en rojo sin el arreglo | pendiente |
 | T28 | Datos que el Panel, la Línea de estado y el Instalador no muestran, de la revisión G1 a G12 de [`docs/pruebas-manuales.md`](pruebas-manuales.md) (decisión de la persona, 2026-12-06: lo que falta va a la 1.1.0): uso de los modelos locales (memoria, tokens por segundo, desde cuándo), si cuentan como Agentes, modelos locales y segundo plano en la Línea de estado, adelantado o atrasado respecto a `origin`, PR y CI con su commit, ritmo de los límites, falta para compactar en tokens, batería, RAM y disco, próxima ejecución de las programadas, pregunta más antigua y Temas ya aplicados; entran todos (G1 a G12, decisión de la persona, 2026-12-06); queda abierto si van en el Panel actual o en varias vistas (otras skills que saquen datos distintos), a decidir al llegar a ella y después de cerrar la 1.0.x | pendiente |
 | T41 | La Tabla de trabajo en segundo plano lee también `grun status --json` de galivelop-runtime (esquema `schemas/grun.status.0.json`, desde su 0.6): quién tiene la GPU y la CPU, quién espera y el aviso `ollama_without_gpu`, para decir por qué espera un Modelo de IA local; sin `grun`, la Tabla sigue como con T23 (Petición P-wttvg0, aceptada por la persona el 2026-12-08, Q-162) | pendiente |
+| T44 | Vista «Ayuda» del Instalador, en español e inglés: qué es Galivelop Terminal, qué toca en tu equipo, preguntas frecuentes, nota de privacidad (no recoge ni envía datos; el Mod se descarga de GitHub con Claude Code; el Mod solo consulta servidores de IA en `127.0.0.1`; no afiliado a Anthropic) y licencias (las de T43); el manual completo del Mod va en el README, enlazado desde ella; sin aviso legal (Q-165 a Q-167, a) | pendiente |
 
 ## Ideas
 

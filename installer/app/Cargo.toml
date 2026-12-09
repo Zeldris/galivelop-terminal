@@ -61,6 +61,15 @@ category = "DeveloperTool"
 long-description = "Instala y actualiza el Mod Galivelop Terminal de Claude Code y aplica su Tema a los emuladores de terminal del sistema."
 icons = ["iconos/32x32.png", "iconos/64x64.png", "iconos/128x128.png", "iconos/icon.png", "iconos/icon.ico"]
 formats = ["appimage", "deb", "nsis"]
+# Los avisos de licencia que exigen las piezas de terceros (T43, Q-167): `licencias/` (Skia y las crates, que
+# `paquetes.yml` genera antes de empaquetar, Q-168) más la licencia propia y las tres OFL tomadas de sus originales,
+# sin copias. cargo-packager 0.11.8 los pone junto al ejecutable en NSIS y en `usr/lib/galivelop-terminal/licencias/`
+# (el nombre del binario) en el deb y el AppImage, que reutiliza su árbol; `src` es relativo a `installer/app`.
+resources = [
+  "licencias",
+  { src = "../../LICENSE", target = "licencias/LICENSE.txt" },
+  { src = "fuentes/*-OFL.txt", target = "licencias" },
+]
 
 # Las bibliotecas que Freya (Skia y winit) pide en Linux: las de `ciInstall` de .claude/gw.json (paquetes -dev de
 # Ubuntu 22.04) en su forma de ejecución, más las que winit carga con dlopen (libX11-xcb, libxkbcommon-x11,
@@ -90,6 +99,9 @@ depends = [
 [package.metadata.packager.nsis]
 installer-mode = "currentUser"
 installer-icon = "iconos/icon.ico"
+# Piezas 5 de «Recursos» en docs/marca.md (P-pjh5mp): BMP de 24 bits sin alfa, cabecera 150×57 y lateral 164×314.
+header-image = "iconos/nsis-cabecera.bmp"
+sidebar-image = "iconos/nsis-lateral.bmp"
 languages = ["Spanish", "English"]
 display-language-selector = false
 

@@ -67,6 +67,17 @@ impl ResultadoEmulador {
 
 pub fn estado_mod(ej: &dyn Ejecutor) -> Result<EstadoMod, ErrorComando> {
     let instalado = plugin::mod_instalado(ej)?;
+    // Con un marketplace `gvterm` de otra fuente la versión publicada no es la de GitHub (decía «al día» con la
+    // 0.3.0): no se lee de ahí ni se toca nada; con el Mod puesto se ofrece actualizar, y el cambio lo hace el botón.
+    if plugin::marketplace_ajeno(ej)? {
+        return Ok(match instalado.version {
+            Some(instalada) => EstadoMod::ConActualizacion {
+                instalada,
+                publicada: "GitHub".into(),
+            },
+            None => plugin::estado_mod_con_inline(None, instalado.inline, None)?,
+        });
+    }
     let publicada = plugin::version_publicada(ej)?;
     Ok(plugin::estado_mod_con_inline(
         instalado.version.as_deref(),
@@ -282,7 +293,9 @@ mod tests {
             ("claude plugin list --json", ok(&lista)),
             (
                 "claude plugin marketplace list --json",
-                ok(r#"[{"name":"gvterm","installLocation":"/casa/mkt"}]"#),
+                ok(
+                    r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/casa/mkt"}]"#,
+                ),
             ),
             ("claude plugin marketplace update gvterm", ok("")),
             ("claude plugin list --available --json", ok(&disponibles)),
@@ -348,6 +361,30 @@ mod tests {
     }
 
     #[test]
+    fn estado_mod_con_marketplace_de_otra_fuente_ofrece_actualizar_sin_tocar_nada() {
+        let ej = EjecutorFalso(vec![
+            (
+                "claude plugin list --json",
+                ok(r#"[{"id":"gvterm@gvterm","version":"0.3.0"}]"#),
+            ),
+            (
+                "claude plugin marketplace list --json",
+                ok(
+                    r#"[{"name":"gvterm","source":"directory","path":"/casa/viejo","installLocation":"/casa/viejo"}]"#,
+                ),
+            ),
+        ]);
+        // Cualquier otra orden (quitar, añadir, actualizar el marketplace) hace entrar en pánico al doble.
+        assert_eq!(
+            estado_mod(&ej).unwrap(),
+            EstadoMod::ConActualizacion {
+                instalada: "0.3.0".into(),
+                publicada: "GitHub".into(),
+            }
+        );
+    }
+
+    #[test]
     fn estado_mod_con_version_rara_es_error_de_version() {
         let e = estado_mod(&mod_con(Some("unknown"), Some("0.1.0"))).unwrap_err();
         assert_eq!(e.tipo, "version_invalida");
@@ -359,7 +396,9 @@ mod tests {
         let ej = EjecutorFalso(vec![
             (
                 "claude plugin marketplace list --json",
-                ok(r#"[{"name":"gvterm","installLocation":"/x"}]"#),
+                ok(
+                    r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/x"}]"#,
+                ),
             ),
             ("claude plugin install gvterm@gvterm", ok("")),
             (

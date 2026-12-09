@@ -132,7 +132,14 @@ fn git_no_pide_credenciales_por_la_terminal() {
 #[test]
 fn otra_orden_fallida_tambien_recorta_su_detalle() {
     let larga = "fatal: repository not found\n".repeat(30);
-    let ej = Falso::new(vec![salida(1, "", &larga)]);
+    let ej = Falso::new(vec![
+        salida(
+            0,
+            r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/x"}]"#,
+            "",
+        ),
+        salida(1, "", &larga),
+    ]);
     let e = acciones::actualizar_mod(&ej).unwrap_err();
     assert_eq!(e.tipo, "orden_fallida");
     assert!(e.mensaje.contains("repository not found"), "{}", e.mensaje);
@@ -141,7 +148,14 @@ fn otra_orden_fallida_tambien_recorta_su_detalle() {
 
 #[test]
 fn una_orden_claude_colgada_da_plazo_agotado() {
-    let ej = Falso::new(vec![None]);
+    let ej = Falso::new(vec![
+        salida(
+            0,
+            r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/x"}]"#,
+            "",
+        ),
+        None,
+    ]);
     let e = acciones::actualizar_mod(&ej).unwrap_err();
     assert_eq!(e.tipo, "plazo_agotado");
     assert_eq!(

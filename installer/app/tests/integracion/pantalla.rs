@@ -102,7 +102,7 @@ impl Ejecutor for Compartido {
                 format!("[{}]", entradas.join(","))
             }
             "claude plugin marketplace list --json" => {
-                r#"[{"name":"gvterm","installLocation":"/casa/mkt"}]"#.into()
+                r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/casa/mkt"}]"#.into()
             }
             "claude plugin list --available --json" => {
                 let v = falso.publicada.unwrap_or_default();

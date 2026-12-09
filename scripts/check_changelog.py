@@ -12,12 +12,14 @@ Además, cada fila de la sección de la versión en docs/roadmap.md (`X.Y` para 
 CHANGELOG (hasta el siguiente `## `). Sin docs/roadmap.md, o sin sección de esa versión, solo se exige el título.
 
 En esa misma rama, installer/Cargo.toml (`[workspace.package] version`), mod/.claude-plugin/plugin.json (`version`) y
-los paquetes propios (sin `source`) de installer/Cargo.lock tienen que llevar `X.Y.Z`: así el tag `vX.Y.Z` no falla
+los paquetes de installer/Cargo.lock que son miembros del workspace (`[workspace] members`; los demás sin `source`,
+dependencias por ruta o `[patch]` locales, no se miran) tienen que llevar `X.Y.Z`: así el tag `vX.Y.Z` no falla
 por una versión sin subir ni por un lock sin subir (`paquetes.yml` compila con `--locked`). Un archivo que no existe no
 se exige.
 """
 
 import argparse
+import glob
 import json
 import os
 import re
@@ -135,6 +137,7 @@ def check_branch(root, text, branch):
 def file_versions(root):
     """(ruta, versión) de installer/Cargo.toml, installer/Cargo.lock (paquetes propios) y plugin.json, los que existan."""
     found = []
+    text = None
     try:
         with open(os.path.join(root, CARGO), encoding="utf-8") as fh:
             text = fh.read()
@@ -152,11 +155,14 @@ def file_versions(root):
     except FileNotFoundError:
         pass
     else:
+        # Sin installer/Cargo.toml, cuentan todos los paquetes sin source.
+        members = None if text is None else workspace_members(root, text)
         own = [(m.group(1), m.group(2)) for block in re.split(r"^\[\[package\]\]\s*$", lock, flags=re.M)[1:]
                if not re.search(r"^source\s*=", block, re.M)
-               and (m := re.search(r'^name\s*=\s*"([^"]+)"\s*\nversion\s*=\s*"([^"]+)"', block, re.M))]
+               and (m := re.search(r'^name\s*=\s*"([^"]+)"\s*\nversion\s*=\s*"([^"]+)"', block, re.M))
+               and (members is None or m.group(1) in members)]
         if not own:
-            raise CheckError(f"{LOCK} no tiene ningún paquete propio (sin source)")
+            raise CheckError(f"{LOCK} no tiene ningún paquete propio (miembro del workspace, sin source)")
         found.extend((f"{LOCK} ({name})", ver) for name, ver in own)
     try:
         with open(os.path.join(root, PLUGIN), encoding="utf-8") as fh:
@@ -170,6 +176,33 @@ def file_versions(root):
             raise CheckError(f"{PLUGIN} no tiene version")
         found.append((PLUGIN, data["version"]))
     return found
+
+
+def workspace_members(root, text):
+    """Nombres (`[package] name`) de los miembros de `[workspace] members` de installer/Cargo.toml."""
+    section = re.search(r"^\[workspace\]\s*$(.*?)(?=^\[|\Z)", text, re.M | re.S)
+    listed = re.search(r"^members\s*=\s*\[(.*?)\]", section.group(1), re.M | re.S) if section else None
+    if not listed:
+        raise CheckError(f"{CARGO} no tiene members en [workspace]")
+    base = os.path.dirname(os.path.join(root, CARGO))
+    names = set()
+    for pattern in re.findall(r'"([^"]+)"', listed.group(1)):
+        paths = sorted(glob.glob(os.path.join(base, pattern))) if glob.has_magic(pattern) else [os.path.join(base, pattern)]
+        for path in paths:
+            manifest = os.path.join(path, "Cargo.toml")
+            try:
+                with open(manifest, encoding="utf-8") as fh:
+                    member = fh.read()
+            except FileNotFoundError:
+                if glob.has_magic(pattern):
+                    continue  # un glob puede casar carpetas que no son paquetes
+                raise CheckError(f"{CARGO}: el miembro {pattern} no tiene Cargo.toml") from None
+            package = re.search(r"^\[package\]\s*$(.*?)(?=^\[|\Z)", member, re.M | re.S)
+            name = re.search(r'^name\s*=\s*"([^"]+)"', package.group(1), re.M) if package else None
+            if not name:
+                raise CheckError(f"{os.path.relpath(manifest, root)} no tiene name en [package]")
+            names.add(name.group(1))
+    return names
 
 
 def roadmap_section(version):

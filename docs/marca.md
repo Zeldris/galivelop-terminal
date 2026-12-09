@@ -9,8 +9,8 @@ lleva la familia a una terminal. Lo que no esté aquí se toma del Portal. Decis
 
 - **Galivelop Terminal** es el producto. **GVTerm** es su nombre corto: el de sus órdenes (`/gvterm`) y su paquete.
 - El monograma es **GVT**, dibujado con el mismo trazo (12/128) que el GV de la familia. La imagen se hace desde
-  `galivelop-image-generator`, no desde este repo. El dibujo está aprobado (pieza 59, 2026-12-05; copia en
-  `Portal-Galivelop/public/marca/monogramas/galivelop-terminal.svg`); las piezas que salen de él, en «Recursos».
+  `galivelop-image-generator`, no desde este repo. El dibujo está aprobado (pieza 59, 2026-12-05: G, V y T en una fila, remates rectos; la copia de
+  `Portal-Galivelop/public/marca/monogramas/galivelop-terminal.svg` es otro dibujo, GV sobre T, y no vale); las piezas que salen de él, en «Recursos».
 
 ## Acento: índigo
 
@@ -128,17 +128,17 @@ texto blanco sobre celeste…, que rigen tal cual en el Instalador):
 
 Las imágenes las hace `galivelop-image-generator` desde el GVT aprobado, con la forma de los monogramas del Portal
 (cuadrado de 128, chaflán 28/128 arriba a la derecha, trazo 12/128 blanco). Se piden con una Petición de gvsd de
-tipo `activo`; lo entregado se copia a su ruta y se marca aquí. Sin texto dentro de las imágenes, sin degradados ni
+tipo `activo`; lo entregado se copia a su ruta y se marca aquí. Entregadas con P-pjh5mp (2026-12-09; image-generator `09f8801`, `entregas/galivelop-terminal/`). Sin texto dentro de las imágenes, sin degradados ni
 esquinas redondeadas (Q-159 a Q-161).
 
-| # | Recurso | Medidas y forma | Dónde va | Hasta entonces |
+| # | Recurso | Medidas y forma | Dónde va | Estado |
 |---|---|---|---|---|
-| 1 | GVT de una tinta | SVG, `viewBox` recortado al dibujo, `currentColor`; legible a 24 px | cabecera y banda del Instalador, en claro y oscuro | cuadrado índigo sin texto (Q-66) |
-| 2 | Símbolo GVT | SVG, cuadrado de 128 en índigo vivo `#6C5CE7` con chaflán 28/128 y el GVT en blanco | `installer/app/iconos/fuente.svg`: de él salen 3 a 5 | «GVT» en letra de imprenta sobre índigo |
-| 3 | Icono en PNG | 16, 24, 32, 48, 64, 128, 256 y 512 px, desde el 2 | `installer/app/iconos/`: AppImage, deb y escritorio de Linux | 32, 64 y 128 del provisional |
-| 4 | Icono de Windows | `.ico` con un PNG por tamaño, de 16 a 256 | `installer/app/iconos/icon.ico`: el `.exe` y el NSIS | `.ico` del provisional |
-| 5 | Imágenes del NSIS | BMP de 24 bits sin alfa: cabecera 150×57 y lateral 164×314, papel `#fbfcfd` con el símbolo | `installer/app/iconos/nsis-cabecera.bmp` y `nsis-lateral.bmp` | las de NSIS por defecto |
-| 6 | Imagen social | PNG 1280×640, de la familia de la OG de Terminal del Portal, sin texto | vista previa del repo en GitHub (la sube la persona en *Settings*) | ninguna |
+| 1 | GVT de una tinta | SVG, `viewBox` recortado al dibujo, `currentColor`; legible a 24 px | cabecera y banda del Instalador, en claro y oscuro | `installer/app/iconos/gvt-una-tinta.svg`, guardado; la cabecera aún usa el provisional |
+| 2 | Símbolo GVT | SVG, cuadrado de 128 en índigo vivo `#6C5CE7` con chaflán 28/128 y el GVT en blanco | `installer/app/iconos/fuente.svg`: de él salen 3 a 5 | puesto |
+| 3 | Icono en PNG | 16, 24, 32, 48, 64, 128, 256 y 512 px, desde el 2 | `installer/app/iconos/`: AppImage, deb y escritorio de Linux | puestos 32, 64, 128 y 512 (los demás, en la Entrega) |
+| 4 | Icono de Windows | `.ico` con un PNG por tamaño, de 16 a 256 | `installer/app/iconos/icon.ico`: el `.exe` y el NSIS | puesto |
+| 5 | Imágenes del NSIS | BMP de 24 bits sin alfa: cabecera 150×57 y lateral 164×314, papel `#fbfcfd` con el símbolo | `installer/app/iconos/nsis-cabecera.bmp` y `nsis-lateral.bmp` | puestas |
+| 6 | Imagen social | PNG 1280×640, de la familia de la OG de Terminal del Portal, sin texto | vista previa del repo en GitHub (la sube la persona en *Settings*) | en la Entrega; falta subirla |
 
 - **Capturas** del Instalador y del Mod: se hacen en este repo, no se piden al generador.
 - **Audio:** GVTerm no suena, ni voces ni sonidos de interfaz (carácter sereno; nada se mueve). Se reabre si hay un

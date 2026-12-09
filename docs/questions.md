@@ -1469,3 +1469,48 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) pasar T40 a la 1.0.7 y cerrar ya la 1.0.6 (revisión, retro, PR); la 1.0.6 solo trae T39 y la Entrega sigue en ack
 - Answer: a
 - Answered: 2026-12-08
+
+## Q-164
+- Refs: T40
+- Status: answered
+- Asked: 2026-12-08
+- Question: T40 está bloqueada: P-pjh5mp solo tiene el acuse de recibo, sin Entrega, y es la única tarea abierta de la 1.0.7. ¿Qué hacemos? a) esperar a la Entrega; b) cerrar la 1.0.7 solo con T42 (a main) y pasar T40 a la 1.0.8; c) empezar la 1.1 (T27, T28 o T41) en una rama aparte mientras llega
+- Recommendation: a) esperar: galivelop-image-generator está con su PR #39 (nota-090) y la Petición es de hoy; mientras, nada en la rama
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-165
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: ¿Dónde van «¿Qué es?», el Manual y las preguntas frecuentes? a) una vista «Ayuda» en el Instalador (qué es, qué toca en tu equipo, preguntas frecuentes, privacidad y licencias) y el manual completo del Mod en el README, enlazado desde ella; b) el manual completo también dentro del Instalador, en español e inglés
+- Recommendation: a) una vista «Ayuda» corta en el Instalador y el manual completo en el README, enlazado desde ella
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-166
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: ¿Aviso legal y política de privacidad formales en el Instalador? a) no: una nota de privacidad corta (no recoge ni envía datos; la instalación descarga el Mod de GitHub con Claude Code; el Mod solo consulta servidores de IA en 127.0.0.1) y «no afiliado a Anthropic»; b) sí, textos legales completos
+- Recommendation: a) sin aviso legal: no es una web ni recoge datos; basta una nota de privacidad dentro de «Ayuda»
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-167
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: ¿En qué versión? Hoy los paquetes no incluyen las licencias de las fuentes incrustadas (OFL: Literata, JetBrains Mono, Big Shoulders Display) ni las de las crates (MIT/Apache), y esas licencias lo exigen. a) los avisos de licencias en la 1.0.7 como arreglo, y la vista «Ayuda» en la 1.1; b) todo en la 1.1
+- Recommendation: a) los avisos de licencias en la 1.0.7, como arreglo, y la vista «Ayuda» en la 1.1 (es un evolutivo)
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-168
+- Refs: T43
+- Status: answered
+- Asked: 2026-12-08
+- Question: El pre-push rechaza Terceros-crates.txt (T43) por las 122 direcciones de correo de los avisos de copyright de terceros (expat y otros), que no se pueden quitar. ¿Cómo seguimos? a) no guardarlo en el repo: paquetes.yml instala cargo-about y lo genera antes de empaquetar (sin test de huella); b) añadir esas direcciones a privateCheck.allowEmails de .claude/gw.json y mantenerlas al regenerar. En los dos casos se rehacen los 6 commits sin subir (reset --soft a 08e1e8f y 3 commits nuevos)
+- Recommendation: a) generarlo al empaquetar: ninguna dirección en el repo y nunca desfasado
+- Answer: a
+- Answered: 2026-12-08

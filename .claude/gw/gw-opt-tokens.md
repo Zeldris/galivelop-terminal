@@ -52,6 +52,11 @@ las crea una vez; desde entonces son del proyecto.
   ~0,95 M con su `/code-review` anidado (gw-opt-tokens de la 1.0.6, P2).
 - Diff ya revisado por `gw-reviewer`: la sesión principal lee solo `git diff --stat` y el informe, no el diff
   (releer `register.tsx` y `ejecutor.rs` arrastró ~165k en la 1.0.1; retro de la 1.0.1, O2).
+- Revisor sin revisión anidada: el encargo al `gw-reviewer` dice «revisa tú el diff en este contexto; no lances otro
+  agente ni `/code-review` anidado». En la 1.0.7 volvió a pagar dos registros (`gw-reviewer` 369k + `general-purpose`
+  468k; gw-opt-tokens de la 1.0.7, P1). Si persiste, la causa es la definición del agente (al flujo).
+- Arreglo en un archivo grande: se lee la función entera una vez y las ediciones van en un solo `python3` por archivo,
+  no `sed -n`/`grep` a trozos (1.0.7: `acciones/mod.rs` y `plugin.rs`, 8 lecturas, ~44k arrastrados; P2).
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.
 
 ## Referencias medidas
@@ -79,3 +84,5 @@ las crea una vez; desde entonces son del proyecto.
   `/clear` entre tareas: principal 168 llamadas (Opus), contexto medio 57-85k, techo ≤100k; subagentes 5 (50
   llamadas), ~2,1 M; total ~14,5 M de entrada. La revisión de bloque pagó dos registros en Opus (`gw-reviewer` 471k
   + su `/code-review` 479k; al flujo, P1).
+- 2026-12-09, fase 1 de la 1.0.7 (T46, arreglo y revisión): principal 27 llamadas, contexto medio 121k, 3,28 M;
+  subagentes 2 (18 llamadas, Sonnet), 0,84 M; total 4,12 M de entrada.
