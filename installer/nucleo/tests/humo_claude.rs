@@ -1,6 +1,6 @@
 //! Prueba de humo contra el `claude` de verdad: la forma de `plugin marketplace list --json` y de `plugin list --json`
 //! de la que dependen los dobles escritos a mano (T46, T47). Usa una configuración temporal (`CLAUDE_CONFIG_DIR`) con
-//! un marketplace de carpeta; sin `claude` se salta, salvo en CI. Es la única prueba de este binario: cambia el
+//! un marketplace de carpeta; sin `claude` se salta, salvo en el CI de Linux. Es la única prueba de este binario: cambia el
 //! entorno del proceso.
 
 use std::path::Path;
@@ -28,8 +28,10 @@ fn las_listas_de_claude_tienen_la_forma_que_se_lee() {
     if let Err(ErrorEjecutar::NoEncontrado { .. }) =
         EjecutorSistema.ejecutar("claude", &["--version"])
     {
+        // El CI de Linux instala claude (`ciInstall`); el de Windows (`windows.yml`) no, y allí `claude.cmd` de npm
+        // tampoco se encontraría (T13).
         assert!(
-            std::env::var_os("CI").is_none(),
+            cfg!(windows) || std::env::var_os("CI").is_none(),
             "en CI tiene que haber claude en el PATH"
         );
         eprintln!("saltada: no hay claude en el PATH");
