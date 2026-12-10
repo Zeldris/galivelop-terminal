@@ -142,3 +142,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - installer/nucleo/src/acciones/errores.rs (T53, revisión, leve): el `PartialEq` derivado de `ErrorComando` incluye `origen`: dos errores con el mismo `tipo` y `mensaje` pueden salir distintos.
 - T44: `mod/README.md` conserva el resumen antiguo del Mod; el manual completo está en el README de la raíz.
 - Flujo (retro de la 1.1.0): un commit hecho mientras `push.sh` corre el check sube sin pasar por el `pre-push` (pasó con `eb2c602`, 2026-12-10; el CI salió verde).
+- T44: el lanzamiento real de `installer/app/src/enlace.rs` no lo ejecuta ningún test (solo `orden()`); falta una prueba de humo.
+- T44: comprobar el botón del manual desde el AppImage publicado (hereda `LD_LIBRARY_PATH`) y en Windows; lo mira la persona.
