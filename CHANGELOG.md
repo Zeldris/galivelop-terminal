@@ -1,137 +1,143 @@
-# Cambios
+# Changelog
 
-Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs/roadmap.md).
+One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
-## 1.0.7 — Recursos de marca del Instalador
+## 1.0.8 — Fixes for 1.0.7
 
-- La versión sube a 1.0.7.
-- T42: el check del CHANGELOG compara solo los paquetes del workspace en `installer/Cargo.lock`; una dependencia por ruta o un `[patch]` local ya no lo hace fallar.
-- T43: los paquetes del Instalador (AppImage, deb y NSIS) llevan `licencias/` con los avisos de las crates (generados al empaquetar con cargo-about 0.9.3), las tres fuentes OFL, Skia y la licencia propia.
-- T40: el Instalador y sus paquetes llevan el monograma GVT aprobado en vez del provisional: iconos de Linux (32, 64, 128 y 512), `.ico` del exe y del instalador, y cabecera y lateral propios en el instalador de Windows.
-- T45: la prueba `un refresco no espera al sondeo` del Mod espera hasta 4 s en vez de 300 ms y deja de fallar a veces sin motivo.
-- T46: el Instalador ya no dice «al día» con el Mod viejo (0.3.0) cuando el marketplace `gvterm` del equipo venía de otra fuente: el estado ofrece «Actualizar» (sin tocar nada al leerlo) y el botón lo cambia por el de GitHub y reinstala el Mod si estaba puesto, dejándolo como estaba si algo falla a medias.
+- The version goes up to 1.0.8.
+- T47: when a `gvterm` marketplace from another source is replaced, the Mod is put back in every scope where it was, and disabled if it was disabled, and "Update" brings every installation up to date; you are warned before a folder marketplace is replaced; an unreadable `plugin.json` gives an error with its path instead of "not published".
+- T48: what you see on GitHub is now in English first: the READMEs and the release notes (with the Spanish after), this changelog and the descriptions of the repo, the Mod and the marketplace.
 
-## 1.0.6 — Arreglos de la 1.0.5
+## 1.0.7 — Installer brand assets
 
-- La versión sube a 1.0.6.
-- `scripts/check_changelog.py` exige la entrada también con HEAD separado (el `pre-push`) si una única rama local
-  `version/*` apunta a él, compara los paquetes propios de `installer/Cargo.lock` y reutiliza `workspace_version` de
-  `scripts/check_tag_version.py` (T39).
+- The version goes up to 1.0.7.
+- T42: the CHANGELOG check compares only the workspace packages in `installer/Cargo.lock`; a path dependency or a local `[patch]` no longer makes it fail.
+- T43: the Installer packages (AppImage, deb and NSIS) ship `licencias/` with the notices of the crates (generated at packaging time with cargo-about 0.9.3), the three OFL fonts, Skia and the project's own license.
+- T40: the Installer and its packages carry the approved GVT monogram instead of the provisional one: Linux icons (32, 64, 128 and 512), the `.ico` of the exe and of the setup program, and their own header and sidebar in the Windows setup program.
+- T45: the Mod test `un refresco no espera al sondeo` waits up to 4 s instead of 300 ms and no longer fails now and then for no reason.
+- T46: the Installer no longer says "up to date" with the old Mod (0.3.0) when the `gvterm` marketplace on the machine came from another source: the status offers "Update" (reading it changes nothing) and the button replaces it with the GitHub one and reinstalls the Mod if it was installed, leaving it as it was if something fails halfway.
 
-## 1.0.5 — Arreglos de la 1.0.4
+## 1.0.6 — Fixes for 1.0.5
 
-- `scripts/limpiar.py` no borra un `target.borrando-<pid>` cuyo proceso sigue vivo y, si el repo principal no tiene
-  `scripts/limpiar.py` (submódulo, repo bare), apunta el temporizador al propio; tests de umbral que no dependen del
-  sistema de archivos (T38).
-- `scripts/check_changelog.py` exige en una rama `version/X.Y.Z` que `installer/Cargo.toml` y
-  `mod/.claude-plugin/plugin.json` lleven `X.Y.Z`, para que el tag no falle por una versión sin subir; la versión
-  sube a 1.0.5 (T38).
-- El aviso de `/gvterm mini` cuando otro mod impide cerrar el Panel dice qué pasó: «No se pudo cerrar el Panel de
-  GVTerm (otro mod lo impide): el resumen no se ha puesto.» (Q-153).
+- The version goes up to 1.0.6.
+- `scripts/check_changelog.py` also requires the entry with a detached HEAD (the `pre-push`) if a single local
+  `version/*` branch points to it, compares the project's own packages in `installer/Cargo.lock` and reuses
+  `workspace_version` from `scripts/check_tag_version.py` (T39).
 
-## 1.0.4 — Arreglos de la 1.0.3
+## 1.0.5 — Fixes for 1.0.4
 
-- El Instalador reconoce el Mod puesto a mano y el «Detalle» dice el `PATH` que usa (T36).
-- `scripts/limpiar.py` aparta `installer/target` con un renombrado antes de borrarlo y lo devuelve si cargo lo toma en
-  ese momento; mide el tamaño como `du` (sin contar dos veces los hard links); la unidad de `systemd` cita la ruta,
-  corre con `Nice=19` e `IOSchedulingClass=idle` y apunta siempre al repo principal, no a un worktree (T37).
-- `scripts/check_changelog.py` exige también la entrada en las ramas de arreglos (`version/X.Y.Z`), con las tareas
-  hechas de su sección del roadmap (retro de la 1.0.4, R1).
+- `scripts/limpiar.py` does not delete a `target.borrando-<pid>` whose process is still alive and, if the main repo has
+  no `scripts/limpiar.py` (submodule, bare repo), points the timer to its own; threshold tests that do not depend on the
+  file system (T38).
+- On a `version/X.Y.Z` branch, `scripts/check_changelog.py` requires `installer/Cargo.toml` and
+  `mod/.claude-plugin/plugin.json` to carry `X.Y.Z`, so that the tag does not fail because a version was not bumped; the
+  version goes up to 1.0.5 (T38).
+- The `/gvterm mini` notice when another mod prevents closing the panel now says what happened: "Couldn't close the
+  GVTerm panel (another mod is blocking it): summary not set." (Q-153).
 
-## 1.0.3 — Limpieza del disco
+## 1.0.4 — Fixes for 1.0.3
 
-- El Instalador abierto desde el escritorio (doble clic en el AppImage) encuentra `claude` en `~/.local/bin`, donde lo
-  deja el instalador oficial aunque el escritorio no lo tenga en el `PATH` (T35).
-- `scripts/limpiar.py` vacía `installer/target` cuando pasa de 4 GB (si cargo no lo usa), borra los `/tmp/gw-*` de
-  más de un día, los worktrees huérfanos y los scratchpads de Claude de más de 7 días; `--simular` lo dice sin borrar,
-  e `instalar` lo deja corriendo a diario con un temporizador de `systemd --user` (T34).
-- `installer/target` crece menos: las dependencias se compilan sin información de depuración y los 8 tests de
-  integración con el arnés normal van en un solo binario (`installer/app/tests/integracion/`); tras un
-  `cargo test --workspace` limpio pasa de 5,6G a 1,9G, con los mismos 158 tests (T34).
+- The Installer recognizes a Mod installed by hand, and "Detail" shows the `PATH` it uses (T36).
+- `scripts/limpiar.py` moves `installer/target` aside with a rename before deleting it and puts it back if cargo takes
+  it at that moment; it measures size like `du` (without counting hard links twice); the `systemd` unit quotes the path,
+  runs with `Nice=19` and `IOSchedulingClass=idle` and always points to the main repo, not to a worktree (T37).
+- `scripts/check_changelog.py` also requires the entry on fix branches (`version/X.Y.Z`), with the done tasks of their
+  roadmap section (1.0.4 retro, R1).
 
-## 1.0.2 — Barrido del Mod
+## 1.0.3 — Disk cleanup
 
-- El Panel coge la temperatura más alta cuando hay varios sensores, y la forma del id de tarea vive en un solo sitio
+- The Installer opened from the desktop (double click on the AppImage) finds `claude` in `~/.local/bin`, where the
+  official installer puts it even if the desktop does not have it on the `PATH` (T35).
+- `scripts/limpiar.py` empties `installer/target` when it exceeds 4 GB (if cargo is not using it), deletes `/tmp/gw-*`
+  older than a day, orphaned worktrees and Claude scratchpads older than 7 days; `--simular` reports it without
+  deleting, and `instalar` leaves it running daily with a `systemd --user` timer (T34).
+- `installer/target` grows less: dependencies are built without debug information and the 8 integration tests with the
+  normal harness go into a single binary (`installer/app/tests/integracion/`); after a clean `cargo test --workspace` it
+  goes from 5.6G to 1.9G, with the same 158 tests (T34).
+
+## 1.0.2 — Mod sweep
+
+- The panel takes the highest temperature when there are several sensors, and the shape of a task id lives in a single
+  place (T32).
+- The scope of a task is also recognized when the last commit names several ids, and compactions go back to 0 after
+  `/clear` (T32).
+- `/gvterm mini` no longer reopens the panel, and if it cannot close it, it says so instead of taking the summary as set
   (T32).
-- El ámbito de una tarea se reconoce también cuando el último commit nombra varios ids, y las compactaciones vuelven a
-  0 tras `/clear` (T32).
-- `/gvterm mini` ya no reabre el Panel, y si no puede cerrarlo lo dice en vez de dar el resumen por puesto (T32).
-- Los Modelos de IA locales se reconocen también con heredoc, `<<<` y comentarios dentro de `$(…)` entre comillas
-  (T32).
-- La Línea de estado se corta con «…» por debajo de 31 columnas, y las paletas de los Temas se comprueban contra
-  `docs/marca.md` (T32).
+- Local AI models are also recognized with heredoc, `<<<` and comments inside `$(…)` between quotes (T32).
+- The status line is cut with "…" below 31 columns, and the theme palettes are checked against `docs/marca.md` (T32).
 
-## 1.0.1 — Arreglos de las pruebas manuales
+## 1.0.1 — Fixes from manual testing
 
-- Si falta `git`, el Instalador lo dice en una línea en vez de volcar la orden entera, y el detalle de una orden que
-  falla se recorta (T29).
-- Las órdenes `claude` del Instalador tienen plazo, con un error legible al pasarse; arrancan en la carpeta personal y
-  se paran al cerrar la ventana, así que el AppImage ya no se queda vivo (T29).
-- La Línea de estado quita trozos enteros cuando no cabe y conserva siempre el estado, la rama (acortada con «…») y
-  los % de límites (T30).
-- Un shell que acaba con un código de salida distinto de 0 sale como «✗ falló», y una fila sin inicio conocido muestra
-  «—» en vez de `0s` (T30).
-- Los emojis y los caracteres CJK miden su ancho real: el Siguiente paso y las tablas se cortan con «…» y sin huecos
-  (T30).
-- La ventana del Instalador no baja de 400×360 px, para que la cabecera no se monte (T31).
+- If `git` is missing, the Installer says so in one line instead of dumping the whole command, and the detail of a
+  failing command is trimmed (T29).
+- The Installer's `claude` commands have a time limit, with a readable error when it is exceeded; they start in the home
+  folder and are stopped when the window is closed, so the AppImage no longer stays alive (T29).
+- The status line drops whole pieces when it does not fit and always keeps the status, the branch (shortened with "…")
+  and the limit percentages (T30).
+- A shell that ends with a non-zero exit code shows as "✗ failed", and a row with no known start shows "—" instead of
+  `0s` (T30).
+- Emojis and CJK characters are measured at their real width: the next step and the tables are cut with "…" and without
+  gaps (T30).
+- The Installer window does not shrink below 400×360 px, so that the header does not overlap (T31).
 
 ## 1.0.0 — MVP
 
-- Primera versión publicada: el README trae las descargas del Instalador por sistema, y el Instalador y el Mod pasan
-  a la 1.0.0 (T14).
-- El Instalador se rehace en Rust con Freya, sin Tauri, React, Node ni Playwright; sus paquetes (AppImage, deb y
-  NSIS) salen de cargo-packager y el aviso sin GPU es nativo (T25).
-- El Instalador sigue el tema claro u oscuro del sistema también en Linux, donde winit no lo informa (T26).
-- Probados a mano en Linux y Windows reales el Instalador, los Temas y el Mod (T13).
-- Los Modelos de IA locales reconocen más formas de usarlos (tras `timeout`, `env`, `nice` o `sudo` con opciones, `--think`, `OLLAMA_HOST` sin host o en IPv6), no cuentan el texto de un heredoc ni pierden un prompt que empieza por `<`, y sus filas aguantan un sondeo fallido (T24).
+- First published version: the README has the Installer downloads for each system, and the Installer and the Mod go to
+  1.0.0 (T14).
+- The Installer is rebuilt in Rust with Freya, without Tauri, React, Node or Playwright; its packages (AppImage, deb and
+  NSIS) come from cargo-packager and the no-GPU warning is native (T25).
+- The Installer follows the system light or dark theme on Linux too, where winit does not report it (T26).
+- The Installer, the themes and the Mod tested by hand on real Linux and Windows (T13).
+- Local AI models recognize more ways of using them (after `timeout`, `env`, `nice` or `sudo` with options, `--think`,
+  `OLLAMA_HOST` without a host or in IPv6), do not count the text of a heredoc or lose a prompt that starts with `<`,
+  and their rows survive a failed poll (T24).
 
-## 0.3.0 — Saber qué se espera
+## 0.3.0 — Knowing what is being waited for
 
-- La tabla del Panel pasa a «SEGUNDO PLANO»: además de los subagentes lleva los shells, monitores, workflows y tareas
-  programadas, con su aviso al terminar, y el trabajo de un subagente sale con «↳ » (T10).
-- El Panel se abre a ventana entera con `/gvterm full`, y `/gvterm mini` pone un resumen de una fila sobre el prompt.
-  Las columnas de la tabla miden su texto más largo, con las cifras a la derecha, y cada trabajo muestra su estado
-  real (T21).
-- La Línea de estado dice qué espera la sesión: un permiso (con su herramienta), una pregunta, un diálogo, el límite de
-  uso con la hora a la que vuelve, o el trabajo en segundo plano que sigue en marcha (T11).
-- `/gvterm-full` y `/gvterm-mini` salen al autocompletar; sin pantalla completa, `full` lo dice y abre el Panel donde
-  quepa, y el mini y el Panel nunca están a la vez (T22).
-- En un repo con Galivelop-workflow, el Panel muestra FLUJO: el siguiente paso, las preguntas abiertas, las
-  compactaciones frente a su presupuesto, las líneas desde la última revisión y los modos (T12).
-- Los Temas de terminal fechan y dan fuente de los límites de cada emulador, y el generador da un error claro si no puede escribir un tema (T19).
-- El CI sale en rojo si un pull request a una rama de versión cambia código sin un commit de revisión (`Findings:`)
-  (T20).
-- La tabla del Panel muestra los Modelos de IA locales cargados en Ollama, llama.cpp (`llama-server`) o LM Studio, con
-  su modelo y, si la sesión los usó desde un shell, el prompt o la orden y «● trabaja» mientras dura; no cuentan como
-  trabajo de la sesión (T23).
+- The panel table becomes "BACKGROUND": besides subagents it holds shells, monitors, workflows and scheduled tasks,
+  with a notice when they finish, and a subagent's work shows with "↳ " (T10).
+- The panel opens using the whole window with `/gvterm full`, and `/gvterm mini` puts a one-row summary above the
+  prompt. Table columns are as wide as their longest text, with figures aligned right, and each item shows its real
+  status (T21).
+- The status line says what the session is waiting for: a permission (with its tool), a question, a dialog, the usage
+  limit with the time it comes back, or the background work still running (T11).
+- `/gvterm-full` and `/gvterm-mini` show up in autocomplete; without full-screen mode, `full` says so and opens the
+  panel wherever it fits, and the mini row and the panel are never shown together (T22).
+- In a repo with Galivelop-workflow, the panel shows WORKFLOW: the next step, open questions, compactions against their
+  budget, lines since the last review and the modes (T12).
+- The terminal themes date and source the limits of each emulator, and the generator gives a clear error if it cannot
+  write a theme (T19).
+- CI goes red if a pull request to a version branch changes code without a review commit (`Findings:`) (T20).
+- The panel table shows the local AI models loaded in Ollama, llama.cpp (`llama-server`) or LM Studio, with their model
+  and, if the session used them from a shell, the prompt or command and "● working" while it lasts; they do not count as
+  session work (T23).
 
-## 0.2.0 — Lenguaje y marca en el Mod
+## 0.2.0 — Language and brand in the Mod
 
-- El Mod habla como el glosario: el Subagente acabado dice «terminado», la Sesión libre «lista», el rótulo «Gasto»
-  pasa a «Coste», la columna «EQUIPO» a «MÁQUINA», «sin subir» va en ámbar y la Tarea en curso solo muestra ids de
-  tarea (T8).
-- El Mod usa la paleta Galivelop, oscura o clara según el tema de Claude Code; las Etiquetas de herramienta van en
-  alga (la que falla, en magenta con ✗) y todo color de Estado lleva su icono (T9).
-- El test de marca del Instalador cierra huecos: más propiedades CSS prohibidas, estilos en línea desde el código,
-  cada token atado a sus colores y toda unidad de longitud (T16).
-- La medida de la pantalla del Instalador falla con los errores de JavaScript, conserva el sandbox de Chromium
-  salvo como root o en un contenedor y explica qué hacer si Python no ve Playwright (T17).
-- El Mod muestra el nombre del repo como Proyecto también cuando la sesión está en un worktree (T18).
+- The Mod speaks like the glossary: a finished subagent says "done", a free session "ready", the "Spend" label becomes
+  "Cost", the "COMPUTER" column "MACHINE", "unpushed" is amber and the current task only shows task ids (T8).
+- The Mod uses the Galivelop palette, dark or light according to the Claude Code theme; tool labels are seaweed green
+  (a failing one, magenta with ✗) and every status color has its icon (T9).
+- The Installer brand test closes gaps: more forbidden CSS properties, inline styles from code, every token tied to its
+  colors and every length unit (T16).
+- The Installer screen measurement fails on JavaScript errors, keeps the Chromium sandbox except as root or in a
+  container and explains what to do if Python cannot see Playwright (T17).
+- The Mod shows the repo name as the project also when the session is in a worktree (T18).
 
-## 0.1.0 — Instalador
+## 0.1.0 — Installer
 
-- El repo se parte en `mod/`, `installer/` y `themes/`; el check falla si a una rama `version/X.Y.0`, o a su PR a
-  `main`, le falta su entrada en este archivo (T4).
-- Temas de terminal Galivelop, oscuro (por defecto) y claro, para Konsole, Kitty, Alacritty, Ghostty, GNOME
-  Terminal y Windows Terminal, generados desde una sola paleta; sin probar aún en pantalla (T5).
-- La temperatura de la Máquina también sale de `coretemp` (CPU Intel) y `radeon` (GPU AMD antiguas) (T15).
-- Núcleo del Instalador: detecta los Emuladores de terminal, instala y actualiza el Mod con `claude plugin`, compara
-  la versión instalada con la publicada y aplica o quita los Temas marcados (T6).
-- Interfaz del Instalador con Tauri v2 y la marca Galivelop, para Linux y Windows, con paquetes generados al
-  publicar un tag `vX.Y.Z`; el icono «GVT» es provisional (T7).
+- The repo is split into `mod/`, `installer/` and `themes/`; the check fails if a `version/X.Y.0` branch, or its PR to
+  `main`, lacks its entry in this file (T4).
+- Galivelop terminal themes, dark (default) and light, for Konsole, Kitty, Alacritty, Ghostty, GNOME Terminal and
+  Windows Terminal, generated from a single palette; not yet tried on screen (T5).
+- The machine temperature also comes from `coretemp` (Intel CPU) and `radeon` (older AMD GPUs) (T15).
+- Installer core: detects terminal emulators, installs and updates the Mod with `claude plugin`, compares the installed
+  version with the published one and applies or removes the ticked themes (T6).
+- Installer interface with Tauri v2 and the Galivelop brand, for Linux and Windows, with packages built when a `vX.Y.Z`
+  tag is published; the "GVT" icon is provisional (T7).
 
-## 0.0.0 — Diseño (no se publica)
+## 0.0.0 — Design (not published)
 
-- Flujo de trabajo Galivelop-workflow v0.10.1 (T1).
-- Glosario, decisiones en `docs/adr/` y roadmap de la 0.0 a la 1.0 (T2).
-- Marca de Galivelop Terminal en `docs/marca.md`; los colores de Estado pasan a ámbar y magenta (T3).
+- Galivelop-workflow v0.10.1 development workflow (T1).
+- Glossary, decisions in `docs/adr/` and roadmap from 0.0 to 1.0 (T2).
+- Galivelop Terminal brand in `docs/marca.md`; status colors change to amber and magenta (T3).

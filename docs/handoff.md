@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/bitacora-1.0.7` desde `main`; la 1.0.8 se abre desde `main` con `chore(T47)` (versión 1.0.8) |
-| **Fase / tarea** | 1.0.7 cerrada y publicada (T40, T42, T43, T45, T46 hechas). P3 de la retro (`gw-reviewer` anida un `/code-review`) en `## For Galivelop-workflow` de la retro; P-q5gb5r y P-h0qgvs al flujo abiertas; T41 (P-wttvg0, `grun status --json`) en la 1.1 |
+| **Rama** | `version/1.0.8` (desde `main` con la 1.0.7 y su bitácora, PR #39 `8a9f1b9`) |
+| **Fase / tarea** | 1.0.8: T47 y T48 hechas; fases 1 y 2 hechas (retro [`retro-2026-12-10-version-1.0.8.md`](records/retro-2026-12-10-version-1.0.8.md) aprobada: P1 como T49 en la 1.0.9, P2 aplicada, P3 sin cambio) |
 | **Último punto estable** | 1.0.7 en `main` (PR #38, `c5bad3c`, fusionado con confirmación de la persona el 2026-12-09 y CI en verde), tag `v1.0.7` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48269785471) |
-| **Siguiente paso** | Abrir la 1.0.8 con T47 (barrido de `plugin.rs` y `acciones/mod.rs`, 4 leves; `roadmap.py show T47`). La persona prueba el AppImage en su WSL (T46); lo que comprueba en pantalla pasa a la 1.0.8. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 y ver en pantalla T9, T18, T23 y T24 |
-| **Check** | `version/1.0.7` en `f6554e7`: `pre-push` (check completo) y CI en verde; `paquetes.yml` en verde (run 48184577132) |
+| **Siguiente paso** | `reviewed.sh`, PR a `main` y tag `v1.0.8`, cada uno con la confirmación de la persona. Después, 1.0.9 con T49. Preguntado si vio algún Tema en pantalla (`themes/README.md` dice que ninguno), sin respuesta. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24 y el aviso de T47 |
+| **Check** | 1.0.8: check completo en verde al fusionar T48 (`682c34b`) y CI en verde en `4644d65` |
 
 ## Para la próxima publicación
 
@@ -20,6 +20,7 @@
 - T9: paleta Galivelop en el Mod; las dos, oscura y clara, las mira la persona.
 - T18: Proyecto con el nombre del repo en una sesión abierta en un worktree; en pantalla lo mira la persona.
 - T23: Modelos de IA locales en el Panel; con un Ollama real en pantalla lo mira la persona.
+- T47: aviso del Instalador antes de sustituir un marketplace de carpeta; en pantalla lo mira la persona.
 
 ## Hecho (5 últimas)
 

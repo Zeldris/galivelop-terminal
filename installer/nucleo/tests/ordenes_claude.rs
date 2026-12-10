@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 #[cfg(unix)]
 use std::time::Instant;
@@ -138,6 +139,7 @@ fn otra_orden_fallida_tambien_recorta_su_detalle() {
             r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/x"}]"#,
             "",
         ),
+        salida(0, "[]", ""),
         salida(1, "", &larga),
     ]);
     let e = acciones::actualizar_mod(&ej).unwrap_err();
@@ -154,6 +156,7 @@ fn una_orden_claude_colgada_da_plazo_agotado() {
             r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/x"}]"#,
             "",
         ),
+        salida(0, "[]", ""),
         None,
     ]);
     let e = acciones::actualizar_mod(&ej).unwrap_err();
@@ -198,4 +201,324 @@ fn las_ordenes_arrancan_en_la_carpeta_personal() {
     let s = EjecutorSistema.ejecutar("sh", &["-c", "pwd -P"]).unwrap();
     let casa = std::fs::canonicalize(std::env::var_os("HOME").unwrap()).unwrap();
     assert_eq!(std::path::Path::new(s.stdout.trim()), casa);
+}
+
+/// El estado del Mod con un clon del marketplace cuyo `plugin.json` tiene `contenido` (`None`: no está).
+fn estado_con_plugin_json(
+    contenido: Option<&str>,
+) -> Result<gvterm_nucleo::plugin::EstadoMod, acciones::ErrorComando> {
+    let clon = tempfile::tempdir().unwrap();
+    if let Some(contenido) = contenido {
+        let carpeta = clon.path().join("mod").join(".claude-plugin");
+        std::fs::create_dir_all(&carpeta).unwrap();
+        std::fs::write(carpeta.join("plugin.json"), contenido).unwrap();
+    }
+    let marketplace = format!(
+        r#"[{{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":{}}}]"#,
+        serde_json::to_string(clon.path().to_str().unwrap()).unwrap()
+    );
+    let disponibles = r#"{"available":[{"pluginId":"gvterm@gvterm","source":"./mod"}]}"#;
+    acciones::estado_mod(&Falso::new(vec![
+        salida(0, "[]", ""),
+        salida(0, &marketplace, ""),
+        salida(0, &marketplace, ""),
+        salida(0, "", ""),
+        salida(0, disponibles, ""),
+        salida(0, &marketplace, ""),
+    ]))
+}
+
+#[test]
+fn un_plugin_json_ilegible_o_roto_es_un_error_con_su_ruta() {
+    for (contenido, tipo) in [(None, "io"), (Some("{ roto"), "json_invalido")] {
+        let e = estado_con_plugin_json(contenido).unwrap_err();
+        assert_eq!(e.tipo, tipo, "{}", e.mensaje);
+        assert!(e.mensaje.contains("plugin.json"), "{}", e.mensaje);
+    }
+}
+
+#[test]
+fn un_plugin_json_sin_version_es_no_publicada() {
+    assert_eq!(
+        estado_con_plugin_json(Some(r#"{"name":"gvterm"}"#)),
+        Ok(gvterm_nucleo::plugin::EstadoMod::SinInstalar { publicada: None })
+    );
+}
+
+/// Responde a `claude` con la lista dada y apunta cada orden con su carpeta; `falla` es el comienzo de la orden que
+/// falla y su carpeta. Quitado el marketplace, ya no lo lista.
+struct Apunta {
+    lista: String,
+    /// El marketplace es ya el de GitHub; si no, uno de carpeta, que se sustituye.
+    de_github: bool,
+    falla: Option<(&'static str, Option<PathBuf>)>,
+    ordenes: RefCell<Vec<(Option<PathBuf>, String)>>,
+}
+
+impl Apunta {
+    fn new(lista: &serde_json::Value) -> Self {
+        Apunta {
+            lista: lista.to_string(),
+            de_github: false,
+            falla: None,
+            ordenes: RefCell::default(),
+        }
+    }
+
+    fn responder(&self, carpeta: Option<&Path>, args: &[&str]) -> Option<Salida> {
+        let orden = args.join(" ");
+        let carpeta = carpeta.map(Path::to_path_buf);
+        let quitado = self
+            .ordenes
+            .borrow()
+            .iter()
+            .any(|(_, o)| o == "plugin marketplace remove gvterm");
+        self.ordenes
+            .borrow_mut()
+            .push((carpeta.clone(), orden.clone()));
+        if let Some((comienzo, donde)) = &self.falla
+            && orden.starts_with(comienzo)
+            && *donde == carpeta
+        {
+            return salida(1, "", "fallo de prueba");
+        }
+        match orden.as_str() {
+            "plugin marketplace list --json" if quitado => salida(0, "[]", ""),
+            "plugin marketplace list --json" if self.de_github => {
+                salida(0, MARKETPLACE_ANADIDO, "")
+            }
+            "plugin marketplace list --json" => salida(
+                0,
+                r#"[{"name":"gvterm","source":"directory","path":"/casa/viejo"}]"#,
+                "",
+            ),
+            "plugin list --json" => salida(0, &self.lista, ""),
+            _ => salida(0, "", ""),
+        }
+    }
+
+    /// Las órdenes que instalan, desactivan o actualizan.
+    fn repuestas(&self) -> Vec<(Option<PathBuf>, String)> {
+        self.ordenes
+            .borrow()
+            .iter()
+            .filter(|(_, o)| {
+                ["plugin install", "plugin disable", "plugin update "]
+                    .iter()
+                    .any(|c| o.starts_with(c))
+            })
+            .cloned()
+            .collect()
+    }
+}
+
+impl Ejecutor for Apunta {
+    fn ejecutar_con_entrada(
+        &self,
+        _: &str,
+        args: &[&str],
+        _: &str,
+    ) -> Result<Salida, ErrorEjecutar> {
+        Ok(self.responder(None, args).unwrap())
+    }
+
+    fn ejecutar_con_plazo(
+        &self,
+        _: &str,
+        args: &[&str],
+        _: Duration,
+    ) -> Result<Option<Salida>, ErrorEjecutar> {
+        Ok(self.responder(None, args))
+    }
+
+    fn ejecutar_en(
+        &self,
+        carpeta: &Path,
+        _: &str,
+        args: &[&str],
+        _: Duration,
+    ) -> Result<Option<Salida>, ErrorEjecutar> {
+        Ok(self.responder(Some(carpeta), args))
+    }
+}
+
+/// Un proyecto con sus ajustes: `(archivo, activo)`.
+fn proyecto(ajustes: &[(&str, bool)]) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join(".claude")).unwrap();
+    for (archivo, activo) in ajustes {
+        std::fs::write(
+            dir.path().join(".claude").join(archivo),
+            format!(r#"{{"enabledPlugins":{{"gvterm@gvterm":{activo}}}}}"#),
+        )
+        .unwrap();
+    }
+    dir
+}
+
+/// Como lo da `plugin list --json`: `enabled` es el de la carpeta desde la que se lista, no el de la entrada.
+fn entrada(ambito: &str, carpeta: Option<&Path>) -> serde_json::Value {
+    let mut e = serde_json::json!({"id": "gvterm@gvterm", "scope": ambito, "enabled": false});
+    if let Some(carpeta) = carpeta {
+        e["projectPath"] = carpeta.to_str().unwrap().into();
+    }
+    e
+}
+
+fn en(carpeta: Option<&Path>, orden: &str) -> (Option<PathBuf>, String) {
+    (carpeta.map(Path::to_path_buf), orden.to_string())
+}
+
+#[test]
+fn sustituir_el_marketplace_repone_cada_instalacion_en_su_ambito() {
+    let uno = proyecto(&[("settings.json", true), ("settings.local.json", false)]);
+    let dos = proyecto(&[("settings.local.json", true)]);
+    let (a, b) = (uno.path(), dos.path());
+    let ej = Apunta::new(&serde_json::json!([
+        entrada("user", None),
+        entrada("project", Some(a)),
+        entrada("local", Some(a)),
+        entrada("local", Some(&b.join("ya-no-esta"))),
+        entrada("local", Some(b)),
+        entrada("managed", None),
+    ]));
+    acciones::actualizar_mod(&ej).unwrap();
+    assert_eq!(
+        ej.repuestas(),
+        [
+            en(None, "plugin install gvterm@gvterm"),
+            en(None, "plugin disable gvterm@gvterm --scope user"),
+            en(Some(a), "plugin install gvterm@gvterm --scope project"),
+            en(Some(a), "plugin install gvterm@gvterm --scope local"),
+            en(Some(a), "plugin disable gvterm@gvterm --scope local"),
+            en(Some(b), "plugin install gvterm@gvterm --scope local"),
+        ]
+    );
+}
+
+#[test]
+fn instalar_pone_el_de_usuario_si_solo_estaba_en_un_proyecto() {
+    let uno = proyecto(&[("settings.json", false)]);
+    let a = uno.path();
+    let ej = Apunta::new(&serde_json::json!([entrada("project", Some(a))]));
+    acciones::instalar_mod(&ej).unwrap();
+    assert_eq!(
+        ej.repuestas(),
+        [
+            en(Some(a), "plugin install gvterm@gvterm --scope project"),
+            en(Some(a), "plugin disable gvterm@gvterm --scope project"),
+            en(None, "plugin install gvterm@gvterm"),
+        ]
+    );
+}
+
+#[test]
+fn si_falla_una_reinstalacion_se_reponen_las_demas_y_se_da_su_error() {
+    let uno = proyecto(&[]);
+    let a = uno.path();
+    let mut ej = Apunta::new(&serde_json::json!([
+        entrada("project", Some(a)),
+        entrada("user", None),
+    ]));
+    ej.falla = Some(("plugin install", Some(a.to_path_buf())));
+    let e = acciones::actualizar_mod(&ej).unwrap_err();
+    assert!(e.mensaje.contains("fallo de prueba"), "{}", e.mensaje);
+    assert!(e.mensaje.contains("--scope project"), "{}", e.mensaje);
+    let donde = format!("(en {})", a.display());
+    assert!(e.mensaje.contains(&donde), "{}", e.mensaje);
+    assert_eq!(
+        ej.repuestas()[1..],
+        [
+            en(None, "plugin install gvterm@gvterm"),
+            en(None, "plugin disable gvterm@gvterm --scope user"),
+        ]
+    );
+}
+
+#[test]
+fn si_falla_el_add_se_reponen_todas_las_instalaciones() {
+    let uno = proyecto(&[]);
+    let a = uno.path();
+    let mut ej = Apunta::new(&serde_json::json!([
+        entrada("user", None),
+        entrada("local", Some(a)),
+    ]));
+    ej.falla = Some(("plugin marketplace add Zeldris", None));
+    let e = acciones::actualizar_mod(&ej).unwrap_err();
+    assert!(e.mensaje.contains("fallo de prueba"), "{}", e.mensaje);
+    assert_eq!(
+        ej.repuestas(),
+        [
+            en(None, "plugin install gvterm@gvterm"),
+            en(None, "plugin disable gvterm@gvterm --scope user"),
+            en(Some(a), "plugin install gvterm@gvterm --scope local"),
+        ]
+    );
+}
+
+#[test]
+fn ejecutar_en_arranca_en_la_carpeta_dada() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = gvterm_nucleo::ejecutor::EjecutorSistema
+        .ejecutar_en(dir.path(), "git", &["init", "-q"], Duration::from_secs(60))
+        .unwrap()
+        .unwrap();
+    assert!(s.exito(), "{}", s.stderr);
+    assert!(dir.path().join(".git").is_dir());
+}
+
+#[test]
+fn el_local_desactivado_se_lee_en_la_raiz_de_git() {
+    // Instalado `local` desde una subcarpeta y desde la de un worktree: `claude` guarda los dos en la raíz principal.
+    let repo = proyecto(&[("settings.local.json", false)]);
+    let gitdir = repo.path().join(".git").join("worktrees").join("wt");
+    std::fs::create_dir_all(&gitdir).unwrap();
+    let sub = repo.path().join("sub");
+    std::fs::create_dir_all(&sub).unwrap();
+    let arbol = tempfile::tempdir().unwrap();
+    std::fs::write(
+        arbol.path().join(".git"),
+        format!("gitdir: {}\n", gitdir.display()),
+    )
+    .unwrap();
+    let ej = Apunta::new(&serde_json::json!([
+        entrada("local", Some(&sub)),
+        entrada("local", Some(arbol.path())),
+        entrada("project", Some(&sub)),
+    ]));
+    acciones::actualizar_mod(&ej).unwrap();
+    let w = arbol.path();
+    assert_eq!(
+        ej.repuestas(),
+        [
+            en(Some(&sub), "plugin install gvterm@gvterm --scope local"),
+            en(Some(&sub), "plugin disable gvterm@gvterm --scope local"),
+            en(Some(w), "plugin install gvterm@gvterm --scope local"),
+            en(Some(w), "plugin disable gvterm@gvterm --scope local"),
+            en(Some(&sub), "plugin install gvterm@gvterm --scope project"),
+        ]
+    );
+}
+
+#[test]
+fn actualizar_actualiza_cada_instalacion_en_su_ambito() {
+    let uno = proyecto(&[]);
+    let a = uno.path();
+    let mut ej = Apunta::new(&serde_json::json!([
+        entrada("local", Some(a)),
+        entrada("user", None),
+        entrada("project", Some(&a.join("ya-no-esta"))),
+    ]));
+    ej.de_github = true;
+    ej.falla = Some(("plugin update", Some(a.to_path_buf())));
+    let e = acciones::actualizar_mod(&ej).unwrap_err();
+    let donde = format!("--scope local (en {})", a.display());
+    assert!(e.mensaje.contains(&donde), "{}", e.mensaje);
+    assert_eq!(
+        ej.repuestas(),
+        [
+            en(Some(a), "plugin update gvterm@gvterm --scope local"),
+            en(None, "plugin update gvterm@gvterm --scope user"),
+        ]
+    );
 }

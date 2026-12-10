@@ -39,6 +39,9 @@ las crea una vez; desde entonces son del proyecto.
 
 ## Ajustes en vigor
 
+- `pending.md`: de una tarea se leen solo sus líneas (`grep -n 'T<n>' docs/records/pending.md`), no a trozos; el
+  barrido de cada bloque sí lee la lista entera (1.0.8: 30 lecturas con `handoff.md` y `CHANGELOG.md`, ~700k
+  arrastrados; retro de la 1.0.8, P2).
 - Modelo de la sesión principal: orquestar en Sonnet `medium`; Opus solo en decisiones de diseño (retro de T7, P7;
   T7 orquestó en Opus: 173 llamadas a 114k de contexto medio). Se mide con `metrics.py quality`.
 - Encargos de pantalla: llevan la composición (`designReferences`), no solo los tokens; rehacer la de T7 costó ~8,5 M

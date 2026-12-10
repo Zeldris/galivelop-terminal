@@ -1,10 +1,60 @@
-# Instalador
+# Installer / Instalador
+
+[English](#english) · [Español](#español)
+
+## English
+
+The Installer: the desktop application (Rust and Freya, Linux and Windows) that installs and updates the Mod and applies
+a terminal theme to the terminal emulators the user ticks (T6 and T7 in [`docs/roadmap.md`](../docs/roadmap.md), in
+Spanish).
+
+### Build and test
+
+```
+bash installer/cargo.sh test
+```
+
+`installer/cargo.sh` runs `cargo` on this workspace: directly if the machine has a C compiler and `cargo` (CI) and,
+otherwise, inside the `gvterm-dev` distrobox container. Any argument is passed to `cargo` (`fmt --all --check`,
+`clippy --workspace --all-targets -- -D warnings`). The core, with no interface, is in `nucleo/`. On every pull request,
+and on every push outside `main` that touches `installer/`, `.github/workflows/windows.yml` also runs `clippy` and the
+workspace tests on Windows.
+
+### Interface (Freya)
+
+```
+bash installer/cargo.sh run -p gvterm    # opens the window
+bash installer/cargo.sh test -q --workspace
+```
+
+It is in `app/` (package `gvterm`, binary `galivelop-terminal`; [ADR 0006](../docs/adr/0006-instalador-con-freya.md)).
+No Node or npm is needed: interface and core are Rust. The packages (AppImage, deb and NSIS) are built by
+`.github/workflows/paquetes.yml` with cargo-packager (`[package.metadata.packager]` in `app/Cargo.toml`).
+
+### Free up disk space
+
+The Installer's test binaries weigh hundreds of MB each and `installer/target` grows to tens of GB. `scripts/limpiar.py`
+empties `installer/target` if it exceeds 4 GB (unless `cargo` is using it), and deletes `/tmp/gw-*` older than a day,
+orphaned worktrees of the repo and Claude scratchpads older than 7 days:
+
+```
+python3 scripts/limpiar.py --simular     # says what it would delete, deletes nothing
+python3 scripts/limpiar.py               # cleans
+python3 scripts/limpiar.py instalar      # runs it daily with a systemd --user timer
+python3 scripts/limpiar.py desinstalar   # removes the timer
+```
+
+`instalar` writes `gvterm-limpiar.service` and `gvterm-limpiar.timer` into `~/.config/systemd/user` (or
+`$XDG_CONFIG_HOME/systemd/user`); `systemctl --user list-timers` shows it. Without `systemd`, it says so and exits
+with 1.
+
+## Español
 
 El Instalador: la aplicación de escritorio (Rust y Freya, Linux y Windows) que instala y actualiza el Mod y
 aplica un Tema de terminal en los Emuladores de terminal que marque la persona (T6 y T7 de
 [`docs/roadmap.md`](../docs/roadmap.md)).
 
-## Compilar y probar
+### Compilar y probar
 
 ```
 bash installer/cargo.sh test
@@ -15,7 +65,7 @@ bash installer/cargo.sh test
 `clippy --workspace --all-targets -- -D warnings`). El núcleo, sin interfaz, está en `nucleo/`. En cada pull
 request, y en cada push fuera de `main` que toque `installer/`, `.github/workflows/windows.yml` corre además `clippy` y los tests del workspace en Windows.
 
-## Interfaz (Freya)
+### Interfaz (Freya)
 
 ```
 bash installer/cargo.sh run -p gvterm    # abre la ventana
@@ -26,7 +76,7 @@ Está en `app/` (paquete `gvterm`, binario `galivelop-terminal`; [ADR 0006](../d
 No hace falta Node ni npm: la interfaz y el núcleo son Rust. Los paquetes (AppImage, deb y NSIS) los genera
 `.github/workflows/paquetes.yml` con cargo-packager (`[package.metadata.packager]` en `app/Cargo.toml`).
 
-## Limpiar el disco
+### Limpiar el disco
 
 Los binarios de test del Instalador pesan cientos de MB cada uno y `installer/target` crece hasta decenas de GB.
 `scripts/limpiar.py` vacía `installer/target` si pasa de 4 GB (salvo que `cargo` lo esté usando), borra los

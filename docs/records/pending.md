@@ -4,9 +4,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 ## Pendiente
 
-- T46 (revisión, leve): al sustituir un marketplace `gvterm` de otra fuente, el Mod se reinstala siempre en ámbito `user` (y se desactiva si lo estaba); uno de ámbito `project` o `local` perdería ese ámbito. Leer `scope` de `plugin list --json` y pasar `--scope`, con la carpeta de trabajo que toque.
-- T46 (revisión, leve): `directory` se sustituye por el de GitHub sin avisar antes en la interfaz (una persona que desarrolla el Mod desde su carpeta lo pierde al pulsar «Actualizar»); avisar en el Detalle o no tocar `directory`.
-- T46 (revisión, leve): los dobles de `marketplace list --json` están escritos a mano; falta una prueba de humo contra `claude` real (saltada en local si falta). Comprobado a mano el 2026-12-09: `github` trae `source` y `repo`.
 - T36 (revisión, leve): el test `programa_inexistente_da_no_encontrado` de `installer/nucleo/src/ejecutor.rs` se apaga sin avisar si falta `PATH` y solo mira que haya un valor; compararlo con `path_de_ordenes(var_os("PATH"), casa)`. Y `ejecutor.rs` calcula `path_de_ordenes` dos veces (mensaje y `preparar`): calcularlo una vez.
 - T36 (revisión, leve): el test de pantalla `sin_claude_dice_que_hacer_y_deja_reintentar` no comprueba «(busqué en PATH: …)»; que el `Falso` devuelva un `path` fijo y el test lo lea en el Detalle.
 - T36 (revisión, observación): `mod_instalado` no mira `enabled` (un `gvterm@inline` desactivado da «puesto a mano»); la copia a mano trae versión y la banda podría enseñarla y avisar si va por detrás de la publicada; con las dos copias no avisa de que se carga dos veces; «(busqué en PATH: …)» sale en español con la interfaz en inglés; `version_instalada` y `estado_mod` de `plugin.rs` ya solo los usan los tests.
@@ -21,7 +18,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T7/T13 (Windows Terminal): solo se fija `profiles.defaults.colorScheme`; un `colorScheme` propio de un perfil de `profiles.list` sigue mandando y ahí no se verá el Tema. Avisarlo en la interfaz.
 - T6 (test): el `dconf` falso de `aplicar.rs` ignora las cabeceras `[sección]` distintas de `[/]`; un Tema con subsecciones pasaría el test aunque se cargara mal.
 - T6 (revisión del bloque, leve): `copias.rs` `guardar` usa `is_file()`; si `kitty.conf` o el `config` de Ghostty es un enlace simbólico roto, se apunta `existia=false`, la escritura crea el destino del enlace y quitar borra el enlace de la persona. Arreglo: `symlink_metadata` y `ConfigIlegible` ante un enlace roto, o apuntar el enlace y recrearlo.
-- T6 (revisión del bloque, leve): `plugin.rs` `version_de_plugin_json` traga con `.ok()?` un `plugin.json` ilegible o roto del clon del marketplace y da «no publicada»; debería dar `ErrorMod::Io`/`Json` con la ruta y dejar `None` solo cuando falta `version`.
 - T6 (Alacritty): `general.import` recibe la ruta absoluta de esta máquina; con el `alacritty.toml` en unos dotfiles compartidos se rompe en otro equipo. Escribir `~/…` cuando cuelga de la carpeta personal.
 - T6 (Kitty, Ghostty): en una configuración con finales CRLF, la línea añadida lleva solo LF (quitar lo devuelve igual byte a byte). Usar el final de línea del archivo.
 - T6 (test): `copias_de_instalaciones_distintas_no_se_pisan` solo compara las claves; aplicar en la instalación del sistema y en la flatpak y comprobar que las dos copias conviven.
@@ -39,9 +35,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T5 (emuladores reales, lo comprueba la persona en T13): ningún Tema de terminal se ha visto en pantalla; aplicar cada uno como dice `themes/README.md` en Konsole, Kitty, Alacritty, Ghostty, GNOME Terminal (Linux) y Windows Terminal (Windows) y mirar los 16 colores, fondo, texto, cursor y selección.
 - T5 (límite de formato, a confirmar en T13): el Tema de Konsole no fija la selección y su cursor va en el `.profile`; el esquema de Windows Terminal no fija el color del texto seleccionado. El Instalador (T7) tiene que contar con ello.
 - T5 (revisión, leve): los pasos de GNOME Terminal no dicen cuál de los identificadores es el perfil nuevo (se puede sobrescribir otro) ni que haya que elegirlo después.
-- T5 (revisión, leve): `themes/README.md` dice que ningún tema cambia la tipografía, pero el `.profile` de Konsole (`Parent=FALLBACK/`) pierde la fuente propia.
-- T5 (revisión, leve): `themes/README.md` copia a mano `#6c5ce7` sin test que lo ate a la marca.
-- T5 (revisión, leve): `themes/README.md` solo está en español; falta `## English`.
 - T5 (revisión, leve): con `core.autocrlf=true`, `--check` y los tests saldrían en rojo (sin probar en Windows); `themes/** text eol=lf` en `.gitattributes`.
 - T5 (revisión, observación): los pasos no avisan de que colores ya puestos en Alacritty, Kitty o Ghostty pueden imponerse al tema (sin probar); no hay versión mínima de Python declarada (`tomllib` pide 3.11).
 - T15 (otra máquina, lo comprueba la persona en T13): `coretemp` y `radeon` solo están probados con un test; verlos en un equipo con CPU Intel y otro con GPU AMD antigua.
@@ -71,7 +64,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T11 (revisión, observación): la marca de límite y la herramienta del permiso viven en memoria: al recargar el mod se pierden (el `session.state` que se vuelve a emitir solo trae el estado). Como `miniPuesto`.
 - T11 (lo mira la persona en pantalla): la hora del Límite («· 14:30») sale en hora local con `getHours`; los tests no distinguen local de UTC. Comprobar que coincide con la del reloj de la persona cuando se llegue a un Límite.
 - T22 (leve, revisión): `/gvterm-full` no se prueba con `isFullscreen` falso (`mod/hooks/panel.test.ts`).
-- T22 (leve, revisión): las secciones en inglés de `mod/README.md` y `README.md` no cuentan que mini y Panel se excluyen ni qué hace `full` sin pantalla completa; la de `mod/README.md` tampoco nombra `/gvterm-full` y `/gvterm-mini`.
 - T12 (leve, revisión en sesión): las líneas de Revisión cuentan también lo que `changeSize.exclude` deja fuera (p. ej. `docs/metrics/ledger.jsonl`), a diferencia del `commit-msg`.
 - T20 (leve, revisión): rojo falso posible si un PR solo de documentación fusionó `main` y la rama de versión cambió el mismo archivo de código: el commit de merge de GitHub en `HEAD` lo lista como propio; recorrer desde `HEAD^2` y probar ese merge (`scripts/check_reviewed_pr.py`).
 - T20 (leve, revisión, para el flujo): `ci-local.py` pone siempre `GITHUB_BASE_REF` a la rama protegida, así que el CI en local de un PR a `version/*` pasa sin exigir `Findings:`.
@@ -141,3 +133,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - P-h0qgvs (gvsd, a galivelop-workflow): `doctor.py` avisa de que `gvsd-inbox` y `gvsd-send` no llevan el prefijo `gvt-`; no se renombran (`gvsd skills install` las volvería a copiar). Cuando llegue la Entrega: `gw-update`, `doctor.py` sin el WARN y `gvsd close P-h0qgvs`
 - P-pjh5mp (gvsd, `activo`, a galivelop-image-generator, T40): las 6 piezas de «Recursos» de `docs/marca.md`. Cuando llegue la Entrega: copiarlas a `installer/app/iconos/` (y `header-image`/`sidebar-image` del NSIS en `installer/app/Cargo.toml`), marcar la tabla, comprobar los paquetes, `gvsd close P-pjh5mp` y `roadmap.py done T40`
 - T43 (licencias de Skia): `installer/app/licencias/Skia-LICENSE.txt` cubre solo el BSD-3 de Skia; los componentes de `third_party` de Skia que van en el binario (freetype, harfbuzz, libpng, zlib, expat, etc., según las características de `skia-bindings`) no tienen aviso propio. Listarlos con `skia-bindings` (`skia/third_party` y `build_support`) y añadir sus licencias a `licencias/`.
+- T47 (revisión, leve): `plugin.rs` al reponer el Mod salta sin avisar las entradas cuya carpeta no existe (borrada o sin montar: SD, red); enseñar las omitidas.
+- T47 (observación del worker): `mod_instalado` toma la versión de la primera entrada `gvterm@gvterm`; si es de una carpeta borrada o de un worktree, «Actualizar» puede seguir saliendo, y una atrasada que no sea la primera no se ofrece. Con varios fallos solo se enseña el primero.
+- T47 (CI de Windows): la prueba de humo contra `claude` (`nucleo/tests/humo_claude.rs`) se salta en Windows (`windows.yml` no instala `claude`, y `claude.cmd` no se encuentra, T13); la forma de las listas en Windows queda sin comprobar.

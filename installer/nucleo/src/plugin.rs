@@ -127,10 +127,7 @@ impl fmt::Display for ErrorMod {
                 write!(f, "`{orden}` no acabó en {segundos} s y se paró")
             }
             ErrorMod::Json { orden, detalle } => {
-                write!(
-                    f,
-                    "la respuesta de `{orden}` no es un JSON válido: {detalle}"
-                )
+                write!(f, "`{orden}` no da un JSON válido: {detalle}")
             }
             ErrorMod::Io(d) => write!(f, "error de entrada y salida: {d}"),
             ErrorMod::VersionInvalida(v) => write!(f, "la versión «{v}» no es una versión semver"),
@@ -150,14 +147,32 @@ fn texto_orden(args: &[&str]) -> String {
 /// Lanza `claude` con `args` y lo para si pasa de `plazo`: una orden colgada no deja el bloque esperando para
 /// siempre (H12).
 fn claude(ej: &dyn Ejecutor, args: &[&str], plazo: Duration) -> Result<Salida, ErrorMod> {
-    let s = ej
-        .ejecutar_con_plazo("claude", args, plazo)
+    claude_en(ej, None, args, plazo)
+}
+
+/// Como [`claude`], desde `carpeta` si se da: `--scope project` y `local` actúan sobre la carpeta de trabajo.
+fn claude_en(
+    ej: &dyn Ejecutor,
+    carpeta: Option<&Path>,
+    args: &[&str],
+    plazo: Duration,
+) -> Result<Salida, ErrorMod> {
+    // La orden de un error lleva la carpeta: sin ella no se puede repetir a mano.
+    let orden = || match carpeta {
+        Some(c) => format!("{} (en {})", texto_orden(args), c.display()),
+        None => texto_orden(args),
+    };
+    let s = match carpeta {
+        Some(c) => ej.ejecutar_en(c, "claude", args, plazo),
+        None => ej.ejecutar_con_plazo("claude", args, plazo),
+    };
+    let s = s
         .map_err(|e| match e {
             ErrorEjecutar::NoEncontrado { path, .. } => ErrorMod::SinClaude { path },
             ErrorEjecutar::Io(d) => ErrorMod::Io(d),
         })?
         .ok_or_else(|| ErrorMod::Plazo {
-            orden: texto_orden(args),
+            orden: orden(),
             segundos: plazo.as_secs(),
         })?;
     if s.exito() {
@@ -176,12 +191,12 @@ fn claude(ej: &dyn Ejecutor, args: &[&str], plazo: Duration) -> Result<Salida, E
         };
         if git_falta {
             return Err(ErrorMod::SinGit {
-                orden: texto_orden(args),
+                orden: orden(),
                 salida,
             });
         }
         Err(ErrorMod::Orden {
-            orden: texto_orden(args),
+            orden: orden(),
             codigo: s.codigo,
             salida,
         })
@@ -275,6 +290,14 @@ pub fn marketplace_ajeno(ej: &dyn Ejecutor) -> Result<bool, ErrorMod> {
     Ok(entrada_marketplace(ej)?.is_some_and(|e| es_ajeno(&e)))
 }
 
+/// La ruta del marketplace `gvterm` si es de una carpeta o un archivo de este equipo (`directory`, `file`): instalar o
+/// actualizar lo sustituye, y la interfaz lo avisa antes. Solo lee.
+pub fn marketplace_local(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> {
+    Ok(entrada_marketplace(ej)?
+        .filter(|e| matches!(cadena(e, "source").as_deref(), Some("directory" | "file")))
+        .and_then(|e| fuente_de(&e)))
+}
+
 /// Carpeta local del marketplace `gvterm`, si está añadido.
 pub fn marketplace_anadido(ej: &dyn Ejecutor) -> Result<Option<PathBuf>, ErrorMod> {
     Ok(entrada_marketplace(ej)?
@@ -295,10 +318,12 @@ pub fn asegurar_marketplace(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
     Ok(())
 }
 
-/// Si el marketplace `gvterm` es de otra fuente, lo cambia por el de GitHub y devuelve `Some(el Mod estaba puesto)`;
-/// si no lo es, `None`. Quitarlo desinstala el
-/// Mod, así que, si estaba puesto desde él, se vuelve a instalar (y a desactivar, si lo estaba). Si algo falla a
-/// medias, se intenta dejar lo que había (la fuente original y el Mod) y se devuelve el error de la orden que falló.
+/// Si el marketplace `gvterm` es de otra fuente, lo cambia por el de GitHub y devuelve `Some(se reinstaló en el
+/// ámbito `user`)`; si no lo es, `None`. Quitarlo desinstala el Mod en todos sus ámbitos, así que cada instalación
+/// (`user`, y `project` o `local` de cada carpeta) se repone en el suyo, desactivada si lo estaba. La de una carpeta
+/// que ya no existe no se repone y no impide reponer las demás. Si no se puede quitar o añadir, se intenta dejar lo
+/// que había (la fuente original y el Mod); si falla una reinstalación, se siguen las otras. Se devuelve el primer
+/// error.
 pub fn sustituir_marketplace_ajeno(ej: &dyn Ejecutor) -> Result<Option<bool>, ErrorMod> {
     match entrada_marketplace(ej)?.filter(es_ajeno) {
         Some(entrada) => sustituir(ej, &entrada).map(Some),
@@ -307,8 +332,8 @@ pub fn sustituir_marketplace_ajeno(ej: &dyn Ejecutor) -> Result<Option<bool>, Er
 }
 
 fn sustituir(ej: &dyn Ejecutor, entrada: &Value) -> Result<bool, ErrorMod> {
-    let (tenia_el_mod, estaba_activo) = estado_del_mod(ej)?;
-    let cambiar = |ej: &dyn Ejecutor| -> Result<(), ErrorMod> {
+    let puestos = instalaciones_del_mod(ej)?;
+    let cambiar = || -> Result<(), ErrorMod> {
         claude(
             ej,
             &["plugin", "marketplace", "remove", MARKETPLACE],
@@ -319,69 +344,155 @@ fn sustituir(ej: &dyn Ejecutor, entrada: &Value) -> Result<bool, ErrorMod> {
             &["plugin", "marketplace", "add", FUENTE_MARKETPLACE],
             PLAZO_CAMBIO,
         )?;
-        if tenia_el_mod {
-            claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO)?;
-            if !estaba_activo {
-                claude(ej, &["plugin", "disable", ID_PLUGIN], PLAZO_CAMBIO)?;
-            }
-        }
         Ok(())
     };
-    if let Err(e) = cambiar(ej) {
+    if let Err(e) = cambiar() {
         // Mejor esfuerzo: se vuelve a poner la fuente de antes y el Mod; el error que se enseña es el primero.
         if marketplace_anadido(ej).ok().flatten().is_none()
             && let Some(fuente) = fuente_de(entrada)
             && claude(ej, &["plugin", "marketplace", "add", &fuente], PLAZO_CAMBIO).is_ok()
-            && tenia_el_mod
-            && version_instalada(ej).ok().flatten().is_none()
         {
-            let _ = claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO);
+            let _ = reponer(ej, &puestos);
         }
         return Err(e);
     }
-    Ok(tenia_el_mod)
+    reponer(ej, &puestos)?;
+    Ok(puestos.iter().any(|p| p.carpeta.is_none()))
 }
 
-/// Si el Mod del marketplace está instalado y si está activo.
-fn estado_del_mod(ej: &dyn Ejecutor) -> Result<(bool, bool), ErrorMod> {
+/// Una instalación del Mod del marketplace.
+struct Instalacion {
+    ambito: &'static str,
+    /// La carpeta del proyecto, en `project` y `local`.
+    carpeta: Option<PathBuf>,
+    activo: bool,
+}
+
+/// Las instalaciones que se pueden reponer: las de `managed` no son nuestras, y las de una carpeta que ya no existe
+/// no tienen desde dónde ponerse.
+fn instalaciones_del_mod(ej: &dyn Ejecutor) -> Result<Vec<Instalacion>, ErrorMod> {
     let v = claude_json(ej, &["plugin", "list", "--json"])?;
-    let entrada = v
-        .as_array()
+    Ok(v.as_array()
         .into_iter()
         .flatten()
-        .find(|e| cadena(e, "id").as_deref() == Some(ID_PLUGIN));
-    Ok(match entrada {
-        Some(e) => (
-            true,
-            e.get("enabled").and_then(Value::as_bool) != Some(false),
-        ),
-        None => (false, true),
-    })
+        .filter(|e| cadena(e, "id").as_deref() == Some(ID_PLUGIN))
+        .filter_map(|e| {
+            let ambito = match cadena(e, "scope").as_deref() {
+                None | Some("user") => {
+                    return Some(Instalacion {
+                        ambito: "user",
+                        carpeta: None,
+                        activo: e.get("enabled").and_then(Value::as_bool) != Some(false),
+                    });
+                }
+                Some("project") => "project",
+                Some("local") => "local",
+                Some(_) => return None,
+            };
+            let carpeta = PathBuf::from(cadena(e, "projectPath")?);
+            carpeta.is_dir().then(|| Instalacion {
+                ambito,
+                activo: !desactivado_en(&carpeta, ambito),
+                carpeta: Some(carpeta),
+            })
+        })
+        .collect())
 }
 
-fn version_de_plugin_json(carpeta: &Path, fuente: &str) -> Option<String> {
+/// Si los ajustes de ese ámbito en `carpeta` desactivan el Mod. El `enabled` de `plugin list` no sirve: es el que
+/// resulta en la carpeta, y con `project` activo y `local` desactivado acabaría cambiando el archivo compartido.
+fn desactivado_en(carpeta: &Path, ambito: &str) -> bool {
+    let activo = |carpeta: &Path, archivo: &str| {
+        let texto = std::fs::read_to_string(carpeta.join(".claude").join(archivo)).ok()?;
+        let v: Value = serde_json::from_str(&texto).ok()?;
+        v.get("enabledPlugins")?.get(ID_PLUGIN)?.as_bool()
+    };
+    let valor = if ambito == "local" {
+        // `claude` guarda `local` en la raíz del repositorio de git, aunque se instale desde una subcarpeta.
+        raiz_git(carpeta)
+            .and_then(|r| activo(&r, "settings.local.json"))
+            .or_else(|| activo(carpeta, "settings.local.json"))
+    } else {
+        activo(carpeta, "settings.json")
+    };
+    valor == Some(false)
+}
+
+/// La raíz del repositorio de git que contiene `carpeta`; la de un worktree es la del repositorio principal.
+fn raiz_git(carpeta: &Path) -> Option<PathBuf> {
+    let raiz = carpeta.ancestors().find(|d| d.join(".git").exists())?;
+    let principal = std::fs::read_to_string(raiz.join(".git"))
+        .ok()
+        .and_then(|t| {
+            let gitdir = raiz.join(t.strip_prefix("gitdir:")?.trim());
+            let worktrees = gitdir.parent()?;
+            let git = worktrees.parent()?;
+            (worktrees.ends_with("worktrees") && git.ends_with(".git"))
+                .then(|| git.parent().map(Path::to_path_buf))?
+        });
+    Some(principal.unwrap_or_else(|| raiz.to_path_buf()))
+}
+
+/// Vuelve a instalar cada una en su ámbito y la desactiva si lo estaba. Un fallo no detiene a las demás; devuelve el
+/// primero.
+fn reponer(ej: &dyn Ejecutor, puestos: &[Instalacion]) -> Result<(), ErrorMod> {
+    let mut primero = Ok(());
+    for p in puestos {
+        let carpeta = p.carpeta.as_deref();
+        let mut instalar = vec!["plugin", "install", ID_PLUGIN];
+        if carpeta.is_some() {
+            instalar.extend(["--scope", p.ambito]);
+        }
+        let mut r = claude_en(ej, carpeta, &instalar, PLAZO_CAMBIO);
+        if r.is_ok() && !p.activo {
+            let desactivar = ["plugin", "disable", ID_PLUGIN, "--scope", p.ambito];
+            r = claude_en(ej, carpeta, &desactivar, PLAZO_CAMBIO);
+        }
+        primero = primero.and(r.map(drop));
+    }
+    primero
+}
+
+/// La versión del `plugin.json` de `fuente`; `None` solo si no la dice. Uno ilegible o roto es un error con su ruta.
+fn version_de_plugin_json(carpeta: &Path, fuente: &str) -> Result<Option<String>, ErrorMod> {
     let ruta = carpeta
         .join(fuente)
         .join(".claude-plugin")
         .join("plugin.json");
-    let v: Value = serde_json::from_str(&std::fs::read_to_string(ruta).ok()?).ok()?;
-    cadena(&v, "version")
+    let texto = std::fs::read_to_string(&ruta)
+        .map_err(|e| ErrorMod::Io(format!("{}: {e}", ruta.display())))?;
+    let v: Value = serde_json::from_str(&texto).map_err(|e| ErrorMod::Json {
+        orden: ruta.display().to_string(),
+        detalle: e.to_string(),
+    })?;
+    Ok(cadena(&v, "version"))
 }
 
 /// Versión del Mod según el `marketplace.json` de la copia local: `claude plugin list --available` no devuelve los
 /// plugins ya instalados, y sin esto el Instalador no sabría la versión publicada con el Mod puesto.
-fn version_desde_marketplace_json(carpeta: &Path) -> Option<String> {
+fn version_desde_marketplace_json(carpeta: &Path) -> Result<Option<String>, ErrorMod> {
+    let entrada = entrada_de_marketplace_json(carpeta);
+    let Some(entrada) = entrada else {
+        return Ok(None);
+    };
+    if let Some(version) = cadena(&entrada, "version") {
+        return Ok(Some(version));
+    }
+    match entrada.get("source").and_then(Value::as_str) {
+        Some(fuente) => version_de_plugin_json(carpeta, fuente),
+        None => Ok(None),
+    }
+}
+
+/// La entrada del Mod en el `marketplace.json` de `carpeta`.
+fn entrada_de_marketplace_json(carpeta: &Path) -> Option<Value> {
     let ruta = carpeta.join(".claude-plugin").join("marketplace.json");
     let v: Value = serde_json::from_str(&std::fs::read_to_string(ruta).ok()?).ok()?;
-    let entrada = v
-        .get("plugins")?
+    v.get("plugins")?
         .as_array()?
         .iter()
-        .find(|e| cadena(e, "name").as_deref() == Some(MARKETPLACE))?;
-    cadena(entrada, "version").or_else(|| {
-        let fuente = entrada.get("source")?.as_str()?;
-        version_de_plugin_json(carpeta, fuente)
-    })
+        .find(|e| cadena(e, "name").as_deref() == Some(MARKETPLACE))
+        .cloned()
 }
 
 /// Versión publicada del Mod, tras refrescar el marketplace.
@@ -401,7 +512,10 @@ pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> 
         .find(|e| cadena(e, "pluginId").as_deref() == Some(ID_PLUGIN));
     let Some(entrada) = entrada else {
         // Ya instalado: no sale en `available`; se lee del marketplace local.
-        return Ok(marketplace_anadido(ej)?.and_then(|c| version_desde_marketplace_json(&c)));
+        return match marketplace_anadido(ej)? {
+            Some(carpeta) => version_desde_marketplace_json(&carpeta),
+            None => Ok(None),
+        };
     };
     if let Some(version) = cadena(entrada, "version") {
         return Ok(Some(version));
@@ -409,14 +523,14 @@ pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> 
     if let Some(fuente) = entrada.get("source").and_then(Value::as_str)
         && let Some(carpeta) = marketplace_anadido(ej)?
     {
-        return Ok(version_de_plugin_json(&carpeta, fuente));
+        return version_de_plugin_json(&carpeta, fuente);
     }
     Ok(None)
 }
 
 pub fn instalar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
     match entrada_marketplace(ej)? {
-        // De otra fuente: se cambia por el de GitHub; si el Mod estaba puesto, ya queda instalado.
+        // De otra fuente: se cambia por el de GitHub; si el Mod estaba puesto en `user`, ya queda instalado.
         Some(e) if es_ajeno(&e) => {
             if sustituir(ej, &e)? {
                 return Ok(());
@@ -440,8 +554,18 @@ pub fn actualizar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
     if sustituir_marketplace_ajeno(ej)?.is_some() {
         return Ok(());
     }
-    claude(ej, &["plugin", "update", ID_PLUGIN], PLAZO_CAMBIO)?;
-    Ok(())
+    // Sin `--scope`, `claude` solo mira una instalación y puede dar «al día» dejando atrasada la de un proyecto.
+    let puestos = instalaciones_del_mod(ej)?;
+    if puestos.is_empty() {
+        claude(ej, &["plugin", "update", ID_PLUGIN], PLAZO_CAMBIO)?;
+    }
+    let mut primero = Ok(());
+    for p in &puestos {
+        let args = ["plugin", "update", ID_PLUGIN, "--scope", p.ambito];
+        let r = claude_en(ej, p.carpeta.as_deref(), &args, PLAZO_CAMBIO);
+        primero = primero.and(r.map(drop));
+    }
+    primero
 }
 
 /// Estado del Mod frente al marketplace, para la interfaz.
@@ -803,6 +927,7 @@ mod tests {
     fn orden_fallida_lleva_la_salida_de_error() {
         let ej = EjecutorFalso::new(vec![
             ok(MARKETPLACE_ANADIDO),
+            ok("[]"),
             Ok(Salida {
                 codigo: Some(1),
                 stdout: String::new(),
@@ -870,7 +995,7 @@ mod tests {
         assert_eq!(sustituir_marketplace_ajeno(&ej), Ok(Some(true)));
         assert_eq!(
             ej.lanzadas().last().unwrap(),
-            "claude plugin disable gvterm@gvterm"
+            "claude plugin disable gvterm@gvterm --scope user"
         );
     }
 
@@ -932,7 +1057,6 @@ mod tests {
             orden_falla("sin red"),
             ok(MARKETPLACE_OTROS),
             ok(""),
-            ok(LISTA_SOLO_INLINE),
             ok(""),
         ]);
         let e = sustituir_marketplace_ajeno(&ej).unwrap_err();
@@ -946,11 +1070,10 @@ mod tests {
         assert_eq!(
             l[l.len() - 2..],
             [
-                "claude plugin list --json",
+                "claude plugin marketplace add /casa/viejo",
                 "claude plugin install gvterm@gvterm"
             ]
         );
-        assert!(l.contains(&"claude plugin marketplace add /casa/viejo".to_string()));
     }
 
     #[test]
@@ -961,7 +1084,6 @@ mod tests {
             ok(""),
             ok(""),
             orden_falla("no se pudo instalar"),
-            ok(MARKETPLACE_ANADIDO),
         ]);
         let e = sustituir_marketplace_ajeno(&ej).unwrap_err();
         assert!(e.to_string().contains("no se pudo instalar"), "{e}");
@@ -1001,13 +1123,14 @@ mod tests {
 
     #[test]
     fn actualizar_lanza_solo_update() {
-        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_ANADIDO), ok("")]);
+        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_ANADIDO), ok(LISTA_CON_MOD), ok("")]);
         actualizar(&ej).unwrap();
         assert_eq!(
             ej.lanzadas(),
             [
                 "claude plugin marketplace list --json",
-                "claude plugin update gvterm@gvterm"
+                "claude plugin list --json",
+                "claude plugin update gvterm@gvterm --scope user"
             ]
         );
     }
@@ -1019,6 +1142,7 @@ mod tests {
             ok(""),
             ok(""),
             ok(MARKETPLACE_ANADIDO),
+            ok(LISTA_CON_MOD),
             ok(""),
         ]);
         instalar(&ej).unwrap();

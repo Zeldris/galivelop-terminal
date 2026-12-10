@@ -2,13 +2,14 @@
 
 use freya::prelude::*;
 use gvterm_nucleo::acciones::{self, ErrorComando};
+use gvterm_nucleo::ejecutor::Ejecutor;
 use gvterm_nucleo::plugin::EstadoMod;
 
 use crate::boton::{Clase, boton};
 use crate::ordenes::{Entorno, Ocupado, use_ocupado};
 use crate::piezas::{aviso_error, chip};
 use crate::tema::{self, Estado, Paleta};
-use crate::textos::{Idioma, Textos};
+use crate::textos::{Idioma, Textos, rellenar};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Orden {
@@ -22,16 +23,19 @@ enum Orden {
 struct Sabido {
     /// La última lectura buena.
     estado: Option<EstadoMod>,
+    /// El marketplace de este equipo que instalar o actualizar sustituiría, según la última lectura buena.
+    carpeta: Option<String>,
     error_lectura: Option<ErrorComando>,
     /// Cómo acabó la última orden de instalar o actualizar.
     resultado: Option<Result<(), ErrorComando>>,
 }
 
 impl Sabido {
-    fn leido(&mut self, leido: Result<EstadoMod, ErrorComando>) {
+    fn leido(&mut self, leido: Result<Lectura, ErrorComando>) {
         match leido {
-            Ok(estado) => {
+            Ok((estado, carpeta)) => {
                 self.estado = Some(estado);
+                self.carpeta = carpeta;
                 self.error_lectura = None;
             }
             Err(error) => self.error_lectura = Some(error),
@@ -39,11 +43,21 @@ impl Sabido {
     }
 }
 
+/// El estado del Mod y el marketplace local que se sustituiría.
+type Lectura = (EstadoMod, Option<String>);
+
+fn estado_y_carpeta(ejecutor: &dyn Ejecutor) -> Result<Lectura, ErrorComando> {
+    Ok((
+        acciones::estado_mod(ejecutor)?,
+        acciones::marketplace_local(ejecutor)?,
+    ))
+}
+
 fn leer(entorno: &Entorno, ocupado: Ocupado<Orden>, mut sabido: State<Sabido>) {
     let ejecutor = entorno.ejecutor.clone();
     ocupado.lanzar(
         Orden::Comprobar,
-        move || acciones::estado_mod(&*ejecutor),
+        move || estado_y_carpeta(&*ejecutor),
         move |leido| sabido.write().leido(leido),
     );
 }
@@ -63,7 +77,7 @@ fn cambiar(entorno: &Entorno, ocupado: Ocupado<Orden>, mut sabido: State<Sabido>
             } else {
                 acciones::actualizar_mod(&*ejecutor)
             };
-            (hecho, acciones::estado_mod(&*ejecutor))
+            (hecho, estado_y_carpeta(&*ejecutor))
         },
         move |(hecho, leido)| {
             let mut sabido = sabido.write();
@@ -173,6 +187,25 @@ impl Component for BandaMod {
         });
 
         let en_linea = *ancho.read() - 2.0 * tema::ESP_24 >= tema::ANCHO_FILA_MOD;
+
+        // El aviso acompaña al botón que sustituye: sin acción no hay nada que avisar.
+        let boton_que_sustituye = match &sabido_ahora.estado {
+            Some(EstadoMod::SinInstalar { .. }) => Some(t.bloque_mod.instalar),
+            Some(EstadoMod::ConActualizacion { .. }) => Some(t.bloque_mod.actualizar),
+            _ => None,
+        };
+        let aviso = sabido_ahora
+            .carpeta
+            .as_deref()
+            .zip(boton_que_sustituye)
+            .map(|(ruta, accion)| {
+                label()
+                    .text(rellenar(
+                        t.bloque_mod.aviso_carpeta,
+                        &[("ruta", ruta), ("accion", accion)],
+                    ))
+                    .line_height(tema::ALTO_LINEA_COMPACTO)
+            });
 
         let fila = sabido_ahora.estado.as_ref().map(|estado| {
             let (instalada, publicada, cual, texto, accion) = match estado {
@@ -287,6 +320,7 @@ impl Component for BandaMod {
                     .background(p.sobre_banda),
             )
             .maybe_child(fila)
+            .maybe_child(aviso)
             .maybe_child(vivo)
             .maybe_child(fallo)
     }
