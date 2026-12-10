@@ -5,6 +5,7 @@ Una entrada por versión; lo que trae cada una está en [`docs/roadmap.md`](docs
 ## 1.0.8 — Arreglos de la 1.0.7 (en curso)
 
 - La versión sube a 1.0.8.
+- T47: al cambiar un marketplace `gvterm` de otra fuente, el Mod se repone en cada ámbito en que estaba y desactivado si lo estaba, y «Actualizar» pone al día cada instalación; antes de sustituir un marketplace de carpeta se avisa; un `plugin.json` ilegible da un error con su ruta en vez de «no publicada».
 
 ## 1.0.7 — Recursos de marca del Instalador
 
