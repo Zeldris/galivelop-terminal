@@ -75,6 +75,19 @@ pub trait Ejecutor {
     ) -> Result<Option<Salida>, ErrorEjecutar> {
         self.ejecutar(programa, args).map(Some)
     }
+
+    /// Como [`Ejecutor::ejecutar_con_plazo`], desde `carpeta` en vez de la carpeta personal. Por defecto la ignora:
+    /// los dobles no lanzan procesos.
+    fn ejecutar_en(
+        &self,
+        carpeta: &Path,
+        programa: &str,
+        args: &[&str],
+        plazo: Duration,
+    ) -> Result<Option<Salida>, ErrorEjecutar> {
+        let _ = carpeta;
+        self.ejecutar_con_plazo(programa, args, plazo)
+    }
 }
 
 /// Las órdenes en marcha, para pararlas al cerrar la ventana (H12).
@@ -217,6 +230,7 @@ impl EjecutorSistema {
         args: &[&str],
         entrada: &str,
         plazo: Option<Duration>,
+        carpeta: Option<&Path>,
     ) -> Result<Option<Salida>, ErrorEjecutar> {
         if CERRADO.load(Ordering::SeqCst) {
             return Err(ErrorEjecutar::Io("la ventana se cerró".into()));
@@ -237,6 +251,9 @@ impl EjecutorSistema {
             }
         };
         let mut orden = preparar(programa, args, casa, std::env::var_os("PATH"));
+        if let Some(carpeta) = carpeta {
+            orden.current_dir(carpeta);
+        }
         let mut hijo = orden.spawn().map_err(error)?;
         // Se escribe desde otro hilo y se cierra la entrada: con entradas grandes, escribir y leer a la vez
         // evita que el hijo se bloquee con la salida llena.
@@ -299,7 +316,7 @@ impl Ejecutor for EjecutorSistema {
         args: &[&str],
         entrada: &str,
     ) -> Result<Salida, ErrorEjecutar> {
-        Ok(Self::lanzar(programa, args, entrada, None)?.expect("sin plazo no se para"))
+        Ok(Self::lanzar(programa, args, entrada, None, None)?.expect("sin plazo no se para"))
     }
 
     fn ejecutar_con_plazo(
@@ -308,7 +325,17 @@ impl Ejecutor for EjecutorSistema {
         args: &[&str],
         plazo: Duration,
     ) -> Result<Option<Salida>, ErrorEjecutar> {
-        Self::lanzar(programa, args, "", Some(plazo))
+        Self::lanzar(programa, args, "", Some(plazo), None)
+    }
+
+    fn ejecutar_en(
+        &self,
+        carpeta: &Path,
+        programa: &str,
+        args: &[&str],
+        plazo: Duration,
+    ) -> Result<Option<Salida>, ErrorEjecutar> {
+        Self::lanzar(programa, args, "", Some(plazo), Some(carpeta))
     }
 }
 
