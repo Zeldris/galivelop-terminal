@@ -35,9 +35,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T5 (emuladores reales, lo comprueba la persona en T13): ningún Tema de terminal se ha visto en pantalla; aplicar cada uno como dice `themes/README.md` en Konsole, Kitty, Alacritty, Ghostty, GNOME Terminal (Linux) y Windows Terminal (Windows) y mirar los 16 colores, fondo, texto, cursor y selección.
 - T5 (límite de formato, a confirmar en T13): el Tema de Konsole no fija la selección y su cursor va en el `.profile`; el esquema de Windows Terminal no fija el color del texto seleccionado. El Instalador (T7) tiene que contar con ello.
 - T5 (revisión, leve): los pasos de GNOME Terminal no dicen cuál de los identificadores es el perfil nuevo (se puede sobrescribir otro) ni que haya que elegirlo después.
-- T5 (revisión, leve): `themes/README.md` dice que ningún tema cambia la tipografía, pero el `.profile` de Konsole (`Parent=FALLBACK/`) pierde la fuente propia.
-- T5 (revisión, leve): `themes/README.md` copia a mano `#6c5ce7` sin test que lo ate a la marca.
-- T5 (revisión, leve): `themes/README.md` solo está en español; falta `## English`.
 - T5 (revisión, leve): con `core.autocrlf=true`, `--check` y los tests saldrían en rojo (sin probar en Windows); `themes/** text eol=lf` en `.gitattributes`.
 - T5 (revisión, observación): los pasos no avisan de que colores ya puestos en Alacritty, Kitty o Ghostty pueden imponerse al tema (sin probar); no hay versión mínima de Python declarada (`tomllib` pide 3.11).
 - T15 (otra máquina, lo comprueba la persona en T13): `coretemp` y `radeon` solo están probados con un test; verlos en un equipo con CPU Intel y otro con GPU AMD antigua.
@@ -67,7 +64,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T11 (revisión, observación): la marca de límite y la herramienta del permiso viven en memoria: al recargar el mod se pierden (el `session.state` que se vuelve a emitir solo trae el estado). Como `miniPuesto`.
 - T11 (lo mira la persona en pantalla): la hora del Límite («· 14:30») sale en hora local con `getHours`; los tests no distinguen local de UTC. Comprobar que coincide con la del reloj de la persona cuando se llegue a un Límite.
 - T22 (leve, revisión): `/gvterm-full` no se prueba con `isFullscreen` falso (`mod/hooks/panel.test.ts`).
-- T22 (leve, revisión): las secciones en inglés de `mod/README.md` y `README.md` no cuentan que mini y Panel se excluyen ni qué hace `full` sin pantalla completa; la de `mod/README.md` tampoco nombra `/gvterm-full` y `/gvterm-mini`.
 - T12 (leve, revisión en sesión): las líneas de Revisión cuentan también lo que `changeSize.exclude` deja fuera (p. ej. `docs/metrics/ledger.jsonl`), a diferencia del `commit-msg`.
 - T20 (leve, revisión): rojo falso posible si un PR solo de documentación fusionó `main` y la rama de versión cambió el mismo archivo de código: el commit de merge de GitHub en `HEAD` lo lista como propio; recorrer desde `HEAD^2` y probar ese merge (`scripts/check_reviewed_pr.py`).
 - T20 (leve, revisión, para el flujo): `ci-local.py` pone siempre `GITHUB_BASE_REF` a la rama protegida, así que el CI en local de un PR a `version/*` pasa sin exigir `Findings:`.
