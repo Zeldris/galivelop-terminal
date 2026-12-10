@@ -21,6 +21,8 @@ struct Falso {
     /// El marketplace `gvterm` es de esta carpeta; añadir el de GitHub lo cambia.
     carpeta: Mutex<Option<&'static str>>,
     sin_claude: Mutex<bool>,
+    /// `claude plugin list` trae también una instalación de proyecto en esta carpeta, que no existe.
+    omitida: Option<&'static str>,
     /// Las órdenes que cambian el Mod fallan.
     falla: bool,
     /// Las lecturas fallan.
@@ -104,6 +106,11 @@ impl Ejecutor for Compartido {
                 }
                 if let Some(v) = *falso.instalada.lock().unwrap() {
                     entradas.push(format!(r#"{{"id":"gvterm@gvterm","version":"{v}"}}"#));
+                }
+                if let Some(carpeta) = falso.omitida {
+                    entradas.push(format!(
+                        r#"{{"id":"gvterm@gvterm","version":"0.1.0","scope":"project","projectPath":"{carpeta}"}}"#
+                    ));
                 }
                 format!("[{}]", entradas.join(","))
             }
@@ -299,6 +306,43 @@ fn con_marketplace_de_carpeta_avisa_antes_de_sustituirlo() {
         esperar(&mut prueba, hecho);
         assert!(!se_ve(&prueba, aviso), "{:?}", textos(&prueba));
         assert_eq!(falso.veces("claude plugin marketplace remove"), 1);
+    }
+}
+
+#[test]
+fn las_carpetas_omitidas_se_ensenan_acabe_bien_o_mal() {
+    for (falla, idioma, boton, hecho, aviso) in [
+        (
+            false,
+            Idioma::Es,
+            "ACTUALIZAR",
+            "✓ al día",
+            "El Mod no se ha repuesto ni actualizado en estas carpetas porque no existen (borradas o sin montar):",
+        ),
+        (
+            true,
+            Idioma::En,
+            "UPDATE",
+            "✗ Failed",
+            "The Mod was not put back or updated in these folders because they do not exist (deleted or not mounted):",
+        ),
+    ] {
+        let falso = Arc::new(Falso {
+            omitida: Some("/no/existe/proyecto"),
+            falla,
+            ..Falso::con(Some("0.1.0"))
+        });
+        let mut prueba = abrir(&falso, idioma);
+        esperar(&mut prueba, boton);
+        assert!(!se_ve(&prueba, aviso), "{:?}", textos(&prueba));
+        pulsar(&mut prueba, boton);
+        esperar(&mut prueba, aviso);
+        esperar(&mut prueba, hecho);
+        assert!(
+            se_ve(&prueba, "/no/existe/proyecto"),
+            "{:?}",
+            textos(&prueba)
+        );
     }
 }
 

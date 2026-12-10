@@ -144,7 +144,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T49 | Barrido de `installer/nucleo/src/plugin.rs`, los 2 leves de T47 en `pending.md` (retro de la 1.0.8, P1): al reponer el Mod, enseñar las entradas omitidas porque su carpeta no existe; `mod_instalado` no se queda con la primera entrada `gvterm@gvterm` y se enseñan todos los fallos, no solo el primero | pendiente |
+| T49 | Barrido de `installer/nucleo/src/plugin.rs`, los 2 leves de T47 en `pending.md` (retro de la 1.0.8, P1): al reponer el Mod, enseñar las entradas omitidas porque su carpeta no existe; `mod_instalado` no se queda con la primera entrada `gvterm@gvterm` y se enseñan todos los fallos, no solo el primero | hecho (2026-12-10) |
 
 ## `1.1` — Barrido del Instalador
 

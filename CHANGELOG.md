@@ -5,6 +5,7 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 ## 1.0.9 — Fixes for 1.0.8 (in progress)
 
 - The version goes up to 1.0.9.
+- T49: installing or updating the Mod lists the project folders it skipped because they no longer exist; the installed version is the oldest among the installations that can be put back; when several commands fail, all of them are shown.
 
 ## 1.0.8 — Fixes for 1.0.7
 
