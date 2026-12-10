@@ -48,8 +48,30 @@ pub enum ErrorMod {
         orden: String,
         segundos: u64,
     },
-    /// Varias órdenes fallidas al reponer o al actualizar, en el orden en que fallaron: dos o más.
+    /// El fallo de la carpeta de un proyecto: [`ErrorMod::Varios`] la nombra aunque no escriba su mensaje.
+    EnCarpeta {
+        carpeta: PathBuf,
+        error: Box<ErrorMod>,
+    },
+    /// Varios fallos al instalar, reponer o actualizar: dos o más. Delante, el del `install` en `user` y las carpetas
+    /// que no contestaron.
     Varios(Vec<ErrorMod>),
+}
+
+impl ErrorMod {
+    fn en_carpeta(self, carpeta: &Path) -> Self {
+        ErrorMod::EnCarpeta {
+            carpeta: carpeta.to_path_buf(),
+            error: Box::new(self),
+        }
+    }
+
+    fn carpeta(&self) -> Option<&Path> {
+        match self {
+            ErrorMod::EnCarpeta { carpeta, .. } => Some(carpeta),
+            _ => None,
+        }
+    }
 }
 
 /// Cómo acabó instalar o actualizar.
@@ -67,7 +89,7 @@ pub const PLAZO_CAMBIO: Duration = Duration::from_secs(300);
 
 /// Plazo para mirar en disco las carpetas de los proyectos.
 const PLAZO_CARPETAS: Duration = Duration::from_secs(5);
-/// Los fallos de [`ErrorMod::Varios`] que se escriben; del resto, solo cuántos son.
+/// Los fallos de [`ErrorMod::Varios`] que se escriben; del resto, cuántos son y sus carpetas.
 const FALLOS_VISIBLES: usize = 3;
 
 /// Lo que cabe del detalle de una orden fallida: la salida de `claude` puede traer líneas enteras de `git` (H1).
@@ -151,6 +173,15 @@ impl fmt::Display for ErrorMod {
             ErrorMod::SinVersionPublicada => {
                 write!(f, "el marketplace no publica la versión del Mod")
             }
+            ErrorMod::EnCarpeta { carpeta, error } => {
+                let mensaje = error.to_string();
+                let carpeta = carpeta.display().to_string();
+                if mensaje.contains(&carpeta) {
+                    write!(f, "{mensaje}")
+                } else {
+                    write!(f, "{mensaje} ({carpeta})")
+                }
+            }
             ErrorMod::Varios(fallos) => {
                 let lineas: Vec<String> = fallos
                     .iter()
@@ -161,6 +192,19 @@ impl fmt::Display for ErrorMod {
                 let resto = fallos.len().saturating_sub(FALLOS_VISIBLES);
                 if resto > 0 {
                     write!(f, "\ny {resto} más")?;
+                    // Las carpetas que solo salen en los fallos sin escribir, una por línea.
+                    let (visibles, ocultos) = fallos.split_at(FALLOS_VISIBLES);
+                    let mut dichas: HashSet<&Path> =
+                        visibles.iter().filter_map(ErrorMod::carpeta).collect();
+                    let carpetas: Vec<String> = ocultos
+                        .iter()
+                        .filter_map(ErrorMod::carpeta)
+                        .filter(|c| dichas.insert(c))
+                        .map(|c| c.display().to_string())
+                        .collect();
+                    if !carpetas.is_empty() {
+                        write!(f, ":\n{}", carpetas.join("\n"))?;
+                    }
                 }
                 Ok(())
             }
@@ -512,15 +556,14 @@ fn juntar(mut fallos: Vec<ErrorMod>) -> Result<(), ErrorMod> {
     }
 }
 
-/// `resultado` con los fallos de `otros` detrás.
-fn sumar(resultado: Result<(), ErrorMod>, otros: Vec<ErrorMod>) -> Result<(), ErrorMod> {
-    let mut fallos = match resultado {
-        Ok(()) => Vec::new(),
-        Err(ErrorMod::Varios(fallos)) => fallos,
-        Err(e) => vec![e],
-    };
-    fallos.extend(otros);
-    juntar(fallos)
+/// `resultado` con los fallos de `delante` por delante.
+fn anteponer(mut delante: Vec<ErrorMod>, resultado: Result<(), ErrorMod>) -> Result<(), ErrorMod> {
+    match resultado {
+        Ok(()) => {}
+        Err(ErrorMod::Varios(fallos)) => delante.extend(fallos),
+        Err(e) => delante.push(e),
+    }
+    juntar(delante)
 }
 
 /// Una instalación del Mod del marketplace.
@@ -595,11 +638,12 @@ fn instalaciones_del_mod(
                 Some(visto) => *visto,
                 None => {
                     if calladas.insert(clave.0.clone()) {
-                        sin_respuesta.push(ErrorMod::Io(format!(
+                        let aviso = ErrorMod::Io(format!(
                             "{}: la carpeta no contestó en {} s; el Mod no se ha repuesto ni actualizado en ella",
                             clave.0.display(),
                             PLAZO_CARPETAS.as_secs()
-                        )));
+                        ));
+                        sin_respuesta.push(aviso.en_carpeta(&clave.0));
                     }
                     continue;
                 }
@@ -674,7 +718,10 @@ fn reponer(ej: &dyn Ejecutor, puestos: &[Instalacion]) -> Vec<ErrorMod> {
             let desactivar = ["plugin", "disable", ID_PLUGIN, "--scope", p.ambito];
             r = claude_en(ej, carpeta, &desactivar, PLAZO_CAMBIO);
         }
-        fallos.extend(r.err());
+        fallos.extend(r.err().map(|e| match carpeta {
+            Some(c) => e.en_carpeta(c),
+            None => e,
+        }));
     }
     fallos
 }
@@ -757,8 +804,10 @@ pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> 
 pub fn instalar(ej: &dyn Ejecutor) -> Cambio {
     let mut omitidas = Vec::new();
     let mut sin_respuesta = Vec::new();
-    let resultado = instalar_omitiendo(ej, &mut omitidas, &mut sin_respuesta);
-    let resultado = sumar(resultado, sin_respuesta);
+    let mut de_usuario = None;
+    let resultado = instalar_omitiendo(ej, &mut omitidas, &mut sin_respuesta, &mut de_usuario);
+    let delante = de_usuario.into_iter().chain(sin_respuesta).collect();
+    let resultado = anteponer(delante, resultado);
     Cambio {
         omitidas,
         resultado,
@@ -769,6 +818,8 @@ fn instalar_omitiendo(
     ej: &dyn Ejecutor,
     omitidas: &mut Vec<PathBuf>,
     sin_respuesta: &mut Vec<ErrorMod>,
+    // El fallo del `install` en `user`, aparte: quien llama lo pone el primero.
+    de_usuario: &mut Option<ErrorMod>,
 ) -> Result<(), ErrorMod> {
     let mut fallos = Vec::new();
     match entrada_marketplace(ej)? {
@@ -777,6 +828,11 @@ fn instalar_omitiendo(
             let (en_usuario, de_reponer) = sustituir(ej, &e, omitidas, sin_respuesta)?;
             fallos = de_reponer;
             if en_usuario {
+                // Ya se repuso: el suyo es el que no es de ninguna carpeta.
+                *de_usuario = fallos
+                    .iter()
+                    .position(|e| e.carpeta().is_none())
+                    .map(|i| fallos.remove(i));
                 return juntar(fallos);
             }
         }
@@ -790,7 +846,7 @@ fn instalar_omitiendo(
         }
     }
     // Una carpeta que no se pudo reponer no deja sin instalar el de `user`; su fallo se devuelve igual.
-    fallos.extend(claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO).err());
+    *de_usuario = claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO).err();
     juntar(fallos)
 }
 
@@ -798,7 +854,7 @@ pub fn actualizar(ej: &dyn Ejecutor) -> Cambio {
     let mut omitidas = Vec::new();
     let mut sin_respuesta = Vec::new();
     let resultado = actualizar_omitiendo(ej, &mut omitidas, &mut sin_respuesta);
-    let resultado = sumar(resultado, sin_respuesta);
+    let resultado = anteponer(sin_respuesta, resultado);
     Cambio {
         omitidas,
         resultado,
@@ -822,7 +878,12 @@ fn actualizar_omitiendo(
     let mut fallos = Vec::new();
     for p in &puestos {
         let args = ["plugin", "update", ID_PLUGIN, "--scope", p.ambito];
-        fallos.extend(claude_en(ej, p.carpeta.as_deref(), &args, PLAZO_CAMBIO).err());
+        let carpeta = p.carpeta.as_deref();
+        let error = claude_en(ej, carpeta, &args, PLAZO_CAMBIO).err();
+        fallos.extend(error.map(|e| match carpeta {
+            Some(c) => e.en_carpeta(c),
+            None => e,
+        }));
     }
     juntar(fallos)
 }
@@ -1545,5 +1606,157 @@ mod tests {
             estado_mod(None, None),
             Ok(EstadoMod::SinInstalar { publicada: None })
         );
+    }
+
+    /// Carpetas de proyecto `p0`, `p1`… dentro de una temporal, y su entrada `local` de `plugin list`.
+    fn proyectos(n: usize) -> (tempfile::TempDir, Vec<PathBuf>, Vec<Value>) {
+        let dir = tempfile::tempdir().unwrap();
+        let carpetas: Vec<PathBuf> = (0..n).map(|i| dir.path().join(format!("p{i}"))).collect();
+        let entradas = carpetas
+            .iter()
+            .map(|c| {
+                std::fs::create_dir(c).unwrap();
+                entrada_local(c)
+            })
+            .collect();
+        (dir, carpetas, entradas)
+    }
+
+    fn entrada_local(carpeta: &Path) -> Value {
+        serde_json::json!({"id": ID_PLUGIN, "scope": "local", "projectPath": carpeta})
+    }
+
+    const FALLA_EL_DE_USUARIO: &str = "la orden `claude plugin install gvterm@gvterm` falló";
+
+    /// Marketplace ajeno que se cambia bien y `instalaciones` que fallan todas.
+    fn sustitucion_con_fallos(lista: Vec<Value>, instalaciones: usize) -> EjecutorFalso {
+        let mut respuestas = vec![
+            ok(MARKETPLACE_DE_CARPETA),
+            ok(&Value::from(lista).to_string()),
+            ok(""),
+            ok(""),
+        ];
+        respuestas.extend((0..instalaciones).map(|_| orden_falla("no se pudo instalar")));
+        EjecutorFalso::new(respuestas)
+    }
+
+    #[test]
+    fn el_fallo_del_install_de_usuario_va_el_primero() {
+        let (_dir, _, entradas) = proyectos(3);
+        let ej = sustitucion_con_fallos(entradas, 4);
+        let e = instalar(&ej).resultado.unwrap_err().to_string();
+        assert!(e.starts_with(FALLA_EL_DE_USUARIO), "{e}");
+    }
+
+    #[test]
+    fn con_el_mod_en_usuario_y_la_reposicion_fallida_no_se_instala_dos_veces() {
+        let usuario = serde_json::json!({"id": ID_PLUGIN, "scope": "user"});
+        let instalaciones_de_usuario = |ej: &EjecutorFalso| {
+            let l = ej.lanzadas();
+            l.iter()
+                .filter(|o| *o == "claude plugin install gvterm@gvterm")
+                .count()
+        };
+        let ej = sustitucion_con_fallos(vec![usuario.clone()], 1);
+        assert_eq!(
+            instalar(&ej).resultado,
+            Err(ErrorMod::Orden {
+                orden: "claude plugin install gvterm@gvterm".into(),
+                codigo: Some(1),
+                salida: "no se pudo instalar".into(),
+            })
+        );
+        assert_eq!(instalaciones_de_usuario(&ej), 1);
+        // Detrás de tres proyectos en `plugin list`, su fallo sigue saliendo el primero.
+        let (_dir, _, mut entradas) = proyectos(3);
+        entradas.push(usuario);
+        let ej = sustitucion_con_fallos(entradas, 4);
+        let e = instalar(&ej).resultado.unwrap_err().to_string();
+        assert!(e.starts_with(FALLA_EL_DE_USUARIO), "{e}");
+        assert_eq!(instalaciones_de_usuario(&ej), 1);
+    }
+
+    /// Una carpeta que no contesta: leer su `settings.local.json`, una tubería sin escritor, no acaba nunca.
+    #[cfg(unix)]
+    #[test]
+    fn la_carpeta_que_no_contesta_va_delante() {
+        let (dir, _, mut entradas) = proyectos(3);
+        let colgada = dir.path().join("colgada");
+        std::fs::create_dir_all(colgada.join(".claude")).unwrap();
+        let hecha = std::process::Command::new("mkfifo")
+            .arg(colgada.join(".claude").join("settings.local.json"))
+            .status()
+            .unwrap();
+        assert!(hecha.success());
+        entradas.push(entrada_local(&colgada));
+        let aviso = format!("{}: la carpeta no contestó", colgada.display());
+
+        // Instalando, detrás solo del fallo del `install` de usuario.
+        let ej = sustitucion_con_fallos(entradas.clone(), 4);
+        let e = instalar(&ej).resultado.unwrap_err().to_string();
+        let lineas: Vec<&str> = e.lines().collect();
+        assert!(lineas[0].starts_with(FALLA_EL_DE_USUARIO), "{e}");
+        assert!(lineas[1].contains(&aviso), "{e}");
+
+        // Actualizando, la primera.
+        let mut respuestas = vec![
+            ok(MARKETPLACE_ANADIDO),
+            ok(&Value::from(entradas).to_string()),
+        ];
+        respuestas.extend((0..3).map(|_| orden_falla("no se pudo actualizar")));
+        let e = actualizar(&EjecutorFalso::new(respuestas))
+            .resultado
+            .unwrap_err();
+        assert!(
+            e.to_string().lines().next().unwrap().contains(&aviso),
+            "{e}"
+        );
+    }
+
+    #[test]
+    fn se_nombran_todas_las_carpetas_afectadas() {
+        let (_dir, carpetas, entradas) = proyectos(5);
+        let nombra_todas = |e: ErrorMod| {
+            let e = e.to_string();
+            for c in &carpetas {
+                // Una vez: la que ya sale en su mensaje no se repite.
+                assert_eq!(e.matches(&c.display().to_string()).count(), 1, "{e}");
+            }
+            assert_eq!(e.matches("no se pudo").count(), FALLOS_VISIBLES, "{e}");
+            assert!(e.contains("y 2 más"), "{e}");
+        };
+        // Reponiendo.
+        let ej = sustitucion_con_fallos(entradas.clone(), 5);
+        nombra_todas(
+            sustituir_marketplace_ajeno(&ej, &mut Vec::new(), &mut Vec::new()).unwrap_err(),
+        );
+        // Actualizando.
+        let mut respuestas = vec![
+            ok(MARKETPLACE_ANADIDO),
+            ok(&Value::from(entradas).to_string()),
+        ];
+        respuestas.extend((0..5).map(|_| orden_falla("no se pudo actualizar")));
+        nombra_todas(
+            actualizar(&EjecutorFalso::new(respuestas))
+                .resultado
+                .unwrap_err(),
+        );
+    }
+
+    #[test]
+    fn un_fallo_que_no_dice_su_carpeta_la_lleva_detras() {
+        let (_dir, carpetas, entradas) = proyectos(1);
+        let ej = EjecutorFalso::new(vec![
+            ok(MARKETPLACE_ANADIDO),
+            ok(&Value::from(entradas).to_string()),
+            Err(ErrorEjecutar::NoEncontrado {
+                programa: "claude".into(),
+                path: None,
+            }),
+        ]);
+        let e = crate::acciones::ErrorComando::from(actualizar(&ej).resultado.unwrap_err());
+        assert_eq!(e.tipo, "sin_claude");
+        let detras = format!(" ({})", carpetas[0].display());
+        assert!(e.mensaje.ends_with(&detras), "{}", e.mensaje);
     }
 }

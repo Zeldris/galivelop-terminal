@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.11` (desde `main` con la 1.0.10, PR #42 `7ec3a53`) |
-| **Fase / tarea** | 1.0.11: sin empezar; T52 pendiente en el roadmap. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | 1.0.11: T52 a medias (WIP): arreglo y tests de `plugin.rs` hechos; 2 tests de `installer/nucleo/tests/ordenes_claude.rs` afirman el comportamiento anterior y quedan en rojo. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.0.10 en `main` (PR #42, `7ec3a53`, fusionado con confirmación de la persona el 2026-12-10 y CI en verde), tag `v1.0.10` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48582502755) |
-| **Siguiente paso** | T52: los 4 leves de errores de `installer/nucleo/src/plugin.rs`. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
-| **Check** | 1.0.10: CI del PR #42 en verde (`check`, `versions` y `windows`) sobre `5825215` |
+| **Siguiente paso** | T52: ajustar esos 2 tests (`con_muchos_fallos_…` y `una_carpeta_que_no_se_puede_reponer_…`), pasar `check.sh` y `roadmap.py done T52`. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Check** | T52 (WIP) en rojo en local: 2 tests de `ordenes_claude.rs`; clippy y los 105 tests de la librería en verde. 1.0.10: CI del PR #42 en verde |
 
 ## Para la próxima publicación
 

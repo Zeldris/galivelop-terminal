@@ -26,10 +26,11 @@ impl From<ErrorMod> for ErrorComando {
     }
 }
 
-/// El `tipo` de [`ErrorMod::Varios`] es el del primer fallo.
+/// El `tipo` de [`ErrorMod::Varios`] es el del primer fallo; el de [`ErrorMod::EnCarpeta`], el del que envuelve.
 fn tipo_mod(e: &ErrorMod) -> &'static str {
     match e {
         ErrorMod::Varios(fallos) => fallos.first().map_or("desconocido", tipo_mod),
+        ErrorMod::EnCarpeta { error, .. } => tipo_mod(error),
         ErrorMod::SinClaude { .. } => "sin_claude",
         ErrorMod::Orden { .. } => "orden_fallida",
         ErrorMod::Json { .. } => "json_invalido",
