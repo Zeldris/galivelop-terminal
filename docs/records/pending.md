@@ -144,3 +144,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Flujo (retro de la 1.1.0): un commit hecho mientras `push.sh` corre el check sube sin pasar por el `pre-push` (pasó con `eb2c602`, 2026-12-10; el CI salió verde).
 - T44: el lanzamiento real de `installer/app/src/enlace.rs` no lo ejecuta ningún test (solo `orden()`); falta una prueba de humo.
 - T44: comprobar el botón del manual desde el AppImage publicado (hereda `LD_LIBRARY_PATH`) y en Windows; lo mira la persona.
+- Test intermitente: `mod/hooks/pane.test.ts` «table: rows asked, states, effort, cost…» pasó de 5000 ms en el pre-push (2026-12-11); repetido solo, 185 en verde.
