@@ -467,9 +467,21 @@ fn una_carpeta_que_no_se_puede_reponer_no_impide_instalar_el_de_usuario() {
         );
         assert_eq!(cambio.omitidas, Vec::<PathBuf>::new());
         let e = cambio.resultado.unwrap_err();
-        // El de la carpeta va delante y da el tipo.
-        assert_eq!(e.tipo, "io", "{}", e.mensaje);
-        let primera = e.mensaje.lines().next().unwrap();
+        // El de `user`, si falla, va delante y da el tipo; si no, el de la carpeta.
+        let mut lineas = e.mensaje.lines();
+        if falla_usuario {
+            assert_eq!(e.tipo, "orden_fallida", "{}", e.mensaje);
+            let usuario = lineas.next().unwrap();
+            assert!(
+                usuario.contains("`claude plugin install gvterm@gvterm`"),
+                "{}",
+                e.mensaje
+            );
+            assert!(usuario.contains("fallo de prueba"), "{}", e.mensaje);
+        } else {
+            assert_eq!(e.tipo, "io", "{}", e.mensaje);
+        }
+        let primera = lineas.next().unwrap();
         assert!(primera.contains(&donde), "{}", e.mensaje);
         assert!(primera.contains("no es una carpeta"), "{}", e.mensaje);
         assert_eq!(
@@ -680,11 +692,16 @@ fn con_muchos_fallos_el_mensaje_tiene_tope_y_dice_cuantos_faltan() {
         "{}",
         e.mensaje
     );
-    assert!(e.mensaje.ends_with("\ny 17 más"), "{}", e.mensaje);
+    assert!(e.mensaje.contains("\ny 17 más:\n"), "{}", e.mensaje);
     // Las 20 se intentan, aunque solo se escriban tres.
     assert_eq!(ej.repuestas().len(), 20);
-    let una = e.mensaje.lines().next().unwrap().chars().count();
-    assert!(e.mensaje.chars().count() < 4 * una, "{}", e.mensaje);
+    // Tres mensajes, la cuenta y una línea por cada carpeta sin mensaje.
+    assert_eq!(e.mensaje.lines().count(), 3 + 1 + 17, "{}", e.mensaje);
+    for c in &carpetas {
+        let c = c.display().to_string();
+        let nombrada = |l: &str| l == c || l.contains(&format!("(en {c})"));
+        assert!(e.mensaje.lines().any(nombrada), "{c}: {}", e.mensaje);
+    }
 }
 
 #[test]
@@ -829,9 +846,40 @@ fn una_carpeta_que_no_contesta_no_detiene_actualizar_ni_instalar() {
         assert_eq!(cambio.omitidas, Vec::<PathBuf>::new());
         let e = cambio.resultado.unwrap_err();
         assert_eq!(e.tipo, "io", "{}", e.mensaje);
+        assert_eq!(
+            e.mensaje,
+            format!(
+                "error de entrada y salida: {}: la carpeta no contestó en 5 s; el Mod no se ha repuesto ni actualizado en ella",
+                c.display()
+            )
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn una_carpeta_que_no_contesta_no_da_el_tipo_si_hay_otro_fallo() {
+    let colgada = proyecto_colgado();
+    let lista = serde_json::json!([
+        entrada("local", Some(colgada.path())),
+        entrada("user", None)
+    ])
+    .to_string();
+    let casos = [
+        // El `update` de usuario no acaba a tiempo.
+        (vec![None], "plazo_agotado"),
+        // No encuentra `git`, y `git --version` no arranca.
+        (vec![salida(1, "", "git: not found"), None], "sin_git"),
+    ];
+    for (del_update, tipo) in casos {
+        let mut respuestas = vec![salida(0, MARKETPLACE_ANADIDO, ""), salida(0, &lista, "")];
+        respuestas.extend(del_update);
+        let e = acciones::actualizar_mod(&Falso::new(respuestas))
+            .resultado
+            .unwrap_err();
+        assert_eq!(e.tipo, tipo, "{}", e.mensaje);
         assert!(
-            e.mensaje
-                .contains(&format!("{}: la carpeta no contestó", c.display())),
+            e.mensaje.contains("la carpeta no contestó"),
             "{}",
             e.mensaje
         );
