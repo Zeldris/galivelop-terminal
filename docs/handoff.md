@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.0.12`, ya fusionada en `main` (PR #44); la próxima tarea abre su rama desde `main` |
-| **Fase / tarea** | 1.0.12 publicada; ninguna versión abierta. Presupuesto de compactaciones: 0 |
+| **Rama** | `version/1.1.0`, abierta desde `version/1.0.12` (ya en `main`) |
+| **Fase / tarea** | 1.1.0: T44 (vista «Ayuda») en curso, repartida a dos workers en worktrees. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.0.12 en `main` (PR #44, `8a9b6ec`, fusionado por la persona el 2026-12-10, CI del PR en verde), tag `v1.0.12` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48656009938) |
-| **Siguiente paso** | La persona elige (Q-169, sin contestar; recomendado: 1.1.0 empezando por T44): la 1.1.0 (T27, T28, T41, T44) o lo que salga de sus pruebas (1.0.13). Sin versión solo para otro barrido de `plugin.rs` (retro de la 1.0.12, P2 aplazada). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49 y lo de T53; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Siguiente paso** | Revisar y fusionar las ramas de T44 (`docs/tasks/T44.md`); quedan T27, T28 y T41. Q-169 contestada: 1.1.0 empezando por T44. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49 y lo de T53; no ha visto ningún Tema en pantalla (2026-12-10) |
 | **Check** | 1.0.12: CI del PR #44 en verde |
 
 ## Para la próxima publicación

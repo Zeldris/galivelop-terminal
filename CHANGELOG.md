@@ -2,6 +2,10 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.1.0 — Help view
+
+- T44: the Installer has a Help view, in Spanish and English, and the README has the full manual of the Mod.
+
 ## 1.0.12 — Fixes for 1.0.11
 
 - The version goes up to 1.0.12.
