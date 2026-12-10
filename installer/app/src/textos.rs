@@ -398,14 +398,18 @@ pub const ES: Textos = Textos {
         toca_copias: "Antes de cambiar nada, guarda una copia en ~/.local/share/gvterm/copias (en Windows, \
                       %APPDATA%\\GVTerm\\copias). Quitar el Tema la devuelve.",
         toca_lee: "Para saber qué hay instalado, mira el PATH y las carpetas de flatpak (en Windows, las de Windows \
-                   Terminal) y lee los ajustes de Claude Code de los proyectos que tienen el Mod.",
+                   Terminal) y lee los ajustes de Claude Code de los proyectos que tienen el Mod. Al pulsar Actualizar, \
+                   actualiza también el Mod de esos proyectos, ejecutando claude plugin update en la carpeta de \
+                   cada uno.",
         preguntas_titulo: "Preguntas frecuentes",
         pregunta_ver: "¿Cómo veo el Mod después de instalarlo?",
         respuesta_ver: "Abre una sesión nueva de Claude Code. La orden /gvterm abre el Panel.",
         pregunta_colores: "He aplicado el Tema y los colores no cambian.",
         respuesta_colores: "El Tema se ve en las ventanas nuevas del emulador.",
         pregunta_quitar: "¿Cómo lo quito?",
-        respuesta_quitar: "El Tema, con Quitar. El Mod, con claude plugin uninstall gvterm@gvterm.",
+        respuesta_quitar: "El Tema, con Quitar. El Mod, con claude plugin uninstall gvterm@gvterm (si está puesto en un \
+                           proyecto, desde su carpeta y con --scope project o --scope local) y después claude \
+                           plugin marketplace remove gvterm.",
         pregunta_claude: "El Instalador no encuentra claude.",
         respuesta_claude: "Instala Claude Code, abre una terminal nueva y pulsa Reintentar.",
         privacidad_titulo: "Privacidad",
@@ -547,14 +551,18 @@ pub const EN: Textos = Textos {
         toca_copias: "Before changing anything, it keeps a copy in ~/.local/share/gvterm/copias (on Windows, \
                       %APPDATA%\\GVTerm\\copias). Removing the Theme restores it.",
         toca_lee: "To know what is installed, it looks at the PATH and the flatpak folders (on Windows, those of \
-                   Windows Terminal) and reads the Claude Code settings of the projects that have the Mod.",
+                   Windows Terminal) and reads the Claude Code settings of the projects that have the Mod. When you press \
+                   Update, it also updates the Mod of those projects, running claude plugin update in the folder \
+                   of each one.",
         preguntas_titulo: "Frequently asked questions",
         pregunta_ver: "How do I see the Mod after installing it?",
         respuesta_ver: "Open a new Claude Code session. The /gvterm command opens the Panel.",
         pregunta_colores: "I applied the Theme and the colours do not change.",
         respuesta_colores: "The Theme shows in new windows of the emulator.",
         pregunta_quitar: "How do I remove it?",
-        respuesta_quitar: "The Theme, with Remove. The Mod, with claude plugin uninstall gvterm@gvterm.",
+        respuesta_quitar: "The Theme, with Remove. The Mod, with claude plugin uninstall gvterm@gvterm (if it is installed in \
+                           a project, from its folder and with --scope project or --scope local) and then claude \
+                           plugin marketplace remove gvterm.",
         pregunta_claude: "The Installer cannot find claude.",
         respuesta_claude: "Install Claude Code, open a new terminal and press Retry.",
         privacidad_titulo: "Privacy",
