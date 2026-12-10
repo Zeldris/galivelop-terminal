@@ -11,7 +11,7 @@
 | **Rama** | `version/1.0.10` (desde `main` con la 1.0.9, PR #41 `d481add`) |
 | **Fase / tarea** | 1.0.10: T51 fusionada en la rama (revisada, CI de `ef3423b` en verde). Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.0.9 en `main` (PR #41, `d481add`, fusionado con confirmación de la persona el 2026-12-10 y CI en verde), tag `v1.0.9` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48564577493) |
-| **Siguiente paso** | Fases de la 1.0.10 antes de `main`: fase 1 hecha (`origin/main...b34139d`, la regresión de T51 ya está arreglada y quedan 3 leves de fase 1 en `pending.md`); revisión de ese arreglo (`4a3e0e1..b4dcf5b`) en marcha, antes de `gw-opt-tokens`, `retro` y cierre. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Siguiente paso** | Fases de la 1.0.10 antes de `main`: fase 1 hecha (`origin/main...b34139d`, la regresión de T51 ya está arreglada y quedan 3 leves de fase 1 en `pending.md`), y revisada (`4a3e0e1..b4dcf5b`, sin graves ni medios; 2 leves más en `pending.md`); quedan `gw-opt-tokens`, `retro` y cierre. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
 | **Check** | 1.0.9: CI del PR #41 en verde (`check` y `windows`) sobre `7fe7d46` |
 
 ## Para la próxima publicación
