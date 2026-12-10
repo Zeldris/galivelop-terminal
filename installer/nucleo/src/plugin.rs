@@ -450,17 +450,23 @@ pub fn sustituir_marketplace_ajeno(
     sin_respuesta: &mut Vec<ErrorMod>,
 ) -> Result<Option<bool>, ErrorMod> {
     match entrada_marketplace(ej)?.filter(es_ajeno) {
-        Some(entrada) => sustituir(ej, &entrada, omitidas, sin_respuesta).map(Some),
+        Some(entrada) => {
+            let (en_usuario, fallos) = sustituir(ej, &entrada, omitidas, sin_respuesta)?;
+            juntar(fallos)?;
+            Ok(Some(en_usuario))
+        }
         None => Ok(None),
     }
 }
 
+/// Como [`sustituir_marketplace_ajeno`], pero con el marketplace ya cambiado los fallos al reponer van junto al
+/// resultado y no cortan: quien instala todavía tiene que poner el de `user`.
 fn sustituir(
     ej: &dyn Ejecutor,
     entrada: &Value,
     omitidas: &mut Vec<PathBuf>,
     sin_respuesta: &mut Vec<ErrorMod>,
-) -> Result<bool, ErrorMod> {
+) -> Result<(bool, Vec<ErrorMod>), ErrorMod> {
     let puestos = instalaciones_del_mod(ej, omitidas, sin_respuesta)?;
     let cambiar = || -> Result<(), ErrorMod> {
         claude(
@@ -493,8 +499,8 @@ fn sustituir(
         }
         return Err(juntar(fallos).expect_err("al menos el de cambiar"));
     }
-    juntar(reponer(ej, &puestos))?;
-    Ok(puestos.iter().any(|p| p.carpeta.is_none()))
+    let en_usuario = puestos.iter().any(|p| p.carpeta.is_none());
+    Ok((en_usuario, reponer(ej, &puestos)))
 }
 
 /// Ningún fallo, el único, o [`ErrorMod::Varios`].
@@ -764,11 +770,14 @@ fn instalar_omitiendo(
     omitidas: &mut Vec<PathBuf>,
     sin_respuesta: &mut Vec<ErrorMod>,
 ) -> Result<(), ErrorMod> {
+    let mut fallos = Vec::new();
     match entrada_marketplace(ej)? {
         // De otra fuente: se cambia por el de GitHub; si el Mod estaba puesto en `user`, ya queda instalado.
         Some(e) if es_ajeno(&e) => {
-            if sustituir(ej, &e, omitidas, sin_respuesta)? {
-                return Ok(());
+            let (en_usuario, de_reponer) = sustituir(ej, &e, omitidas, sin_respuesta)?;
+            fallos = de_reponer;
+            if en_usuario {
+                return juntar(fallos);
             }
         }
         Some(_) => {}
@@ -780,8 +789,9 @@ fn instalar_omitiendo(
             )?;
         }
     }
-    claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO)?;
-    Ok(())
+    // Una carpeta que no se pudo reponer no deja sin instalar el de `user`; su fallo se devuelve igual.
+    fallos.extend(claude(ej, &["plugin", "install", ID_PLUGIN], PLAZO_CAMBIO).err());
+    juntar(fallos)
 }
 
 pub fn actualizar(ej: &dyn Ejecutor) -> Cambio {

@@ -444,6 +444,44 @@ fn si_falla_una_reinstalacion_se_reponen_las_demas_y_se_da_su_error() {
 }
 
 #[test]
+fn una_carpeta_que_no_se_puede_reponer_no_impide_instalar_el_de_usuario() {
+    let uno = proyecto(&[]);
+    let archivo = uno.path().join("es-un-archivo");
+    std::fs::write(&archivo, "").unwrap();
+    let lista = serde_json::json!([entrada("local", Some(&archivo))]);
+    let donde = format!("--scope local (en {})", archivo.display());
+    // Con el de `user` bien y con el de `user` fallando también.
+    for falla_usuario in [false, true] {
+        let mut ej = Apunta::new(&lista);
+        ej.no_arranca = Some(archivo.clone());
+        if falla_usuario {
+            ej.falla = vec![("plugin install", None)];
+        }
+        let cambio = acciones::instalar_mod(&ej);
+        assert_eq!(
+            ej.repuestas(),
+            [
+                en(Some(&archivo), "plugin install gvterm@gvterm --scope local"),
+                en(None, "plugin install gvterm@gvterm"),
+            ]
+        );
+        assert_eq!(cambio.omitidas, Vec::<PathBuf>::new());
+        let e = cambio.resultado.unwrap_err();
+        // El de la carpeta va delante y da el tipo.
+        assert_eq!(e.tipo, "io", "{}", e.mensaje);
+        let primera = e.mensaje.lines().next().unwrap();
+        assert!(primera.contains(&donde), "{}", e.mensaje);
+        assert!(primera.contains("no es una carpeta"), "{}", e.mensaje);
+        assert_eq!(
+            e.mensaje.contains("fallo de prueba"),
+            falla_usuario,
+            "{}",
+            e.mensaje
+        );
+    }
+}
+
+#[test]
 fn si_falla_el_add_se_reponen_todas_las_instalaciones() {
     let uno = proyecto(&[]);
     let a = uno.path();
