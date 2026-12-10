@@ -18,6 +18,8 @@ struct Falso {
     /// `claude plugin list` trae también `gvterm@inline`: el Mod copiado a mano.
     inline: bool,
     publicada: Option<&'static str>,
+    /// El marketplace `gvterm` es de esta carpeta; añadir el de GitHub lo cambia.
+    carpeta: Mutex<Option<&'static str>>,
     sin_claude: Mutex<bool>,
     /// Las órdenes que cambian el Mod fallan.
     falla: bool,
@@ -90,6 +92,10 @@ impl Ejecutor for Compartido {
         if cambia {
             *falso.instalada.lock().unwrap() = falso.publicada;
         }
+        if orden.starts_with("claude plugin marketplace add") {
+            *falso.carpeta.lock().unwrap() = None;
+        }
+        let carpeta = *falso.carpeta.lock().unwrap();
         let stdout = match orden.as_str() {
             "claude plugin list --json" => {
                 let mut entradas = Vec::new();
@@ -100,6 +106,12 @@ impl Ejecutor for Compartido {
                     entradas.push(format!(r#"{{"id":"gvterm@gvterm","version":"{v}"}}"#));
                 }
                 format!("[{}]", entradas.join(","))
+            }
+            "claude plugin marketplace list --json" if carpeta.is_some() => {
+                let ruta = carpeta.unwrap_or_default();
+                format!(
+                    r#"[{{"name":"gvterm","source":"directory","path":"{ruta}","installLocation":"{ruta}"}}]"#
+                )
             }
             "claude plugin marketplace list --json" => {
                 r#"[{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":"/casa/mkt"}]"#.into()
@@ -255,6 +267,39 @@ fn con_actualizacion_ofrece_actualizar() {
     assert!(se_ve(&prueba, "✓ Hecho"));
     assert_eq!(falso.veces("claude plugin update"), 1);
     assert_eq!(falso.veces("claude plugin install"), 0);
+}
+
+#[test]
+fn con_marketplace_de_carpeta_avisa_antes_de_sustituirlo() {
+    for (instalada, idioma, boton, aviso, hecho) in [
+        (
+            Some("0.1.0"),
+            Idioma::Es,
+            "ACTUALIZAR",
+            "El Mod viene de /casa/mod. Si pulsas Actualizar, pasa a venir de GitHub.",
+            "✓ al día",
+        ),
+        (
+            None,
+            Idioma::En,
+            "INSTALL",
+            "The Mod comes from /casa/mod. If you press Install, it will come from GitHub instead.",
+            "✓ up to date",
+        ),
+    ] {
+        let falso = Arc::new(Falso {
+            carpeta: Mutex::new(Some("/casa/mod")),
+            ..Falso::con(instalada)
+        });
+        let mut prueba = abrir(&falso, idioma);
+        esperar(&mut prueba, aviso);
+        // Solo lee hasta que se pulsa.
+        assert_eq!(falso.veces("claude plugin marketplace remove"), 0);
+        pulsar(&mut prueba, boton);
+        esperar(&mut prueba, hecho);
+        assert!(!se_ve(&prueba, aviso), "{:?}", textos(&prueba));
+        assert_eq!(falso.veces("claude plugin marketplace remove"), 1);
+    }
 }
 
 #[test]
