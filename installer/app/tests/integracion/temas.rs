@@ -98,6 +98,7 @@ fn abrir_en(
         sistema,
         idioma: Idioma::Es,
         sigue_tema: false,
+        abrir_enlace: Arc::new(|_: &str| {}),
     });
     // Alta: así todo el bloque queda a la vista y se puede pulsar.
     let tam = (tema::ANCHO_VENTANA as f32, 1600.);

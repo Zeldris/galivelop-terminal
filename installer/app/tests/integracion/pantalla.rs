@@ -177,6 +177,7 @@ fn entorno(falso: &Arc<Falso>, idioma: Idioma) -> Entorno {
         sistema: Sistema::Linux,
         idioma,
         sigue_tema: false,
+        abrir_enlace: Arc::new(|_: &str| {}),
     }
 }
 
@@ -638,15 +639,15 @@ fn en_la_ventana_minima_la_cabecera_no_se_pisa() {
     esperar(&mut prueba, "0.2.0");
     asentar(&mut prueba);
     let titulo = area(&prueba, "GALIVELOP TERMINAL");
+    let ayuda = area(&prueba, "AYUDA");
     let es = area(&prueba, "ES");
     let en = area(&prueba, "EN");
-    // El grupo de idiomas empieza el relleno del botón y el del grupo antes que «ES»: entre el título y ese borde,
-    // al menos el espacio de la cabecera.
-    assert!(
-        es[0] - tema::ESP_12 - tema::ESP_4 - titulo[2] >= tema::ESP_24,
-        "{titulo:?} junto a {es:?}"
-    );
-    assert!(en[2] <= ancho, "desborda: {en:?}");
+    // Los botones bajan a una segunda fila, sin pisar el título ni entre ellos.
+    for boton in [ayuda, es, en] {
+        assert!(boton[1] >= titulo[3], "{titulo:?} junto a {boton:?}");
+        assert!(boton[0] >= 0. && boton[2] <= ancho, "desborda: {boton:?}");
+    }
+    assert!(ayuda[2] <= es[0], "{ayuda:?} sobre {es:?}");
     let version = area(&prueba, "0.2.0");
     assert!(
         version[3] - version[1] < 2. * tema::TAM_CIFRA * 1.4,

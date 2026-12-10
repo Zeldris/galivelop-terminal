@@ -352,20 +352,38 @@ fn confirmacion(
         )
 }
 
+/// Lo que el bloque sabe y la orden en curso. Lo pide el componente raíz: sobrevive a la vista Ayuda, que desmonta el
+/// bloque.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Memoria {
+    ocupado: Ocupado<Orden>,
+    sabido: State<Sabido>,
+}
+
+/// La memoria del bloque, con su primera lectura.
+pub fn use_memoria(entorno: &Entorno) -> Memoria {
+    let ocupado = use_ocupado::<Orden>();
+    let sabido = use_state(Sabido::default);
+    use_hook(|| leer(entorno, ocupado, sabido));
+    Memoria { ocupado, sabido }
+}
+
 #[derive(PartialEq)]
 pub struct BloqueTemas {
     pub idioma: State<Idioma>,
+    pub memoria: Memoria,
 }
 
 impl Component for BloqueTemas {
     fn render(&self) -> impl IntoElement {
         let entorno = use_consume::<Entorno>();
-        let ocupado = use_ocupado::<Orden>();
-        let mut sabido = use_state(Sabido::default);
+        let Memoria {
+            ocupado,
+            mut sabido,
+        } = self.memoria;
         let mut ancho = use_state(|| 0.0_f32);
         // El foco vuelve a Quitar cuando su aviso se cierra: cancelado, o confirmado y terminada la orden.
         let boton_quitar = use_a11y();
-        use_hook(|| leer(&entorno, ocupado, sabido));
 
         let p = tema::paleta_del_sistema();
         let idioma = *self.idioma.read();
