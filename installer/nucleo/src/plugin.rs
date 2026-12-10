@@ -272,6 +272,14 @@ pub fn marketplace_ajeno(ej: &dyn Ejecutor) -> Result<bool, ErrorMod> {
     Ok(entrada_marketplace(ej)?.is_some_and(|e| es_ajeno(&e)))
 }
 
+/// La ruta del marketplace `gvterm` si es de una carpeta o un archivo de este equipo (`directory`, `file`): instalar o
+/// actualizar lo sustituye, y la interfaz lo avisa antes. Solo lee.
+pub fn marketplace_local(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> {
+    Ok(entrada_marketplace(ej)?
+        .filter(|e| matches!(cadena(e, "source").as_deref(), Some("directory" | "file")))
+        .and_then(|e| fuente_de(&e)))
+}
+
 /// Carpeta local del marketplace `gvterm`, si está añadido.
 pub fn marketplace_anadido(ej: &dyn Ejecutor) -> Result<Option<PathBuf>, ErrorMod> {
     Ok(entrada_marketplace(ej)?

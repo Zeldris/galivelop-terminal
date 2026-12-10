@@ -86,6 +86,11 @@ pub fn estado_mod(ej: &dyn Ejecutor) -> Result<EstadoMod, ErrorComando> {
     )?)
 }
 
+/// La ruta del marketplace local que instalar o actualizar sustituiría; `None` si no es de este equipo.
+pub fn marketplace_local(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorComando> {
+    Ok(plugin::marketplace_local(ej)?)
+}
+
 pub fn instalar_mod(ej: &dyn Ejecutor) -> Result<(), ErrorComando> {
     Ok(plugin::instalar(ej)?)
 }
