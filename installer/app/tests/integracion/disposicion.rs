@@ -132,6 +132,7 @@ fn abrir(
         sistema: Sistema::Linux,
         idioma,
         sigue_tema: false,
+        abrir_enlace: Arc::new(|_: &str| {}),
     });
     let (mut prueba, ()) = TestingRunner::new(app, (ancho, alto).into(), |_| {}, 1.0);
     prueba.sync_and_update();

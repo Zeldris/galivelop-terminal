@@ -3,9 +3,11 @@
 
 use freya::prelude::*;
 
+pub mod ayuda;
 pub mod boton;
 mod cabecera;
 pub mod desplazable;
+pub mod enlace;
 pub mod marca_opcion;
 mod mod_banda;
 pub mod ordenes;
@@ -52,23 +54,40 @@ pub fn app_con(entorno: Entorno) -> impl Fn() -> Element + 'static {
         }
         // El idioma parte del sistema (Q-62) y se cambia en la cabecera; no se guarda.
         let idioma = use_state(move || inicial);
-        lienzo()
-            .child(cabecera::Cabecera { idioma })
-            .child(desplazable::Desplazable {
+        // La Ayuda desmonta la pantalla principal: lo que esta sabe y sus órdenes en curso viven aquí.
+        let ayuda = use_state(|| false);
+        let banda = mod_banda::use_memoria(&entorno);
+        let temas = temas_bloque::use_memoria(&entorno);
+        let vista = if *ayuda.read() {
+            ayuda::Ayuda { idioma }.into_element()
+        } else {
+            desplazable::Desplazable {
                 hijos: vec![
-                    mod_banda::BandaMod { idioma }.into_element(),
-                    temas_bloque::BloqueTemas { idioma }.into_element(),
+                    mod_banda::BandaMod {
+                        idioma,
+                        memoria: banda,
+                    }
+                    .into_element(),
+                    temas_bloque::BloqueTemas {
+                        idioma,
+                        memoria: temas,
+                    }
+                    .into_element(),
                 ],
-            })
+            }
+            .into_element()
+        };
+        lienzo()
+            .child(cabecera::Cabecera { idioma, ayuda })
+            .child(vista)
             .into()
     }
 }
 
-/// El ancho mínimo de la ventana (H13): lo pide la cabecera. Medido con la letra de la marca, el título acaba a
-/// 254 px y el grupo de idiomas ocupa 120 px con el margen derecho; con `ESP_24` entre ambos salen 398, que se
-/// redondea a 400. Por debajo, el título toca «ES» y la versión publicada se parte.
+/// El ancho mínimo de la ventana (H13). A este ancho los botones de la cabecera no caben junto al título y bajan a una
+/// segunda fila; por debajo, la versión publicada se parte.
 pub const ANCHO_MINIMO: f64 = 400.0;
-/// El alto mínimo: el cuerpo se desplaza, así que basta con la cabecera (64 px) y una franja útil del cuerpo.
+/// El alto mínimo: el cuerpo se desplaza, así que basta con la cabecera (una o dos filas) y una franja útil del cuerpo.
 pub const ALTO_MINIMO: f64 = 360.0;
 
 /// La ventana principal, con su tamaño de diseño, sobre el sistema de verdad.

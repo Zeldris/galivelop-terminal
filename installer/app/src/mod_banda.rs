@@ -185,18 +185,33 @@ fn lista_de_carpetas(aviso: &'static str, carpetas: &[PathBuf]) -> Option<Rect> 
     })
 }
 
+/// Lo que la banda sabe y la orden en curso. Lo pide el componente raíz: sobrevive a la vista Ayuda, que desmonta la
+/// banda.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Memoria {
+    ocupado: Ocupado<Orden>,
+    sabido: State<Sabido>,
+}
+
+/// La memoria de la banda, con su primera lectura.
+pub fn use_memoria(entorno: &Entorno) -> Memoria {
+    let ocupado = use_ocupado::<Orden>();
+    let sabido = use_state(Sabido::default);
+    use_hook(|| leer(entorno, ocupado, sabido));
+    Memoria { ocupado, sabido }
+}
+
 #[derive(PartialEq)]
 pub struct BandaMod {
     pub idioma: State<Idioma>,
+    pub memoria: Memoria,
 }
 
 impl Component for BandaMod {
     fn render(&self) -> impl IntoElement {
         let entorno = use_consume::<Entorno>();
-        let ocupado = use_ocupado::<Orden>();
-        let sabido = use_state(Sabido::default);
+        let Memoria { ocupado, sabido } = self.memoria;
         let mut ancho = use_state(|| 0.0_f32);
-        use_hook(|| leer(&entorno, ocupado, sabido));
 
         let p = tema::paleta_del_sistema();
         let idioma = *self.idioma.read();

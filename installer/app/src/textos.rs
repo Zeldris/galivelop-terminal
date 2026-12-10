@@ -146,6 +146,43 @@ grupo!(TextosResultado {
     sin_cambio,
 });
 
+grupo!(
+    /// La vista Ayuda (T44). Lo que dice de lo que toca el Instalador sale del código de `nucleo`.
+    TextosAyuda {
+        abrir,
+        volver,
+        que_es_titulo,
+        que_es,
+        toca_titulo,
+        toca_mod,
+        toca_cambio,
+        toca_temas,
+        toca_copias,
+        toca_lee,
+        preguntas_titulo,
+        pregunta_ver,
+        respuesta_ver,
+        pregunta_colores,
+        respuesta_colores,
+        pregunta_quitar,
+        respuesta_quitar,
+        pregunta_claude,
+        respuesta_claude,
+        privacidad_titulo,
+        privacidad_datos,
+        privacidad_descarga,
+        privacidad_mod,
+        privacidad_afiliacion,
+        licencias_titulo,
+        licencias_propia,
+        licencias_terceros,
+        manual_titulo,
+        manual,
+        manual_boton,
+        manual_enlace,
+    }
+);
+
 grupo!(TextosGlobal {
     reintentar,
     estado_mod,
@@ -187,6 +224,7 @@ pub struct Textos {
     pub marcha: TextosMarcha,
     pub resultado: TextosResultado,
     pub global: TextosGlobal,
+    pub ayuda: TextosAyuda,
     pub errores: TextosErrores,
     pub sin_gpu: TextosSinGpu,
 }
@@ -202,6 +240,7 @@ impl Textos {
             marcha,
             resultado,
             global,
+            ayuda,
             errores,
             sin_gpu,
         } = self;
@@ -213,6 +252,7 @@ impl Textos {
             ("marcha", marcha.campos()),
             ("resultado", resultado.campos()),
             ("global", global.campos()),
+            ("ayuda", ayuda.campos()),
             ("errores", errores.campos()),
             ("sin_gpu", sin_gpu.campos()),
         ]
@@ -338,6 +378,56 @@ pub const ES: Textos = Textos {
         estado_mod: "No se pudo leer el estado del Mod.",
         emuladores: "No se pudo leer la lista de emuladores.",
     },
+    ayuda: TextosAyuda {
+        abrir: "Ayuda",
+        volver: "Volver",
+        que_es_titulo: "Qué es Galivelop Terminal",
+        que_es: "Te da, desde la terminal, el control de lo que pasa en tu sesión de Claude Code: qué hace cada agente, \
+                 qué se espera y cuánto se gasta. Son un Mod, que cambia la interfaz de Claude Code; unos Temas de \
+                 terminal, con los colores Galivelop; y este Instalador, que pone los dos.",
+        toca_titulo: "Qué toca en tu equipo",
+        toca_mod: "El Mod se instala con las órdenes claude plugin de Claude Code. Al abrirse, el Instalador añade el \
+                   marketplace gvterm de GitHub si no tienes ninguno con ese nombre, y lo actualiza para saber la \
+                   versión publicada.",
+        toca_cambio: "Al pulsar Instalar o Actualizar, un marketplace gvterm de otra fuente se cambia por el de GitHub, \
+                      y el Mod se repone donde estaba, desactivado si lo estaba.",
+        toca_temas: "Un Tema solo toca los emuladores que marques, y solo al pulsar Aplicar: añade sus archivos y \
+                     cambia la configuración del emulador (kitty.conf, la de Ghostty, konsolerc, alacritty.toml o el \
+                     settings.json de Windows Terminal). En GNOME Terminal crea un perfil con dconf y lo deja por \
+                     defecto.",
+        toca_copias: "Antes de cambiar nada, guarda una copia en ~/.local/share/gvterm/copias (en Windows, \
+                      %APPDATA%\\GVTerm\\copias). Quitar el Tema la devuelve.",
+        toca_lee: "Para saber qué hay instalado, mira el PATH y las carpetas de flatpak (en Windows, las de Windows \
+                   Terminal) y lee los ajustes de Claude Code de los proyectos que tienen el Mod. Al pulsar Actualizar, \
+                   actualiza también el Mod de esos proyectos, ejecutando claude plugin update en la carpeta de \
+                   cada uno.",
+        preguntas_titulo: "Preguntas frecuentes",
+        pregunta_ver: "¿Cómo veo el Mod después de instalarlo?",
+        respuesta_ver: "Abre una sesión nueva de Claude Code. La orden /gvterm abre el Panel.",
+        pregunta_colores: "He aplicado el Tema y los colores no cambian.",
+        respuesta_colores: "El Tema se ve en las ventanas nuevas del emulador.",
+        pregunta_quitar: "¿Cómo lo quito?",
+        respuesta_quitar: "El Tema, con Quitar. El Mod, con claude plugin uninstall gvterm@gvterm (si está puesto en un \
+                           proyecto, desde su carpeta y con --scope project o --scope local) y después claude \
+                           plugin marketplace remove gvterm.",
+        pregunta_claude: "El Instalador no encuentra claude.",
+        respuesta_claude: "Instala Claude Code, abre una terminal nueva y pulsa Reintentar.",
+        privacidad_titulo: "Privacidad",
+        privacidad_datos: "Galivelop Terminal no recoge datos tuyos ni los envía a Galivelop.",
+        privacidad_descarga: "La instalación descarga el Mod de GitHub con Claude Code.",
+        privacidad_mod: "El Mod consulta servidores de IA en 127.0.0.1 (para Ollama, en la dirección de OLLAMA_HOST si \
+                         la tienes puesta) y, con gh instalado, pregunta a GitHub por el CI de tu rama.",
+        privacidad_afiliacion: "Galivelop Terminal no está afiliado a Anthropic.",
+        licencias_titulo: "Licencias",
+        licencias_propia: "Galivelop Terminal tiene licencia MIT.",
+        licencias_terceros: "Las fuentes Big Shoulders Display, JetBrains Mono y Literata tienen licencia OFL 1.1; Skia \
+                             y las demás bibliotecas, las suyas. Los paquetes del Instalador llevan los textos en su \
+                             carpeta licencias.",
+        manual_titulo: "Manual del Mod",
+        manual: "El manual completo del Mod está en el repositorio.",
+        manual_boton: "Abrir el manual",
+        manual_enlace: "https://github.com/Zeldris/galivelop-terminal#el-mod",
+    },
     errores: TextosErrores {
         sin_claude: "No encuentro claude.",
         emulador_no_encontrado: "Este emulador ya no está en el sistema.",
@@ -439,6 +529,57 @@ pub const EN: Textos = Textos {
         reintentar: "Retry",
         estado_mod: "The status of the Mod could not be read.",
         emuladores: "The list of emulators could not be read.",
+    },
+    ayuda: TextosAyuda {
+        abrir: "Help",
+        volver: "Back",
+        que_es_titulo: "What Galivelop Terminal is",
+        que_es: "It gives you, from the terminal, control of what happens in your Claude Code session: what each agent \
+                 is doing, what it is waiting for and how much it is spending. It is a Mod, which changes the \
+                 interface of Claude Code; some Terminal themes, with the Galivelop colours; and this Installer, which \
+                 sets up both.",
+        toca_titulo: "What it touches on your computer",
+        toca_mod: "The Mod is installed with the claude plugin commands of Claude Code. When it opens, the Installer \
+                   adds the gvterm marketplace from GitHub if you have none with that name, and updates it to know the \
+                   published version.",
+        toca_cambio: "When you press Install or Update, a gvterm marketplace from another source is replaced with the \
+                      GitHub one, and the Mod is put back where it was, disabled if it was.",
+        toca_temas: "A Theme only touches the emulators you mark, and only when you press Apply: it adds its files and \
+                     changes the emulator's configuration (kitty.conf, the Ghostty one, konsolerc, alacritty.toml or \
+                     the settings.json of Windows Terminal). In GNOME Terminal it creates a profile with dconf and \
+                     makes it the default.",
+        toca_copias: "Before changing anything, it keeps a copy in ~/.local/share/gvterm/copias (on Windows, \
+                      %APPDATA%\\GVTerm\\copias). Removing the Theme restores it.",
+        toca_lee: "To know what is installed, it looks at the PATH and the flatpak folders (on Windows, those of \
+                   Windows Terminal) and reads the Claude Code settings of the projects that have the Mod. When you press \
+                   Update, it also updates the Mod of those projects, running claude plugin update in the folder \
+                   of each one.",
+        preguntas_titulo: "Frequently asked questions",
+        pregunta_ver: "How do I see the Mod after installing it?",
+        respuesta_ver: "Open a new Claude Code session. The /gvterm command opens the Panel.",
+        pregunta_colores: "I applied the Theme and the colours do not change.",
+        respuesta_colores: "The Theme shows in new windows of the emulator.",
+        pregunta_quitar: "How do I remove it?",
+        respuesta_quitar: "The Theme, with Remove. The Mod, with claude plugin uninstall gvterm@gvterm (if it is installed in \
+                           a project, from its folder and with --scope project or --scope local) and then claude \
+                           plugin marketplace remove gvterm.",
+        pregunta_claude: "The Installer cannot find claude.",
+        respuesta_claude: "Install Claude Code, open a new terminal and press Retry.",
+        privacidad_titulo: "Privacy",
+        privacidad_datos: "Galivelop Terminal does not collect your data or send it to Galivelop.",
+        privacidad_descarga: "Installing downloads the Mod from GitHub with Claude Code.",
+        privacidad_mod: "The Mod queries AI servers on 127.0.0.1 (for Ollama, at the OLLAMA_HOST address if you have \
+                         set one) and, with gh installed, asks GitHub about the CI of your branch.",
+        privacidad_afiliacion: "Galivelop Terminal is not affiliated with Anthropic.",
+        licencias_titulo: "Licences",
+        licencias_propia: "Galivelop Terminal is under the MIT licence.",
+        licencias_terceros: "The Big Shoulders Display, JetBrains Mono and Literata fonts are under the OFL 1.1 \
+                             licence; Skia and the other libraries, under their own. The Installer packages carry the \
+                             texts in their licencias folder.",
+        manual_titulo: "Mod manual",
+        manual: "The full manual of the Mod is in the repository.",
+        manual_boton: "Open the manual",
+        manual_enlace: "https://github.com/Zeldris/galivelop-terminal#the-mod",
     },
     errores: TextosErrores {
         sin_claude: "I cannot find claude.",

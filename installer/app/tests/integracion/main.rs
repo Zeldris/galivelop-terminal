@@ -4,6 +4,7 @@
 //! Quedan aparte `ventana.rs`, que va sin arnés (`harness = false`) porque abre una ventana de verdad en el hilo
 //! principal, y `sin_gpu.rs`, que cambia el `panic` hook del proceso: compartido con estos, lo pisaría mientras corren.
 
+mod ayuda;
 mod dibujo;
 mod disposicion;
 mod fuentes;
