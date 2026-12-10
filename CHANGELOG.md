@@ -2,6 +2,10 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.0.10 — Fixes for 1.0.9 (in progress)
+
+- The version goes up to 1.0.10.
+
 ## 1.0.9 — Fixes for 1.0.8
 
 - The version goes up to 1.0.9.
