@@ -139,3 +139,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - installer/nucleo/src/plugin.rs (T51, arreglo, leve): al sustituir un marketplace ajeno con una carpeta que no contesta, `marketplace remove` quita también su Mod y no se repone; el error nombra la carpeta.
 - installer/nucleo/tests/ordenes_claude.rs (T51, revisión, leve): `una_carpeta_sin_permiso_no_se_da_por_borrada` pasa como root también sin el arreglo (`chmod 000` no bloquea).
 - installer/nucleo/tests/ordenes_claude.rs (T49, revisión, leve): en `las_carpetas_que_no_existen_se_devuelven_acabe_bien_o_mal` los casos con `falla` solo miran `is_err()`. Arreglo: comprobar que el mensaje trae «fallo de prueba» y la orden que falló.
+- installer/nucleo/src/plugin.rs (T52, revisión, leve): `mensaje.contains(&carpeta)` casa por subcadena; un proyecto en la carpeta personal puede quedar sin nombrar si el PATH de `SinClaude` la contiene.

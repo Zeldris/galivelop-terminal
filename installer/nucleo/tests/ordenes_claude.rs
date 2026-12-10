@@ -846,9 +846,40 @@ fn una_carpeta_que_no_contesta_no_detiene_actualizar_ni_instalar() {
         assert_eq!(cambio.omitidas, Vec::<PathBuf>::new());
         let e = cambio.resultado.unwrap_err();
         assert_eq!(e.tipo, "io", "{}", e.mensaje);
+        assert_eq!(
+            e.mensaje,
+            format!(
+                "error de entrada y salida: {}: la carpeta no contestó en 5 s; el Mod no se ha repuesto ni actualizado en ella",
+                c.display()
+            )
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn una_carpeta_que_no_contesta_no_da_el_tipo_si_hay_otro_fallo() {
+    let colgada = proyecto_colgado();
+    let lista = serde_json::json!([
+        entrada("local", Some(colgada.path())),
+        entrada("user", None)
+    ])
+    .to_string();
+    let casos = [
+        // El `update` de usuario no acaba a tiempo.
+        (vec![None], "plazo_agotado"),
+        // No encuentra `git`, y `git --version` no arranca.
+        (vec![salida(1, "", "git: not found"), None], "sin_git"),
+    ];
+    for (del_update, tipo) in casos {
+        let mut respuestas = vec![salida(0, MARKETPLACE_ANADIDO, ""), salida(0, &lista, "")];
+        respuestas.extend(del_update);
+        let e = acciones::actualizar_mod(&Falso::new(respuestas))
+            .resultado
+            .unwrap_err();
+        assert_eq!(e.tipo, tipo, "{}", e.mensaje);
         assert!(
-            e.mensaje
-                .contains(&format!("{}: la carpeta no contestó", c.display())),
+            e.mensaje.contains("la carpeta no contestó"),
             "{}",
             e.mensaje
         );

@@ -26,15 +26,20 @@ impl From<ErrorMod> for ErrorComando {
     }
 }
 
-/// El `tipo` de [`ErrorMod::Varios`] es el del primer fallo; el de [`ErrorMod::EnCarpeta`], el del que envuelve.
+/// El `tipo` de [`ErrorMod::Varios`] es el del primer fallo que no sea [`ErrorMod::SinRespuesta`] (el del primero si
+/// todos lo son); el de [`ErrorMod::EnCarpeta`], el del que envuelve.
 fn tipo_mod(e: &ErrorMod) -> &'static str {
     match e {
-        ErrorMod::Varios(fallos) => fallos.first().map_or("desconocido", tipo_mod),
+        ErrorMod::Varios(fallos) => fallos
+            .iter()
+            .find(|e| !matches!(e, ErrorMod::SinRespuesta { .. }))
+            .or(fallos.first())
+            .map_or("desconocido", tipo_mod),
         ErrorMod::EnCarpeta { error, .. } => tipo_mod(error),
         ErrorMod::SinClaude { .. } => "sin_claude",
         ErrorMod::Orden { .. } => "orden_fallida",
         ErrorMod::Json { .. } => "json_invalido",
-        ErrorMod::Io(_) => "io",
+        ErrorMod::Io(_) | ErrorMod::SinRespuesta { .. } => "io",
         ErrorMod::VersionInvalida(_) => "version_invalida",
         ErrorMod::SinVersionPublicada => "sin_version_publicada",
         ErrorMod::SinGit { .. } => "sin_git",

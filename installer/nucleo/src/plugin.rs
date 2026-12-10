@@ -53,8 +53,13 @@ pub enum ErrorMod {
         carpeta: PathBuf,
         error: Box<ErrorMod>,
     },
+    /// La carpeta de un proyecto no contestó a tiempo: no se sabe si existe y en ella no se ha hecho nada.
+    SinRespuesta {
+        carpeta: PathBuf,
+        segundos: u64,
+    },
     /// Varios fallos al instalar, reponer o actualizar: dos o más. Delante, el del `install` en `user` y las carpetas
-    /// que no contestaron.
+    /// que no contestaron; si falla el cambio de marketplace, su error va antes que los dos.
     Varios(Vec<ErrorMod>),
 }
 
@@ -68,7 +73,9 @@ impl ErrorMod {
 
     fn carpeta(&self) -> Option<&Path> {
         match self {
-            ErrorMod::EnCarpeta { carpeta, .. } => Some(carpeta),
+            ErrorMod::EnCarpeta { carpeta, .. } | ErrorMod::SinRespuesta { carpeta, .. } => {
+                Some(carpeta)
+            }
             _ => None,
         }
     }
@@ -182,6 +189,11 @@ impl fmt::Display for ErrorMod {
                     write!(f, "{mensaje} ({carpeta})")
                 }
             }
+            ErrorMod::SinRespuesta { carpeta, segundos } => write!(
+                f,
+                "error de entrada y salida: {}: la carpeta no contestó en {segundos} s; el Mod no se ha repuesto ni actualizado en ella",
+                carpeta.display()
+            ),
             ErrorMod::Varios(fallos) => {
                 let lineas: Vec<String> = fallos
                     .iter()
@@ -469,7 +481,7 @@ pub fn marketplace_anadido(ej: &dyn Ejecutor) -> Result<Option<PathBuf>, ErrorMo
 }
 
 /// Añade el marketplace de GitHub solo si falta. No toca uno que ya esté, venga de donde venga: esto lo llama también
-/// la lectura del estado, que no cambia nada ([`sustituir_marketplace_ajeno`] lo hace al instalar o actualizar).
+/// la lectura del estado, que no cambia nada (instalar y actualizar sí lo sustituyen).
 pub fn asegurar_marketplace(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
     if entrada_marketplace(ej)?.is_none() {
         claude(
@@ -481,35 +493,20 @@ pub fn asegurar_marketplace(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
     Ok(())
 }
 
-/// Si el marketplace `gvterm` es de otra fuente, lo cambia por el de GitHub y devuelve `Some(se reinstaló en el
-/// ámbito `user`)`; si no lo es, `None`. Quitarlo desinstala el Mod en todos sus ámbitos, así que cada instalación
-/// (`user`, y `project` o `local` de cada carpeta) se repone en el suyo, desactivada si lo estaba. La de una carpeta
-/// que ya no existe no se repone, se apunta en `omitidas` y no impide reponer las demás; la que no contesta a tiempo
-/// tampoco, y su error se apunta en `sin_respuesta`. Si no se puede quitar o
-/// añadir, se intenta dejar lo que había (la fuente original y el Mod); si falla una reinstalación, se siguen las
-/// otras. Se devuelven todos los errores, con el primero delante.
-pub fn sustituir_marketplace_ajeno(
-    ej: &dyn Ejecutor,
-    omitidas: &mut Vec<PathBuf>,
-    sin_respuesta: &mut Vec<ErrorMod>,
-) -> Result<Option<bool>, ErrorMod> {
-    match entrada_marketplace(ej)?.filter(es_ajeno) {
-        Some(entrada) => {
-            let (en_usuario, fallos) = sustituir(ej, &entrada, omitidas, sin_respuesta)?;
-            juntar(fallos)?;
-            Ok(Some(en_usuario))
-        }
-        None => Ok(None),
-    }
-}
-
-/// Como [`sustituir_marketplace_ajeno`], pero con el marketplace ya cambiado los fallos al reponer van junto al
-/// resultado y no cortan: quien instala todavía tiene que poner el de `user`.
+/// Cambia el marketplace `gvterm` de otra fuente por el de GitHub y devuelve si se reinstaló en el ámbito `user`.
+/// Quitarlo desinstala el Mod en todos sus ámbitos, así que cada instalación (`user`, y `project` o `local` de cada
+/// carpeta) se repone en el suyo, desactivada si lo estaba. La de una carpeta que ya no existe no se repone, se apunta
+/// en `omitidas` y no impide reponer las demás; la que no contesta a tiempo tampoco, y su error se apunta en
+/// `sin_respuesta`. Con el marketplace ya cambiado, los fallos al reponer van junto al resultado y no cortan (quien
+/// instala todavía tiene que poner el de `user`), y el de `user` va aparte, en `de_usuario`: quien llama lo pone el
+/// primero. Si no se puede quitar o añadir, se intenta dejar lo que había (la fuente original y el Mod) y se devuelven
+/// todos los errores: el del cambio, el de `user`, las carpetas que no contestaron y el resto.
 fn sustituir(
     ej: &dyn Ejecutor,
     entrada: &Value,
     omitidas: &mut Vec<PathBuf>,
     sin_respuesta: &mut Vec<ErrorMod>,
+    de_usuario: &mut Option<ErrorMod>,
 ) -> Result<(bool, Vec<ErrorMod>), ErrorMod> {
     let puestos = instalaciones_del_mod(ej, omitidas, sin_respuesta)?;
     let cambiar = || -> Result<(), ErrorMod> {
@@ -527,24 +524,31 @@ fn sustituir(
     };
     if let Err(e) = cambiar() {
         // Mejor esfuerzo: se vuelve a poner la fuente de antes y el Mod.
-        let mut fallos = vec![e];
+        let mut suyo = None;
+        let mut otros = Vec::new();
         // Sin poder mirarlo se repone igual, y su error se enseña con los demás.
         let anadido = marketplace_anadido(ej).unwrap_or_else(|otro| {
-            fallos.push(otro);
+            otros.push(otro);
             None
         });
         if anadido.is_none()
             && let Some(fuente) = fuente_de(entrada)
         {
             match claude(ej, &["plugin", "marketplace", "add", &fuente], PLAZO_CAMBIO) {
-                Ok(_) => fallos.extend(reponer(ej, &puestos)),
-                Err(otro) => fallos.push(otro),
+                Ok(_) => otros.extend(reponer(ej, &puestos, &mut suyo)),
+                Err(otro) => otros.push(otro),
             }
         }
+        let fallos = std::iter::once(e)
+            .chain(suyo)
+            .chain(sin_respuesta.drain(..))
+            .chain(otros)
+            .collect();
         return Err(juntar(fallos).expect_err("al menos el de cambiar"));
     }
     let en_usuario = puestos.iter().any(|p| p.carpeta.is_none());
-    Ok((en_usuario, reponer(ej, &puestos)))
+    let fallos = reponer(ej, &puestos, de_usuario);
+    Ok((en_usuario, fallos))
 }
 
 /// Ningún fallo, el único, o [`ErrorMod::Varios`].
@@ -638,12 +642,10 @@ fn instalaciones_del_mod(
                 Some(visto) => *visto,
                 None => {
                     if calladas.insert(clave.0.clone()) {
-                        let aviso = ErrorMod::Io(format!(
-                            "{}: la carpeta no contestó en {} s; el Mod no se ha repuesto ni actualizado en ella",
-                            clave.0.display(),
-                            PLAZO_CARPETAS.as_secs()
-                        ));
-                        sin_respuesta.push(aviso.en_carpeta(&clave.0));
+                        sin_respuesta.push(ErrorMod::SinRespuesta {
+                            carpeta: clave.0.clone(),
+                            segundos: PLAZO_CARPETAS.as_secs(),
+                        });
                     }
                     continue;
                 }
@@ -703,9 +705,13 @@ fn raiz_git(carpeta: &Path) -> Option<PathBuf> {
     Some(principal.unwrap_or_else(|| raiz.to_path_buf()))
 }
 
-/// Vuelve a instalar cada una en su ámbito y la desactiva si lo estaba. Un fallo no detiene a las demás; devuelve
-/// todos.
-fn reponer(ej: &dyn Ejecutor, puestos: &[Instalacion]) -> Vec<ErrorMod> {
+/// Vuelve a instalar cada una en su ámbito y la desactiva si lo estaba. Un fallo no detiene a las demás; el de la de
+/// `user` queda en `de_usuario` y el resto se devuelve.
+fn reponer(
+    ej: &dyn Ejecutor,
+    puestos: &[Instalacion],
+    de_usuario: &mut Option<ErrorMod>,
+) -> Vec<ErrorMod> {
     let mut fallos = Vec::new();
     for p in puestos {
         let carpeta = p.carpeta.as_deref();
@@ -718,10 +724,12 @@ fn reponer(ej: &dyn Ejecutor, puestos: &[Instalacion]) -> Vec<ErrorMod> {
             let desactivar = ["plugin", "disable", ID_PLUGIN, "--scope", p.ambito];
             r = claude_en(ej, carpeta, &desactivar, PLAZO_CAMBIO);
         }
-        fallos.extend(r.err().map(|e| match carpeta {
-            Some(c) => e.en_carpeta(c),
-            None => e,
-        }));
+        match (r, carpeta) {
+            (Ok(_), _) => {}
+            (Err(e), Some(c)) => fallos.push(e.en_carpeta(c)),
+            (Err(e), None) if de_usuario.is_none() => *de_usuario = Some(e),
+            (Err(e), None) => fallos.push(e),
+        }
     }
     fallos
 }
@@ -818,21 +826,16 @@ fn instalar_omitiendo(
     ej: &dyn Ejecutor,
     omitidas: &mut Vec<PathBuf>,
     sin_respuesta: &mut Vec<ErrorMod>,
-    // El fallo del `install` en `user`, aparte: quien llama lo pone el primero.
+    // El fallo del de `user`, aparte: quien llama lo pone el primero.
     de_usuario: &mut Option<ErrorMod>,
 ) -> Result<(), ErrorMod> {
     let mut fallos = Vec::new();
     match entrada_marketplace(ej)? {
         // De otra fuente: se cambia por el de GitHub; si el Mod estaba puesto en `user`, ya queda instalado.
         Some(e) if es_ajeno(&e) => {
-            let (en_usuario, de_reponer) = sustituir(ej, &e, omitidas, sin_respuesta)?;
+            let (en_usuario, de_reponer) = sustituir(ej, &e, omitidas, sin_respuesta, de_usuario)?;
             fallos = de_reponer;
             if en_usuario {
-                // Ya se repuso: el suyo es el que no es de ninguna carpeta.
-                *de_usuario = fallos
-                    .iter()
-                    .position(|e| e.carpeta().is_none())
-                    .map(|i| fallos.remove(i));
                 return juntar(fallos);
             }
         }
@@ -853,8 +856,10 @@ fn instalar_omitiendo(
 pub fn actualizar(ej: &dyn Ejecutor) -> Cambio {
     let mut omitidas = Vec::new();
     let mut sin_respuesta = Vec::new();
-    let resultado = actualizar_omitiendo(ej, &mut omitidas, &mut sin_respuesta);
-    let resultado = anteponer(sin_respuesta, resultado);
+    let mut de_usuario = None;
+    let resultado = actualizar_omitiendo(ej, &mut omitidas, &mut sin_respuesta, &mut de_usuario);
+    let delante = de_usuario.into_iter().chain(sin_respuesta).collect();
+    let resultado = anteponer(delante, resultado);
     Cambio {
         omitidas,
         resultado,
@@ -865,10 +870,12 @@ fn actualizar_omitiendo(
     ej: &dyn Ejecutor,
     omitidas: &mut Vec<PathBuf>,
     sin_respuesta: &mut Vec<ErrorMod>,
+    de_usuario: &mut Option<ErrorMod>,
 ) -> Result<(), ErrorMod> {
     // Con un marketplace de otra fuente no hay nada que actualizar ahí: se pasa al de GitHub (y se reinstala).
-    if sustituir_marketplace_ajeno(ej, omitidas, sin_respuesta)?.is_some() {
-        return Ok(());
+    if let Some(e) = entrada_marketplace(ej)?.filter(es_ajeno) {
+        let (_, fallos) = sustituir(ej, &e, omitidas, sin_respuesta, de_usuario)?;
+        return juntar(fallos);
     }
     // Sin `--scope`, `claude` solo mira una instalación y puede dar «al día» dejando atrasada la de un proyecto.
     let puestos = instalaciones_del_mod(ej, omitidas, sin_respuesta)?;
@@ -1362,10 +1369,7 @@ mod tests {
             ok(""),
             ok(""),
         ]);
-        assert_eq!(
-            sustituir_marketplace_ajeno(&ej, &mut Vec::new(), &mut Vec::new()),
-            Ok(Some(true))
-        );
+        assert_eq!(actualizar(&ej).resultado, Ok(()));
         assert_eq!(
             ej.lanzadas().last().unwrap(),
             "claude plugin disable gvterm@gvterm --scope user"
@@ -1432,7 +1436,7 @@ mod tests {
             ok(""),
             ok(""),
         ]);
-        let e = sustituir_marketplace_ajeno(&ej, &mut Vec::new(), &mut Vec::new()).unwrap_err();
+        let e = actualizar(&ej).resultado.unwrap_err();
         assert!(e.to_string().contains("sin red"), "{e}");
         assert!(
             e.to_string()
@@ -1458,7 +1462,7 @@ mod tests {
             ok(""),
             orden_falla("no se pudo instalar"),
         ]);
-        let e = sustituir_marketplace_ajeno(&ej, &mut Vec::new(), &mut Vec::new()).unwrap_err();
+        let e = actualizar(&ej).resultado.unwrap_err();
         assert!(e.to_string().contains("no se pudo instalar"), "{e}");
         // La fuente de GitHub ya estaba puesta: no se añade otra vez.
         assert!(
@@ -1668,26 +1672,95 @@ mod tests {
         );
         assert_eq!(instalaciones_de_usuario(&ej), 1);
         // Detrás de tres proyectos en `plugin list`, su fallo sigue saliendo el primero.
-        let (_dir, _, mut entradas) = proyectos(3);
+        let (_dir, carpetas, mut entradas) = proyectos(3);
         entradas.push(usuario);
         let ej = sustitucion_con_fallos(entradas, 4);
         let e = instalar(&ej).resultado.unwrap_err().to_string();
         assert!(e.starts_with(FALLA_EL_DE_USUARIO), "{e}");
+        assert_eq!(e.matches("no se pudo").count(), FALLOS_VISIBLES, "{e}");
+        assert!(e.contains("y 1 más"), "{e}");
+        for c in &carpetas {
+            assert!(e.contains(&c.display().to_string()), "{e}");
+        }
         assert_eq!(instalaciones_de_usuario(&ej), 1);
+    }
+
+    fn entrada_de_usuario() -> Value {
+        serde_json::json!({"id": ID_PLUGIN, "scope": "user"})
+    }
+
+    /// Marketplace ajeno cuyo `add` de GitHub falla; se repone la carpeta de antes y fallan las `instalaciones`.
+    fn restauracion_con_fallos(lista: Vec<Value>, instalaciones: usize) -> EjecutorFalso {
+        let mut respuestas = vec![
+            ok(MARKETPLACE_DE_CARPETA),
+            ok(&Value::from(lista).to_string()),
+            ok(""),
+            orden_falla("sin red"),
+            ok(MARKETPLACE_OTROS),
+            ok(""),
+        ];
+        respuestas.extend((0..instalaciones).map(|_| orden_falla("no se pudo instalar")));
+        EjecutorFalso::new(respuestas)
+    }
+
+    const FALLA_EL_ADD: &str =
+        "la orden `claude plugin marketplace add Zeldris/galivelop-terminal` falló";
+
+    #[test]
+    fn al_actualizar_el_fallo_del_install_de_usuario_va_el_primero() {
+        let (_dir, _, mut entradas) = proyectos(3);
+        entradas.push(entrada_de_usuario());
+        let ej = sustitucion_con_fallos(entradas.clone(), 4);
+        let e = actualizar(&ej).resultado.unwrap_err().to_string();
+        assert!(e.starts_with(FALLA_EL_DE_USUARIO), "{e}");
+        // Si falla el cambio de marketplace, va justo detrás de su error.
+        let ej = restauracion_con_fallos(entradas, 4);
+        let e = actualizar(&ej).resultado.unwrap_err().to_string();
+        let lineas: Vec<&str> = e.lines().collect();
+        assert!(lineas[0].starts_with(FALLA_EL_ADD), "{e}");
+        assert!(lineas[1].starts_with(FALLA_EL_DE_USUARIO), "{e}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn al_actualizar_las_carpetas_que_no_contestan_no_tapan_el_de_usuario() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut entradas: Vec<Value> = (0..3)
+            .map(|i| entrada_local(&carpeta_colgada(dir.path(), &format!("colgada{i}"))))
+            .collect();
+        entradas.push(entrada_de_usuario());
+        let ej = sustitucion_con_fallos(entradas.clone(), 1);
+        let e = actualizar(&ej).resultado.unwrap_err().to_string();
+        let lineas: Vec<&str> = e.lines().collect();
+        assert!(lineas[0].starts_with(FALLA_EL_DE_USUARIO), "{e}");
+        assert!(lineas[1].contains("la carpeta no contestó"), "{e}");
+        // Restaurando: el del cambio, el de usuario y las carpetas.
+        let ej = restauracion_con_fallos(entradas, 1);
+        let e = actualizar(&ej).resultado.unwrap_err().to_string();
+        let lineas: Vec<&str> = e.lines().collect();
+        assert!(lineas[0].starts_with(FALLA_EL_ADD), "{e}");
+        assert!(lineas[1].starts_with(FALLA_EL_DE_USUARIO), "{e}");
+        assert!(lineas[2].contains("la carpeta no contestó"), "{e}");
     }
 
     /// Una carpeta que no contesta: leer su `settings.local.json`, una tubería sin escritor, no acaba nunca.
     #[cfg(unix)]
-    #[test]
-    fn la_carpeta_que_no_contesta_va_delante() {
-        let (dir, _, mut entradas) = proyectos(3);
-        let colgada = dir.path().join("colgada");
+    fn carpeta_colgada(dir: &Path, nombre: &str) -> PathBuf {
+        let colgada = dir.join(nombre);
         std::fs::create_dir_all(colgada.join(".claude")).unwrap();
         let hecha = std::process::Command::new("mkfifo")
             .arg(colgada.join(".claude").join("settings.local.json"))
             .status()
             .unwrap();
         assert!(hecha.success());
+        colgada
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn la_carpeta_que_no_contesta_va_delante() {
+        let (dir, _, mut entradas) = proyectos(3);
+        let colgada = carpeta_colgada(dir.path(), "colgada");
         entradas.push(entrada_local(&colgada));
         let aviso = format!("{}: la carpeta no contestó", colgada.display());
 
@@ -1727,9 +1800,7 @@ mod tests {
         };
         // Reponiendo.
         let ej = sustitucion_con_fallos(entradas.clone(), 5);
-        nombra_todas(
-            sustituir_marketplace_ajeno(&ej, &mut Vec::new(), &mut Vec::new()).unwrap_err(),
-        );
+        nombra_todas(actualizar(&ej).resultado.unwrap_err());
         // Actualizando.
         let mut respuestas = vec![
             ok(MARKETPLACE_ANADIDO),
