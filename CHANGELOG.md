@@ -6,6 +6,7 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 
 - The version goes up to 1.0.8.
 - T47: when a `gvterm` marketplace from another source is replaced, the Mod is put back in every scope where it was, and disabled if it was disabled, and "Update" brings every installation up to date; you are warned before a folder marketplace is replaced; an unreadable `plugin.json` gives an error with its path instead of "not published".
+- T48: what you see on GitHub is now in English first: the READMEs and the release notes (with the Spanish after), this changelog and the descriptions of the repo, the Mod and the marketplace.
 
 ## 1.0.7 — Installer brand assets
 
