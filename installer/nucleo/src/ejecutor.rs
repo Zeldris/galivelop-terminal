@@ -109,7 +109,7 @@ const PASO_ESPERA: Duration = Duration::from_millis(20);
 /// Para el hijo y, en Unix, su grupo de procesos entero (lo que lanzó, como el `git` de `claude`).
 ///
 /// En Windows solo se para el hijo: los suyos seguirían vivos (haría falta un Job Object). No retienen ningún
-/// montaje porque también arrancan en la carpeta personal.
+/// montaje porque arrancan en la carpeta personal o en la de un proyecto.
 fn parar(hijo: &mut Child) {
     #[cfg(unix)]
     {
@@ -218,7 +218,7 @@ fn tomar(tubo: &Leido, limite: Instant) -> String {
 }
 
 /// Lanza procesos de verdad, con la entrada estándar que se le dé y la salida capturada, desde la carpeta
-/// personal; [`matar_hijos`] los para.
+/// personal (o la que se dé a [`Ejecutor::ejecutar_en`]); [`matar_hijos`] los para.
 ///
 /// Pendiente de T13: en Windows, `claude` instalado con npm es `claude.cmd`, que
 /// `Command::new("claude")` no encuentra.

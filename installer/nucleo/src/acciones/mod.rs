@@ -406,6 +406,7 @@ mod tests {
                 ),
             ),
             ("claude plugin install gvterm@gvterm", ok("")),
+            ("claude plugin list --json", ok("[]")),
             (
                 "claude plugin update gvterm@gvterm",
                 Ok(Salida {

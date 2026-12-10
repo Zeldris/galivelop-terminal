@@ -157,6 +157,11 @@ fn claude_en(
     args: &[&str],
     plazo: Duration,
 ) -> Result<Salida, ErrorMod> {
+    // La orden de un error lleva la carpeta: sin ella no se puede repetir a mano.
+    let orden = || match carpeta {
+        Some(c) => format!("{} (en {})", texto_orden(args), c.display()),
+        None => texto_orden(args),
+    };
     let s = match carpeta {
         Some(c) => ej.ejecutar_en(c, "claude", args, plazo),
         None => ej.ejecutar_con_plazo("claude", args, plazo),
@@ -167,7 +172,7 @@ fn claude_en(
             ErrorEjecutar::Io(d) => ErrorMod::Io(d),
         })?
         .ok_or_else(|| ErrorMod::Plazo {
-            orden: texto_orden(args),
+            orden: orden(),
             segundos: plazo.as_secs(),
         })?;
     if s.exito() {
@@ -186,12 +191,12 @@ fn claude_en(
         };
         if git_falta {
             return Err(ErrorMod::SinGit {
-                orden: texto_orden(args),
+                orden: orden(),
                 salida,
             });
         }
         Err(ErrorMod::Orden {
-            orden: texto_orden(args),
+            orden: orden(),
             codigo: s.codigo,
             salida,
         })
@@ -397,16 +402,35 @@ fn instalaciones_del_mod(ej: &dyn Ejecutor) -> Result<Vec<Instalacion>, ErrorMod
 /// Si los ajustes de ese ámbito en `carpeta` desactivan el Mod. El `enabled` de `plugin list` no sirve: es el que
 /// resulta en la carpeta, y con `project` activo y `local` desactivado acabaría cambiando el archivo compartido.
 fn desactivado_en(carpeta: &Path, ambito: &str) -> bool {
-    let archivo = if ambito == "local" {
-        "settings.local.json"
-    } else {
-        "settings.json"
+    let activo = |carpeta: &Path, archivo: &str| {
+        let texto = std::fs::read_to_string(carpeta.join(".claude").join(archivo)).ok()?;
+        let v: Value = serde_json::from_str(&texto).ok()?;
+        v.get("enabledPlugins")?.get(ID_PLUGIN)?.as_bool()
     };
-    std::fs::read_to_string(carpeta.join(".claude").join(archivo))
+    let valor = if ambito == "local" {
+        // `claude` guarda `local` en la raíz del repositorio de git, aunque se instale desde una subcarpeta.
+        raiz_git(carpeta)
+            .and_then(|r| activo(&r, "settings.local.json"))
+            .or_else(|| activo(carpeta, "settings.local.json"))
+    } else {
+        activo(carpeta, "settings.json")
+    };
+    valor == Some(false)
+}
+
+/// La raíz del repositorio de git que contiene `carpeta`; la de un worktree es la del repositorio principal.
+fn raiz_git(carpeta: &Path) -> Option<PathBuf> {
+    let raiz = carpeta.ancestors().find(|d| d.join(".git").exists())?;
+    let principal = std::fs::read_to_string(raiz.join(".git"))
         .ok()
-        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-        .and_then(|v| v.get("enabledPlugins")?.get(ID_PLUGIN)?.as_bool())
-        == Some(false)
+        .and_then(|t| {
+            let gitdir = raiz.join(t.strip_prefix("gitdir:")?.trim());
+            let worktrees = gitdir.parent()?;
+            let git = worktrees.parent()?;
+            (worktrees.ends_with("worktrees") && git.ends_with(".git"))
+                .then(|| git.parent().map(Path::to_path_buf))?
+        });
+    Some(principal.unwrap_or_else(|| raiz.to_path_buf()))
 }
 
 /// Vuelve a instalar cada una en su ámbito y la desactiva si lo estaba. Un fallo no detiene a las demás; devuelve el
@@ -530,8 +554,18 @@ pub fn actualizar(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
     if sustituir_marketplace_ajeno(ej)?.is_some() {
         return Ok(());
     }
-    claude(ej, &["plugin", "update", ID_PLUGIN], PLAZO_CAMBIO)?;
-    Ok(())
+    // Sin `--scope`, `claude` solo mira una instalación y puede dar «al día» dejando atrasada la de un proyecto.
+    let puestos = instalaciones_del_mod(ej)?;
+    if puestos.is_empty() {
+        claude(ej, &["plugin", "update", ID_PLUGIN], PLAZO_CAMBIO)?;
+    }
+    let mut primero = Ok(());
+    for p in &puestos {
+        let args = ["plugin", "update", ID_PLUGIN, "--scope", p.ambito];
+        let r = claude_en(ej, p.carpeta.as_deref(), &args, PLAZO_CAMBIO);
+        primero = primero.and(r.map(drop));
+    }
+    primero
 }
 
 /// Estado del Mod frente al marketplace, para la interfaz.
@@ -893,6 +927,7 @@ mod tests {
     fn orden_fallida_lleva_la_salida_de_error() {
         let ej = EjecutorFalso::new(vec![
             ok(MARKETPLACE_ANADIDO),
+            ok("[]"),
             Ok(Salida {
                 codigo: Some(1),
                 stdout: String::new(),
@@ -1088,13 +1123,14 @@ mod tests {
 
     #[test]
     fn actualizar_lanza_solo_update() {
-        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_ANADIDO), ok("")]);
+        let ej = EjecutorFalso::new(vec![ok(MARKETPLACE_ANADIDO), ok(LISTA_CON_MOD), ok("")]);
         actualizar(&ej).unwrap();
         assert_eq!(
             ej.lanzadas(),
             [
                 "claude plugin marketplace list --json",
-                "claude plugin update gvterm@gvterm"
+                "claude plugin list --json",
+                "claude plugin update gvterm@gvterm --scope user"
             ]
         );
     }
@@ -1106,6 +1142,7 @@ mod tests {
             ok(""),
             ok(""),
             ok(MARKETPLACE_ANADIDO),
+            ok(LISTA_CON_MOD),
             ok(""),
         ]);
         instalar(&ej).unwrap();
