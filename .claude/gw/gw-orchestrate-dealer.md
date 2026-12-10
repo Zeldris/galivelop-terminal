@@ -13,3 +13,5 @@
 - **Modelo del revisor: Sonnet**, también para un script que llama un gancho; Opus solo si el diff toca `.githooks/`,
   `.claude/gw/scripts/` o algo de seguridad (retro de la 1.0.9, P3). La regla de Opus de `AGENTS.md` para «ganchos,
   guardas, seguridad» es de los **arreglos**.
+- **Una revisión, un subagente:** el encargo al `gw-reviewer` dice «revisa tú el diff en este contexto, sin invocar la
+  skill `code-review`» (retro de la 1.0.10, P1: la skill abre otro subagente; 1,14 M en la sesión de T51).
