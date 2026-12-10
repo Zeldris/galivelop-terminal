@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.12` (desde `main` con la 1.0.11, PR #43 `986f61b`) |
-| **Fase / tarea** | 1.0.12 abierta; T53 sin empezar. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | 1.0.12 abierta; T53 hecho, pendiente de revisión. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.0.11 en `main` (PR #43, `986f61b`, fusionado con confirmación de la persona el 2026-12-10 y CI en verde), tag `v1.0.11` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48607852195) |
-| **Siguiente paso** | T53 (`roadmap.py show T53`). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
-| **Check** | 1.0.11: CI del PR #43 en verde |
+| **Siguiente paso** | Las tres fases antes de `main` (revisión del diff contra `origin/main`, entorno y cierre). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49 y lo de T53; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Check** | T53: `check.sh` en verde en local. 1.0.11: CI del PR #43 en verde |
 
 ## Para la próxima publicación
 
@@ -22,6 +22,7 @@
 - T23: Modelos de IA locales en el Panel; con un Ollama real en pantalla lo mira la persona.
 - T47: aviso del Instalador antes de sustituir un marketplace de carpeta; en pantalla lo mira la persona.
 - T49: aviso de carpetas omitidas en la banda del Mod; en pantalla lo mira la persona.
+- T53: aviso de carpetas que no contestan y error «No se sabe si el Mod está instalado» en la banda del Mod; en pantalla lo mira la persona.
 
 ## Hecho (5 últimas)
 

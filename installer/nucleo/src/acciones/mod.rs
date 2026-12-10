@@ -65,8 +65,32 @@ impl ResultadoEmulador {
     }
 }
 
+/// El estado del Mod y las carpetas de proyecto que no contestaron, cuya versión no cuenta en él.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LecturaMod {
+    pub estado: EstadoMod,
+    pub sin_respuesta: Vec<PathBuf>,
+}
+
 pub fn estado_mod(ej: &dyn Ejecutor) -> Result<EstadoMod, ErrorComando> {
-    let instalado = plugin::mod_instalado(ej)?;
+    Ok(leer_mod(ej)?.estado)
+}
+
+/// Lee el estado del Mod. Con carpetas que no contestan y ninguna otra instalación es un error: no se sabe.
+pub fn leer_mod(ej: &dyn Ejecutor) -> Result<LecturaMod, ErrorComando> {
+    let mut instalado = plugin::mod_instalado(ej)?.conocido()?;
+    let sin_respuesta = std::mem::take(&mut instalado.sin_respuesta);
+    let estado = estado_de(ej, instalado)?;
+    Ok(LecturaMod {
+        estado,
+        sin_respuesta,
+    })
+}
+
+fn estado_de(
+    ej: &dyn Ejecutor,
+    instalado: plugin::ModInstalado,
+) -> Result<EstadoMod, ErrorComando> {
     // Con un marketplace `gvterm` de otra fuente la versión publicada no es la de GitHub (decía «al día» con la
     // 0.3.0): no se lee de ahí ni se toca nada; con el Mod puesto se ofrece actualizar, y el cambio lo hace el botón.
     if plugin::marketplace_ajeno(ej)? {

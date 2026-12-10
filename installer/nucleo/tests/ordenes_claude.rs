@@ -692,7 +692,7 @@ fn con_muchos_fallos_el_mensaje_tiene_tope_y_dice_cuantos_faltan() {
         "{}",
         e.mensaje
     );
-    assert!(e.mensaje.contains("\ny 17 más:\n"), "{}", e.mensaje);
+    assert!(e.mensaje.contains("\n(+17):\n"), "{}", e.mensaje);
     // Las 20 se intentan, aunque solo se escriban tres.
     assert_eq!(ej.repuestas().len(), 20);
     // Tres mensajes, la cuenta y una línea por cada carpeta sin mensaje.
@@ -883,5 +883,122 @@ fn una_carpeta_que_no_contesta_no_da_el_tipo_si_hay_otro_fallo() {
             "{}",
             e.mensaje
         );
+    }
+}
+
+/// Un `claude` con el marketplace de GitHub y esta `lista`. Toda carpeta cuya ruta empieza por `/colgada` no contesta, y
+/// `update` dice que falta `claude`, habiéndolo buscado en `path`.
+struct Lecturas {
+    lista: String,
+    path: String,
+}
+
+impl Lecturas {
+    fn new(lista: serde_json::Value) -> Self {
+        Lecturas {
+            lista: lista.to_string(),
+            path: String::new(),
+        }
+    }
+}
+
+impl Ejecutor for Lecturas {
+    fn comprobador_de_carpetas(&self) -> fn(&Path) -> bool {
+        |c| {
+            if c.starts_with("/colgada") {
+                std::thread::sleep(Duration::from_secs(30));
+            }
+            c.is_dir()
+        }
+    }
+
+    fn ejecutar_con_entrada(
+        &self,
+        _: &str,
+        args: &[&str],
+        _: &str,
+    ) -> Result<Salida, ErrorEjecutar> {
+        let stdout = match args.join(" ").as_str() {
+            "plugin list --json" => self.lista.as_str(),
+            "plugin marketplace list --json" => MARKETPLACE_ANADIDO,
+            "plugin marketplace update gvterm" => "",
+            "plugin list --available --json" => {
+                r#"{"available":[{"pluginId":"gvterm@gvterm","version":"0.2.0"}]}"#
+            }
+            _ => {
+                return Err(ErrorEjecutar::NoEncontrado {
+                    programa: "claude".into(),
+                    path: Some(self.path.clone()),
+                });
+            }
+        };
+        Ok(salida(0, stdout, "").unwrap())
+    }
+}
+
+#[test]
+fn sin_otra_instalacion_la_carpeta_que_no_contesta_no_es_sin_instalar() {
+    let ej = Lecturas::new(serde_json::json!([entrada(
+        "local",
+        Some(Path::new("/colgada/proyecto"))
+    )]));
+    let e = acciones::leer_mod(&ej).unwrap_err();
+    assert_eq!(e.tipo, "estado_desconocido", "{}", e.mensaje);
+    // La frase de una lectura no habla de reponer ni de actualizar.
+    assert_eq!(
+        e.mensaje,
+        "estas carpetas no contestaron en 5 s:\n/colgada/proyecto"
+    );
+    let e = gvterm_nucleo::plugin::version_instalada(&ej).unwrap_err();
+    assert!(e.to_string().ends_with(":\n/colgada/proyecto"), "{e}");
+}
+
+#[test]
+fn con_otra_instalacion_la_carpeta_que_no_contesta_se_dice() {
+    let colgada = Path::new("/colgada/proyecto");
+    for (otra, esperado) in [
+        (
+            serde_json::json!({"id": "gvterm@gvterm", "version": "0.2.0"}),
+            "AlDia",
+        ),
+        (serde_json::json!({"id": "gvterm@inline"}), "PuestoAMano"),
+    ] {
+        let ej = Lecturas::new(serde_json::json!([entrada("local", Some(colgada)), otra]));
+        let lectura = acciones::leer_mod(&ej).unwrap();
+        let estado = format!("{:?}", lectura.estado);
+        assert!(estado.starts_with(esperado), "{estado}");
+        assert_eq!(lectura.sin_respuesta, [colgada.to_path_buf()]);
+    }
+}
+
+#[test]
+fn la_carpeta_que_no_existe_sigue_sin_contar() {
+    let ej = Lecturas::new(serde_json::json!([entrada(
+        "local",
+        Some(Path::new("/no/existe/proyecto"))
+    )]));
+    let lectura = acciones::leer_mod(&ej).unwrap();
+    assert!(format!("{:?}", lectura.estado).starts_with("SinInstalar"));
+    assert_eq!(lectura.sin_respuesta, Vec::<PathBuf>::new());
+}
+
+#[test]
+fn una_carpeta_solo_se_da_por_nombrada_como_ruta_completa() {
+    let casa = proyecto(&[]);
+    let casa = casa.path();
+    let c = casa.display().to_string();
+    let lista = serde_json::json!([entrada("local", Some(casa))]);
+    for path in [
+        format!("{c}/.local/bin:/usr/bin"),
+        format!("/usr/bin:{c}/bin"),
+        format!("{c}:/usr/bin"),
+        format!("/usr/bin:{c}:/bin"),
+        format!("{c}-otra"),
+        format!("/mnt{c}"),
+    ] {
+        let mut ej = Lecturas::new(lista.clone());
+        ej.path = path;
+        let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
+        assert!(e.mensaje.ends_with(&format!(" ({c})")), "{}", e.mensaje);
     }
 }

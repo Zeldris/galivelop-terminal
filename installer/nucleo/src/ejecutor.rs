@@ -52,6 +52,12 @@ impl fmt::Display for ErrorEjecutar {
 impl std::error::Error for ErrorEjecutar {}
 
 pub trait Ejecutor {
+    /// Cómo se comprueba que la carpeta de un proyecto está al leer el estado del Mod; los tests lo cambian por una que
+    /// no contesta.
+    fn comprobador_de_carpetas(&self) -> fn(&Path) -> bool {
+        Path::is_dir
+    }
+
     /// Lanza `programa` con `entrada` en su entrada estándar y espera a que acabe.
     fn ejecutar_con_entrada(
         &self,
