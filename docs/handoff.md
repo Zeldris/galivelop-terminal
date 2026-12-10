@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.12` (desde `main` con la 1.0.11, PR #43 `986f61b`) |
-| **Fase / tarea** | 1.0.12 abierta; T53 hecho, fase 1 hecha (`SHIP WITH FIXES`, un leve a pendientes); retro escrita y presentada (`docs/records/retro-2026-12-10-version-1.0.12.md`), esperando la decisión de la persona; falta cerrar. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | 1.0.12 abierta; T53 hecho, fase 1 hecha (`SHIP WITH FIXES`, un leve a pendientes); retro decidida (P1 aplicada, P2 aplazada); en cierre: marca de revisión y PR a `main`. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.0.11 en `main` (PR #43, `986f61b`, fusionado con confirmación de la persona el 2026-12-10 y CI en verde), tag `v1.0.11` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48607852195) |
-| **Siguiente paso** | Las tres fases antes de `main` (revisión del diff contra `origin/main`, entorno y cierre). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49 y lo de T53; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Siguiente paso** | Con el CI del PR en verde, pedir confirmación para fusionar; después tag `v1.0.12` y release. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49 y lo de T53; no ha visto ningún Tema en pantalla (2026-12-10) |
 | **Check** | T53: `check.sh` en verde en local. 1.0.11: CI del PR #43 en verde |
 
 ## Para la próxima publicación

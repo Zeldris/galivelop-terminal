@@ -110,7 +110,8 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 ## Antes de ir a `main`: tres fases
 
 Nunca sobre trabajo ya fusionado.
-1. **Código:** `git fetch origin main` y revisión del diff contra `origin/main` con todos los
+1. **Código:** antes de lanzar el revisor, lee `.claude/gw/gw-orchestrate-dealer.md` (dice el modelo y el encargo).
+   `git fetch origin main` y revisión del diff contra `origin/main` con todos los
    hallazgos (en Claude Code, `/code-review --max-findings all`), con el criterio de `REVIEW.md`. Arreglos con commit y subidos:
    lo grave o medio y lo que el propio arreglo rompe; lo leve se apunta como pendiente en la bitácora y no vuelve a revisarse en
    ese PR. Solo el código necesita revisión: lo que casa con `content` de `.claude/gw.json` es contenido. Tampoco se revisa lo

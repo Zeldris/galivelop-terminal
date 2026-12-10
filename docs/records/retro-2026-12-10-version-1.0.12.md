@@ -1,6 +1,6 @@
 # Retro de la 1.0.12 (T53)
 
-**Estado:** pendiente de la persona
+**Estado:** aprobada y aplicada (P1); P2 aplazada, 2026-12-10
 
 Fuentes: `measure.py` (sesión `b24c7b5a`, T53, y sesión `a90f24d1`, fase 1), los registros de los tres revisores y
 `pending.md`. Incluye `gw-opt-tokens`. Sin medidas con IA local.
