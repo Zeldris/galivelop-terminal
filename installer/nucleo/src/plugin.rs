@@ -18,7 +18,7 @@ pub const ID_PLUGIN: &str = "gvterm@gvterm";
 /// El Mod puesto a mano en `~/.claude/mods/gvterm`, como lo lista `claude plugin list`.
 pub const ID_INLINE: &str = "gvterm@inline";
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ErrorMod {
     /// No hay `claude` en el `PATH`; `path` es aquel en que se buscó, si se sabe.
     SinClaude {
@@ -58,6 +58,12 @@ pub enum ErrorMod {
         carpeta: PathBuf,
         segundos: u64,
     },
+    /// Al leer el estado, estas carpetas no contestaron y no hay otra instalación a la vista: no se sabe si el Mod
+    /// está instalado.
+    SinLeer {
+        carpetas: Vec<PathBuf>,
+        segundos: u64,
+    },
     /// Varios fallos al instalar, reponer o actualizar: dos o más. Delante, el del `install` en `user` y las carpetas
     /// que no contestaron; si falla el cambio de marketplace, su error va antes que los dos.
     Varios(Vec<ErrorMod>),
@@ -79,6 +85,102 @@ impl ErrorMod {
             _ => None,
         }
     }
+
+    /// El mensaje, con las frases que pone la interfaz; `Display` es este en español. El resto de errores no cambia.
+    pub fn mensaje(&self, frase: &dyn Fn(Frase) -> String) -> String {
+        match self {
+            ErrorMod::SinRespuesta { carpeta, segundos } => frase(Frase::SinRespuesta {
+                carpeta,
+                segundos: *segundos,
+            }),
+            ErrorMod::SinLeer { carpetas, segundos } => frase(Frase::SinLeer {
+                carpetas,
+                segundos: *segundos,
+            }),
+            ErrorMod::EnCarpeta { carpeta, error } => {
+                let mensaje = error.mensaje(frase);
+                let carpeta = carpeta.display().to_string();
+                if nombra(&mensaje, &carpeta) {
+                    mensaje
+                } else {
+                    format!("{mensaje} ({carpeta})")
+                }
+            }
+            ErrorMod::Varios(fallos) => {
+                let lineas: Vec<String> = fallos
+                    .iter()
+                    .take(FALLOS_VISIBLES)
+                    .map(|f| f.mensaje(frase))
+                    .collect();
+                let mut texto = lineas.join("\n");
+                let resto = fallos.len().saturating_sub(FALLOS_VISIBLES);
+                if resto > 0 {
+                    // Sin palabras: vale en cualquier idioma.
+                    texto.push_str(&format!("\n(+{resto})"));
+                    // Las carpetas que solo salen en los fallos sin escribir, una por línea.
+                    let (visibles, ocultos) = fallos.split_at(FALLOS_VISIBLES);
+                    let mut dichas: HashSet<&Path> =
+                        visibles.iter().filter_map(ErrorMod::carpeta).collect();
+                    let carpetas: Vec<String> = ocultos
+                        .iter()
+                        .filter_map(ErrorMod::carpeta)
+                        .filter(|c| dichas.insert(c))
+                        .map(|c| c.display().to_string())
+                        .collect();
+                    if !carpetas.is_empty() {
+                        texto.push_str(&format!(":\n{}", carpetas.join("\n")));
+                    }
+                }
+                texto
+            }
+            otro => otro.to_string(),
+        }
+    }
+}
+
+/// Lo que la interfaz dice en su idioma dentro del mensaje de un error ([`ErrorMod::mensaje`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Frase<'a> {
+    /// [`ErrorMod::SinRespuesta`]: al instalar o actualizar.
+    SinRespuesta { carpeta: &'a Path, segundos: u64 },
+    /// [`ErrorMod::SinLeer`]: al leer el estado.
+    SinLeer {
+        carpetas: &'a [PathBuf],
+        segundos: u64,
+    },
+}
+
+/// Las frases en español, las de `Display`.
+fn frase_es(frase: Frase) -> String {
+    match frase {
+        Frase::SinRespuesta { carpeta, segundos } => format!(
+            "error de entrada y salida: {}: la carpeta no contestó en {segundos} s; el Mod no se ha repuesto ni actualizado en ella",
+            carpeta.display()
+        ),
+        Frase::SinLeer { carpetas, segundos } => {
+            let carpetas: Vec<String> = carpetas.iter().map(|c| c.display().to_string()).collect();
+            format!(
+                "estas carpetas no contestaron en {segundos} s:\n{}",
+                carpetas.join("\n")
+            )
+        }
+    }
+}
+
+/// Si `mensaje` nombra `carpeta` como ruta completa: ni como comienzo de otra, ni como parte, ni dentro de un `PATH`.
+fn nombra(mensaje: &str, carpeta: &str) -> bool {
+    // `:` y `.` cierran la ruta solo si detrás no sigue nada pegado.
+    let suelto = |c: Option<char>| c.is_none_or(char::is_whitespace);
+    mensaje.match_indices(carpeta).any(|(en, _)| {
+        let antes = mensaje[..en].chars().next_back();
+        let mut detras = mensaje[en + carpeta.len()..].chars();
+        antes.is_none_or(|c| c.is_whitespace() || "(['\"`".contains(c))
+            && match detras.next() {
+                None | Some(')' | ']' | '\'' | '"' | '`' | ',' | ';' | '\n') => true,
+                Some(':' | '.') => suelto(detras.next()),
+                Some(_) => false,
+            }
+    })
 }
 
 /// Cómo acabó instalar o actualizar.
@@ -180,46 +282,10 @@ impl fmt::Display for ErrorMod {
             ErrorMod::SinVersionPublicada => {
                 write!(f, "el marketplace no publica la versión del Mod")
             }
-            ErrorMod::EnCarpeta { carpeta, error } => {
-                let mensaje = error.to_string();
-                let carpeta = carpeta.display().to_string();
-                if mensaje.contains(&carpeta) {
-                    write!(f, "{mensaje}")
-                } else {
-                    write!(f, "{mensaje} ({carpeta})")
-                }
-            }
-            ErrorMod::SinRespuesta { carpeta, segundos } => write!(
-                f,
-                "error de entrada y salida: {}: la carpeta no contestó en {segundos} s; el Mod no se ha repuesto ni actualizado en ella",
-                carpeta.display()
-            ),
-            ErrorMod::Varios(fallos) => {
-                let lineas: Vec<String> = fallos
-                    .iter()
-                    .take(FALLOS_VISIBLES)
-                    .map(ToString::to_string)
-                    .collect();
-                write!(f, "{}", lineas.join("\n"))?;
-                let resto = fallos.len().saturating_sub(FALLOS_VISIBLES);
-                if resto > 0 {
-                    write!(f, "\ny {resto} más")?;
-                    // Las carpetas que solo salen en los fallos sin escribir, una por línea.
-                    let (visibles, ocultos) = fallos.split_at(FALLOS_VISIBLES);
-                    let mut dichas: HashSet<&Path> =
-                        visibles.iter().filter_map(ErrorMod::carpeta).collect();
-                    let carpetas: Vec<String> = ocultos
-                        .iter()
-                        .filter_map(ErrorMod::carpeta)
-                        .filter(|c| dichas.insert(c))
-                        .map(|c| c.display().to_string())
-                        .collect();
-                    if !carpetas.is_empty() {
-                        write!(f, ":\n{}", carpetas.join("\n"))?;
-                    }
-                }
-                Ok(())
-            }
+            ErrorMod::EnCarpeta { .. }
+            | ErrorMod::SinRespuesta { .. }
+            | ErrorMod::SinLeer { .. }
+            | ErrorMod::Varios(_) => f.write_str(&self.mensaje(&frase_es)),
         }
     }
 }
@@ -311,6 +377,22 @@ pub struct ModInstalado {
     pub version: Option<String>,
     /// Si está `gvterm@inline`: el Mod copiado a mano en `~/.claude/mods/gvterm`.
     pub inline: bool,
+    /// Carpetas de proyecto con el Mod que no contestaron a tiempo: su versión no se sabe.
+    pub sin_respuesta: Vec<PathBuf>,
+}
+
+impl ModInstalado {
+    /// Sin ninguna instalación a la vista y con carpetas que no contestaron no se sabe si el Mod está instalado:
+    /// es [`ErrorMod::SinLeer`], no «sin instalar».
+    pub fn conocido(self) -> Result<Self, ErrorMod> {
+        if self.version.is_none() && !self.inline && !self.sin_respuesta.is_empty() {
+            return Err(ErrorMod::SinLeer {
+                carpetas: self.sin_respuesta,
+                segundos: PLAZO_CARPETAS.as_secs(),
+            });
+        }
+        Ok(self)
+    }
 }
 
 /// Lee `claude plugin list --json`: el Mod del marketplace y si hay copia puesta a mano.
@@ -319,38 +401,42 @@ pub fn mod_instalado(ej: &dyn Ejecutor) -> Result<ModInstalado, ErrorMod> {
     let v = claude_json(ej, &args)?;
     let entradas: Vec<&Value> = v.as_array().into_iter().flatten().collect();
     let id = |e: &Value| cadena(e, "id");
+    let (version, sin_respuesta) =
+        version_del_mod_mirando(&entradas, PLAZO_CARPETAS, ej.comprobador_de_carpetas());
     Ok(ModInstalado {
-        version: version_del_mod(&entradas),
+        version,
         inline: entradas.iter().any(|e| id(e).as_deref() == Some(ID_INLINE)),
+        sin_respuesta,
     })
 }
 
-/// La de una carpeta que ya no existe, que no se puede leer o que no contesta a tiempo no cuenta: no se puede
-/// actualizar y «Actualizar» saldría para siempre. Una que no es semver no tapa a las demás; si ninguna lo es, se da
-/// la primera para que salga el error.
-fn version_del_mod(entradas: &[&Value]) -> Option<String> {
-    version_del_mod_mirando(entradas, PLAZO_CARPETAS, Path::is_dir)
-}
-
+/// La versión y las carpetas que no contestaron en `plazo`. La de una carpeta que ya no existe o que no se puede leer
+/// no cuenta: no se puede actualizar y «Actualizar» saldría para siempre; la de una que no contesta tampoco, pero se
+/// dice. Una que no es semver no tapa a las demás; si ninguna lo es, se da la primera para que salga el error.
 fn version_del_mod_mirando(
     entradas: &[&Value],
     plazo: Duration,
     es_carpeta: impl Fn(&Path) -> bool + Clone + Send + 'static,
-) -> Option<String> {
+) -> (Option<String>, Vec<PathBuf>) {
     let del_mod: Vec<&Value> = entradas
         .iter()
         .copied()
         .filter(|e| cadena(e, "id").as_deref() == Some(ID_PLUGIN))
         .collect();
-    let rutas = del_mod
+    let rutas: BTreeSet<PathBuf> = del_mod
         .iter()
-        .filter_map(|e| cadena(e, "projectPath"))
-        .map(PathBuf::from)
+        .filter_map(|e| carpeta_de(e))
+        .map(|(carpeta, _)| carpeta)
         .collect();
-    let estan = carpetas_a_tiempo(rutas, plazo, es_carpeta);
+    // La que no contesta a tiempo no sale en el mapa; la que no existe sale con `false`.
+    let vistas = mirar_a_tiempo(rutas.clone(), plazo, move |r| es_carpeta(r));
+    let sin_respuesta = rutas
+        .into_iter()
+        .filter(|r| !vistas.contains_key(r))
+        .collect();
     let destinos: Vec<(&Value, Destino)> = del_mod
         .into_iter()
-        .map(|e| (e, destino(e, |c| estan.contains(c))))
+        .map(|e| (e, destino(e, |c| vistas.get(c) == Some(&true))))
         .collect();
     let hay_reponibles = destinos
         .iter()
@@ -364,24 +450,13 @@ fn version_del_mod_mirando(
         })
         .filter_map(|(e, _)| cadena(e, "version"))
         .collect();
-    versiones
+    let version = versiones
         .iter()
         .filter(|v| parsear_semver(v).is_some())
         .min_by(|a, b| comparar_versiones(a, b).unwrap_or(Ordering::Equal))
         .or_else(|| versiones.first())
-        .cloned()
-}
-
-/// Cuáles de `rutas` son una carpeta, esperando como mucho `plazo` ([`mirar_a_tiempo`]).
-fn carpetas_a_tiempo(
-    rutas: BTreeSet<PathBuf>,
-    plazo: Duration,
-    es_carpeta: impl Fn(&Path) -> bool + Clone + Send + 'static,
-) -> HashSet<PathBuf> {
-    mirar_a_tiempo(rutas, plazo, move |r| es_carpeta(r))
-        .into_iter()
-        .filter_map(|(ruta, es)| es.then_some(ruta))
-        .collect()
+        .cloned();
+    (version, sin_respuesta)
 }
 
 /// `mirar` sobre todas las `claves` a la vez, esperando como mucho `plazo` por el conjunto: el disco de una carpeta de
@@ -416,7 +491,7 @@ where
 
 /// Versión del Mod instalado desde el marketplace; la copia puesta a mano (`gvterm@inline`) no cuenta aquí.
 pub fn version_instalada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> {
-    Ok(mod_instalado(ej)?.version)
+    Ok(mod_instalado(ej)?.conocido()?.version)
 }
 
 /// La entrada del marketplace `gvterm` en `claude plugin marketplace list --json`, si está añadido.
@@ -1094,7 +1169,8 @@ mod tests {
             mod_instalado(&ej),
             Ok(ModInstalado {
                 version: None,
-                inline: true
+                inline: true,
+                sin_respuesta: Vec::new()
             })
         );
     }
@@ -1137,7 +1213,7 @@ mod tests {
         carpetas: &[(&str, &str)],
         plazo: Duration,
         es_carpeta: impl Fn(&Path) -> bool + Clone + Send + 'static,
-    ) -> Option<String> {
+    ) -> (Option<String>, Vec<PathBuf>) {
         let mut lista = vec![serde_json::json!({"id": ID_PLUGIN, "version": "0.3.0"})];
         lista.extend(carpetas.iter().map(|(ambito, carpeta)| {
             serde_json::json!({"id": ID_PLUGIN, "version": "0.1.0", "scope": ambito, "projectPath": carpeta})
@@ -1158,7 +1234,7 @@ mod tests {
                 true
             },
         );
-        assert_eq!(version, Some("0.1.0".to_string()));
+        assert_eq!(version, (Some("0.1.0".to_string()), vec![]));
         let mut miradas = miradas.lock().unwrap().clone();
         miradas.sort();
         assert_eq!(miradas, [PathBuf::from("/a"), PathBuf::from("/b")]);
@@ -1173,8 +1249,11 @@ mod tests {
                 std::thread::sleep(Duration::from_secs(30));
                 true
             });
-        // No cuenta, como la que no existe.
-        assert_eq!(version, Some("0.3.0".to_string()));
+        // No cuenta, como la que no existe, pero se dice.
+        assert_eq!(
+            version,
+            (Some("0.3.0".to_string()), vec![PathBuf::from("/colgada")])
+        );
         assert!(
             antes.elapsed() < Duration::from_secs(10),
             "{:?}",
@@ -1678,7 +1757,7 @@ mod tests {
         let e = instalar(&ej).resultado.unwrap_err().to_string();
         assert!(e.starts_with(FALLA_EL_DE_USUARIO), "{e}");
         assert_eq!(e.matches("no se pudo").count(), FALLOS_VISIBLES, "{e}");
-        assert!(e.contains("y 1 más"), "{e}");
+        assert!(e.contains("(+1)"), "{e}");
         for c in &carpetas {
             assert!(e.contains(&c.display().to_string()), "{e}");
         }
@@ -1796,7 +1875,7 @@ mod tests {
                 assert_eq!(e.matches(&c.display().to_string()).count(), 1, "{e}");
             }
             assert_eq!(e.matches("no se pudo").count(), FALLOS_VISIBLES, "{e}");
-            assert!(e.contains("y 2 más"), "{e}");
+            assert!(e.contains("(+2)"), "{e}");
         };
         // Reponiendo.
         let ej = sustitucion_con_fallos(entradas.clone(), 5);

@@ -2,9 +2,10 @@
 
 use freya::prelude::*;
 use gvterm_nucleo::acciones::ErrorComando;
+use gvterm_nucleo::plugin::Frase;
 
 use crate::tema::{self, Estado, Paleta};
-use crate::textos::{Idioma, Textos};
+use crate::textos::{Idioma, Textos, rellenar};
 
 /// Un texto de Estado, con su icono, en la tipografía de datos.
 pub fn estado(p: Paleta, estado: Estado, texto: &str) -> Label {
@@ -45,9 +46,28 @@ pub fn aviso_error(
     if error.tipo == "sin_claude" {
         texto = format!("{texto} {}", t.bloque_mod.sin_claude);
     }
-    let detalle = (!error.mensaje.is_empty()).then(|| {
+    let mensaje = error.mensaje_con(&|frase| match frase {
+        Frase::SinRespuesta { carpeta, segundos } => rellenar(
+            t.bloque_mod.sin_respuesta,
+            &[
+                ("carpeta", &carpeta.display().to_string()),
+                ("segundos", &segundos.to_string()),
+            ],
+        ),
+        Frase::SinLeer { carpetas, segundos } => {
+            let mut texto = rellenar(
+                t.bloque_mod.sin_leer,
+                &[("segundos", &segundos.to_string())],
+            );
+            for c in carpetas {
+                texto.push_str(&format!("\n{}", c.display()));
+            }
+            texto
+        }
+    });
+    let detalle = (!mensaje.is_empty()).then(|| {
         label()
-            .text(format!("{}: {}", t.bloque_mod.detalle, error.mensaje))
+            .text(format!("{}: {mensaje}", t.bloque_mod.detalle))
             .font_family(tema::FUENTE_DATOS)
             .font_size(tema::TAM_DATOS)
     });

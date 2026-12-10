@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use freya::prelude::*;
-use gvterm_nucleo::acciones::{self, ErrorComando};
+use gvterm_nucleo::acciones::{self, ErrorComando, LecturaMod};
 use gvterm_nucleo::ejecutor::Ejecutor;
 use gvterm_nucleo::plugin::EstadoMod;
 
@@ -32,27 +32,38 @@ struct Sabido {
     resultado: Option<Result<(), ErrorComando>>,
     /// Carpetas que esa orden se saltó porque no existen.
     omitidas: Vec<PathBuf>,
+    /// Carpetas que no contestaron en la última lectura buena.
+    sin_respuesta: Vec<PathBuf>,
 }
 
 impl Sabido {
     fn leido(&mut self, leido: Result<Lectura, ErrorComando>) {
         match leido {
-            Ok((estado, carpeta)) => {
-                self.estado = Some(estado);
+            Ok((lectura, carpeta)) => {
+                self.estado = Some(lectura.estado);
+                self.sin_respuesta = lectura.sin_respuesta;
                 self.carpeta = carpeta;
                 self.error_lectura = None;
             }
-            Err(error) => self.error_lectura = Some(error),
+            Err(error) => {
+                // Si no se sabe si está instalado, lo leído antes no vale: dejaría un botón «Instalar».
+                if error.tipo == "estado_desconocido" {
+                    self.estado = None;
+                    self.sin_respuesta.clear();
+                    self.carpeta = None;
+                }
+                self.error_lectura = Some(error);
+            }
         }
     }
 }
 
 /// El estado del Mod y el marketplace local que se sustituiría.
-type Lectura = (EstadoMod, Option<String>);
+type Lectura = (LecturaMod, Option<String>);
 
 fn estado_y_carpeta(ejecutor: &dyn Ejecutor) -> Result<Lectura, ErrorComando> {
     Ok((
-        acciones::estado_mod(ejecutor)?,
+        acciones::leer_mod(ejecutor)?,
         acciones::marketplace_local(ejecutor)?,
     ))
 }
@@ -157,6 +168,21 @@ fn titulares(p: Paleta, t: &Textos) -> Rect {
                 .color(p.fondo)
                 .child(titular(t.bloque_mod.titular_destacado)),
         )
+}
+
+/// Un aviso con las carpetas a las que se refiere, una por línea; sin carpetas, nada.
+fn lista_de_carpetas(aviso: &'static str, carpetas: &[PathBuf]) -> Option<Rect> {
+    (!carpetas.is_empty()).then(|| {
+        rect()
+            .width(Size::fill())
+            .spacing(tema::ESP_2)
+            .child(label().text(aviso).line_height(tema::ALTO_LINEA_COMPACTO))
+            .children(
+                carpetas
+                    .iter()
+                    .map(|c| datos(c.display().to_string(), tema::TAM_DATOS)),
+            )
+    })
 }
 
 #[derive(PartialEq)]
@@ -308,22 +334,11 @@ impl Component for BandaMod {
             None => matches!(sabido_ahora.resultado, Some(Ok(())))
                 .then(|| chip(p, Estado::Bien, t.resultado.ok, p.sobre_banda)),
         };
-        let omitidas = (!sabido_ahora.omitidas.is_empty()).then(|| {
-            rect()
-                .width(Size::fill())
-                .spacing(tema::ESP_2)
-                .child(
-                    label()
-                        .text(t.bloque_mod.aviso_omitidas)
-                        .line_height(tema::ALTO_LINEA_COMPACTO),
-                )
-                .children(
-                    sabido_ahora
-                        .omitidas
-                        .iter()
-                        .map(|c| datos(c.display().to_string(), tema::TAM_DATOS)),
-                )
-        });
+        let omitidas = lista_de_carpetas(t.bloque_mod.aviso_omitidas, &sabido_ahora.omitidas);
+        let sin_respuesta = lista_de_carpetas(
+            t.bloque_mod.aviso_sin_respuesta,
+            &sabido_ahora.sin_respuesta,
+        );
         let fallo = match &sabido_ahora.resultado {
             Some(Err(error)) => Some(aviso_error(p, idioma, error, None, p.sobre_banda, None)),
             _ => None,
@@ -349,5 +364,6 @@ impl Component for BandaMod {
             .maybe_child(vivo)
             .maybe_child(fallo)
             .maybe_child(omitidas)
+            .maybe_child(sin_respuesta)
     }
 }

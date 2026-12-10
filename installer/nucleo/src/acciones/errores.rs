@@ -2,13 +2,15 @@
 //! `mensaje` es el texto de `Display` y la interfaz no lo interpreta.
 
 use crate::aplicar::ErrorTema;
-use crate::plugin::ErrorMod;
+use crate::plugin::{ErrorMod, Frase};
 use crate::rutas::ErrorRutas;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ErrorComando {
     pub tipo: String,
     pub mensaje: String,
+    /// El error del Mod del que sale, para decir en otro idioma lo que `mensaje` trae en español.
+    origen: Option<ErrorMod>,
 }
 
 impl ErrorComando {
@@ -16,13 +18,24 @@ impl ErrorComando {
         ErrorComando {
             tipo: tipo.to_string(),
             mensaje: mensaje.into(),
+            origen: None,
+        }
+    }
+
+    /// `mensaje` con las frases de la interfaz ([`ErrorMod::mensaje`]).
+    pub fn mensaje_con(&self, frase: &dyn Fn(Frase) -> String) -> String {
+        match &self.origen {
+            Some(e) => e.mensaje(frase),
+            None => self.mensaje.clone(),
         }
     }
 }
 
 impl From<ErrorMod> for ErrorComando {
     fn from(e: ErrorMod) -> Self {
-        ErrorComando::new(tipo_mod(&e), e.to_string())
+        let mut error = ErrorComando::new(tipo_mod(&e), e.to_string());
+        error.origen = Some(e);
+        error
     }
 }
 
@@ -42,6 +55,7 @@ fn tipo_mod(e: &ErrorMod) -> &'static str {
         ErrorMod::Io(_) | ErrorMod::SinRespuesta { .. } => "io",
         ErrorMod::VersionInvalida(_) => "version_invalida",
         ErrorMod::SinVersionPublicada => "sin_version_publicada",
+        ErrorMod::SinLeer { .. } => "estado_desconocido",
         ErrorMod::SinGit { .. } => "sin_git",
         ErrorMod::Plazo { .. } => "plazo_agotado",
     }

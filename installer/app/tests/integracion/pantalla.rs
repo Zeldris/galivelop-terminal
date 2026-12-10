@@ -1,6 +1,6 @@
 //! La pantalla del Instalador con un `Ejecutor` falso (T25): la cabecera y la banda del Mod.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -23,6 +23,11 @@ struct Falso {
     sin_claude: Mutex<bool>,
     /// `claude plugin list` trae también una instalación de proyecto en esta carpeta, que no existe.
     omitida: Option<&'static str>,
+    /// `claude plugin list` trae también una instalación de proyecto en esta carpeta; si empieza por `/colgada`, no
+    /// contesta al leer el estado.
+    proyecto: Option<&'static str>,
+    /// `proyecto` solo sale después de una orden que cambia el Mod.
+    proyecto_tras_cambiar: bool,
     /// Las órdenes que cambian el Mod fallan.
     falla: bool,
     /// Las lecturas fallan.
@@ -58,6 +63,15 @@ impl Falso {
 struct Compartido(Arc<Falso>);
 
 impl Ejecutor for Compartido {
+    fn comprobador_de_carpetas(&self) -> fn(&Path) -> bool {
+        |c| {
+            if c.starts_with("/colgada") {
+                std::thread::sleep(Duration::from_secs(60));
+            }
+            c.is_dir()
+        }
+    }
+
     fn ejecutar_con_entrada(
         &self,
         programa: &str,
@@ -110,6 +124,14 @@ impl Ejecutor for Compartido {
                 if let Some(carpeta) = falso.omitida {
                     entradas.push(format!(
                         r#"{{"id":"gvterm@gvterm","version":"0.1.0","scope":"project","projectPath":"{carpeta}"}}"#
+                    ));
+                }
+                let cambiado = falso.veces("claude plugin install") > 0;
+                if let Some(carpeta) = falso.proyecto
+                    && (!falso.proyecto_tras_cambiar || cambiado)
+                {
+                    entradas.push(format!(
+                        r#"{{"id":"gvterm@gvterm","version":"0.1.0","scope":"local","projectPath":"{carpeta}"}}"#
                     ));
                 }
                 format!("[{}]", entradas.join(","))
@@ -344,6 +366,113 @@ fn las_carpetas_omitidas_se_ensenan_acabe_bien_o_mal() {
             textos(&prueba)
         );
     }
+}
+
+/// Un proyecto de verdad, con el Mod, cuyo `settings.local.json` es una tubería sin escritor: se ve que está, pero
+/// instalar o actualizar no acaba de leerlo.
+#[cfg(unix)]
+#[test]
+fn la_carpeta_que_no_contesta_se_dice_en_el_idioma_de_la_pantalla() {
+    for (falla, idioma, boton, frase) in [
+        (
+            false,
+            Idioma::En,
+            "UPDATE",
+            "the folder did not answer in 5 s; the Mod was not put back or updated in it",
+        ),
+        // Con otro fallo, la frase va dentro de la lista de fallos.
+        (
+            true,
+            Idioma::En,
+            "UPDATE",
+            "the folder did not answer in 5 s; the Mod was not put back or updated in it",
+        ),
+        (
+            false,
+            Idioma::Es,
+            "ACTUALIZAR",
+            "la carpeta no contestó en 5 s; el Mod no se ha repuesto ni actualizado en ella",
+        ),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(".claude")).unwrap();
+        let hecha = std::process::Command::new("mkfifo")
+            .arg(dir.path().join(".claude").join("settings.local.json"))
+            .status()
+            .unwrap();
+        assert!(hecha.success());
+        let falso = Arc::new(Falso {
+            proyecto: Some(dir.path().display().to_string().leak()),
+            falla,
+            ..Falso::con(Some("0.1.0"))
+        });
+        let mut prueba = abrir(&falso, idioma);
+        pulsar(&mut prueba, boton);
+        let hecho = if idioma == Idioma::Es {
+            "✗ No se pudo"
+        } else {
+            "✗ Failed"
+        };
+        esperar(&mut prueba, hecho);
+        let salen = textos(&prueba);
+        let detalle = salen
+            .iter()
+            .find(|t| t.contains(&dir.path().display().to_string()))
+            .unwrap_or_else(|| panic!("sin la carpeta: {salen:?}"));
+        assert!(detalle.contains(frase), "{detalle}");
+        assert_eq!(detalle.contains("disco lleno"), falla, "{detalle}");
+    }
+}
+
+#[test]
+fn con_otra_instalacion_se_avisa_de_la_carpeta_que_no_contesta() {
+    for (idioma, hecho, aviso) in [
+        (
+            Idioma::Es,
+            "✓ al día",
+            "Estas carpetas no contestaron a tiempo y su versión no cuenta aquí:",
+        ),
+        (
+            Idioma::En,
+            "✓ up to date",
+            "These folders did not answer in time, so their version is not counted here:",
+        ),
+    ] {
+        let falso = Arc::new(Falso {
+            proyecto: Some("/colgada/proyecto"),
+            ..Falso::con(Some("0.2.0"))
+        });
+        let mut prueba = abrir(&falso, idioma);
+        esperar(&mut prueba, hecho);
+        assert!(se_ve(&prueba, aviso), "{:?}", textos(&prueba));
+        assert!(se_ve(&prueba, "/colgada/proyecto"), "{:?}", textos(&prueba));
+    }
+}
+
+#[test]
+fn sin_saber_si_esta_instalado_no_ofrece_instalar_y_deja_reintentar() {
+    // Antes se leyó «sin instalar»: ese botón no puede quedarse.
+    let falso = Arc::new(Falso {
+        proyecto: Some("/colgada/proyecto"),
+        proyecto_tras_cambiar: true,
+        falla: true,
+        ..Falso::con(None)
+    });
+    let mut prueba = abrir(&falso, Idioma::Es);
+    pulsar(&mut prueba, "INSTALAR");
+    esperar(&mut prueba, "✗ No se pudo leer el estado del Mod.");
+    asentar(&mut prueba);
+    assert!(se_ve(&prueba, "No se sabe si el Mod está instalado."));
+    assert!(
+        se_ve(
+            &prueba,
+            "Detalle: estas carpetas no contestaron en 5 s:\n/colgada/proyecto"
+        ),
+        "{:?}",
+        textos(&prueba)
+    );
+    assert!(!se_ve(&prueba, "INSTALAR") && !se_ve(&prueba, "◌ sin instalar"));
+    assert!(!desactivado(&prueba, "REINTENTAR"));
 }
 
 #[test]
