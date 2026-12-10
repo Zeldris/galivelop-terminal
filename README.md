@@ -72,7 +72,7 @@ if the `/config` theme starts with "light", the dark one otherwise.
 - Claude Code with mod support (tested with 2.1.336) in the terminal.
 - `git` on the PATH, for repository data.
 - Optional: `gh` signed in, for CI status.
-- Temperatures: only on Linux with an AMD CPU and GPU (`k10temp` and `amdgpu` sensors). On other machines they do not
+- Temperatures: only on Linux, for an AMD or Intel CPU (`k10temp` or `coretemp` sensors) and an AMD GPU (`amdgpu` or `radeon`). On other machines they do not
   show; everything else works.
 
 ### Install
@@ -211,7 +211,7 @@ por «light», la oscura en cualquier otro caso.
 - Claude Code con soporte de mods (probado con la 2.1.336) en la terminal.
 - `git` en el PATH, para los datos del repositorio.
 - Opcional: `gh` con sesión iniciada, para el estado del CI.
-- Temperaturas: solo en Linux con CPU y GPU AMD (sensores `k10temp` y `amdgpu`). En otros equipos no salen; el resto funciona.
+- Temperaturas: solo en Linux, de CPU AMD o Intel (sensores `k10temp` o `coretemp`) y de GPU AMD (`amdgpu` o `radeon`). En otros equipos no salen; el resto funciona.
 
 ### Instalar
 

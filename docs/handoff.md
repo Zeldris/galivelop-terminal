@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.8` (desde `main` con la 1.0.7 y su bitácora, PR #39 `8a9f1b9`) |
-| **Fase / tarea** | 1.0.8 — Arreglos de la 1.0.7: T47 hecha, revisada (4 medios arreglados, `Findings: 4`; 2 leves a `pending.md`) y fusionada (`b9c5c71`). T41 (P-wttvg0, `grun status --json`) en la 1.1; P-q5gb5r y P-h0qgvs al flujo abiertas; Buzón de gvsd vacío el 2026-12-10 |
+| **Fase / tarea** | 1.0.8: T47 hecha; T48 fusionada (`682c34b`: README en inglés y español, CHANGELOG en inglés, `languages.public.primary` en), falta publicar en GitHub la descripción del repo y las notas de la release 1.0.7, pendientes del sí de la persona |
 | **Último punto estable** | 1.0.7 en `main` (PR #38, `c5bad3c`, fusionado con confirmación de la persona el 2026-12-09 y CI en verde), tag `v1.0.7` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48269785471) |
-| **Siguiente paso** | T48 (lo visible en GitHub, primero en inglés; `roadmap.py show T48`; decidido 1a y 2a): enseñar a la persona la descripción del repo y el texto de las releases antes de publicarlos. Después, cerrar la 1.0.8 con las tres fases. La persona prueba el AppImage de la 1.0.7 en su WSL (T46). Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 y ver en pantalla T9, T18, T23, T24 y el aviso de T47 |
-| **Check** | 1.0.8: check completo en verde al fusionar T47 (`b9c5c71`) y CI en verde en `cc1b2ee`, con `windows.yml` (la prueba de humo contra `claude` se salta en Windows) |
+| **Siguiente paso** | Con el sí de la persona: `gh repo edit --description` y `gh release edit v1.0.7 --notes-file` (borradores en el scratchpad de la sesión `T48-ingles/`; si se han perdido, salen del `CHANGELOG.md` 1.0.7 y de la descripción actual), `roadmap.py done T48` y cerrar la 1.0.8 con las tres fases. Preguntado también si vio algún Tema en pantalla (`themes/README.md` dice que ninguno). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24 y el aviso de T47 |
+| **Check** | 1.0.8: check completo en verde al fusionar T48 (`682c34b`) |
 
 ## Para la próxima publicación
 
