@@ -2,7 +2,7 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
-## 1.0.11 — Fixes for 1.0.10 (in progress)
+## 1.0.11 — Fixes for 1.0.10
 
 - The version goes up to 1.0.11.
 - T52: when installing fails, the failure of the main `user` install is listed first, followed by the project folders that did not answer; every affected folder is named, also those of the failures that are not written out.
