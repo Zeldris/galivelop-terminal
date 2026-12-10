@@ -1514,3 +1514,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) generarlo al empaquetar: ninguna dirección en el repo y nunca desfasado
 - Answer: a
 - Answered: 2026-12-08
+
+## Q-169
+- Refs:
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Qué toca ahora: la 1.1.0 (T27, T28, T41, T44) o la 1.0.13 con lo que salga de tus pruebas?
+- Recommendation: 1.1.0 empezando por T44 (vista Ayuda), salvo que tus pruebas hayan sacado fallos: entonces 1.0.13 primero
