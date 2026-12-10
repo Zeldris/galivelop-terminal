@@ -724,3 +724,78 @@ fn una_carpeta_sin_permiso_no_se_da_por_borrada() {
         )]
     );
 }
+
+/// Una carpeta que no contesta: su `settings.local.json` es una tubería sin escritor y leerlo no acaba nunca.
+#[cfg(unix)]
+fn proyecto_colgado() -> tempfile::TempDir {
+    let dir = proyecto(&[]);
+    std::fs::create_dir_all(dir.path().join(".claude")).unwrap();
+    let tuberia = dir.path().join(".claude").join("settings.local.json");
+    let hecha = std::process::Command::new("mkfifo")
+        .arg(&tuberia)
+        .status()
+        .unwrap();
+    assert!(hecha.success());
+    dir
+}
+
+#[cfg(unix)]
+#[test]
+fn una_carpeta_que_no_contesta_no_detiene_actualizar_ni_instalar() {
+    let (colgada, sana) = (proyecto_colgado(), proyecto(&[]));
+    let (c, s) = (colgada.path(), sana.path());
+    let todas = serde_json::json!([
+        entrada("local", Some(c)),
+        entrada("user", None),
+        entrada("local", Some(s)),
+    ]);
+    let sola = serde_json::json!([entrada("local", Some(c))]);
+    let actualizar = |lista: &serde_json::Value| {
+        let mut ej = Apunta::new(lista);
+        ej.de_github = true;
+        ej
+    };
+    let casos = [
+        (
+            actualizar(&todas),
+            false,
+            vec![
+                en(None, "plugin update gvterm@gvterm --scope user"),
+                en(Some(s), "plugin update gvterm@gvterm --scope local"),
+            ],
+        ),
+        // Sin otra instalación no se lanza un `update` sin ámbito.
+        (actualizar(&sola), false, vec![]),
+        // Con el marketplace ajeno se sustituye igual y el de usuario se instala.
+        (
+            Apunta::new(&sola),
+            true,
+            vec![en(None, "plugin install gvterm@gvterm")],
+        ),
+    ];
+    for (ej, instalar, ordenes) in casos {
+        // En otro hilo: sin plazo, el fallo sería no acabar.
+        let (envia, recibe) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let cambio = if instalar {
+                acciones::instalar_mod(&ej)
+            } else {
+                acciones::actualizar_mod(&ej)
+            };
+            let _ = envia.send((cambio, ej.repuestas()));
+        });
+        let (cambio, repuestas) = recibe
+            .recv_timeout(Duration::from_secs(30))
+            .expect("se quedó colgado en la carpeta que no contesta");
+        assert_eq!(repuestas, ordenes);
+        assert_eq!(cambio.omitidas, Vec::<PathBuf>::new());
+        let e = cambio.resultado.unwrap_err();
+        assert_eq!(e.tipo, "io", "{}", e.mensaje);
+        assert!(
+            e.mensaje
+                .contains(&format!("{}: la carpeta no contestó", c.display())),
+            "{}",
+            e.mensaje
+        );
+    }
+}
