@@ -218,7 +218,7 @@ jobs:
             echo "La release $TAG ya existe: se reemplazan sus paquetes"
           else
             gh release create "$TAG" --draft --prerelease="$pre" --verify-tag --title "$TAG" \
-              --notes "Paquetes del Instalador de Galivelop Terminal. Sin firma; comprueba la descarga con SHA256SUMS."
+              --notes $'Galivelop Terminal Installer packages. Not signed: check your download against SHA256SUMS.\n\nPaquetes del Instalador de Galivelop Terminal. Sin firma; comprueba la descarga con SHA256SUMS.'
           fi
           gh release upload "$TAG" --clobber \
             galivelop-terminal-linux.AppImage galivelop-terminal-linux.deb galivelop-terminal-windows.exe SHA256SUMS

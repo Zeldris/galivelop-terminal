@@ -1,5 +1,6 @@
 {
   "name": "gvterm",
   "owner": { "name": "Galivelop" },
+  "description": "GVTerm (Galivelop Terminal): a Claude Code mod with a status line and a session panel, in Spanish or English",
   "plugins": [{ "name": "gvterm", "source": "./mod" }]
 }
