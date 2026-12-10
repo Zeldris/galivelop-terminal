@@ -151,7 +151,13 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Qué | Estado |
 |---|---|---|
-| T51 | Barrido de `installer/nucleo/src/plugin.rs`, los 4 leves de T49 en `pending.md` (retro de la 1.0.9, P5): `destino()` llamado dos veces por entrada; `ErrorMod::Varios` sin tope ni deduplicación; el error de `marketplace list --json` descartado; una carpeta ilegible contada como inexistente | pendiente |
+| T51 | Barrido de `installer/nucleo/src/plugin.rs`, los 4 leves de T49 en `pending.md` (retro de la 1.0.9, P5): `destino()` llamado dos veces por entrada; `ErrorMod::Varios` sin tope ni deduplicación; el error de `marketplace list --json` descartado; una carpeta ilegible contada como inexistente | hecho (2026-12-10) |
+
+## `1.0.11` — Arreglos de la 1.0.10
+
+| Id | Qué | Estado |
+|---|---|---|
+| T52 | Barrido de los errores de `installer/nucleo/src/plugin.rs`, 4 leves de T51 en `pending.md` (retro de la 1.0.10, P2): el fallo del `install` en `user` va el primero; la carpeta que no contestó va delante en `ErrorMod::Varios`; se nombran todas las carpetas afectadas; test con el Mod ya en `user` y una reposición fallida | pendiente |
 
 ## `1.1` — Barrido del Instalador
 
