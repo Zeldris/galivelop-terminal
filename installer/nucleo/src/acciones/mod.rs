@@ -91,12 +91,22 @@ pub fn marketplace_local(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorComan
     Ok(plugin::marketplace_local(ej)?)
 }
 
-pub fn instalar_mod(ej: &dyn Ejecutor) -> Result<(), ErrorComando> {
-    Ok(plugin::instalar(ej)?)
+/// Cómo acabó instalar o actualizar el Mod, con las carpetas omitidas.
+pub type CambioMod = plugin::Cambio<ErrorComando>;
+
+fn cambio_mod(c: plugin::Cambio) -> CambioMod {
+    plugin::Cambio {
+        omitidas: c.omitidas,
+        resultado: c.resultado.map_err(ErrorComando::from),
+    }
 }
 
-pub fn actualizar_mod(ej: &dyn Ejecutor) -> Result<(), ErrorComando> {
-    Ok(plugin::actualizar(ej)?)
+pub fn instalar_mod(ej: &dyn Ejecutor) -> CambioMod {
+    cambio_mod(plugin::instalar(ej))
+}
+
+pub fn actualizar_mod(ej: &dyn Ejecutor) -> CambioMod {
+    cambio_mod(plugin::actualizar(ej))
 }
 
 /// Emuladores que existen en ese sistema.
@@ -416,8 +426,8 @@ mod tests {
                 }),
             ),
         ]);
-        instalar_mod(&ej).unwrap();
-        let e = actualizar_mod(&ej).unwrap_err();
+        instalar_mod(&ej).resultado.unwrap();
+        let e = actualizar_mod(&ej).resultado.unwrap_err();
         assert_eq!(e.tipo, "orden_fallida");
         assert!(e.mensaje.contains("boom"));
     }

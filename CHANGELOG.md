@@ -2,6 +2,12 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.0.9 — Fixes for 1.0.8
+
+- The version goes up to 1.0.9.
+- T49: installing or updating the Mod lists the project folders it skipped because they no longer exist; the installed version is the oldest among the installations that can be put back; when several commands fail, all of them are shown.
+- T50: memory of the terminal emulators and of the Mod checked in a single indicative run (Konsole: Claude Code 144 MiB without the Mod, 173 MiB with it); Konsole stays.
+
 ## 1.0.8 — Fixes for 1.0.7
 
 - The version goes up to 1.0.8.

@@ -7,3 +7,9 @@
   la versión, `ef4fe47`).
 - **Tras la revisión de un worker**, la sesión mira `git diff --stat` y el informe del revisor, no el diff entero (retro
   de la 1.0.1, O2).
+- **Antes de lanzar una revisión en segundo plano**, la bitácora dice «revisión en marcha» y de qué rango; la sesión que
+  lo lea tras un `/clear` espera su aviso y solo la relanza si no llega (retro de la 1.0.9, P1: T49 se revisó dos veces,
+  ~1,7 M en Opus).
+- **Modelo del revisor: Sonnet**, también para un script que llama un gancho; Opus solo si el diff toca `.githooks/`,
+  `.claude/gw/scripts/` o algo de seguridad (retro de la 1.0.9, P3). La regla de Opus de `AGENTS.md` para «ganchos,
+  guardas, seguridad» es de los **arreglos**.

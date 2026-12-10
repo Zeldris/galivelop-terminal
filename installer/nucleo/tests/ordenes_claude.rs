@@ -74,7 +74,7 @@ fn sin_git_da_un_resumen_y_el_detalle_recortado() {
         // `git --version` no arranca.
         None,
     ]);
-    let e = acciones::instalar_mod(&ej).unwrap_err();
+    let e = acciones::instalar_mod(&ej).resultado.unwrap_err();
     assert_eq!(e.tipo, "sin_git", "{}", e.mensaje);
     assert!(e.mensaje.contains("no encuentra git"), "{}", e.mensaje);
     assert!(e.mensaje.chars().count() < 320, "{}", e.mensaje);
@@ -88,7 +88,7 @@ fn sin_git_tambien_si_el_aviso_va_a_la_salida_estandar() {
         salida(1, "Error: spawn git ENOENT", "aviso: algo más"),
         None,
     ]);
-    let e = acciones::instalar_mod(&ej).unwrap_err();
+    let e = acciones::instalar_mod(&ej).resultado.unwrap_err();
     assert_eq!(e.tipo, "sin_git", "{}", e.mensaje);
 }
 
@@ -100,7 +100,7 @@ fn con_git_instalado_un_enoent_es_otra_orden_fallida() {
         salida(1, "", "Error: spawn git ENOENT"),
         salida(0, "git version 2.44.0", ""),
     ]);
-    let e = acciones::instalar_mod(&ej).unwrap_err();
+    let e = acciones::instalar_mod(&ej).resultado.unwrap_err();
     assert_eq!(e.tipo, "orden_fallida", "{}", e.mensaje);
     assert!(e.mensaje.contains("spawn git ENOENT"), "{}", e.mensaje);
 }
@@ -142,7 +142,7 @@ fn otra_orden_fallida_tambien_recorta_su_detalle() {
         salida(0, "[]", ""),
         salida(1, "", &larga),
     ]);
-    let e = acciones::actualizar_mod(&ej).unwrap_err();
+    let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
     assert_eq!(e.tipo, "orden_fallida");
     assert!(e.mensaje.contains("repository not found"), "{}", e.mensaje);
     assert!(e.mensaje.chars().count() < 320, "{}", e.mensaje);
@@ -159,7 +159,7 @@ fn una_orden_claude_colgada_da_plazo_agotado() {
         salida(0, "[]", ""),
         None,
     ]);
-    let e = acciones::actualizar_mod(&ej).unwrap_err();
+    let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
     assert_eq!(e.tipo, "plazo_agotado");
     assert_eq!(
         e.mensaje,
@@ -251,7 +251,7 @@ struct Apunta {
     lista: String,
     /// El marketplace es ya el de GitHub; si no, uno de carpeta, que se sustituye.
     de_github: bool,
-    falla: Option<(&'static str, Option<PathBuf>)>,
+    falla: Vec<(&'static str, Option<PathBuf>)>,
     ordenes: RefCell<Vec<(Option<PathBuf>, String)>>,
 }
 
@@ -260,7 +260,7 @@ impl Apunta {
         Apunta {
             lista: lista.to_string(),
             de_github: false,
-            falla: None,
+            falla: Vec::new(),
             ordenes: RefCell::default(),
         }
     }
@@ -276,9 +276,10 @@ impl Apunta {
         self.ordenes
             .borrow_mut()
             .push((carpeta.clone(), orden.clone()));
-        if let Some((comienzo, donde)) = &self.falla
-            && orden.starts_with(comienzo)
-            && *donde == carpeta
+        if self
+            .falla
+            .iter()
+            .any(|(comienzo, donde)| orden.starts_with(comienzo) && *donde == carpeta)
         {
             return salida(1, "", "fallo de prueba");
         }
@@ -382,7 +383,7 @@ fn sustituir_el_marketplace_repone_cada_instalacion_en_su_ambito() {
         entrada("local", Some(b)),
         entrada("managed", None),
     ]));
-    acciones::actualizar_mod(&ej).unwrap();
+    acciones::actualizar_mod(&ej).resultado.unwrap();
     assert_eq!(
         ej.repuestas(),
         [
@@ -401,7 +402,7 @@ fn instalar_pone_el_de_usuario_si_solo_estaba_en_un_proyecto() {
     let uno = proyecto(&[("settings.json", false)]);
     let a = uno.path();
     let ej = Apunta::new(&serde_json::json!([entrada("project", Some(a))]));
-    acciones::instalar_mod(&ej).unwrap();
+    acciones::instalar_mod(&ej).resultado.unwrap();
     assert_eq!(
         ej.repuestas(),
         [
@@ -420,8 +421,8 @@ fn si_falla_una_reinstalacion_se_reponen_las_demas_y_se_da_su_error() {
         entrada("project", Some(a)),
         entrada("user", None),
     ]));
-    ej.falla = Some(("plugin install", Some(a.to_path_buf())));
-    let e = acciones::actualizar_mod(&ej).unwrap_err();
+    ej.falla = vec![("plugin install", Some(a.to_path_buf()))];
+    let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
     assert!(e.mensaje.contains("fallo de prueba"), "{}", e.mensaje);
     assert!(e.mensaje.contains("--scope project"), "{}", e.mensaje);
     let donde = format!("(en {})", a.display());
@@ -443,8 +444,8 @@ fn si_falla_el_add_se_reponen_todas_las_instalaciones() {
         entrada("user", None),
         entrada("local", Some(a)),
     ]));
-    ej.falla = Some(("plugin marketplace add Zeldris", None));
-    let e = acciones::actualizar_mod(&ej).unwrap_err();
+    ej.falla = vec![("plugin marketplace add Zeldris", None)];
+    let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
     assert!(e.mensaje.contains("fallo de prueba"), "{}", e.mensaje);
     assert_eq!(
         ej.repuestas(),
@@ -486,7 +487,7 @@ fn el_local_desactivado_se_lee_en_la_raiz_de_git() {
         entrada("local", Some(arbol.path())),
         entrada("project", Some(&sub)),
     ]));
-    acciones::actualizar_mod(&ej).unwrap();
+    acciones::actualizar_mod(&ej).resultado.unwrap();
     let w = arbol.path();
     assert_eq!(
         ej.repuestas(),
@@ -510,8 +511,8 @@ fn actualizar_actualiza_cada_instalacion_en_su_ambito() {
         entrada("project", Some(&a.join("ya-no-esta"))),
     ]));
     ej.de_github = true;
-    ej.falla = Some(("plugin update", Some(a.to_path_buf())));
-    let e = acciones::actualizar_mod(&ej).unwrap_err();
+    ej.falla = vec![("plugin update", Some(a.to_path_buf()))];
+    let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
     let donde = format!("--scope local (en {})", a.display());
     assert!(e.mensaje.contains(&donde), "{}", e.mensaje);
     assert_eq!(
@@ -521,4 +522,94 @@ fn actualizar_actualiza_cada_instalacion_en_su_ambito() {
             en(None, "plugin update gvterm@gvterm --scope user"),
         ]
     );
+}
+
+#[test]
+fn las_carpetas_que_no_existen_se_devuelven_acabe_bien_o_mal() {
+    let uno = proyecto(&[]);
+    let a = uno.path();
+    let (borrada, otra) = (a.join("ya-no-esta"), a.join("sin-montar"));
+    let lista = serde_json::json!([
+        entrada("user", None),
+        entrada("project", Some(&borrada)),
+        entrada("local", Some(&borrada)),
+        entrada("local", Some(&otra)),
+        entrada("managed", None),
+    ]);
+    let omitidas = vec![borrada.clone(), otra.clone()];
+    // Sustituyendo el marketplace de carpeta y actualizando el de GitHub; con éxito y con fallo.
+    for (de_github, orden) in [(false, "plugin install"), (true, "plugin update ")] {
+        for falla in [false, true] {
+            let mut ej = Apunta::new(&lista);
+            ej.de_github = de_github;
+            if falla {
+                ej.falla = vec![(orden, None)];
+            }
+            let cambio = acciones::actualizar_mod(&ej);
+            assert_eq!(cambio.omitidas, omitidas, "{de_github} {falla}");
+            assert_eq!(cambio.resultado.is_err(), falla, "{de_github} {falla}");
+        }
+    }
+    let cambio = acciones::instalar_mod(&Apunta::new(&lista));
+    assert_eq!(cambio.omitidas, omitidas);
+    cambio.resultado.unwrap();
+}
+
+#[test]
+fn con_varias_ordenes_fallidas_se_ensenan_todas() {
+    let uno = proyecto(&[]);
+    let a = uno.path();
+    let lista = serde_json::json!([entrada("local", Some(a)), entrada("user", None)]);
+    let donde = format!("--scope local (en {})", a.display());
+    // Al actualizar y al reponer.
+    for (de_github, orden) in [(true, "plugin update "), (false, "plugin install")] {
+        let mut ej = Apunta::new(&lista);
+        ej.de_github = de_github;
+        ej.falla = vec![(orden, Some(a.to_path_buf())), (orden, None)];
+        let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
+        assert_eq!(e.tipo, "orden_fallida", "{}", e.mensaje);
+        assert_eq!(
+            e.mensaje.matches("fallo de prueba").count(),
+            2,
+            "{}",
+            e.mensaje
+        );
+        assert!(e.mensaje.contains(&donde), "{}", e.mensaje);
+    }
+    // Si falla el `add` y luego la reposición, salen los dos con el del `add` delante.
+    let mut ej = Apunta::new(&lista);
+    ej.falla = vec![
+        ("plugin marketplace add Zeldris", None),
+        ("plugin install", None),
+    ];
+    let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
+    assert!(
+        e.mensaje
+            .starts_with("la orden `claude plugin marketplace add"),
+        "{}",
+        e.mensaje
+    );
+    assert!(
+        e.mensaje.contains("`claude plugin install gvterm@gvterm`"),
+        "{}",
+        e.mensaje
+    );
+}
+
+#[test]
+fn el_tipo_de_varios_fallos_es_el_del_primero() {
+    let ej = Falso::new(vec![
+        salida(0, MARKETPLACE_ANADIDO, ""),
+        salida(
+            0,
+            r#"[{"id":"gvterm@gvterm","scope":"user"},{"id":"gvterm@gvterm","scope":"user"}]"#,
+            "",
+        ),
+        None,
+        salida(1, "", "otro fallo"),
+    ]);
+    // `actualizar` mira el marketplace una vez antes de listar.
+    let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
+    assert_eq!(e.tipo, "plazo_agotado", "{}", e.mensaje);
+    assert!(e.mensaje.contains("otro fallo"), "{}", e.mensaje);
 }

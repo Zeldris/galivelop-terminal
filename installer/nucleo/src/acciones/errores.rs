@@ -22,17 +22,22 @@ impl ErrorComando {
 
 impl From<ErrorMod> for ErrorComando {
     fn from(e: ErrorMod) -> Self {
-        let tipo = match &e {
-            ErrorMod::SinClaude { .. } => "sin_claude",
-            ErrorMod::Orden { .. } => "orden_fallida",
-            ErrorMod::Json { .. } => "json_invalido",
-            ErrorMod::Io(_) => "io",
-            ErrorMod::VersionInvalida(_) => "version_invalida",
-            ErrorMod::SinVersionPublicada => "sin_version_publicada",
-            ErrorMod::SinGit { .. } => "sin_git",
-            ErrorMod::Plazo { .. } => "plazo_agotado",
-        };
-        ErrorComando::new(tipo, e.to_string())
+        ErrorComando::new(tipo_mod(&e), e.to_string())
+    }
+}
+
+/// El `tipo` de [`ErrorMod::Varios`] es el del primer fallo.
+fn tipo_mod(e: &ErrorMod) -> &'static str {
+    match e {
+        ErrorMod::Varios(fallos) => fallos.first().map_or("desconocido", tipo_mod),
+        ErrorMod::SinClaude { .. } => "sin_claude",
+        ErrorMod::Orden { .. } => "orden_fallida",
+        ErrorMod::Json { .. } => "json_invalido",
+        ErrorMod::Io(_) => "io",
+        ErrorMod::VersionInvalida(_) => "version_invalida",
+        ErrorMod::SinVersionPublicada => "sin_version_publicada",
+        ErrorMod::SinGit { .. } => "sin_git",
+        ErrorMod::Plazo { .. } => "plazo_agotado",
     }
 }
 

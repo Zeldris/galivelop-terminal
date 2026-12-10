@@ -86,6 +86,7 @@ grupo!(
         puesto_a_mano,
         con_actualizacion,
         aviso_carpeta,
+        aviso_omitidas,
         detalle,
         sin_claude,
     }
@@ -278,6 +279,7 @@ pub const ES: Textos = Textos {
         puesto_a_mano: "Puesto a mano en ~/.claude/mods/gvterm: no hace falta instalarlo.",
         con_actualizacion: "Hay una versión nueva.",
         aviso_carpeta: "El Mod viene de {ruta}. Si pulsas {accion}, pasa a venir de GitHub.",
+        aviso_omitidas: "El Mod no se ha repuesto ni actualizado en estas carpetas porque no existen (borradas o sin montar):",
         detalle: "Detalle",
         sin_claude: "Instala Claude Code, abre una terminal nueva y pulsa Reintentar.",
     },
@@ -374,6 +376,7 @@ pub const EN: Textos = Textos {
         puesto_a_mano: "Added by hand in ~/.claude/mods/gvterm: no need to install it.",
         con_actualizacion: "A new version is available.",
         aviso_carpeta: "The Mod comes from {ruta}. If you press {accion}, it will come from GitHub instead.",
+        aviso_omitidas: "The Mod was not put back or updated in these folders because they do not exist (deleted or not mounted):",
         detalle: "Detail",
         sin_claude: "Install Claude Code, open a new terminal and press Retry.",
     },

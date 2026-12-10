@@ -49,10 +49,7 @@ las crea una vez; desde entonces son del proyecto.
 
 - Revisión de fase 1: vale un `gw-reviewer` (Sonnet); ya no paga dos veces (1.0.2: un solo registro, 23 llamadas,
   1,39 M). La regla de la 0.3.0 (P2) que lo prohibía se retiró en la 1.0.2 (Q-145).
-- Modelo del revisor: Sonnet también cuando el diff toca un script que llama un gancho (`check_changelog.py` desde el
-  `pre-push`); la regla de Opus para «ganchos, guardas, seguridad» de `AGENTS.md` es para los **arreglos**. Opus revisa
-  solo si el diff toca `.githooks/`, `.claude/gw/scripts/` o algo de seguridad. En la 1.0.6 el revisor en Opus costó
-  ~0,95 M con su `/code-review` anidado (gw-opt-tokens de la 1.0.6, P2).
+- Modelo del revisor y revisión en segundo plano: en `.claude/gw/gw-orchestrate-dealer.md`.
 - Diff ya revisado por `gw-reviewer`: la sesión principal lee solo `git diff --stat` y el informe, no el diff
   (releer `register.tsx` y `ejecutor.rs` arrastró ~165k en la 1.0.1; retro de la 1.0.1, O2).
 - Revisor sin revisión anidada: el encargo al `gw-reviewer` dice «revisa tú el diff en este contexto; no lances otro

@@ -1,5 +1,7 @@
 //! La banda índigo del Mod: versión instalada y publicada, la acción que toca y cómo fue (T7, Q-58 y Q-70).
 
+use std::path::PathBuf;
+
 use freya::prelude::*;
 use gvterm_nucleo::acciones::{self, ErrorComando};
 use gvterm_nucleo::ejecutor::Ejecutor;
@@ -28,6 +30,8 @@ struct Sabido {
     error_lectura: Option<ErrorComando>,
     /// Cómo acabó la última orden de instalar o actualizar.
     resultado: Option<Result<(), ErrorComando>>,
+    /// Carpetas que esa orden se saltó porque no existen.
+    omitidas: Vec<PathBuf>,
 }
 
 impl Sabido {
@@ -67,7 +71,11 @@ fn cambiar(entorno: &Entorno, ocupado: Ocupado<Orden>, mut sabido: State<Sabido>
     if ocupado.en_curso().is_some() {
         return;
     }
-    sabido.write().resultado = None;
+    {
+        let mut sabido = sabido.write();
+        sabido.resultado = None;
+        sabido.omitidas.clear();
+    }
     let ejecutor = entorno.ejecutor.clone();
     ocupado.lanzar(
         cual,
@@ -81,7 +89,8 @@ fn cambiar(entorno: &Entorno, ocupado: Ocupado<Orden>, mut sabido: State<Sabido>
         },
         move |(hecho, leido)| {
             let mut sabido = sabido.write();
-            sabido.resultado = Some(hecho);
+            sabido.resultado = Some(hecho.resultado);
+            sabido.omitidas = hecho.omitidas;
             sabido.leido(leido);
         },
     );
@@ -299,6 +308,22 @@ impl Component for BandaMod {
             None => matches!(sabido_ahora.resultado, Some(Ok(())))
                 .then(|| chip(p, Estado::Bien, t.resultado.ok, p.sobre_banda)),
         };
+        let omitidas = (!sabido_ahora.omitidas.is_empty()).then(|| {
+            rect()
+                .width(Size::fill())
+                .spacing(tema::ESP_2)
+                .child(
+                    label()
+                        .text(t.bloque_mod.aviso_omitidas)
+                        .line_height(tema::ALTO_LINEA_COMPACTO),
+                )
+                .children(
+                    sabido_ahora
+                        .omitidas
+                        .iter()
+                        .map(|c| datos(c.display().to_string(), tema::TAM_DATOS)),
+                )
+        });
         let fallo = match &sabido_ahora.resultado {
             Some(Err(error)) => Some(aviso_error(p, idioma, error, None, p.sobre_banda, None)),
             _ => None,
@@ -323,5 +348,6 @@ impl Component for BandaMod {
             .maybe_child(aviso)
             .maybe_child(vivo)
             .maybe_child(fallo)
+            .maybe_child(omitidas)
     }
 }
