@@ -467,9 +467,21 @@ fn una_carpeta_que_no_se_puede_reponer_no_impide_instalar_el_de_usuario() {
         );
         assert_eq!(cambio.omitidas, Vec::<PathBuf>::new());
         let e = cambio.resultado.unwrap_err();
-        // El de la carpeta va delante y da el tipo.
-        assert_eq!(e.tipo, "io", "{}", e.mensaje);
-        let primera = e.mensaje.lines().next().unwrap();
+        // El de `user`, si falla, va delante y da el tipo; si no, el de la carpeta.
+        let mut lineas = e.mensaje.lines();
+        if falla_usuario {
+            assert_eq!(e.tipo, "orden_fallida", "{}", e.mensaje);
+            let usuario = lineas.next().unwrap();
+            assert!(
+                usuario.contains("`claude plugin install gvterm@gvterm`"),
+                "{}",
+                e.mensaje
+            );
+            assert!(usuario.contains("fallo de prueba"), "{}", e.mensaje);
+        } else {
+            assert_eq!(e.tipo, "io", "{}", e.mensaje);
+        }
+        let primera = lineas.next().unwrap();
         assert!(primera.contains(&donde), "{}", e.mensaje);
         assert!(primera.contains("no es una carpeta"), "{}", e.mensaje);
         assert_eq!(
@@ -680,11 +692,16 @@ fn con_muchos_fallos_el_mensaje_tiene_tope_y_dice_cuantos_faltan() {
         "{}",
         e.mensaje
     );
-    assert!(e.mensaje.ends_with("\ny 17 más"), "{}", e.mensaje);
+    assert!(e.mensaje.contains("\ny 17 más:\n"), "{}", e.mensaje);
     // Las 20 se intentan, aunque solo se escriban tres.
     assert_eq!(ej.repuestas().len(), 20);
-    let una = e.mensaje.lines().next().unwrap().chars().count();
-    assert!(e.mensaje.chars().count() < 4 * una, "{}", e.mensaje);
+    // Tres mensajes, la cuenta y una línea por cada carpeta sin mensaje.
+    assert_eq!(e.mensaje.lines().count(), 3 + 1 + 17, "{}", e.mensaje);
+    for c in &carpetas {
+        let c = c.display().to_string();
+        let nombrada = |l: &str| l == c || l.contains(&format!("(en {c})"));
+        assert!(e.mensaje.lines().any(nombrada), "{c}: {}", e.mensaje);
+    }
 }
 
 #[test]
