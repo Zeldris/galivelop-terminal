@@ -2,7 +2,7 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
-## 1.0.12 — Fixes for 1.0.11 (in progress)
+## 1.0.12 — Fixes for 1.0.11
 
 - The version goes up to 1.0.12.
 - T53: with the interface in English, the message about a project folder that does not answer is in English too, and the count of failures that are not written out is `(+N)`; a folder that does not answer when the status is read is reported, and if there is no other installation the status is unknown instead of "not installed"; the folder of a failure is also named when it only appears as part of another path.
