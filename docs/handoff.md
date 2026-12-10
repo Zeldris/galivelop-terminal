@@ -9,7 +9,7 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.9` (desde `main` con la 1.0.8, PR #40 `a2a5aa4`) |
-| **Fase / tarea** | 1.0.9 abierta: T49 sin empezar. Imagen social del repo subida por la persona (comprobado con `gh api`, 2026-12-10) |
+| **Fase / tarea** | 1.0.9 abierta: T49 en curso ([spec](tasks/T49.md)), repartida a `gw-worker`. Presupuesto de compactaciones: 0. Imagen social del repo subida por la persona (comprobado con `gh api`, 2026-12-10) |
 | **Último punto estable** | 1.0.8 en `main` (PR #40, `a2a5aa4`, fusionado con confirmación de la persona el 2026-12-10 y CI en verde), tag `v1.0.8` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48514580620) |
 | **Siguiente paso** | T49. Preguntado si vio algún Tema en pantalla (`themes/README.md` dice que ninguno), sin respuesta. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24 y el aviso de T47 |
 | **Check** | 1.0.8: CI del PR #40 en verde (`check` y `windows`) sobre `d8233f5` |
