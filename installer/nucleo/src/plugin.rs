@@ -6,9 +6,11 @@
 use crate::ejecutor::{Ejecutor, ErrorEjecutar, Salida};
 use serde_json::Value;
 use std::cmp::Ordering;
+use std::collections::{BTreeSet, HashSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 pub const FUENTE_MARKETPLACE: &str = "Zeldris/galivelop-terminal";
 pub const MARKETPLACE: &str = "gvterm";
@@ -62,6 +64,11 @@ pub struct Cambio<E = ErrorMod> {
 pub const PLAZO_LECTURA: Duration = Duration::from_secs(60);
 /// Plazo de las que instalan, actualizan o añaden el marketplace: clonan con `git`.
 pub const PLAZO_CAMBIO: Duration = Duration::from_secs(300);
+
+/// Plazo para mirar en disco las carpetas de los proyectos al leer el estado.
+const PLAZO_CARPETAS: Duration = Duration::from_secs(5);
+/// Los fallos de [`ErrorMod::Varios`] que se escriben; del resto, solo cuántos son.
+const FALLOS_VISIBLES: usize = 3;
 
 /// Lo que cabe del detalle de una orden fallida: la salida de `claude` puede traer líneas enteras de `git` (H1).
 const DETALLE_LINEAS: usize = 3;
@@ -145,8 +152,17 @@ impl fmt::Display for ErrorMod {
                 write!(f, "el marketplace no publica la versión del Mod")
             }
             ErrorMod::Varios(fallos) => {
-                let lineas: Vec<String> = fallos.iter().map(ToString::to_string).collect();
-                write!(f, "{}", lineas.join("\n"))
+                let lineas: Vec<String> = fallos
+                    .iter()
+                    .take(FALLOS_VISIBLES)
+                    .map(ToString::to_string)
+                    .collect();
+                write!(f, "{}", lineas.join("\n"))?;
+                let resto = fallos.len().saturating_sub(FALLOS_VISIBLES);
+                if resto > 0 {
+                    write!(f, "\ny {resto} más")?;
+                }
+                Ok(())
             }
         }
     }
@@ -183,6 +199,8 @@ fn claude_en(
     let s = s
         .map_err(|e| match e {
             ErrorEjecutar::NoEncontrado { path, .. } => ErrorMod::SinClaude { path },
+            // Lo que no arranca en una carpeta (un archivo, sin permiso) la nombra.
+            ErrorEjecutar::Io(d) if carpeta.is_some() => ErrorMod::Io(format!("{}: {d}", orden())),
             ErrorEjecutar::Io(d) => ErrorMod::Io(d),
         })?
         .ok_or_else(|| ErrorMod::Plazo {
@@ -251,22 +269,44 @@ pub fn mod_instalado(ej: &dyn Ejecutor) -> Result<ModInstalado, ErrorMod> {
     })
 }
 
-/// La de una carpeta que ya no existe no cuenta: no se puede actualizar y «Actualizar» saldría para siempre. Una que
-/// no es semver no tapa a las demás; si ninguna lo es, se da la primera para que salga el error.
+/// La de una carpeta que ya no existe, que no se puede leer o que no contesta a tiempo no cuenta: no se puede
+/// actualizar y «Actualizar» saldría para siempre. Una que no es semver no tapa a las demás; si ninguna lo es, se da
+/// la primera para que salga el error.
 fn version_del_mod(entradas: &[&Value]) -> Option<String> {
-    let del_mod = || {
-        entradas
-            .iter()
-            .filter(|e| cadena(e, "id").as_deref() == Some(ID_PLUGIN))
-    };
-    let hay_reponibles = del_mod().any(|e| matches!(destino(e), Destino::Reponible(..)));
-    let versiones: Vec<String> = del_mod()
-        .filter(|e| match destino(e) {
+    version_del_mod_mirando(entradas, PLAZO_CARPETAS, Path::is_dir)
+}
+
+fn version_del_mod_mirando(
+    entradas: &[&Value],
+    plazo: Duration,
+    es_carpeta: impl Fn(&Path) -> bool + Clone + Send + 'static,
+) -> Option<String> {
+    let del_mod: Vec<&Value> = entradas
+        .iter()
+        .copied()
+        .filter(|e| cadena(e, "id").as_deref() == Some(ID_PLUGIN))
+        .collect();
+    let rutas = del_mod
+        .iter()
+        .filter_map(|e| cadena(e, "projectPath"))
+        .map(PathBuf::from)
+        .collect();
+    let estan = carpetas_a_tiempo(rutas, plazo, es_carpeta);
+    let destinos: Vec<(&Value, Destino)> = del_mod
+        .into_iter()
+        .map(|e| (e, destino(e, |c| estan.contains(c))))
+        .collect();
+    let hay_reponibles = destinos
+        .iter()
+        .any(|(_, d)| matches!(d, Destino::Reponible(..)));
+    let versiones: Vec<String> = destinos
+        .iter()
+        .filter(|(_, d)| match d {
             Destino::Reponible(..) => true,
             Destino::Ajena => !hay_reponibles,
             Destino::SinCarpeta(_) => false,
         })
-        .filter_map(|e| cadena(e, "version"))
+        .filter_map(|(e, _)| cadena(e, "version"))
         .collect();
     versiones
         .iter()
@@ -274,6 +314,33 @@ fn version_del_mod(entradas: &[&Value]) -> Option<String> {
         .min_by(|a, b| comparar_versiones(a, b).unwrap_or(Ordering::Equal))
         .or_else(|| versiones.first())
         .cloned()
+}
+
+/// Cuáles de `rutas` son una carpeta, mirando todas a la vez y esperando como mucho `plazo` por el conjunto: el
+/// `stat` de una de red sin servidor no tiene plazo. El hilo de la que no contesta se deja atrás.
+fn carpetas_a_tiempo(
+    rutas: BTreeSet<PathBuf>,
+    plazo: Duration,
+    es_carpeta: impl Fn(&Path) -> bool + Clone + Send + 'static,
+) -> HashSet<PathBuf> {
+    let (envia, recibe) = mpsc::channel();
+    for ruta in rutas {
+        let (envia, es_carpeta) = (envia.clone(), es_carpeta.clone());
+        std::thread::spawn(move || {
+            if es_carpeta(&ruta) {
+                // Pasado el plazo ya no escucha nadie.
+                let _ = envia.send(ruta);
+            }
+        });
+    }
+    drop(envia);
+    let limite = Instant::now() + plazo;
+    std::iter::from_fn(|| {
+        recibe
+            .recv_timeout(limite.saturating_duration_since(Instant::now()))
+            .ok()
+    })
+    .collect()
 }
 
 /// Versión del Mod instalado desde el marketplace; la copia puesta a mano (`gvterm@inline`) no cuenta aquí.
@@ -393,7 +460,12 @@ fn sustituir(
     if let Err(e) = cambiar() {
         // Mejor esfuerzo: se vuelve a poner la fuente de antes y el Mod.
         let mut fallos = vec![e];
-        if marketplace_anadido(ej).ok().flatten().is_none()
+        // Sin poder mirarlo se repone igual, y su error se enseña con los demás.
+        let anadido = marketplace_anadido(ej).unwrap_or_else(|otro| {
+            fallos.push(otro);
+            None
+        });
+        if anadido.is_none()
             && let Some(fuente) = fuente_de(entrada)
         {
             match claude(ej, &["plugin", "marketplace", "add", &fuente], PLAZO_CAMBIO) {
@@ -434,7 +506,7 @@ enum Destino {
     Ajena,
 }
 
-fn destino(e: &Value) -> Destino {
+fn destino(e: &Value, hay_carpeta: impl FnOnce(&Path) -> bool) -> Destino {
     let ambito = match cadena(e, "scope").as_deref() {
         None | Some("user") => return Destino::Reponible("user", None),
         Some("project") => "project",
@@ -442,7 +514,7 @@ fn destino(e: &Value) -> Destino {
         Some(_) => return Destino::Ajena,
     };
     match cadena(e, "projectPath").map(PathBuf::from) {
-        Some(c) if c.is_dir() => Destino::Reponible(ambito, Some(c)),
+        Some(c) if hay_carpeta(&c) => Destino::Reponible(ambito, Some(c)),
         otra => Destino::SinCarpeta(otra),
     }
 }
@@ -460,7 +532,8 @@ fn instalaciones_del_mod(
         .flatten()
         .filter(|e| cadena(e, "id").as_deref() == Some(ID_PLUGIN))
     {
-        match destino(e) {
+        // Solo se omite la que no existe. En la que está y no sirve (sin permiso, un archivo) la orden falla y se ve.
+        match destino(e, |c| c.try_exists().unwrap_or(true)) {
             Destino::Reponible(ambito, carpeta) => {
                 let activo = match &carpeta {
                     Some(c) => !desactivado_en(c, ambito),
@@ -899,6 +972,56 @@ mod tests {
             EstadoMod::SinInstalar {
                 publicada: Some("0.1.0".into())
             }
+        );
+    }
+
+    /// Una instalación `user` en la 0.3.0 y las de estas carpetas en la 0.1.0.
+    fn leer_con_carpetas(
+        carpetas: &[(&str, &str)],
+        plazo: Duration,
+        es_carpeta: impl Fn(&Path) -> bool + Clone + Send + 'static,
+    ) -> Option<String> {
+        let mut lista = vec![serde_json::json!({"id": ID_PLUGIN, "version": "0.3.0"})];
+        lista.extend(carpetas.iter().map(|(ambito, carpeta)| {
+            serde_json::json!({"id": ID_PLUGIN, "version": "0.1.0", "scope": ambito, "projectPath": carpeta})
+        }));
+        let entradas: Vec<&Value> = lista.iter().collect();
+        version_del_mod_mirando(&entradas, plazo, es_carpeta)
+    }
+
+    #[test]
+    fn cada_carpeta_se_mira_una_sola_vez() {
+        let miradas = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let apunta = miradas.clone();
+        let version = leer_con_carpetas(
+            &[("project", "/a"), ("local", "/a"), ("local", "/b")],
+            PLAZO_CARPETAS,
+            move |c| {
+                apunta.lock().unwrap().push(c.to_path_buf());
+                true
+            },
+        );
+        assert_eq!(version, Some("0.1.0".to_string()));
+        let mut miradas = miradas.lock().unwrap().clone();
+        miradas.sort();
+        assert_eq!(miradas, [PathBuf::from("/a"), PathBuf::from("/b")]);
+    }
+
+    /// Una carpeta de red sin servidor: su `stat` no vuelve.
+    #[test]
+    fn una_carpeta_que_no_contesta_no_deja_la_lectura_esperando() {
+        let antes = Instant::now();
+        let version =
+            leer_con_carpetas(&[("local", "/colgada")], Duration::from_millis(200), |_| {
+                std::thread::sleep(Duration::from_secs(30));
+                true
+            });
+        // No cuenta, como la que no existe.
+        assert_eq!(version, Some("0.3.0".to_string()));
+        assert!(
+            antes.elapsed() < Duration::from_secs(10),
+            "{:?}",
+            antes.elapsed()
         );
     }
 

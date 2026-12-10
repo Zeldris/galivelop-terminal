@@ -252,6 +252,8 @@ struct Apunta {
     /// El marketplace es ya el de GitHub; si no, uno de carpeta, que se sustituye.
     de_github: bool,
     falla: Vec<(&'static str, Option<PathBuf>)>,
+    /// Carpeta en la que no arranca ninguna orden.
+    no_arranca: Option<PathBuf>,
     ordenes: RefCell<Vec<(Option<PathBuf>, String)>>,
 }
 
@@ -261,6 +263,7 @@ impl Apunta {
             lista: lista.to_string(),
             de_github: false,
             falla: Vec::new(),
+            no_arranca: None,
             ordenes: RefCell::default(),
         }
     }
@@ -339,7 +342,11 @@ impl Ejecutor for Apunta {
         args: &[&str],
         _: Duration,
     ) -> Result<Option<Salida>, ErrorEjecutar> {
-        Ok(self.responder(Some(carpeta), args))
+        let salida = self.responder(Some(carpeta), args);
+        if self.no_arranca.as_deref() == Some(carpeta) {
+            return Err(ErrorEjecutar::Io("no es una carpeta".into()));
+        }
+        Ok(salida)
     }
 }
 
@@ -612,4 +619,108 @@ fn el_tipo_de_varios_fallos_es_el_del_primero() {
     let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
     assert_eq!(e.tipo, "plazo_agotado", "{}", e.mensaje);
     assert!(e.mensaje.contains("otro fallo"), "{}", e.mensaje);
+}
+
+#[test]
+fn con_muchos_fallos_el_mensaje_tiene_tope_y_dice_cuantos_faltan() {
+    let uno = proyecto(&[]);
+    let carpetas: Vec<PathBuf> = (0..20).map(|n| uno.path().join(format!("p{n}"))).collect();
+    for c in &carpetas {
+        std::fs::create_dir(c).unwrap();
+    }
+    let lista: Vec<_> = carpetas.iter().map(|c| entrada("local", Some(c))).collect();
+    let mut ej = Apunta::new(&lista.into());
+    ej.de_github = true;
+    ej.falla = carpetas
+        .iter()
+        .map(|c| ("plugin update", Some(c.clone())))
+        .collect();
+    let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
+    assert_eq!(
+        e.mensaje.matches("fallo de prueba").count(),
+        3,
+        "{}",
+        e.mensaje
+    );
+    assert!(e.mensaje.ends_with("\ny 17 más"), "{}", e.mensaje);
+    // Las 20 se intentan, aunque solo se escriban tres.
+    assert_eq!(ej.repuestas().len(), 20);
+    let una = e.mensaje.lines().next().unwrap().chars().count();
+    assert!(e.mensaje.chars().count() < 4 * una, "{}", e.mensaje);
+}
+
+#[test]
+fn si_no_se_puede_listar_el_marketplace_al_reponer_se_dice_y_se_repone() {
+    let ej = Falso::new(vec![
+        salida(
+            0,
+            r#"[{"name":"gvterm","source":"directory","path":"/casa/viejo"}]"#,
+            "",
+        ),
+        salida(0, r#"[{"id":"gvterm@gvterm","scope":"user"}]"#, ""),
+        salida(0, "", ""),
+        salida(1, "", "sin red"),
+        salida(1, "", "lista rota"),
+        salida(0, "", ""),
+        salida(0, "", ""),
+    ]);
+    let e = acciones::actualizar_mod(&ej).resultado.unwrap_err();
+    assert!(e.mensaje.contains("sin red"), "{}", e.mensaje);
+    assert!(
+        e.mensaje
+            .contains("`claude plugin marketplace list --json`"),
+        "{}",
+        e.mensaje
+    );
+    assert!(e.mensaje.contains("lista rota"), "{}", e.mensaje);
+    assert!(ej.0.borrow().is_empty(), "no se repuso");
+}
+
+#[test]
+fn una_ruta_que_esta_pero_no_es_carpeta_no_se_da_por_borrada() {
+    let uno = proyecto(&[]);
+    let archivo = uno.path().join("es-un-archivo");
+    std::fs::write(&archivo, "").unwrap();
+    let mut ej = Apunta::new(&serde_json::json!([entrada("local", Some(&archivo))]));
+    ej.de_github = true;
+    ej.no_arranca = Some(archivo.clone());
+    let cambio = acciones::actualizar_mod(&ej);
+    assert_eq!(cambio.omitidas, Vec::<PathBuf>::new());
+    let e = cambio.resultado.unwrap_err();
+    let donde = format!("--scope local (en {})", archivo.display());
+    assert!(e.mensaje.contains(&donde), "{}", e.mensaje);
+    assert!(e.mensaje.contains("no es una carpeta"), "{}", e.mensaje);
+    // Con el ejecutor de verdad es un error de entrada y salida, no «no se encontró el programa».
+    let real = gvterm_nucleo::ejecutor::EjecutorSistema.ejecutar_en(
+        &archivo,
+        "git",
+        &["--version"],
+        Duration::from_secs(60),
+    );
+    assert!(matches!(real, Err(ErrorEjecutar::Io(_))), "{real:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn una_carpeta_sin_permiso_no_se_da_por_borrada() {
+    use std::os::unix::fs::PermissionsExt;
+    let uno = proyecto(&[]);
+    let cerrada = uno.path().join("cerrada");
+    let dentro = cerrada.join("proyecto");
+    std::fs::create_dir_all(&dentro).unwrap();
+    let modo = |m| std::fs::set_permissions(&cerrada, std::fs::Permissions::from_mode(m)).unwrap();
+    let mut ej = Apunta::new(&serde_json::json!([entrada("local", Some(&dentro))]));
+    ej.de_github = true;
+    modo(0o000);
+    let cambio = acciones::actualizar_mod(&ej);
+    // Antes de comprobar: si no, la carpeta temporal no se puede borrar.
+    modo(0o700);
+    assert_eq!(cambio.omitidas, Vec::<PathBuf>::new());
+    assert_eq!(
+        ej.repuestas(),
+        [en(
+            Some(&dentro),
+            "plugin update gvterm@gvterm --scope local"
+        )]
+    );
 }
