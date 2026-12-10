@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.8` (desde `main` con la 1.0.7 y su bitácora, PR #39 `8a9f1b9`) |
-| **Fase / tarea** | 1.0.8: T47 hecha; T48 fusionada (`682c34b`: README en inglés y español, CHANGELOG en inglés, `languages.public.primary` en), falta publicar en GitHub la descripción del repo y las notas de la release 1.0.7, pendientes del sí de la persona |
+| **Fase / tarea** | 1.0.8: T47 y T48 hechas. Descripción del repo y notas de la release `v1.0.7` publicadas en GitHub el 2026-12-10 con el sí de la persona |
 | **Último punto estable** | 1.0.7 en `main` (PR #38, `c5bad3c`, fusionado con confirmación de la persona el 2026-12-09 y CI en verde), tag `v1.0.7` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48269785471) |
-| **Siguiente paso** | Con el sí de la persona: `gh repo edit --description` y `gh release edit v1.0.7 --notes-file` (borradores en el scratchpad de la sesión `T48-ingles/`; si se han perdido, salen del `CHANGELOG.md` 1.0.7 y de la descripción actual), `roadmap.py done T48` y cerrar la 1.0.8 con las tres fases. Preguntado también si vio algún Tema en pantalla (`themes/README.md` dice que ninguno). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24 y el aviso de T47 |
-| **Check** | 1.0.8: check completo en verde al fusionar T48 (`682c34b`) |
+| **Siguiente paso** | Cerrar la 1.0.8 con las tres fases (revisión del diff contra `origin/main`, gw-opt-tokens y retro, `reviewed.sh`), PR a `main` y tag `v1.0.8` con la confirmación de la persona. Preguntado si vio algún Tema en pantalla (`themes/README.md` dice que ninguno), sin respuesta. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24 y el aviso de T47 |
+| **Check** | 1.0.8: check completo en verde al fusionar T48 (`682c34b`) y CI en verde en `4644d65` |
 
 ## Para la próxima publicación
 

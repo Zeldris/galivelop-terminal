@@ -138,7 +138,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | Id | Tarea | Estado |
 |---|---|---|
 | T47 | Barrido de `installer/nucleo/src/plugin.rs` y `acciones/mod.rs`, los 4 leves de `pending.md`: el Mod se reinstala en el ámbito en que estaba (hoy siempre `user`) al sustituir un marketplace ajeno (T46); aviso en la interfaz antes de sustituir un marketplace `directory` (T46); prueba de humo de `marketplace list --json` contra `claude` real, saltada en local si falta (T46); `version_de_plugin_json` da `ErrorMod::Io` ante un `plugin.json` ilegible en vez de «no publicada» (T6) (retro de la 1.0.7, P1) | hecho (2026-12-10) |
-| T48 | Lo que se ve directamente en GitHub, primero en inglés y el español después (respuestas 1a y 2a, 2026-12-10): README (raíz, `mod/`, `themes/`, `installer/`), `CHANGELOG.md`, descripción del repo, del Mod y del marketplace, texto de las releases (`paquetes.yml` y la de la 1.0.7) y `languages.public.primary` a `en`. Fuera: commits, PR, `docs/`, `AGENTS.md` y el glosario. La descripción del repo y el texto de las releases se enseñan a la persona antes de publicarlos | pendiente |
+| T48 | Lo que se ve directamente en GitHub, primero en inglés y el español después (respuestas 1a y 2a, 2026-12-10): README (raíz, `mod/`, `themes/`, `installer/`), `CHANGELOG.md`, descripción del repo, del Mod y del marketplace, texto de las releases (`paquetes.yml` y la de la 1.0.7) y `languages.public.primary` a `en`. Fuera: commits, PR, `docs/`, `AGENTS.md` y el glosario. La descripción del repo y el texto de las releases se enseñan a la persona antes de publicarlos | hecho (2026-12-10) |
 
 ## `1.1` — Barrido del Instalador
 
