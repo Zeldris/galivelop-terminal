@@ -1523,3 +1523,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: 1.1.0 empezando por T44 (vista Ayuda), salvo que tus pruebas hayan sacado fallos: entonces 1.0.13 primero
 - Answer: a, empezando por T44
 - Answered: 2026-12-10
+
+## Q-170
+- Refs: T44
+- Status: open
+- Asked: 2026-12-10
+- Question: La nota de privacidad decidida en Q-166 dice que el Mod solo consulta servidores de IA en 127.0.0.1, pero para Ollama usa OLLAMA_HOST, que puede ser otro equipo. a) La vista dice eso (como está hecha); b) cambiar el Mod para que solo consulte esta máquina
+- Recommendation: a) mantener la frase que dice lo que hace el código y corregir el contrato de T44
