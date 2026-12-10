@@ -199,3 +199,45 @@ fn las_ordenes_arrancan_en_la_carpeta_personal() {
     let casa = std::fs::canonicalize(std::env::var_os("HOME").unwrap()).unwrap();
     assert_eq!(std::path::Path::new(s.stdout.trim()), casa);
 }
+
+/// El estado del Mod con un clon del marketplace cuyo `plugin.json` tiene `contenido` (`None`: no está).
+fn estado_con_plugin_json(
+    contenido: Option<&str>,
+) -> Result<gvterm_nucleo::plugin::EstadoMod, acciones::ErrorComando> {
+    let clon = tempfile::tempdir().unwrap();
+    if let Some(contenido) = contenido {
+        let carpeta = clon.path().join("mod").join(".claude-plugin");
+        std::fs::create_dir_all(&carpeta).unwrap();
+        std::fs::write(carpeta.join("plugin.json"), contenido).unwrap();
+    }
+    let marketplace = format!(
+        r#"[{{"name":"gvterm","source":"github","repo":"Zeldris/galivelop-terminal","installLocation":{}}}]"#,
+        serde_json::to_string(clon.path().to_str().unwrap()).unwrap()
+    );
+    let disponibles = r#"{"available":[{"pluginId":"gvterm@gvterm","source":"./mod"}]}"#;
+    acciones::estado_mod(&Falso::new(vec![
+        salida(0, "[]", ""),
+        salida(0, &marketplace, ""),
+        salida(0, &marketplace, ""),
+        salida(0, "", ""),
+        salida(0, disponibles, ""),
+        salida(0, &marketplace, ""),
+    ]))
+}
+
+#[test]
+fn un_plugin_json_ilegible_o_roto_es_un_error_con_su_ruta() {
+    for (contenido, tipo) in [(None, "io"), (Some("{ roto"), "json_invalido")] {
+        let e = estado_con_plugin_json(contenido).unwrap_err();
+        assert_eq!(e.tipo, tipo, "{}", e.mensaje);
+        assert!(e.mensaje.contains("plugin.json"), "{}", e.mensaje);
+    }
+}
+
+#[test]
+fn un_plugin_json_sin_version_es_no_publicada() {
+    assert_eq!(
+        estado_con_plugin_json(Some(r#"{"name":"gvterm"}"#)),
+        Ok(gvterm_nucleo::plugin::EstadoMod::SinInstalar { publicada: None })
+    );
+}

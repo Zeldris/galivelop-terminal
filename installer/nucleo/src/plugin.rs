@@ -127,10 +127,7 @@ impl fmt::Display for ErrorMod {
                 write!(f, "`{orden}` no acabó en {segundos} s y se paró")
             }
             ErrorMod::Json { orden, detalle } => {
-                write!(
-                    f,
-                    "la respuesta de `{orden}` no es un JSON válido: {detalle}"
-                )
+                write!(f, "`{orden}` no da un JSON válido: {detalle}")
             }
             ErrorMod::Io(d) => write!(f, "error de entrada y salida: {d}"),
             ErrorMod::VersionInvalida(v) => write!(f, "la versión «{v}» no es una versión semver"),
@@ -359,29 +356,46 @@ fn estado_del_mod(ej: &dyn Ejecutor) -> Result<(bool, bool), ErrorMod> {
     })
 }
 
-fn version_de_plugin_json(carpeta: &Path, fuente: &str) -> Option<String> {
+/// La versión del `plugin.json` de `fuente`; `None` solo si no la dice. Uno ilegible o roto es un error con su ruta.
+fn version_de_plugin_json(carpeta: &Path, fuente: &str) -> Result<Option<String>, ErrorMod> {
     let ruta = carpeta
         .join(fuente)
         .join(".claude-plugin")
         .join("plugin.json");
-    let v: Value = serde_json::from_str(&std::fs::read_to_string(ruta).ok()?).ok()?;
-    cadena(&v, "version")
+    let texto = std::fs::read_to_string(&ruta)
+        .map_err(|e| ErrorMod::Io(format!("{}: {e}", ruta.display())))?;
+    let v: Value = serde_json::from_str(&texto).map_err(|e| ErrorMod::Json {
+        orden: ruta.display().to_string(),
+        detalle: e.to_string(),
+    })?;
+    Ok(cadena(&v, "version"))
 }
 
 /// Versión del Mod según el `marketplace.json` de la copia local: `claude plugin list --available` no devuelve los
 /// plugins ya instalados, y sin esto el Instalador no sabría la versión publicada con el Mod puesto.
-fn version_desde_marketplace_json(carpeta: &Path) -> Option<String> {
+fn version_desde_marketplace_json(carpeta: &Path) -> Result<Option<String>, ErrorMod> {
+    let entrada = entrada_de_marketplace_json(carpeta);
+    let Some(entrada) = entrada else {
+        return Ok(None);
+    };
+    if let Some(version) = cadena(&entrada, "version") {
+        return Ok(Some(version));
+    }
+    match entrada.get("source").and_then(Value::as_str) {
+        Some(fuente) => version_de_plugin_json(carpeta, fuente),
+        None => Ok(None),
+    }
+}
+
+/// La entrada del Mod en el `marketplace.json` de `carpeta`.
+fn entrada_de_marketplace_json(carpeta: &Path) -> Option<Value> {
     let ruta = carpeta.join(".claude-plugin").join("marketplace.json");
     let v: Value = serde_json::from_str(&std::fs::read_to_string(ruta).ok()?).ok()?;
-    let entrada = v
-        .get("plugins")?
+    v.get("plugins")?
         .as_array()?
         .iter()
-        .find(|e| cadena(e, "name").as_deref() == Some(MARKETPLACE))?;
-    cadena(entrada, "version").or_else(|| {
-        let fuente = entrada.get("source")?.as_str()?;
-        version_de_plugin_json(carpeta, fuente)
-    })
+        .find(|e| cadena(e, "name").as_deref() == Some(MARKETPLACE))
+        .cloned()
 }
 
 /// Versión publicada del Mod, tras refrescar el marketplace.
@@ -401,7 +415,10 @@ pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> 
         .find(|e| cadena(e, "pluginId").as_deref() == Some(ID_PLUGIN));
     let Some(entrada) = entrada else {
         // Ya instalado: no sale en `available`; se lee del marketplace local.
-        return Ok(marketplace_anadido(ej)?.and_then(|c| version_desde_marketplace_json(&c)));
+        return match marketplace_anadido(ej)? {
+            Some(carpeta) => version_desde_marketplace_json(&carpeta),
+            None => Ok(None),
+        };
     };
     if let Some(version) = cadena(entrada, "version") {
         return Ok(Some(version));
@@ -409,7 +426,7 @@ pub fn version_publicada(ej: &dyn Ejecutor) -> Result<Option<String>, ErrorMod> 
     if let Some(fuente) = entrada.get("source").and_then(Value::as_str)
         && let Some(carpeta) = marketplace_anadido(ej)?
     {
-        return Ok(version_de_plugin_json(&carpeta, fuente));
+        return version_de_plugin_json(&carpeta, fuente);
     }
     Ok(None)
 }
