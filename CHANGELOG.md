@@ -2,7 +2,7 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
-## 1.0.8 — Fixes for 1.0.7 (in progress)
+## 1.0.8 — Fixes for 1.0.7
 
 - The version goes up to 1.0.8.
 - T47: when a `gvterm` marketplace from another source is replaced, the Mod is put back in every scope where it was, and disabled if it was disabled, and "Update" brings every installation up to date; you are warned before a folder marketplace is replaced; an unreadable `plugin.json` gives an error with its path instead of "not published".
