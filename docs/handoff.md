@@ -9,7 +9,7 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.11` (desde `main` con la 1.0.10, PR #42 `7ec3a53`) |
-| **Fase / tarea** | 1.0.11: T52 hecha. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | 1.0.11: T52 hecha; revisión en marcha (fase 1, `origin/main...2738d0c`). Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.0.10 en `main` (PR #42, `7ec3a53`, fusionado con confirmación de la persona el 2026-12-10 y CI en verde), tag `v1.0.10` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48582502755) |
 | **Siguiente paso** | Cerrar la 1.0.11: las tres fases antes de `main` (revisión del diff, retro y marca). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
 | **Check** | T52: `check.sh` en verde en local (2026-12-10). 1.0.10: CI del PR #42 en verde |
