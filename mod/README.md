@@ -20,7 +20,7 @@ table), a label with its type before every tool, and boxed permission prompts an
 
 - Claude Code with mod support, in the terminal.
 - `git` on the PATH; optionally, `gh` signed in for CI status.
-- Temperatures: only on Linux with an AMD CPU and GPU.
+- Temperatures: only on Linux, for an AMD or Intel CPU and an AMD GPU.
 
 A mod runs code inside your Claude Code session: read `hooks/register.tsx` before installing it.
 
@@ -47,7 +47,7 @@ tabla de subagentes), una etiqueta con su tipo delante de cada herramienta y con
 
 - Claude Code con soporte de mods, en la terminal.
 - `git` en el PATH; opcional, `gh` con sesión iniciada para el estado del CI.
-- Temperaturas: solo en Linux con CPU y GPU AMD.
+- Temperaturas: solo en Linux, de CPU AMD o Intel y de GPU AMD.
 
 Un mod ejecuta código dentro de tu sesión de Claude Code: lee `hooks/register.tsx` antes de instalarlo.
 
