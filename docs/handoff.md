@@ -11,7 +11,7 @@
 | **Rama** | `version/1.0.8` (desde `main` con la 1.0.7 y su bitácora, PR #39 `8a9f1b9`) |
 | **Fase / tarea** | 1.0.8 — Arreglos de la 1.0.7: versión subida a 1.0.8 (`installer/Cargo.toml`, `Cargo.lock` solo `gvterm` y `gvterm-nucleo`, `plugin.json`, copiado a `~/.claude/mods/gvterm`). T47 (barrido de `plugin.rs` y `acciones/mod.rs`, 4 leves) empezando. Presupuesto de compactaciones: 1. T41 (P-wttvg0, `grun status --json`) en la 1.1; P-q5gb5r y P-h0qgvs al flujo abiertas |
 | **Último punto estable** | 1.0.7 en `main` (PR #38, `c5bad3c`, fusionado con confirmación de la persona el 2026-12-09 y CI en verde), tag `v1.0.7` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48269785471) |
-| **Siguiente paso** | T47 con un `gw-worker` (`sonnet medium`) y revisión de su diff. La persona prueba el AppImage de la 1.0.7 en su WSL (T46); lo que comprueba en pantalla pasa a la 1.0.8. Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 y ver en pantalla T9, T18, T23 y T24 |
+| **Siguiente paso** | Revisar el diff de T47 (rama del worker `agent/T47-plugin`, worktree en `.claude/worktrees/`) y fusionarlo. Preguntado a la persona el alcance y la versión de «lo visible en GitHub, primero en inglés» (`pending.md`), sin respuesta. La persona prueba el AppImage de la 1.0.7 en su WSL (T46). Pendiente de la persona: D4-D5 (Windows, Ubuntu), C32 y ver en pantalla T9, T18, T23 y T24 |
 | **Check** | 1.0.7: CI en verde y `paquetes.yml` en verde (run 48269785471). 1.0.8: lo corre el `pre-push` |
 
 ## Para la próxima publicación
