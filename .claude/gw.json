@@ -533,7 +533,8 @@
   ],
   "wholeReadDenyPaths": {
     ".claude/gw.json": "python3 .claude/gw/scripts/config.py get <key>",
-    "docs/questions.md": "python3 .claude/gw/scripts/questions.py list --all --refs T<n> (o grep -n 'Q-<n>' docs/questions.md)"
+    "docs/questions.md": "python3 .claude/gw/scripts/questions.py list --all --refs T<n> (o grep -n 'Q-<n>' docs/questions.md)",
+    "docs/roadmap.md": "python3 .claude/gw/scripts/roadmap.py show T<n> (o list <versión>)"
   },
   "otherRepoReadWarn": true,
   "wholeReadRepeatOnly": true,

@@ -1,6 +1,6 @@
 # Retro de la 1.0.9 (T49, T50)
 
-**Estado:** pendiente
+**Estado:** aprobada y aplicada (P1-P5), 2026-12-10
 
 Fuentes: `gw-opt-tokens` de este cierre (`measure.py` por sesión), registros de los subagentes, `pending.md`,
 `task.py deviations` (sin desvíos nuevos) y los commits de `version/1.0.9`.
