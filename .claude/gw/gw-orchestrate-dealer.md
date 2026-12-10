@@ -15,3 +15,7 @@
   guardas, seguridad» es de los **arreglos**.
 - **Una revisión, un subagente:** el encargo al `gw-reviewer` dice «revisa tú el diff en este contexto, sin invocar la
   skill `code-review`» (retro de la 1.0.10, P1: la skill abre otro subagente; 1,14 M en la sesión de T51).
+- **Un encargo que cambia un comportamiento** incluye en sus archivos los tests que lo nombran (`grep` de la función o
+  del mensaje en `tests/`) (retro de la 1.0.11, P1: dos pruebas fuera del encargo pararon T52 en `WIP:`).
+- **El encargo da rutas y nombres de función** (`grep -n`); el código lo lee el worker, no la sesión principal (retro de
+  la 1.0.11, P2: 6,6k leídos, 166k arrastrados).

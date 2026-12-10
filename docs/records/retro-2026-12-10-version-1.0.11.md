@@ -1,6 +1,6 @@
 # Retro de la 1.0.11 (T52)
 
-**Estado:** pendiente
+**Estado:** aprobada y aplicada (P1, P2, P3), 2026-12-10
 
 Fuentes: `measure.py --since 7ec3a53` (sesión `8fbba843`), `pending.md`, `task.py deviations --all` sin repetidos que
 mirar y los commits de `version/1.0.11`.

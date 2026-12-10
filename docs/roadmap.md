@@ -159,6 +159,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 |---|---|---|
 | T52 | Barrido de los errores de `installer/nucleo/src/plugin.rs`, 4 leves de T51 en `pending.md` (retro de la 1.0.10, P2): el fallo del `install` en `user` va el primero; la carpeta que no contestó va delante en `ErrorMod::Varios`; se nombran todas las carpetas afectadas; test con el Mod ya en `user` y una reposición fallida | hecho (2026-12-10) |
 
+## `1.0.12` — Arreglos de la 1.0.11
+
+| Id | Qué | Estado |
+|---|---|---|
+| T53 | Barrido de `installer/nucleo/src/plugin.rs`, 4 leves de T51 y T52 en `pending.md` (retro de la 1.0.11, P3): «la carpeta no contestó…» y «y N más» salen en español con la interfaz en inglés; una carpeta que tarda más de 5 s desaparece del estado sin aviso; `contains` por subcadena puede dejar sin nombrar un proyecto | pendiente |
+
 ## `1.1` — Barrido del Instalador
 
 | Id | Tarea | Estado |

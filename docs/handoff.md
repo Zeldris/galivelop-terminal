@@ -11,7 +11,7 @@
 | **Rama** | `version/1.0.11` (desde `main` con la 1.0.10, PR #42 `7ec3a53`) |
 | **Fase / tarea** | 1.0.11: T52 hecha; 3 hallazgos de la fase 1 (`origin/main...2738d0c`) arreglados. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.0.10 en `main` (PR #42, `7ec3a53`, fusionado con confirmación de la persona el 2026-12-10 y CI en verde), tag `v1.0.10` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48582502755) |
-| **Siguiente paso** | Cerrar la 1.0.11: la persona decide la retro (`docs/records/retro-2026-12-10-version-1.0.11.md`); después `reviewed.sh` y PR a `main`. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Siguiente paso** | Cerrar la 1.0.11: retro aplicada (T53 en la 1.0.12); marca, PR a `main` y fusionar con confirmación de la persona. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
 | **Check** | T52: `check.sh` en verde en local (2026-12-10). 1.0.10: CI del PR #42 en verde |
 
 ## Para la próxima publicación
