@@ -9,7 +9,7 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.0.10` (desde `main` con la 1.0.9, PR #41 `d481add`) |
-| **Fase / tarea** | 1.0.10 abierta, sin empezar: T51 pendiente (`roadmap.py show T51`). Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | T51 hecho en `agent/T51-plugin-leves` (`03499bb`), sin fusionar: **revisión en marcha** (`27f0ee3...03499bb`) y CI de Windows por mirar. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.0.9 en `main` (PR #41, `d481add`, fusionado con confirmación de la persona el 2026-12-10 y CI en verde), tag `v1.0.9` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48564577493) |
 | **Siguiente paso** | T51: los 4 leves de T49 en `plugin.rs`. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
 | **Check** | 1.0.9: CI del PR #41 en verde (`check` y `windows`) sobre `7fe7d46` |
