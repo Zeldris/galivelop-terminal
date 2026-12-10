@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.0.11` (desde `main` con la 1.0.10, PR #42 `7ec3a53`) |
-| **Fase / tarea** | 1.0.11: T52 hecha; 3 hallazgos de la fase 1 (`origin/main...2738d0c`) arreglados. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | 1.0.10 en `main` (PR #42, `7ec3a53`, fusionado con confirmación de la persona el 2026-12-10 y CI en verde), tag `v1.0.10` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48582502755) |
-| **Siguiente paso** | Cerrar la 1.0.11: retro aplicada (T53 en la 1.0.12); marca, PR a `main` y fusionar con confirmación de la persona. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
-| **Check** | T52: `check.sh` en verde en local (2026-12-10). 1.0.10: CI del PR #42 en verde |
+| **Rama** | `version/1.0.12` (desde `main` con la 1.0.11, PR #43 `986f61b`) |
+| **Fase / tarea** | 1.0.12 abierta; T53 sin empezar. Presupuesto de compactaciones: 0 |
+| **Último punto estable** | 1.0.11 en `main` (PR #43, `986f61b`, fusionado con confirmación de la persona el 2026-12-10 y CI en verde), tag `v1.0.11` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48607852195) |
+| **Siguiente paso** | T53 (`roadmap.py show T53`). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47 y el de omitidas de T49; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Check** | 1.0.11: CI del PR #43 en verde |
 
 ## Para la próxima publicación
 
@@ -25,11 +25,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-10 — T52: errores del Mod en `plugin.rs` (primero el `install` en `user`, luego las carpetas que no contestan, y se nombran todas las afectadas)
-2. 2026-12-10 — 1.0.10 en main (PR #42, 7ec3a53), tag v1.0.10 y release: T51 (barrido de plugin.rs y su regresión arreglada) y retro aplicada (T52 en la 1.0.11)
-3. 2026-12-10 — 1.0.9 en main (PR #41, d481add), tag v1.0.9 y release: T49 (omitidas y fallos del Mod), T50 (se queda Konsole) y retro aplicada (T51 en la 1.0.10)
-4. 2026-12-09 — T40 hecha: piezas de P-pjh5mp (image-generator 09f8801) en installer/app/iconos/, comprobadas en deb, AppImage y NSIS (paquetes.yml run 48184577132: iconos, .ico incrustado en el exe, cabecera y lateral del NSIS); P-pjh5mp cerrada
-5. 2026-12-08 — 2026-12-08: 1.0.6 en main (PR #37, aeaa1f5), tag v1.0.6; T40 pasa a la 1.0.7 (Q-163), T42 nueva (retro de la 1.0.6)
+1. 2026-12-10 — 1.0.11 en main (PR #43, 986f61b), tag v1.0.11 y release: T52 (errores del Mod) y retro aplicada (T53 en la 1.0.12)
+2. 2026-12-10 — T52: errores del Mod en `plugin.rs` (primero el `install` en `user`, luego las carpetas que no contestan, y se nombran todas las afectadas)
+3. 2026-12-10 — 1.0.10 en main (PR #42, 7ec3a53), tag v1.0.10 y release: T51 (barrido de plugin.rs y su regresión arreglada) y retro aplicada (T52 en la 1.0.11)
+4. 2026-12-10 — 1.0.9 en main (PR #41, d481add), tag v1.0.9 y release: T49 (omitidas y fallos del Mod), T50 (se queda Konsole) y retro aplicada (T51 en la 1.0.10)
+5. 2026-12-09 — T40 hecha: piezas de P-pjh5mp (image-generator 09f8801) en installer/app/iconos/, comprobadas en deb, AppImage y NSIS (paquetes.yml run 48184577132: iconos, .ico incrustado en el exe, cabecera y lateral del NSIS); P-pjh5mp cerrada
 
 ## Pendiente
 
