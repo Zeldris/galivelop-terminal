@@ -6,7 +6,7 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 
 - The version goes up to 1.1.1.
 - T54: when `OLLAMA_HOST` is set and `GRUN_OLLAMA_URL` is not, the Mod passes that address to `grun`, so both look at
-  the same Ollama; the `grun` version in the README has its date and source, `mod/README.md` describes the Mod as it is
+  the same Ollama when it is on this machine; the `grun` version in the README has its date and source, `mod/README.md` describes the Mod as it is
   today, and a slow test is split in two.
 
 ## 1.1.0 — Help view
