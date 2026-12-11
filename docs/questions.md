@@ -1595,3 +1595,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) aceptar y publicarla ya como 1.1.2 (solo el manifiesto y la release), antes de abrir la 1.2.0
 - Answer: a
 - Answered: 2026-12-11
+
+## Q-178
+- Refs: T55
+- Status: open
+- Asked: 2026-12-11
+- Question: Retro 1.1.2, P1: ¿pongo la carpeta del pre-push fuera de /tmp (worktreeDir en .claude/gw.json)?
+- Recommendation: Sí
+
+## Q-179
+- Refs: T55
+- Status: open
+- Asked: 2026-12-11
+- Question: Retro 1.1.2, P2: ¿corrijo en esta rama que el test del manifiesto lea la subida real y falle sin platforms?
+- Recommendation: Sí
+
+## Q-180
+- Refs: T55
+- Status: open
+- Asked: 2026-12-11
+- Question: Retro 1.1.2, P3: ¿abro el barrido T56 en la 1.2.0 con los leves de plugin.rs?
+- Recommendation: Sí
+
+## Q-181
+- Refs: T55
+- Status: open
+- Asked: 2026-12-11
+- Question: 1.1.2: ¿confirmas PR a main, fusión con CI en verde, tag v1.1.2 y entrega de P-ws75p0?
+- Recommendation: Sí
