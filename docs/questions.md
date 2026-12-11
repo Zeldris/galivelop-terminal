@@ -1634,35 +1634,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-182
 - Refs: T28
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: Plan 2.0: ¿el Panel crece con varias vistas (Sesión, Máquina, Procesos, Ecosistema) en vez de una sola pantalla? Se decide en T57.
 - Recommendation: Sí, vistas
+- Answer: sí, con vistas: la mini (/gvterm) comprimida, la completa muestra todo lo que quepa y cada vista específica el detalle de sus procesos
+- Answered: 2026-12-11
 
 ## Q-183
 - Refs: T28
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: Plan 2.0: ¿los procesos en segundo plano solo se muestran, o también se pueden parar desde el Panel?
 - Recommendation: Solo mostrar hasta la 2.0
+- Answer: solo mostrar hasta la 2.0 (recomendación)
+- Answered: 2026-12-11
 
 ## Q-184
 - Refs: T28
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: Plan 2.0: ¿se guarda un historial de muestras por sesión en disco (con tope, nunca subido) para gráficas y para el flujo?
 - Recommendation: Sí
+- Answer: sí
+- Answered: 2026-12-11
 
 ## Q-185
 - Refs: T28
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: Plan 2.0: ¿tienes un Mac para probar? Si no, macOS sigue en Ideas y la 2.0.0 es el contrato JSON más Windows a la par.
 - Recommendation: Depende de ti
+- Answer: no: macOS sigue en Ideas
+- Answered: 2026-12-11
 
 ## Q-186
 - Refs: T28
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: Plan 2.0: ¿apruebas docs/records/plan-hasta-2.0.0.md (1.2.0 a 2.0.0) para pasarlo al roadmap?
 - Recommendation: Sí, con los cambios que digas
+- Answer: sí
+- Answered: 2026-12-11
