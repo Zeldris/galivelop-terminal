@@ -571,11 +571,11 @@ pub fn asegurar_marketplace(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
 /// Cambia el marketplace `gvterm` de otra fuente por el de GitHub y devuelve si se reinstaló en el ámbito `user`.
 /// Quitarlo desinstala el Mod en todos sus ámbitos, así que cada instalación (`user`, y `project` o `local` de cada
 /// carpeta) se repone en el suyo, desactivada si lo estaba. La de una carpeta que ya no existe no se repone, se apunta
-/// en `omitidas` y no impide reponer las demás; la que no contesta a tiempo tampoco, y su error se apunta en
-/// `sin_respuesta`. Con el marketplace ya cambiado, los fallos al reponer van junto al resultado y no cortan (quien
+/// en `omitidas` y no impide reponer las demás. Si alguna no contesta a tiempo no se cambia nada (quitar el
+/// marketplace quitaría también su Mod, que no se podría reponer) y se devuelven sus errores. Con el marketplace ya cambiado, los fallos al reponer van junto al resultado y no cortan (quien
 /// instala todavía tiene que poner el de `user`), y el de `user` va aparte, en `de_usuario`: quien llama lo pone el
 /// primero. Si no se puede quitar o añadir, se intenta dejar lo que había (la fuente original y el Mod) y se devuelven
-/// todos los errores: el del cambio, el de `user`, las carpetas que no contestaron y el resto.
+/// todos los errores: el del cambio, el de `user` y el resto.
 fn sustituir(
     ej: &dyn Ejecutor,
     entrada: &Value,
@@ -584,6 +584,12 @@ fn sustituir(
     de_usuario: &mut Option<ErrorMod>,
 ) -> Result<(bool, Vec<ErrorMod>), ErrorMod> {
     let puestos = instalaciones_del_mod(ej, omitidas, sin_respuesta)?;
+    // Quitar el marketplace desinstalaría también el Mod de una carpeta que no contesta, y no se podría reponer: no se
+    // quita. Se devuelve su error y, al volver a intentarlo, ya contestará.
+    if !sin_respuesta.is_empty() {
+        let fallos = std::mem::take(sin_respuesta);
+        return Err(juntar(fallos).expect_err("al menos una carpeta"));
+    }
     let cambiar = || -> Result<(), ErrorMod> {
         claude(
             ej,
@@ -614,11 +620,7 @@ fn sustituir(
                 Err(otro) => otros.push(otro),
             }
         }
-        let fallos = std::iter::once(e)
-            .chain(suyo)
-            .chain(sin_respuesta.drain(..))
-            .chain(otros)
-            .collect();
+        let fallos = std::iter::once(e).chain(suyo).chain(otros).collect();
         return Err(juntar(fallos).expect_err("al menos el de cambiar"));
     }
     let en_usuario = puestos.iter().any(|p| p.carpeta.is_none());
@@ -1800,28 +1802,6 @@ mod tests {
         assert!(lineas[1].starts_with(FALLA_EL_DE_USUARIO), "{e}");
     }
 
-    #[cfg(unix)]
-    #[test]
-    fn al_actualizar_las_carpetas_que_no_contestan_no_tapan_el_de_usuario() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut entradas: Vec<Value> = (0..3)
-            .map(|i| entrada_local(&carpeta_colgada(dir.path(), &format!("colgada{i}"))))
-            .collect();
-        entradas.push(entrada_de_usuario());
-        let ej = sustitucion_con_fallos(entradas.clone(), 1);
-        let e = actualizar(&ej).resultado.unwrap_err().to_string();
-        let lineas: Vec<&str> = e.lines().collect();
-        assert!(lineas[0].starts_with(FALLA_EL_DE_USUARIO), "{e}");
-        assert!(lineas[1].contains("la carpeta no contestó"), "{e}");
-        // Restaurando: el del cambio, el de usuario y las carpetas.
-        let ej = restauracion_con_fallos(entradas, 1);
-        let e = actualizar(&ej).resultado.unwrap_err().to_string();
-        let lineas: Vec<&str> = e.lines().collect();
-        assert!(lineas[0].starts_with(FALLA_EL_ADD), "{e}");
-        assert!(lineas[1].starts_with(FALLA_EL_DE_USUARIO), "{e}");
-        assert!(lineas[2].contains("la carpeta no contestó"), "{e}");
-    }
-
     /// Una carpeta que no contesta: leer su `settings.local.json`, una tubería sin escritor, no acaba nunca.
     #[cfg(unix)]
     fn carpeta_colgada(dir: &Path, nombre: &str) -> PathBuf {
@@ -1842,13 +1822,6 @@ mod tests {
         let colgada = carpeta_colgada(dir.path(), "colgada");
         entradas.push(entrada_local(&colgada));
         let aviso = format!("{}: la carpeta no contestó", colgada.display());
-
-        // Instalando, detrás solo del fallo del `install` de usuario.
-        let ej = sustitucion_con_fallos(entradas.clone(), 4);
-        let e = instalar(&ej).resultado.unwrap_err().to_string();
-        let lineas: Vec<&str> = e.lines().collect();
-        assert!(lineas[0].starts_with(FALLA_EL_DE_USUARIO), "{e}");
-        assert!(lineas[1].contains(&aviso), "{e}");
 
         // Actualizando, la primera.
         let mut respuestas = vec![
