@@ -146,3 +146,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T41 (observación): ningún test comprueba que las filas de grun no salgan en `/gvterm mini` ni en la Línea de estado.
 - mod/hooks/palette.test.ts (T54, visto): «palette change: config.set of the theme is re-read, a denied one is not» pasó de 5000 ms con la máquina cargada (carga 24, 2026-12-11), como el de `pane.test.ts` antes de partirlo.
 - T54 (revisión, leve): con `OLLAMA_HOST` en otra máquina `grun` sigue mirando el Ollama local, y su aviso `status.ollama_without_gpu` puede salir en la fila de un modelo remoto del mismo nombre (`register.tsx`, `sinGpu`). Arreglo: descartarlo si `OLLAMA_HOST` no es local y no hay `GRUN_OLLAMA_URL`, con su test.
+- mod/hooks/register.tsx (T57, revisión, leve): `peorEstado` repite a mano los umbrales 85 y 70 de `colorPorciento`/`colorTemp`; si cambian, el botón y el color divergen. Arreglo: constantes (`UMBRAL_AMBAR`, `UMBRAL_MAGENTA`) usadas en los tres sitios.
+- mod/hooks/panel.test.ts (T57, revisión, leve): el test del peor Estado por botón solo cubre ✗ en Procesos. Faltan ◌ (Sesión sin subir, Máquina ≥70 °C, grun esperando, agente en espera) y ✗ en Máquina ≥85 °C.
+- mod/hooks/register.tsx (T57, decisión de la persona): `/gvterm full` abre la última Vista a ventana entera, aunque la spec dice que la General es la misma en el Panel y a pantalla completa; decidir si `full` fija la General.
+- mod/hooks/register.tsx (T57, revisión, leve): el contexto ≥85 % se pinta magenta en la barra pero el botón de Sesión da ◌ (Atención), no ✗.
+- mod/hooks/register.tsx (T57, revisión, leve): `peorEstado('maquina')` ignora `sinGpu` de la IA local; decidir si cuenta como Atención.

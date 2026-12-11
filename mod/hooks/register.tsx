@@ -1845,6 +1845,9 @@ function altoColumnas(altos: number[], porLinea: number): number {
 // Filas de la tabla de una Vista (separador, cabecera y una por fila); sin filas, la de su aviso de «vacía».
 const altoTabla = (n: number) => n > 0 ? 2 + n : 1
 
+// Filas del aviso de «Vista vacía»: va con `wrap="wrap"` dentro del relleno del Panel (una columna a cada lado).
+const altoVacio = (texto: string, ancho: number) => Math.max(1, Math.ceil([...texto].length / Math.max(1, ancho - 2)))
+
 // Filas que necesita el Panel en una Vista: la fila de botones, las columnas (que bajan de línea con poco ancho), FLUJO y la
 // tabla. Sin pedirlas, la terminal recorta por abajo y las filas de los agentes no se ven.
 export function filasPanel(v: Vista = vista): number {
@@ -1858,9 +1861,9 @@ export function filasPanel(v: Vista = vista): number {
     filas += altoColumnas([altoSesion(), altoUso(), altoLimites()], porLinea)
     if (flujoSale()) filas += 3
   } else if (v === 'maquina') {
-    filas += hayMaquina() ? altoMaquina() + (n('maquina') > 0 ? altoTabla(n('maquina')) : 0) : 1
+    filas += hayMaquina() ? altoMaquina() + (n('maquina') > 0 ? altoTabla(n('maquina')) : 0) : altoVacio(t().vacioMaquina, ancho)
   } else {
-    filas += altoTabla(n(v))
+    filas += n(v) > 0 ? altoTabla(n(v)) : altoVacio(v === 'procesos' ? t().vacioProcesos : t().vacioEcosistema, ancho)
   }
   return Math.min(255, Math.max(6, filas))
 }
@@ -2023,7 +2026,8 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
   if (v) {
     // Cambia de Vista sin quitar el teclado al prompt: `ui.open` sin `focus`.
     miniPuesto = false
-    await ponerVista($, v)
+    const r = await ponerVista($, v)
+    if (r && !r.isPlaced) return t().panelEspera
     return t().panelVista(t().vistaNombre[v])
   }
   return t().argPanelMal(args.trim())
@@ -2032,8 +2036,9 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
 // Elige la Vista, abre el Panel (o lo reajusta de alto) y lo redibuja.
 async function ponerVista($: EngineInterface, v: Vista) {
   vista = v
-  await abrirPanel($)
+  const r = await abrirPanel($)
   $.ui.invalidate('ui.render')
+  return r
 }
 
 async function registrarComandos($: EngineInterface) {
@@ -2494,7 +2499,7 @@ export const register: Register = on => {
           return (
             <Box key={'b' + v} marginRight={2} flexShrink={0}>
               <Button key={'vista-' + v} plain hotkey={String(i + 1)} onPress={() => ponerVista($, v)}>
-                <Text bold={activa} color={activa ? C.acento : C.tinta}>{ancho < 62 && !activa ? nombre[0] : nombre}</Text>
+                <Text bold={activa} color={activa ? C.acento : C.tinta}>{i + 1} {ancho < 62 && !activa ? nombre[0] : nombre}</Text>
                 {peor ? <Text color={peor === 'fallo' ? C.magenta : C.ambar}> {peor === 'fallo' ? '✗' : '◌'}</Text> : null}
                 {fuera.includes(v) ? <Text color={C.alga}> …</Text> : null}
               </Button>

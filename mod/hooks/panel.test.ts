@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { repartoGeneral, anchoTexto, anchosTabla, cortar, grafemas, elegirLinea, SEP_LINEA, type TrozoLinea, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
+import { filasPanel, repartoGeneral, anchoTexto, anchosTabla, cortar, grafemas, elegirLinea, SEP_LINEA, type TrozoLinea, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
 import type { Celdas } from './register'
 
 // T21: la tabla de segundo plano del Panel (variante A), `/gvterm full` y `/gvterm mini` (M1).
@@ -212,7 +212,7 @@ const T0 = 1_000_000
 
 // Una sesión con dos subagentes, dos shells, un monitor y una programada en marcha, contexto al 54 % y $3.21.
 // `vacia`: sin subagentes ni cifras.
-function montar($: any, on: any, vacia = false, malo = false) {
+function montar($: any, on: any, vacia = false, malo = false, sinSitio = false) {
   mock.clock(on, { now: T0 })
   const abiertos: any[] = []
   let abierto = false
@@ -224,7 +224,7 @@ function montar($: any, on: any, vacia = false, malo = false) {
   const comandos: any[] = []
   on('command.register', (_: any, e: any) => { comandos.push(e); return { value: { command: 'gvterm' } } })
   on('store.get', () => ({ value: 'es' }) as any)
-  on('ui.open', (_: any, e: any) => { abiertos.push(e); abierto = true; return { value: { isPlaced: true } } })
+  on('ui.open', (_: any, e: any) => { abiertos.push(e); abierto = true; return { value: { isPlaced: !sinSitio } } })
   // `retener`: la próxima lectura de `ui.panes` devuelve lo que había y espera a que se suelte (una carrera con otra orden).
   let retener: Promise<void> | null = null
   let tomada: () => void = () => {}
@@ -460,10 +460,10 @@ test('T32 g: el aviso sin pantalla completa, en inglés, dice «Claude Code\'s f
 })
 
 // T57: las Vistas del Panel. La Vista activa es el único texto de botón en negrita (el nombre, no el título de columna).
-const NOMBRES = /^(General|Sesión|Máquina|Procesos|Ecosistema|Overview|Session|Machine|Processes|Ecosystem)$/
+const NOMBRES = /^[1-5] (General|Sesión|Máquina|Procesos|Ecosistema|Overview|Session|Machine|Processes|Ecosystem)$/
 async function activa(v: any): Promise<string | undefined> {
   const l = (await v.findAll({ type: 'Text' })) as any[]
-  return l.find(x => NOMBRES.test(x.text) && x.props.bold === true)?.text
+  return l.find(x => NOMBRES.test(x.text) && x.props.bold === true)?.text.slice(2)
 }
 
 test('T57: /gvterm <vista> elige la Vista por su nombre en español e inglés, sin tomar el foco', async ($, on) => {
@@ -520,11 +520,12 @@ async function leerBotones($: any, cols: number): Promise<Record<string, string>
   // Tras cada nombre (o inicial) sale, si lo lleva, su marca de Estado.
   const r: Record<string, string> = {}
   const marca = /^ [✗◌]$/
+  const boton = /^[1-5] (G|S|M|P|E|General|Sesión|Máquina|Procesos|Ecosistema)$/
   const nombres = ['general', 'sesion', 'maquina', 'procesos', 'ecosistema']
   let k = 0
   for (const x of l.slice(0, 12)) {
     if (marca.test(x)) { r[nombres[k - 1]] += x; continue }
-    if (k < 5 && /^(G|S|M|P|E|General|Sesión|Máquina|Procesos|Ecosistema)$/.test(x)) r[nombres[k++]] = x
+    if (k < 5 && boton.test(x)) { expect(x[0]).toBe(String(k + 1)); r[nombres[k++]] = x.slice(2) }
   }
   return r
 }
@@ -661,7 +662,7 @@ test('T57: la General quita el bloque que no cabe y el botón de su Vista lleva 
   expect(corto).toContain('SESIÓN')
   expect(corto).not.toContain('claude plugin test mod')
   expect(corto.filter(x => x.includes('…'))).toEqual([' …'])
-  expect(corto[corto.indexOf('Procesos') + 1]).toBe(' …') // en el botón de Procesos, no en otro
+  expect(corto[corto.indexOf('4 Procesos') + 1]).toBe(' …') // en el botón de Procesos, no en otro
   await m.orden('general')
 })
 
@@ -692,4 +693,37 @@ test('T57: a pantalla completa cada bloque da más detalle que en el Panel; los 
   for (const l of [panel, lleno]) expect(l.indexOf('SESIÓN')).toBeLessThan(l.indexOf('SEGUNDO PLANO'))
   expect(lleno.length).toBeGreaterThan(panel.length)
   await m.orden('general')
+})
+
+test('T57: la Vista vacía reserva las filas de su texto a 80 columnas, en español e inglés', async ($, on) => {
+  const m = montar($, on, true)
+  on('store.set', () => ({ value: undefined }) as any)
+  const alto = async (marca: string) => {
+    const v = await $.ui.mount(pane(80))
+    const l = await textos(v)
+    await v.unmount()
+    const texto = l.find(x => x.includes(marca))!
+    expect(texto).toBeDefined()
+    return { filas: filasPanel(), texto }
+  }
+  const casos: [string, string, string][] = [
+    ['procesos', 'Nada en segundo plano', 'processes'], ['ecosistema', 'Sin filas de grun', 'ecosystem'], ['maquina', 'Sin datos de la máquina', 'machine'],
+  ]
+  for (const [es, marca] of casos.map(c => [c[0], c[1]])) {
+    await m.orden(es)
+    const { filas, texto } = await alto(marca)
+    expect(filas).toBeGreaterThanOrEqual(1 + Math.ceil(texto.length / 78))
+  }
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  for (const [, marca, en] of [['', 'Nothing in the background', 'processes'], ['', 'No grun rows', 'ecosystem'], ['', 'No machine data', 'machine']]) {
+    await m.orden(en)
+    const { filas, texto } = await alto(marca)
+    expect(filas).toBeGreaterThanOrEqual(1 + Math.ceil(texto.length / 78))
+  }
+  await m.orden('overview')
+})
+
+test('T57: /gvterm <vista> con el Panel sin sitio responde que espera, no la vista', async ($, on) => {
+  const m = montar($, on, false, false, true)
+  expect((await m.orden('sesion')).text).toBe('El panel se abrirá cuando la terminal sea más ancha.')
 })
