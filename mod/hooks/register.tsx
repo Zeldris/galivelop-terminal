@@ -34,6 +34,7 @@ const TXT = {
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
+    tGrun: 'grun', sinTurno: '⚠ sin turno de GPU',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ PREGUNTA PARA TI' : `◌ ${n} PREGUNTAS PARA TI`,
     avisoContexto: (pct: number, tope: string) =>
@@ -89,6 +90,7 @@ const TXT = {
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
+    tGrun: 'grun', sinTurno: '⚠ no GPU turn',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ A QUESTION FOR YOU' : `◌ ${n} QUESTIONS FOR YOU`,
     avisoContexto: (pct: number, tope: string) =>
@@ -276,6 +278,8 @@ type Foto = {
   // T23: los Modelos de IA locales cargados, de lo último que contestaron los servidores. No son Trabajo en segundo plano.
   ia: ModeloIA[]
   acciones: AccionIA[]
+  // T41: lo que dijo el último `grun status` que se entendió.
+  grun: Grun
   tarea: string
   sinCommit: number
   sinSubir: number | null
@@ -289,7 +293,7 @@ type Foto = {
 type EstadoCI = 'ok' | 'fallo' | 'marcha' | 'cola'
 
 const foto: Foto = {
-  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], ahora: 0,
+  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, tope: null,
   temp: { cpu: null, gpu: null }, ci: null, flujo: null,
 }
@@ -801,6 +805,63 @@ function refrescarIA($: EngineInterface, ahora: number) {
   })().catch(() => {}).finally(() => { sondeoIA = null })
 }
 
+// ── `grun status` (T41): quién tiene la GPU y la CPU y quién espera ─────────────────────
+
+// Una fila de grun: el titular o una espera de un recurso. `desde` en ms; null si no se sabe.
+export type FilaGrun = { recurso: string; espera: boolean; desc: string; desde: number | null }
+// `sinGpu`: los modelos de Ollama del aviso `status.ollama_without_gpu`.
+export type Grun = { filas: FilaGrun[]; sinGpu: string[] }
+
+// El informe `grun.status/0` de galivelop-runtime; null si no se entiende o es de otro `schema`. Lo que no conoce, se ignora.
+export function leerGrun(salida: string): Grun | null {
+  let j: any
+  try { j = JSON.parse(salida) } catch { return null }
+  const objeto = (x: any) => x !== null && typeof x === 'object' && !Array.isArray(x)
+  if (!objeto(j) || j.schema !== 'grun.status/0' || !objeto(j.resources) || !objeto(j.resources.gpu)) return null
+  const lista = (x: unknown): any[] => Array.isArray(x) ? x.filter(objeto) : []
+  const fila = (recurso: string, espera: boolean, quien: any): FilaGrun => {
+    const app = typeof quien?.app === 'string' ? primeraLinea(quien.app) : ''
+    const desde = typeof quien?.since === 'string' ? Date.parse(quien.since) : NaN
+    return { recurso: primeraLinea(recurso), espera, desde: Number.isNaN(desde) ? null : desde,
+      desc: app || (Number.isInteger(quien?.pid) ? 'pid ' + quien.pid : '') }
+  }
+  const filas = Object.entries<any>(j.resources).flatMap(([recurso, r]) => {
+    if (!objeto(r)) return []
+    // La GPU dice su titular; los demás recursos, uno por cada slot ocupado. `busy` null (no se sabe) no da fila.
+    const titulares = recurso === 'gpu' ? (r.busy === true ? [r.holder] : []) : lista(r.slots).filter(x => x.busy === true).map(x => x.holder)
+    return [...titulares.map(h => fila(recurso, false, h)), ...lista(r.waits).map(w => fila(recurso, true, w))]
+  })
+  const sinGpu = lista(j.warnings).flatMap(w => w.code === 'status.ollama_without_gpu' && typeof w.params?.models === 'string'
+    ? (w.params.models as string).split(', ') : [])
+  return { filas, sinGpu }
+}
+
+// grun espera hasta 2 s a Ollama por operación.
+const LIMITE_GRUN = 5_000
+let proximoGrun = 0
+let fallosGrun = 0
+let sondeoGrun: Promise<void> | null = null
+
+// Como `refrescarIA`: no frena a `refrescar`, no hay dos a la vez y un solo fallo conserva las filas.
+function refrescarGrun($: EngineInterface, ahora: number) {
+  if (sondeoGrun || ahora < proximoGrun) return
+  proximoGrun = ahora + PERIODO_IA - MARGEN_IA
+  sondeoGrun = (async () => {
+    let leido: Grun | null = null
+    try {
+      const r = await $.process.run(['grun', 'status', '--json'], { timeoutMs: LIMITE_GRUN })
+      if (r.exitCode === 0) leido = leerGrun(r.stdout)
+    } catch { /* sin grun */ }
+    if (leido === null) {
+      proximoGrun = ahora + REINTENTO_IA
+      if (++fallosGrun < 2) return
+    } else fallosGrun = 0
+    const antes = JSON.stringify(foto.grun)
+    foto.grun = leido ?? { filas: [], sinGpu: [] }
+    if (JSON.stringify(foto.grun) !== antes) await refrescar($)
+  })().catch(() => {}).finally(() => { sondeoGrun = null })
+}
+
 // ── La acción de la sesión sobre un modelo (T23, parte 2) ───────────────────────────────
 
 // Lo que el comando Bash pide a un servidor de IA local. `modelo` null si no se ve (llama-server sirve uno solo).
@@ -1139,6 +1200,9 @@ export function filasIA(
     trabajando?: { icono: string; texto: string; color: string }
     ahora?: number
     duracion?: (ms: number) => string
+    // T41: los modelos de Ollama sin turno de GPU y lo que dice su fila si no tiene acción.
+    sinGpu?: string[]
+    aviso?: string
   },
 ): Fila[] {
   const orden = (a: ModeloIA, b: ModeloIA) =>
@@ -1150,7 +1214,10 @@ export function filasIA(
       id: 'ia' + m.servidor + '/' + m.modelo, desc: '', tipo: ctx.tipo(m.servidor), modelo: m.modelo, tokens: '',
       estado: ctx.reposo, tiempo: '', coste: '',
     }
-    if (!a) return fila
+    if (!a) {
+      if (m.servidor === 'ollama' && ctx.sinGpu?.includes(m.modelo)) fila.desc = ctx.aviso ?? ''
+      return fila
+    }
     fila.desc = (a.agente ? '↳ ' : '') + a.desc
     if (ctx.ahora !== undefined && ctx.duracion) fila.tiempo = ctx.duracion(ctx.ahora - a.inicio)
     if (ctx.trabaja?.(a) && ctx.trabajando) fila.estado = ctx.trabajando
@@ -1176,8 +1243,13 @@ function filasTabla(amplia: boolean): Fila[] {
   const ia = filasIA(foto.ia, {
     tipo: TIPO_IA, reposo: estado('idle'), acciones: foto.acciones, trabajando: estado('running'), ahora: foto.ahora, duracion,
     trabaja: a => a.tarea ? foto.trabajos.some(x => x.id === a.tarea && x.estado === 'running') : a.fin === null,
+    sinGpu: foto.grun.sinGpu, aviso: t().sinTurno,
   })
-  return [...agentes, ...trabajos, ...ia]
+  const grun = foto.grun.filas.map((g, i): Fila => ({
+    id: 'gr' + i, desc: g.desc, tipo: t().tGrun, modelo: g.recurso, tokens: '', coste: '',
+    estado: estado(g.espera ? 'waiting' : 'running'), tiempo: g.desde === null ? '' : duracion(foto.ahora - g.desde),
+  }))
+  return [...agentes, ...trabajos, ...ia, ...grun]
 }
 
 const CI = {
@@ -1215,6 +1287,7 @@ async function refrescar($: EngineInterface) {
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla
   refrescarIA($, foto.ahora)
+  refrescarGrun($, foto.ahora)
   await leerAcciones($, foto.ahora)
   for (const x of reg.recien) {
     // Q-88: avisan shells, monitores y workflows; ni las programadas ni lo desconocido.
@@ -1248,7 +1321,8 @@ async function refrescar($: EngineInterface) {
       Math.floor((foto.ahora - x.inicio) / 10_000)]),
     foto.ia.map(m => [m.servidor, m.modelo]),
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
-    foto.ia.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
+    foto.grun,
+    foto.ia.length > 0 || foto.grun.filas.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
     foto.ci,
     Math.floor(foto.ahora / 60000),
   ])
@@ -1709,7 +1783,7 @@ function filasPanel(): number {
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
   if (flujoSale()) filas += 3 // título, siguiente paso y la fila de datos
-  const n = foto.agentes.length + foto.trabajos.length + foto.ia.length
+  const n = foto.agentes.length + foto.trabajos.length + foto.ia.length + foto.grun.filas.length
   if (n > 0) filas += 2 + n // separador, cabecera y una por agente
   return Math.min(255, Math.max(6, filas))
 }

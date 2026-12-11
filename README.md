@@ -114,6 +114,14 @@ A model is `idle` until the session uses it, with `ollama run` or `ollama genera
 sent to one of those addresses. The row then shows the prompt (or the command), the time since the request and, while
 the call lasts, `working`.
 
+#### GPU and CPU turns
+
+If the `grun` of galivelop-runtime (0.6 or later) is on the PATH, the table also says, under the models, who holds the
+GPU, the CPU and the other resources (`working`) and who is waiting for them (`waiting`), according to
+`grun status --json`: type `grun`, the application, the resource and the time since then. These rows are not background
+work and are not counted as such. When `grun` sees Ollama with models loaded and nobody holding the GPU, the row of
+each of those models that the session has not used says `⚠ no GPU turn`.
+
 #### Notices
 
 Short messages that go away on their own:
@@ -347,6 +355,14 @@ La tabla lista además los modelos cargados en servidores de IA de tu equipo. GV
 Un modelo está en `reposo` hasta que la sesión lo usa, con `ollama run` u `ollama generate`, o con `curl` y un cuerpo
 JSON enviado a una de esas direcciones. La fila muestra entonces el prompt (o la orden), el tiempo desde la petición y,
 mientras dura la llamada, `trabaja`.
+
+#### Turnos de GPU y CPU
+
+Si en el PATH está el `grun` de galivelop-runtime (0.6 o posterior), la tabla dice además, debajo de los modelos, quién
+tiene la GPU, la CPU y los demás recursos (`trabaja`) y quién espera por ellos (`espera`), según `grun status --json`:
+tipo `grun`, la aplicación, el recurso y el tiempo desde entonces. Estas filas no son trabajo en segundo plano ni
+cuentan como tal. Cuando `grun` ve a Ollama con modelos cargados y a nadie con la GPU, la fila de cada uno de esos
+modelos que la sesión no ha usado dice `⚠ sin turno de GPU`.
 
 #### Avisos
 
