@@ -85,6 +85,9 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
   Tabla de trabajo en segundo plano, con lo que le pidió la sesión si lo usó, pero no es Trabajo en segundo plano (no lo
   lanzó la sesión): no cuenta como activo ni como Espera. Está **trabajando** mientras la sesión lo usa o **en reposo**.
   _Evitar_: IA local a secas, LLM.
+- **Fila de grun**: quién tiene la GPU, la CPU u otro recurso de la máquina (**trabaja**) y quién espera por él
+  (**en espera**), según `grun status` de galivelop-runtime. Sale en la Tabla de trabajo en segundo plano, pero no es
+  Trabajo en segundo plano: no cuenta como activa, y su «espera» no es una Espera de la Sesión.
 - **Tarea en curso**: la tarea del flujo en la que se trabaja, nombrada por su id (letras y número, como `T2`).
   _Evitar_: ámbito, scope.
 - **Uso de contexto** (Context): cuánto de la conversación cabe aún, en porcentaje del Tope de compactación o, si no

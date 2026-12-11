@@ -7,6 +7,7 @@ use gvterm_nucleo::acciones::ErrorComando;
 use gvterm_nucleo::ejecutor::{Ejecutor, EjecutorSistema};
 use gvterm_nucleo::rutas::{Rutas, Sistema};
 
+use crate::enlace::{self, Abridor};
 use crate::textos::Idioma;
 
 /// Un `Ejecutor` que puede irse a otro hilo.
@@ -23,6 +24,8 @@ pub struct Entorno {
     pub idioma: Idioma,
     /// Si la ventana sigue el tema del sistema por su cuenta (Linux, T26): los tests no.
     pub sigue_tema: bool,
+    /// Abre un enlace en el navegador; los tests solo lo apuntan.
+    pub abrir_enlace: Abridor,
 }
 
 impl Entorno {
@@ -34,6 +37,7 @@ impl Entorno {
             sistema: Sistema::actual(),
             idioma: Idioma::del_sistema(),
             sigue_tema: true,
+            abrir_enlace: Arc::new(enlace::abrir),
         }
     }
 }

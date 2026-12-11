@@ -1514,3 +1514,39 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) generarlo al empaquetar: ninguna dirección en el repo y nunca desfasado
 - Answer: a
 - Answered: 2026-12-08
+
+## Q-169
+- Refs:
+- Status: answered
+- Asked: 2026-12-10
+- Question: ¿Qué toca ahora: la 1.1.0 (T27, T28, T41, T44) o la 1.0.13 con lo que salga de tus pruebas?
+- Recommendation: 1.1.0 empezando por T44 (vista Ayuda), salvo que tus pruebas hayan sacado fallos: entonces 1.0.13 primero
+- Answer: a, empezando por T44
+- Answered: 2026-12-10
+
+## Q-170
+- Refs: T44
+- Status: answered
+- Asked: 2026-12-10
+- Question: La nota de privacidad decidida en Q-166 dice que el Mod solo consulta servidores de IA en 127.0.0.1, pero para Ollama usa OLLAMA_HOST, que puede ser otro equipo. a) La vista dice eso (como está hecha); b) cambiar el Mod para que solo consulte esta máquina
+- Recommendation: a) mantener la frase que dice lo que hace el código y corregir el contrato de T44
+- Answer: a
+- Answered: 2026-12-11
+
+## Q-171
+- Refs: T41
+- Status: answered
+- Asked: 2026-12-11
+- Question: T41: ¿cómo salen en la Tabla de trabajo en segundo plano los titulares y las esperas de GPU/CPU de grun, que no dicen para qué modelo son? a) filas propias (tipo grun, recurso, app, estado trabaja/espera, desde cuándo), solo cuando hay titular o espera, sin contar como activas; b) solo un texto en la Descripción de las filas de modelos de Ollama
+- Recommendation: a) filas propias solo cuando hay titular o espera
+- Answer: a
+- Answered: 2026-12-11
+
+## Q-172
+- Refs: T41
+- Status: answered
+- Asked: 2026-12-11
+- Question: T41: el aviso status.ollama_without_gpu (modelos de Ollama cargados sin que nadie tenga la GPU), ¿dónde sale? a) en la Descripción de esas filas de modelo, si la sesión no tiene otra que poner; b) además un toast la primera vez
+- Recommendation: a) en las filas de Ollama
+- Answer: a
+- Answered: 2026-12-11

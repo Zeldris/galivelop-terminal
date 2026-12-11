@@ -1,0 +1,219 @@
+import { expect, test, mock } from 'claude-code/testing'
+import { leerGrun } from './register'
+
+// T41: `grun status --json` en la Tabla de trabajo en segundo plano: quién tiene la GPU y la CPU y quién espera.
+
+const T0 = 1_000_000
+const pane = () => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
+  props: { title: 'x', isFocused: false, bodyColumns: 160, placement: 'inline', scroll: { offset: 0, bodyRows: 30 }, view: {} } }) as any
+
+// Hace 65 s del reloj de los tests, en el formato de grun.
+const DESDE = new Date(T0 - 65_000).toISOString().replace(/\.\d+Z$/, 'Z')
+
+const informe = (cambios: Record<string, unknown> = {}) => JSON.stringify({
+  schema: 'grun.status/0',
+  resources: {
+    gpu: { busy: true, capacity: 1, holder: { app: 'forge', pid: 11, since: DESDE },
+      waits: [{ app: 'image-gen', pid: 12, resource: 'gpu', entry: null, since: DESDE }] },
+    cpu: { capacity: 2, slots: [{ slot: 0, busy: true, holder: { app: 'evaluator', pid: 13, since: DESDE } },
+      { slot: 1, busy: false, holder: null }], waits: [] },
+  },
+  apps: [], ollama: { url: 'http://127.0.0.1:11434', reachable: false, loaded: [] }, warnings: [],
+  ...cambios,
+})
+const LIBRE = informe({ resources: { gpu: { busy: false, capacity: 1, holder: {}, waits: [] },
+  cpu: { capacity: 1, slots: [], waits: [] } } })
+const SIN_TURNO = informe({ resources: { gpu: { busy: false, capacity: 1, holder: {}, waits: [] } },
+  warnings: [{ code: 'status.ollama_without_gpu', params: { models: 'llama3:8b, qwen2.5:7b' } }] })
+
+type Resp = { exitCode?: number; stdout?: string } | 'throw'
+
+// `srv.grun` es lo que contesta grun (sin él, no está); `srv.modelos`, los de Ollama.
+function montar($: any, on: any, srv: { grun?: Resp; modelos?: string[] }, lang = 'es', lento: Promise<void> | null = null) {
+  const reloj = mock.clock(on, { now: T0 })
+  const llamadas: string[] = []
+  const asked: number[] = []
+  const toasts: unknown[] = []
+  let open = false
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: lang }) as any)
+  on('env.get', () => ({ value: undefined }) as any)
+  on('ui.open', (_: any, e: any) => { asked.push(e.rows); open = true; return { value: { isPlaced: true } } })
+  on('ui.panes', () => ({ value: open ? [{ id: 'gvterm' }] : [] }) as any)
+  on('ui.close', () => ({ value: undefined }) as any)
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.toast', (_: any, e: any) => { toasts.push(e); return { value: undefined } as any })
+  on('agent.list', () => ({ value: [] }) as any)
+  on('process.run', async (_: any, e: any) => {
+    const c = JSON.stringify(e)
+    const sale = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '' } }) as any
+    if (c.includes(':11434/api/ps')) return sale(JSON.stringify({ models: (srv.modelos ?? []).map(name => ({ name })) }))
+    if (c.includes('"curl"')) return sale('', 7)
+    if (!c.includes('"grun"')) return sale('')
+    llamadas.push(c)
+    const r = srv.grun
+    if (lento) await lento
+    if (r === undefined || r === 'throw') throw new Error('sin grun')
+    return sale(r.stdout ?? '', r.exitCode ?? 0)
+  })
+  on('turn.complete', () => ({ text: '' }) as any)
+  on('tool.call', () => ({ result: {} }) as any)
+  const turno = () => $.turn.complete({ answer: '' } as any)
+  const textos = async (): Promise<string[]> => {
+    const v = await $.ui.mount(pane())
+    const l = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
+    await v.unmount()
+    return l
+  }
+  const abrir = () => $.command.run({ command: 'gvterm', args: '' } as any)
+  return { reloj, llamadas, asked, toasts, turno, textos, abrir }
+}
+
+const cuantos = (l: string[], x: string) => l.filter(y => y === x).length
+
+test('titular y espera de GPU y un slot de CPU: sus filas, debajo de los modelos y sin contar como activas', async ($, on) => {
+  const m = montar($, on, { grun: { stdout: informe() }, modelos: ['llama3:8b'] })
+  await m.turno()
+  const l = await m.textos()
+  const desde = l.indexOf('llama3:8b')
+  expect(desde).toBeGreaterThan(-1)
+  for (const app of ['forge', 'image-gen', 'evaluator']) expect(l.indexOf(app)).toBeGreaterThan(desde)
+  // En orden: titular y espera de la GPU, y después la CPU.
+  expect(l.indexOf('forge')).toBeLessThan(l.indexOf('image-gen'))
+  expect(l.indexOf('image-gen')).toBeLessThan(l.indexOf('evaluator'))
+  expect(cuantos(l, 'grun')).toBe(3)
+  expect(cuantos(l, 'gpu')).toBe(2)
+  expect(cuantos(l, 'cpu')).toBe(1)
+  expect(cuantos(l, '● trabaja')).toBe(2)
+  expect(cuantos(l, '◌ espera')).toBe(1)
+  expect(cuantos(l, '1m05')).toBe(3)
+  expect(l).toContain('ninguno')
+  expect(l.some(x => /en marcha|2\.º plano/.test(x))).toBe(false)
+  expect(m.toasts.length).toBe(0)
+})
+
+test('llama solo a «grun status --json», con 5 s de límite', async ($, on) => {
+  const m = montar($, on, { grun: { stdout: LIBRE } })
+  await m.turno()
+  expect(m.llamadas.length).toBe(1)
+  expect(m.llamadas[0]).toContain('["grun","status","--json"]')
+  expect(m.llamadas[0]).toContain('"timeoutMs":5000')
+})
+
+const sinFilas = (grun: Resp | undefined) => async ($: any, on: any) => {
+  const m = montar($, on, { grun })
+  await m.turno()
+  const l = await m.textos()
+  expect(l.some(x => /SEGUNDO PLANO|grun/.test(x))).toBe(false)
+  expect(m.toasts.length).toBe(0)
+  expect(m.llamadas.length).toBe(1)
+}
+test('nada ocupado ni en espera: sin filas', sinFilas({ stdout: LIBRE }))
+test('sin grun: sin filas ni errores', sinFilas(undefined))
+test('otro schema: sin filas ni errores', sinFilas({ stdout: informe({ schema: 'grun.status/1' }) }))
+test('grun sale con error: sin filas', sinFilas({ exitCode: 2, stdout: informe() }))
+
+test('tras fallar no se vuelve a llamar antes de 60 s; después sí', async ($, on) => {
+  const m = montar($, on, { grun: { stdout: informe({ schema: 'otro' }) } })
+  await m.turno()
+  await m.reloj.advance(10_000); await m.turno()
+  await m.reloj.advance(40_000); await m.turno()
+  expect(m.llamadas.length).toBe(1)
+  await m.reloj.advance(10_001); await m.turno()
+  expect(m.llamadas.length).toBe(2)
+})
+
+test('si contesta, cada 10 s como mucho', async ($, on) => {
+  const m = montar($, on, { grun: { stdout: LIBRE } })
+  await m.turno()
+  await m.turno()
+  await m.turno()
+  expect(m.llamadas.length).toBe(1)
+  await m.reloj.advance(10_000); await m.turno()
+  expect(m.llamadas.length).toBe(2)
+})
+
+test('no frena el refresco y no hay dos llamadas a la vez', async ($, on) => {
+  let soltar = () => {}
+  const lento = new Promise<void>(r => { soltar = r })
+  const m = montar($, on, { grun: { stdout: informe() } }, 'es', lento)
+  await m.turno()
+  await m.reloj.advance(30_000); await m.turno()
+  expect(m.llamadas.length).toBe(1)
+  expect((await m.textos()).includes('forge')).toBe(false)
+  soltar()
+  await m.reloj.advance(1)
+  expect((await m.textos()).includes('forge')).toBe(true)
+})
+
+test('un solo fallo conserva las filas; dos seguidos las quitan', async ($, on) => {
+  const srv: { grun?: Resp } = { grun: { stdout: informe() } }
+  const m = montar($, on, srv)
+  await m.turno()
+  srv.grun = 'throw'
+  await m.reloj.advance(10_000); await m.turno()
+  expect((await m.textos()).includes('forge')).toBe(true)
+  await m.reloj.advance(60_000); await m.turno()
+  expect((await m.textos()).includes('forge')).toBe(false)
+})
+
+test('el Panel pide filas para las de grun, y la tabla sale solo con ellas', async ($, on) => {
+  const srv: { grun?: Resp } = { grun: { stdout: LIBRE } }
+  const m = montar($, on, srv)
+  await m.abrir()
+  await m.turno()
+  const sin = m.asked.at(-1)!
+  srv.grun = { stdout: informe() }
+  await m.reloj.advance(10_000); await m.turno()
+  await m.reloj.advance(1); await m.turno()
+  expect(m.asked.at(-1)).toBe(sin + 2 + 3) // separador, cabecera y una por fila
+})
+
+test('aviso: en la fila del modelo de Ollama sin acción; no pisa la de uno con acción', async ($, on) => {
+  const m = montar($, on, { grun: { stdout: SIN_TURNO }, modelos: ['llama3:8b', 'qwen2.5:7b', 'otro:1b'] })
+  await m.turno()
+  expect(cuantos(await m.textos(), '⚠ sin turno de GPU')).toBe(2)
+  await $.tool.call({ tool: 'Bash', command: 'ollama run llama3:8b "mi prompt"' } as any)
+  await m.turno()
+  const l = await m.textos()
+  expect(l).toContain('mi prompt')
+  expect(cuantos(l, '⚠ sin turno de GPU')).toBe(1)
+  expect(m.toasts.length).toBe(0)
+})
+
+test('en inglés: «waiting», «working» y el aviso', async ($, on) => {
+  const aviso = JSON.parse(SIN_TURNO).warnings
+  const m = montar($, on, { grun: { stdout: informe({ warnings: aviso }) }, modelos: ['llama3:8b'] }, 'en')
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await m.turno()
+  const l = await m.textos()
+  expect(l).toContain('◌ waiting')
+  expect(l).toContain('● working')
+  expect(l).toContain('⚠ no GPU turn')
+})
+
+test('leerGrun: lo que no es el contrato es null', () => {
+  expect(leerGrun('')).toBeNull()
+  expect(leerGrun('<html>')).toBeNull()
+  expect(leerGrun('null')).toBeNull()
+  expect(leerGrun(informe({ schema: 'grun.status/1' }))).toBeNull()
+  expect(leerGrun(informe({ resources: undefined }))).toBeNull()
+  expect(leerGrun(informe({ resources: {} }))).toBeNull()
+})
+
+test('leerGrun: titular desconocido, sin app, `busy` null, otro recurso y campos de más', () => {
+  const g = leerGrun(informe({ nuevo: 1, resources: {
+    gpu: { busy: true, capacity: 1, holder: {}, waits: [{ app: null, pid: 7, resource: 'gpu', entry: 3, since: 'ayer', mas: 1 }] },
+    cpu: { capacity: 3, waits: [], slots: [{ slot: 0, busy: null, holder: null }, { slot: 1, busy: true, holder: null },
+      { slot: 2, busy: false, holder: null }] },
+    npu: { capacity: 1, slots: [], waits: [{ app: 'x', pid: 8, resource: 'npu', entry: null, since: null }] },
+  } }))
+  expect(g?.filas).toEqual([
+    { recurso: 'gpu', espera: false, desc: '', desde: null },
+    { recurso: 'gpu', espera: true, desc: 'pid 7', desde: null },
+    { recurso: 'cpu', espera: false, desc: '', desde: null },
+    { recurso: 'npu', espera: true, desc: 'x', desde: null },
+  ])
+  expect(leerGrun(informe({ resources: { gpu: { busy: null, holder: {}, waits: [] } } }))?.filas).toEqual([])
+  expect(leerGrun(SIN_TURNO)?.sinGpu).toEqual(['llama3:8b', 'qwen2.5:7b'])
+})
