@@ -1751,56 +1751,72 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-195
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿T57 monta ya en la 1.2.0 las vistas con los datos que hay, y las tareas siguientes las llenan?
 - Recommendation: Sí: T57 cierra la spec y monta en la 1.2.0 las vistas y sus botones con los datos que ya hay (Máquina: temperaturas y Modelos de IA local; Procesos: la Tabla; Ecosistema: grun); T28 y las versiones siguientes las llenan
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-196
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿los cinco botones salen siempre y una vista vacía dice qué falta?
 - Recommendation: Sí: los cinco botones salen siempre, con número fijo; una vista sin datos dice qué falta y cómo tenerlo (por ejemplo, que grun no está instalado)
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-197
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿cada botón lleva el peor Estado de su vista y «…» si su bloque no cupo en la General?
 - Recommendation: Sí: cada botón lleva el peor Estado de su vista (✗ magenta fallo, ◌ ámbar atención) y «…» si en la General su bloque no cupo
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-198
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿en un Panel estrecho (menos de 62 columnas) los botones se acortan a número e inicial salvo el activo?
 - Recommendation: Sí: por debajo de 62 columnas los botones se quedan en número e inicial (1 G, 2 S…), salvo el de la vista activa, que guarda su nombre
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-199
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿/gvterm <vista> deja el teclado en el prompt?
 - Recommendation: Sí: /gvterm <vista> no quita el teclado al prompt; las teclas 1 a 5 valen tras ctrl+x tab o un clic en el Panel
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-200
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿cada vista pide su altura y el Panel cambia de alto al cambiar de vista?
 - Recommendation: Sí: cada vista pide su altura, como hoy el Panel, y cambiar de vista cambia la altura
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-201
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿a pantalla completa la General da más detalle por bloque mientras quepa?
 - Recommendation: Sí: a pantalla completa la General da más detalle en cada bloque (por ejemplo, todas las filas de Procesos y no solo las activas), en el mismo orden, mientras quepa
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-202
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿/gvterm acepta los nombres de vista en español sin tilde y en inglés, sin órdenes nuevas?
 - Recommendation: Sí: /gvterm acepta los nombres en español sin tilde y en inglés (general/overview, sesion/session, maquina/machine, procesos/processes, ecosistema/ecosystem); sin órdenes /gvterm-<vista> nuevas
+- Answer: ok
+- Answered: 2026-12-11
