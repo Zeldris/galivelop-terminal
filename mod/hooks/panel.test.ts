@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { anchoTexto, anchosTabla, cortar, grafemas, elegirLinea, SEP_LINEA, type TrozoLinea, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
+import { repartoGeneral, anchoTexto, anchosTabla, cortar, grafemas, elegirLinea, SEP_LINEA, type TrozoLinea, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
 import type { Celdas } from './register'
 
 // T21: la tabla de segundo plano del Panel (variante A), `/gvterm full` y `/gvterm mini` (M1).
@@ -619,5 +619,77 @@ test('T57: cada Vista pide su altura y cambiar de Vista la cambia', async ($, on
   expect(procesos).toBe(1 + 2 + 6) // botones, separador, cabecera y seis filas
   expect(ecosistema).toBe(6)
   expect(general).toBe(1 + 6 + 2 + 6)
+  await m.orden('general')
+})
+
+// T57: la General. Un bloque por Vista (Sesión, Procesos, Máquina, Ecosistema); lo que no cabe se quita desde el final.
+const paneG = (cols: number, filas: number, placement: 'inline' | 'full') => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm',
+  surface: 'terminal', props: { title: 'x', isFocused: false, bodyColumns: cols, placement, scroll: { offset: 0, bodyRows: filas }, view: {} } }) as any
+const generalEn = async ($: any, filas: number, placement: 'inline' | 'full' = 'inline') => {
+  const v = await $.ui.mount(paneG(160, filas, placement))
+  const l = await textos(v)
+  await v.unmount()
+  return l
+}
+
+test('T57: repartoGeneral quita bloques enteros desde el final y a pantalla completa sube al detalle lo que cabe', () => {
+  const b = [
+    { vista: 'sesion' as const, compacto: 6, detalle: 6 }, { vista: 'procesos' as const, compacto: 4, detalle: 9 },
+    { vista: 'maquina' as const, compacto: 1, detalle: 7 }, { vista: 'ecosistema' as const, compacto: 1, detalle: 5 },
+  ]
+  expect(repartoGeneral(b, 11, false)).toEqual({ caben: b.slice(0, 3).map(x => ({ vista: x.vista, detalle: false })), fuera: ['ecosistema'] })
+  // Se quita desde el final: si el tercero no cabe, el cuarto tampoco aunque sea de una fila.
+  expect(repartoGeneral(b, 10, false).fuera).toEqual(['maquina', 'ecosistema'])
+  expect(repartoGeneral(b, 5, false).caben).toEqual([{ vista: 'sesion', detalle: false }]) // el primero siempre se queda
+  expect(repartoGeneral(b, 100, false).fuera).toEqual([])
+  // Pantalla completa: detalle por orden mientras quepa.
+  const lleno = repartoGeneral(b, 25, true)
+  expect(lleno.fuera).toEqual([])
+  expect(lleno.caben.map(c => c.detalle)).toEqual([true, true, true, false]) // 12 + 5 + 6 = 23; el cuarto pasa de 25
+  expect(repartoGeneral(b, 12, true).caben.map(c => c.detalle)).toEqual([true, false, false, false])
+})
+
+test('T57: la General quita el bloque que no cabe y el botón de su Vista lleva «…»', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  await m.orden('general')
+  const todo = await generalEn($, 30)
+  expect(todo).toContain('claude plugin test mod')
+  expect(todo).not.toContain('…')
+  // 1 de botones + 6 de Sesión caben en 7; Procesos (8 filas) no.
+  const corto = await generalEn($, 7)
+  expect(corto).toContain('SESIÓN')
+  expect(corto).not.toContain('claude plugin test mod')
+  expect(corto.filter(x => x.includes('…'))).toEqual([' …'])
+  expect(corto[corto.indexOf('Procesos') + 1]).toBe(' …') // en el botón de Procesos, no en otro
+  await m.orden('general')
+})
+
+test('T57: un bloque sin nada que decir no sale ni marca «…»', async ($, on) => {
+  const m = montar($, on, true)
+  await m.orden('general')
+  const l = await generalEn($, 30, 'full')
+  expect(l).toContain('SESIÓN')
+  for (const x of ['SEGUNDO PLANO', 'MÁQUINA', 'ECOSISTEMA']) expect(l).not.toContain(x)
+  expect(l.some(x => x.includes('…'))).toBe(false)
+})
+
+test('T57: a pantalla completa cada bloque da más detalle que en el Panel; los bloques y su orden son los mismos', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  m.fallar() // el subagente «b» acaba mal: ya no está activo
+  await $.turn.complete({ answer: '' } as any)
+  await m.orden('general')
+  const panel = await generalEn($, 40, 'inline')
+  const lleno = await generalEn($, 40, 'full')
+  expect(panel).toContain('tarea a')
+  expect(panel).not.toContain('tarea b') // en el Panel, solo las filas activas
+  expect(lleno).toContain('tarea a')
+  expect(lleno).toContain('tarea b') // a pantalla completa, todas
+  const titulos = (l: string[]) => ['SESIÓN', 'SEGUNDO PLANO'].filter(x => l.includes(x))
+  expect(titulos(panel)).toEqual(['SESIÓN', 'SEGUNDO PLANO'])
+  expect(titulos(lleno)).toEqual(titulos(panel))
+  for (const l of [panel, lleno]) expect(l.indexOf('SESIÓN')).toBeLessThan(l.indexOf('SEGUNDO PLANO'))
+  expect(lleno.length).toBeGreaterThan(panel.length)
   await m.orden('general')
 })

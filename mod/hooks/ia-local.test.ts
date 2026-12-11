@@ -5,7 +5,7 @@ import { cerrarHuerfanas, filasIA, hostOllama, modelosDe, palabrasDe, usoIA } fr
 
 const T0 = 1_000_000
 const pane = (cols = 160) => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
-  props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'inline', scroll: { offset: 0, bodyRows: 30 }, view: {} } }) as any
+  props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as any
 
 type Resp = { exitCode?: number; stdout?: string } | 'throw'
 
@@ -368,7 +368,10 @@ test('el Panel pide filas para los modelos, aunque no haya más Trabajo', async 
   srv[':11434/api/ps'] = { stdout: JSON.stringify({ models: [1, 2, 3, 4, 5].map(i => ({ name: 'm' + i })) }) }
   await m.reloj.advance(10_000); await m.turno()
   await m.reloj.advance(1); await m.turno()
-  expect(m.asked.at(-1)).toBe(sin + 2 + 5) // separador, cabecera y una por modelo
+  expect(m.asked.at(-1)).toBe(sin + 1) // en la General, el bloque Máquina es una fila
+  await $.command.run({ command: 'gvterm', args: 'maquina' } as any)
+  expect(m.asked.at(-1)).toBe(1 + 4 + 2 + 5) // en su Vista: columna, separador, cabecera y una por modelo
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
 })
 
 test('llama-server: el cliente manda su propio «model» y la fila es la del modelo cargado', async ($, on) => {

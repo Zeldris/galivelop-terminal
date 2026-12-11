@@ -5,7 +5,7 @@ import { leerGrun } from './register'
 
 const T0 = 1_000_000
 const pane = () => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
-  props: { title: 'x', isFocused: false, bodyColumns: 160, placement: 'inline', scroll: { offset: 0, bodyRows: 30 }, view: {} } }) as any
+  props: { title: 'x', isFocused: false, bodyColumns: 160, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as any
 
 // Hace 65 s del reloj de los tests, en el formato de grun.
 const DESDE = new Date(T0 - 65_000).toISOString().replace(/\.\d+Z$/, 'Z')
@@ -182,7 +182,10 @@ test('el Panel pide filas para las de grun, y la tabla sale solo con ellas', asy
   srv.grun = { stdout: informe() }
   await m.reloj.advance(10_000); await m.turno()
   await m.reloj.advance(1); await m.turno()
-  expect(m.asked.at(-1)).toBe(sin + 2 + 3) // separador, cabecera y una por fila
+  expect(m.asked.at(-1)).toBe(sin + 1) // en la General, el bloque Ecosistema es una fila
+  await $.command.run({ command: 'gvterm', args: 'ecosistema' } as any)
+  expect(m.asked.at(-1)).toBe(Math.max(6, 1 + 2 + 3)) // en su Vista: separador, cabecera y una por fila
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
 })
 
 test('aviso: en la fila del modelo de Ollama sin acción; no pisa la de uno con acción', async ($, on) => {
@@ -257,7 +260,7 @@ test('T57: las filas de grun son de Ecosistema, los modelos de IA local de Máqu
   expect(await filas('ecosistema')).toBe(1 + 2 + 3)
   expect(await filas('maquina')).toBe(1 + 4 + 2 + 1)
   expect(await filas('sesion')).toBe(1 + 6)
-  expect(await filas('general')).toBe(1 + 6 + 2 + 4)
+  expect(await filas('general')).toBe(1 + 6 + 1 + 1)
   // Una espera de grun es Atención de Ecosistema y, por eso, de General.
   const l = await ver('sesion')
   expect(l.filter(x => x === ' ◌')).toHaveLength(2)
