@@ -11,7 +11,7 @@
 | **Rama** | `version/1.1.1`, abierta desde `main` (`b3dfd4c`) |
 | **Fase / tarea** | 1.1.1: T54 hecha (`6d54b50`); revisada (fase 1: 2 leves, anotados); fila cerrada en el roadmap. P-wttvg0 ya estaba entregada y cerrada (2026-12-08). Quedan los worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.1.0 en `main` (PR #45, `b3dfd4c`, fusionado con la confirmación de la persona el 2026-12-11, CI del PR en verde), tag `v1.1.0` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48744178885) |
-| **Siguiente paso** | Fases 2 (`gw-opt-tokens`, `retro`) y 3 de la 1.1.1, y a `main` con la confirmación de la persona. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Siguiente paso** | La persona decide la retro de la 1.1.1 (`docs/records/retro-2026-12-11-version-1.1.1.md`); después fase 3 (`reviewed.sh`, `pr`) y a `main` con su confirmación. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
 | **Check** | 1.1.0: check completo en local sobre `4e781ac` y CI del PR #45 en verde |
 
 ## Para la próxima publicación
