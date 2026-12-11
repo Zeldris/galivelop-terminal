@@ -1679,56 +1679,128 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-187
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿la vista que «muestra todo lo que quepa» es la General, la que abre /gvterm por defecto, la misma en el Panel y en pantalla completa (/gvterm full)?
 - Recommendation: Sí: General por defecto, igual en el Panel y en pantalla completa; la pantalla completa solo deja caber más
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-188
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿se cambia de vista con una fila de botones dentro del Panel (teclas 1 a 5 con el Panel enfocado, o clic) y con /gvterm <vista>, en vez de un Panel por vista con las pestañas de Claude Code?
 - Recommendation: Un solo Panel con una fila de botones de vista (teclas 1 a 5 y clic) y /gvterm <vista>
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-189
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿el reparto de datos por vista es el propuesto?
 - Recommendation: Sí, el reparto propuesto (Sesión: SESIÓN, USO, LÍMITES, FLUJO; Máquina: medidas y modelos locales; Procesos: Tabla de trabajo en segundo plano con RAM y CPU, servicios conocidos y el check; Ecosistema: gvsd, grun, gimg, gvoice, watch)
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-190
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿la General pone un bloque resumido por vista, en orden Sesión, Procesos, Máquina, Ecosistema, omitiendo los vacíos y quitando bloques del final si no caben?
 - Recommendation: Sí: un bloque por vista en orden Sesión, Procesos, Máquina, Ecosistema; se omite el bloque sin nada que decir y, si no cabe, se quitan bloques enteros desde el final y su botón lo marca
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-191
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿la mini (/gvterm mini) sigue en una fila y solo gana trozos de Atención?
 - Recommendation: Sí: la mini sigue en una fila y solo gana trozos de Atención (RAM o disco bajos, Buzón con algo, grun esperando), con la prioridad más baja salvo la Atención
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-192
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿la Línea de estado se queda como está en T57?
 - Recommendation: Sí: T57 no cambia la Línea de estado
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-193
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿/gvterm reabre la última vista usada en la sesión?
 - Recommendation: Sí: /gvterm reabre la última vista usada en la sesión; /gvterm general vuelve a la General
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-194
 - Refs: T57
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: T57: ¿los nombres de pantalla son General, Sesión, Máquina, Procesos y Ecosistema, con Proceso como término nuevo del glosario?
 - Recommendation: Sí: vistas General, Sesión, Máquina, Procesos y Ecosistema (Overview, Session, Machine, Processes, Ecosystem); Proceso = proceso del sistema con RAM y CPU, distinto del Trabajo en segundo plano
+- Answer: ok
+- Answered: 2026-12-11
+
+## Q-195
+- Refs: T57
+- Status: open
+- Asked: 2026-12-11
+- Question: T57: ¿T57 monta ya en la 1.2.0 las vistas con los datos que hay, y las tareas siguientes las llenan?
+- Recommendation: Sí: T57 cierra la spec y monta en la 1.2.0 las vistas y sus botones con los datos que ya hay (Máquina: temperaturas y Modelos de IA local; Procesos: la Tabla; Ecosistema: grun); T28 y las versiones siguientes las llenan
+
+## Q-196
+- Refs: T57
+- Status: open
+- Asked: 2026-12-11
+- Question: T57: ¿los cinco botones salen siempre y una vista vacía dice qué falta?
+- Recommendation: Sí: los cinco botones salen siempre, con número fijo; una vista sin datos dice qué falta y cómo tenerlo (por ejemplo, que grun no está instalado)
+
+## Q-197
+- Refs: T57
+- Status: open
+- Asked: 2026-12-11
+- Question: T57: ¿cada botón lleva el peor Estado de su vista y «…» si su bloque no cupo en la General?
+- Recommendation: Sí: cada botón lleva el peor Estado de su vista (✗ magenta fallo, ◌ ámbar atención) y «…» si en la General su bloque no cupo
+
+## Q-198
+- Refs: T57
+- Status: open
+- Asked: 2026-12-11
+- Question: T57: ¿en un Panel estrecho (menos de 62 columnas) los botones se acortan a número e inicial salvo el activo?
+- Recommendation: Sí: por debajo de 62 columnas los botones se quedan en número e inicial (1 G, 2 S…), salvo el de la vista activa, que guarda su nombre
+
+## Q-199
+- Refs: T57
+- Status: open
+- Asked: 2026-12-11
+- Question: T57: ¿/gvterm <vista> deja el teclado en el prompt?
+- Recommendation: Sí: /gvterm <vista> no quita el teclado al prompt; las teclas 1 a 5 valen tras ctrl+x tab o un clic en el Panel
+
+## Q-200
+- Refs: T57
+- Status: open
+- Asked: 2026-12-11
+- Question: T57: ¿cada vista pide su altura y el Panel cambia de alto al cambiar de vista?
+- Recommendation: Sí: cada vista pide su altura, como hoy el Panel, y cambiar de vista cambia la altura
+
+## Q-201
+- Refs: T57
+- Status: open
+- Asked: 2026-12-11
+- Question: T57: ¿a pantalla completa la General da más detalle por bloque mientras quepa?
+- Recommendation: Sí: a pantalla completa la General da más detalle en cada bloque (por ejemplo, todas las filas de Procesos y no solo las activas), en el mismo orden, mientras quepa
+
+## Q-202
+- Refs: T57
+- Status: open
+- Asked: 2026-12-11
+- Question: T57: ¿/gvterm acepta los nombres de vista en español sin tilde y en inglés, sin órdenes nuevas?
+- Recommendation: Sí: /gvterm acepta los nombres en español sin tilde y en inglés (general/overview, sesion/session, maquina/machine, procesos/processes, ecosistema/ecosystem); sin órdenes /gvterm-<vista> nuevas
