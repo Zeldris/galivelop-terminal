@@ -53,9 +53,20 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 
 - **Línea de estado** (status line): la línea bajo el prompt con el resumen de la sesión.
   _Evitar_: pie, barra.
-- **Panel**: la vista que abre `/gvterm`, con las columnas SESIÓN, USO, LÍMITES, MÁQUINA y, si el repo usa el flujo,
-  FLUJO (SESSION, USAGE, LIMITS, MACHINE, WORKFLOW), y debajo la Tabla de trabajo en segundo plano.
+- **Panel**: el recuadro que abre `/gvterm` junto a la conversación; enseña una Vista cada vez y, arriba, un botón por
+  Vista. Puede ocupar la ventana entera (**pantalla completa**) o quedarse en una fila sobre el prompt (**mini**).
   _Evitar_: pane.
+- **Vista** (view): lo que enseña el Panel en un momento: la General, Sesión, Máquina, Procesos o Ecosistema
+  (Overview, Session, Machine, Processes, Ecosystem). El botón de cada Vista lleva el peor Estado que hay en ella.
+  _Evitar_: pestaña (las pestañas son de Claude Code, una por panel abierto).
+- **General** (Overview): la Vista que resume las otras cuatro, un bloque por cada una, con todo lo que quepa.
+  _Evitar_: completa (se confunde con pantalla completa), resumen.
+- **Vista Sesión**: las columnas SESIÓN, USO, LÍMITES y, si el repo usa el flujo, FLUJO (SESSION, USAGE, LIMITS,
+  WORKFLOW).
+- **Vista Máquina**: la Máquina y los Modelos de IA local que corren en ella.
+- **Vista Procesos**: la Tabla de trabajo en segundo plano y los Procesos de la máquina que importan a la Sesión.
+- **Vista Ecosistema**: lo que dicen de este repo y de la máquina las otras herramientas Galivelop (el Buzón de gvsd,
+  grun, gimg, gvoice, galivelop-watch).
 - **Tabla de trabajo en segundo plano**: la tabla del Panel con una fila por cada Trabajo en segundo plano.
   _Evitar_: tabla de subagentes (era su nombre cuando solo listaba subagentes).
 - **Columna FLUJO**: la del Panel con el estado de Galivelop-workflow en el repo: siguiente paso, preguntas abiertas,
@@ -77,7 +88,10 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
   un workflow o una tarea programada (cron, despertar). Un shell, un monitor o un workflow está **trabajando**,
   **terminado**, **falló** o **detenido**, como un Subagente; una tarea programada está **programada** (scheduled)
   hasta que salta. Lo que GVTerm no sabe de él sale como **desconocido** (unknown).
-  _Evitar_: tarea (es la del flujo), job, proceso.
+  _Evitar_: tarea (es la del flujo), job, proceso (es el del sistema).
+- **Proceso** (process): un programa que corre en la Máquina, con su RAM y su CPU. Un shell en segundo plano es Trabajo
+  en segundo plano y también Proceso; un Subagente no es Proceso; un servicio como Ollama es Proceso sin ser Trabajo en
+  segundo plano.
 - **Subagente**: un agente que lanza la sesión, un tipo de Trabajo en segundo plano; está **en cola** (queued), **en espera** (waiting), **trabajando**
   (working), **terminado** (done), **falló** (failed) o **detenido** (stopped).
   _Evitar_: agente (es el tipo de su etiqueta de herramienta), tarea.
