@@ -19,3 +19,5 @@
   del mensaje en `tests/`) (retro de la 1.0.11, P1: dos pruebas fuera del encargo pararon T52 en `WIP:`).
 - **El encargo da rutas y nombres de función** (`grep -n`); el código lo lee el worker, no la sesión principal (retro de
   la 1.0.11, P2: 6,6k leídos, 166k arrastrados).
+- **Con el contrato en la ficha, subido, pide `/clear` antes de repartir** (retro de la 1.1.0, P1: T44 partió de 86k y
+  llegó a 154k, a 6k del corte).

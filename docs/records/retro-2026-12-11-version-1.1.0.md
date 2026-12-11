@@ -1,6 +1,6 @@
 # Retro de la 1.1.0 (T44 y T41)
 
-**Estado:** pendiente
+**Estado:** aprobada y aplicada (P1; P2 con los puntos 1, 2, 4 y 6; P3), decidida por la persona el 2026-12-11
 
 ## Medido
 
