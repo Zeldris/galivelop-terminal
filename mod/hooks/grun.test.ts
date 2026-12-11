@@ -233,3 +233,33 @@ test('leerGrun: titular desconocido, sin app, `busy` null, otro recurso y campos
   expect(leerGrun(informe({ resources: { gpu: { busy: null, holder: {}, waits: [] } } }))?.filas).toEqual([])
   expect(leerGrun(SIN_TURNO)?.sinGpu).toEqual(['llama3:8b', 'qwen2.5:7b'])
 })
+
+// T57: cada dato en su Vista. Las filas de grun ya no salen en Procesos ni los modelos de IA local fuera de Máquina.
+test('T57: las filas de grun son de Ecosistema, los modelos de IA local de Máquina y Procesos no lleva ninguna', async ($, on) => {
+  const m = montar($, on, { grun: { stdout: informe() }, modelos: ['llama3:8b'] })
+  await m.turno()
+  const ver = async (v: string) => { await $.command.run({ command: 'gvterm', args: v } as any); return m.textos() }
+  const ecosistema = await ver('ecosistema')
+  for (const app of ['forge', 'image-gen', 'evaluator']) expect(ecosistema).toContain(app)
+  expect(ecosistema).not.toContain('llama3:8b')
+  const maquina = await ver('maquina')
+  expect(maquina).toContain('llama3:8b')
+  expect(maquina).toContain('MÁQUINA')
+  for (const app of ['forge', 'image-gen', 'evaluator']) expect(maquina).not.toContain(app)
+  const procesos = await ver('procesos')
+  for (const x of ['forge', 'image-gen', 'evaluator', 'llama3:8b']) expect(procesos).not.toContain(x)
+  expect(procesos).toContain('Nada en segundo plano: lanza un subagente, un shell o un monitor en segundo plano y saldrá aquí.')
+  const sesion = await ver('sesion')
+  expect(sesion).not.toContain('forge')
+  expect(sesion).not.toContain('MÁQUINA')
+  // La altura la pide cada Vista: botones + su contenido.
+  const filas = async (v: string) => { await ver(v); return m.asked.at(-1) }
+  expect(await filas('ecosistema')).toBe(1 + 2 + 3)
+  expect(await filas('maquina')).toBe(1 + 4 + 2 + 1)
+  expect(await filas('sesion')).toBe(1 + 6)
+  expect(await filas('general')).toBe(1 + 6 + 2 + 4)
+  // Una espera de grun es Atención de Ecosistema y, por eso, de General.
+  const l = await ver('sesion')
+  expect(l.filter(x => x === ' ◌')).toHaveLength(2)
+  await ver('general')
+})

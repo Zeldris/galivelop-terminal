@@ -212,7 +212,7 @@ const T0 = 1_000_000
 
 // Una sesión con dos subagentes, dos shells, un monitor y una programada en marcha, contexto al 54 % y $3.21.
 // `vacia`: sin subagentes ni cifras.
-function montar($: any, on: any, vacia = false) {
+function montar($: any, on: any, vacia = false, malo = false) {
   mock.clock(on, { now: T0 })
   const abiertos: any[] = []
   let abierto = false
@@ -220,6 +220,7 @@ function montar($: any, on: any, vacia = false) {
     taskStatus: 'running', model: modelo, effort: 'medium', tokenCount: 45_000, startTime: T0 - 250_000, cost: { usd: 0.21 } })
   const salidas: Record<string, any> = { 'sleep 1': { backgroundTaskId: 'b1' }, 'sleep 3': { backgroundTaskId: 'b3' }, 'sleep 2': { backgroundTaskId: 'b2' },
     'gh run watch': { taskId: 'm1' }, 'cron': { id: 'c1', recurring: false, nextFireAt: T0 + 12 * 60_000 } }
+  let fallo = malo
   const comandos: any[] = []
   on('command.register', (_: any, e: any) => { comandos.push(e); return { value: { command: 'gvterm' } } })
   on('store.get', () => ({ value: 'es' }) as any)
@@ -241,7 +242,7 @@ function montar($: any, on: any, vacia = false) {
   on('ui.close', () => { if (!negarCierre) abierto = false; return { value: undefined } as any })
   on('ui.invalidate', () => ({ value: undefined }) as any)
   on('ui.toast', () => ({ value: undefined }) as any)
-  on('agent.list', () => ({ value: vacia ? [] : [agente('a', 'gw-worker', 'claude-sonnet-5-5'), agente('b', 'gw-reviewer', 'claude-opus-5-5')] }) as any)
+  on('agent.list', () => ({ value: vacia ? [] : [agente('a', 'gw-worker', 'claude-sonnet-5-5'), { ...agente('b', 'gw-reviewer', 'claude-opus-5-5'), ...(fallo ? { status: 'failed', taskStatus: 'failed' } : {}) }] }) as any)
   on('session.usage', () => {
     if (vacia) throw new Error('sin cifras')
     return { value: { context: { percent: 54, tokens: 86_000, window: 160_000 }, cost: { usd: 3.21 }, rateLimits: [] } } as any
@@ -262,7 +263,7 @@ function montar($: any, on: any, vacia = false) {
     retener = new Promise<void>(r => { soltar = r })
     return { soltar, lecturaTomada }
   }
-  return { abiertos, comandos, preparar, orden, abierto: () => abierto, retenerPanes, negarCierre: () => { negarCierre = true } }
+  return { fallar: () => { fallo = true }, abiertos, comandos, preparar, orden, abierto: () => abierto, retenerPanes, negarCierre: () => { negarCierre = true } }
 }
 
 const textos = async (v: any) => ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
@@ -297,7 +298,7 @@ test('/gvterm full abre el Panel a ventana entera; /gvterm sin argumento lo deja
   expect((await m.orden('')).text).toBe('Panel de GVTerm cerrado.') // abierto, /gvterm lo cierra
   expect((await m.orden('')).text).toBe('Panel de GVTerm abierto.')
   expect(m.abiertos.at(-1).placement).toBeUndefined()
-  expect((await m.orden('otra')).text).toContain('/gvterm full o /gvterm mini')
+  expect((await m.orden('otra')).text).toContain('/gvterm full, /gvterm mini o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema)')
 })
 
 test('/gvterm se descubre: argumentHint y los comandos /gvterm-full y /gvterm-mini', async ($, on) => {
@@ -305,7 +306,7 @@ test('/gvterm se descubre: argumentHint y los comandos /gvterm-full y /gvterm-mi
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   const de = (n: string) => m.comandos.find(c => c.name === n)
-  expect(de('gvterm').argumentHint).toBe('[full|mini]')
+  expect(de('gvterm').argumentHint).toBe('[full|mini|general|sesion|maquina|procesos|ecosistema]')
   expect(de('gvterm-full').description).toContain('ventana entera')
   expect(de('gvterm-mini').description).toContain('una fila')
   expect((await $.command.run({ command: 'gvterm-full' } as any)).text).toBe('Panel de GVTerm a ventana entera (Esc lo devuelve a su sitio).')
@@ -456,4 +457,167 @@ test('T32 g: el aviso sin pantalla completa, en inglés, dice «Claude Code\'s f
   await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
   const r = await $.command.run({ command: 'gvterm', args: 'full', presentation: { isFullscreen: false } } as any)
   expect(r.text).toContain("Claude Code's fullscreen layout")
+})
+
+// T57: las Vistas del Panel. La Vista activa es el único texto de botón en negrita (el nombre, no el título de columna).
+const NOMBRES = /^(General|Sesión|Máquina|Procesos|Ecosistema|Overview|Session|Machine|Processes|Ecosystem)$/
+async function activa(v: any): Promise<string | undefined> {
+  const l = (await v.findAll({ type: 'Text' })) as any[]
+  return l.find(x => NOMBRES.test(x.text) && x.props.bold === true)?.text
+}
+
+test('T57: /gvterm <vista> elige la Vista por su nombre en español e inglés, sin tomar el foco', async ($, on) => {
+  const m = montar($, on)
+  on('store.set', () => ({ value: undefined }) as any)
+  const ver = async () => { const v = await $.ui.mount(pane(160)); const a = await activa(v); await v.unmount(); return a }
+  for (const [n, nombre] of [['sesion', 'Sesión'], ['Maquina', 'Máquina'], ['procesos', 'Procesos'], ['ecosistema', 'Ecosistema'], ['general', 'General']]) {
+    expect((await m.orden(n)).text).toBe(`Panel de GVTerm: vista ${nombre}.`)
+    expect(m.abiertos.at(-1).focus).toBeUndefined()
+    expect(m.abierto()).toBe(true)
+    expect(await ver()).toBe(nombre)
+  }
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  for (const [n, nombre] of [['session', 'Session'], ['machine', 'Machine'], ['processes', 'Processes'], ['ecosystem', 'Ecosystem'], ['overview', 'Overview']]) {
+    expect((await m.orden(n)).text).toBe(`GVTerm panel: ${nombre} view.`)
+    expect(await ver()).toBe(nombre)
+  }
+  // Un nombre desconocido contesta con la lista de Vistas y no cambia la Vista.
+  expect((await m.orden('nada')).text).toBe('Unknown "nada". Use /gvterm, /gvterm full, /gvterm mini or /gvterm <view> (overview, session, machine, processes, ecosystem).')
+  expect(await ver()).toBe('Overview')
+  await $.command.run({ command: 'gvterm-lang', args: 'es' } as any)
+  expect((await m.orden('nada')).text).toContain('(general, sesion, maquina, procesos, ecosistema)')
+})
+
+test('T57: /gvterm a secas reabre la última Vista usada', async ($, on) => {
+  const m = montar($, on)
+  const ver = async () => { const v = await $.ui.mount(pane(160)); const a = await activa(v); await v.unmount(); return a }
+  await m.orden('procesos')
+  expect((await m.orden('')).text).toBe('Panel de GVTerm cerrado.')
+  expect((await m.orden('')).text).toBe('Panel de GVTerm abierto.')
+  expect(await ver()).toBe('Procesos')
+  await m.orden('general')
+})
+
+test('T57: pulsar un botón o su tecla cambia de Vista', async ($, on) => {
+  const m = montar($, on)
+  await m.orden('general')
+  const v = await $.ui.mount(pane(160))
+  const b = (await v.findAll({ type: 'Button' })) as any[]
+  expect(b.map(x => x.props.hotkey)).toEqual(['1', '2', '3', '4', '5'])
+  await v.press({ key: 'vista-maquina' })
+  await v.unmount()
+  const w = await $.ui.mount(pane(160))
+  expect(await activa(w)).toBe('Máquina')
+  await w.unmount()
+  await m.orden('general')
+})
+
+// Los botones como los pinta el Panel: nombre (o inicial) y su marca de Estado, por Vista.
+async function leerBotones($: any, cols: number): Promise<Record<string, string>> {
+  const v = await $.ui.mount(pane(cols))
+  const l = await textos(v)
+  await v.unmount()
+  // Tras cada nombre (o inicial) sale, si lo lleva, su marca de Estado.
+  const r: Record<string, string> = {}
+  const marca = /^ [✗◌]$/
+  const nombres = ['general', 'sesion', 'maquina', 'procesos', 'ecosistema']
+  let k = 0
+  for (const x of l.slice(0, 12)) {
+    if (marca.test(x)) { r[nombres[k - 1]] += x; continue }
+    if (k < 5 && /^(G|S|M|P|E|General|Sesión|Máquina|Procesos|Ecosistema)$/.test(x)) r[nombres[k++]] = x
+  }
+  return r
+}
+
+test('T57: cada botón lleva el peor Estado de su Vista y la activa, su Acento', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  m.fallar() // un subagente que se vio en marcha acaba mal
+  await $.turn.complete({ answer: '' } as any)
+  await m.orden('sesion')
+  const b = await leerBotones($, 160)
+  expect(Object.keys(b)).toHaveLength(5)
+  expect(b.procesos).toContain('✗')
+  expect(b.sesion).not.toMatch(/[✗◌]/) // la activa se marca con Acento, no con Estado
+  expect(b.maquina).not.toMatch(/[✗◌]/)
+  expect(b.general).toContain('✗') // la General lleva el peor de las demás
+  await m.orden('general')
+})
+
+test('T57: por debajo de 62 columnas los botones se quedan en la inicial, salvo el de la Vista activa; siempre cinco', async ($, on) => {
+  const m = montar($, on)
+  await m.orden('procesos')
+  const corto = await leerBotones($, 61)
+  expect(Object.values(corto)).toHaveLength(5)
+  expect(corto.procesos).toContain('Procesos')
+  expect(corto.sesion.trim()).toBe('S')
+  expect(corto.maquina.trim()).toBe('M')
+  expect(corto.ecosistema.trim()).toBe('E')
+  expect(corto.general.trim()).toBe('G')
+  const ancho = await leerBotones($, 62)
+  expect(ancho.sesion).toContain('Sesión')
+  expect(ancho.ecosistema).toContain('Ecosistema')
+  await m.orden('general')
+})
+
+test('T57: una Vista sin datos dice qué falta y cómo tenerlo, en español e inglés', async ($, on) => {
+  const m = montar($, on, true)
+  on('store.set', () => ({ value: undefined }) as any)
+  const dice = async () => { const v = await $.ui.mount(pane(160)); const l = await textos(v); await v.unmount(); return l.join('|') }
+  await m.orden('procesos')
+  expect(await dice()).toContain('Nada en segundo plano: lanza un subagente, un shell o un monitor en segundo plano y saldrá aquí.')
+  await m.orden('ecosistema')
+  expect(await dice()).toContain('Sin filas de grun: instala `grun`')
+  await m.orden('maquina')
+  const l = await dice()
+  expect(l).toContain('Sin datos de la máquina: hacen falta sensores de temperatura')
+  expect(l).not.toContain('MÁQUINA')
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await m.orden('processes')
+  expect(await dice()).toContain('Nothing in the background: start a subagent')
+  await m.orden('ecosystem')
+  expect(await dice()).toContain('No grun rows: install `grun`')
+  await m.orden('machine')
+  expect(await dice()).toContain('No machine data: needs temperature sensors')
+  await m.orden('overview')
+})
+
+test('T57: sesión: columnas y FLUJO, sin MÁQUINA ni la tabla; procesos: la tabla sin columnas', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  const dice = async () => { const v = await $.ui.mount(pane(160)); const l = await textos(v); await v.unmount(); return l }
+  await m.orden('sesion')
+  let l = await dice()
+  expect(l).toEqual(expect.arrayContaining(['SESIÓN', 'USO', 'LÍMITES']))
+  expect(l).not.toContain('MÁQUINA')
+  expect(l).not.toContain('claude plugin test mod')
+  await m.orden('procesos')
+  l = await dice()
+  expect(l).toContain('claude plugin test mod')
+  expect(l).not.toContain('SESIÓN')
+  expect(l).not.toContain('MÁQUINA')
+  await m.orden('maquina')
+  l = await dice()
+  expect(l).toContain('Sin datos de la máquina: hacen falta sensores de temperatura (k10temp, coretemp, amdgpu) o un servidor de IA local (Ollama, llama.cpp, LM Studio) en marcha.')
+  expect(l).not.toContain('claude plugin test mod')
+  await m.orden('general')
+})
+
+test('T57: cada Vista pide su altura y cambiar de Vista la cambia', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  const v = await $.ui.mount(pane(160)) // fija el ancho para el cálculo de filas
+  await v.unmount()
+  const filas = async (n: string) => { await m.orden(n); return m.abiertos.at(-1).rows }
+  const general = await filas('general')
+  const sesion = await filas('sesion')
+  const maquina = await filas('maquina')
+  const procesos = await filas('procesos')
+  const ecosistema = await filas('ecosistema')
+  expect(sesion).toBe(7) // botones + columnas de 6
+  expect(maquina).toBe(6) // sin sensores ni modelos: botones + su aviso, con el mínimo de 6
+  expect(procesos).toBe(1 + 2 + 6) // botones, separador, cabecera y seis filas
+  expect(ecosistema).toBe(6)
+  expect(general).toBe(1 + 6 + 2 + 6)
+  await m.orden('general')
 })

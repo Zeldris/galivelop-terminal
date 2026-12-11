@@ -52,7 +52,13 @@ const TXT = {
     miniPuesto: 'Resumen de GVTerm sobre el prompt.',
     miniNoPuesto: 'No se pudo cerrar el Panel de GVTerm (otro mod lo impide): el resumen no se ha puesto.',
     miniQuitado: 'Resumen de GVTerm quitado.',
-    argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full o /gvterm mini.`,
+    argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full, /gvterm mini o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema).`,
+    argHint: '[full|mini|general|sesion|maquina|procesos|ecosistema]',
+    panelVista: (n: string) => `Panel de GVTerm: vista ${n}.`,
+    vistaNombre: { general: 'General', sesion: 'Sesión', maquina: 'Máquina', procesos: 'Procesos', ecosistema: 'Ecosistema' } as Record<string, string>,
+    vacioMaquina: 'Sin datos de la máquina: hacen falta sensores de temperatura (k10temp, coretemp, amdgpu) o un servidor de IA local (Ollama, llama.cpp, LM Studio) en marcha.',
+    vacioProcesos: 'Nada en segundo plano: lanza un subagente, un shell o un monitor en segundo plano y saldrá aquí.',
+    vacioEcosistema: 'Sin filas de grun: instala `grun` y lanza un trabajo con él, y saldrá aquí.',
     miniSubagentes: (n: number) => `${n} subagente${n === 1 ? '' : 's'}`,
     miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
     miniMonitores: (n: number) => `${n} monitor${n === 1 ? '' : 'es'}`,
@@ -108,7 +114,13 @@ const TXT = {
     miniPuesto: 'GVTerm summary above the prompt.',
     miniNoPuesto: "Couldn't close the GVTerm panel (another mod is blocking it): summary not set.",
     miniQuitado: 'GVTerm summary removed.',
-    argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full or /gvterm mini.`,
+    argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full, /gvterm mini or /gvterm <view> (overview, session, machine, processes, ecosystem).`,
+    argHint: '[full|mini|overview|session|machine|processes|ecosystem]',
+    panelVista: (n: string) => `GVTerm panel: ${n} view.`,
+    vistaNombre: { general: 'Overview', sesion: 'Session', maquina: 'Machine', procesos: 'Processes', ecosistema: 'Ecosystem' } as Record<string, string>,
+    vacioMaquina: 'No machine data: needs temperature sensors (k10temp, coretemp, amdgpu) or a local AI server (Ollama, llama.cpp, LM Studio) running.',
+    vacioProcesos: 'Nothing in the background: start a subagent, a shell or a monitor in the background and it will show here.',
+    vacioEcosistema: 'No grun rows: install `grun` and start a job with it, and it will show here.',
     miniSubagentes: (n: number) => `${n} subagent${n === 1 ? '' : 's'}`,
     miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
     miniMonitores: (n: number) => `${n} monitor${n === 1 ? '' : 's'}`,
@@ -1247,7 +1259,7 @@ const TIPO_IA = (s: ServidorIA) => {
   return { ollama: T.tOllama, 'llama.cpp': T.tLlama, 'lm studio': T.tLmStudio }[s]
 }
 
-function filasTabla(amplia: boolean): Fila[] {
+function filasTabla(amplia: boolean, v: Vista = 'general'): Fila[] {
   const agentes = foto.agentes.map((a): Fila => {
     const ef = amplia ? esfuerzo(a.effort) : ''
     return { id: 'ag' + a.id, desc: a.description || a.label, tipo: a.type, estado: estado(estadoAgente(a)),
@@ -1266,6 +1278,11 @@ function filasTabla(amplia: boolean): Fila[] {
     id: 'gr' + i, desc: g.desc, tipo: t().tGrun, modelo: g.recurso, tokens: '', coste: '',
     estado: estado(g.espera ? 'waiting' : 'running'), tiempo: g.desde === null ? '' : duracion(foto.ahora - g.desde),
   }))
+  // T57: cada Vista tiene sus filas; la General, de momento, todas.
+  if (v === 'procesos') return [...agentes, ...trabajos]
+  if (v === 'maquina') return ia
+  if (v === 'ecosistema') return grun
+  if (v === 'sesion') return []
   return [...agentes, ...trabajos, ...ia, ...grun]
 }
 
@@ -1790,19 +1807,77 @@ const anchoColumna = (ancho: number) => Math.floor((ancho - 2) / porLineaDe(anch
 // FLUJO sale solo si el repo usa el flujo (T12); no en el mini.
 const flujoSale = () => foto.flujo !== null
 
-// Filas que necesita el panel: las columnas (que bajan de línea con poco ancho) y la tabla de segundo plano (subagentes y registro).
-// Sin pedirlas, la terminal recorta por abajo y las filas de los agentes no se ven.
-function filasPanel(): number {
-  const ancho = anchoVisto || 120
-  const porLinea = porLineaDe(ancho)
-  // Alto de cada columna, con su título: sesión, uso, límites (una fila por ventana) y máquina.
-  const altos = [6, 5, 1 + Math.max(1, foto.usage?.rateLimits.length ?? 0), 4]
+// T57: las cinco Vistas del Panel, con el número de su botón. La última usada se guarda mientras dure la Sesión.
+export const VISTAS = ['general', 'sesion', 'maquina', 'procesos', 'ecosistema'] as const
+export type Vista = typeof VISTAS[number]
+// Los nombres que admite `/gvterm <vista>`: español sin tilde e inglés.
+const NOMBRES_VISTA: Record<string, Vista> = {
+  general: 'general', overview: 'general', sesion: 'sesion', session: 'sesion', maquina: 'maquina', machine: 'maquina',
+  procesos: 'procesos', processes: 'procesos', ecosistema: 'ecosistema', ecosystem: 'ecosistema',
+}
+export const leerVista = (a: string): Vista | null => NOMBRES_VISTA[a.trim().toLowerCase()] ?? null
+let vista: Vista = 'general'
+
+// Altos de las columnas de arriba (con su título): sesión, uso, límites (una fila por ventana) y máquina.
+const altoSesion = () => 6
+const altoUso = () => 5
+const altoLimites = () => 1 + Math.max(1, foto.usage?.rateLimits.length ?? 0)
+const altoMaquina = () => 4
+function altoColumnas(altos: number[], porLinea: number): number {
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
-  if (flujoSale()) filas += 3 // título, siguiente paso y la fila de datos
-  const n = foto.agentes.length + foto.trabajos.length + foto.ia.length + foto.grun.filas.length
-  if (n > 0) filas += 2 + n // separador, cabecera y una por agente
+  return filas
+}
+
+// Filas de la tabla de una Vista (separador, cabecera y una por fila); sin filas, la de su aviso de «vacía».
+const altoTabla = (n: number) => n > 0 ? 2 + n : 1
+
+// Filas que necesita el Panel en una Vista: la fila de botones, las columnas (que bajan de línea con poco ancho), FLUJO y la
+// tabla. Sin pedirlas, la terminal recorta por abajo y las filas de los agentes no se ven.
+export function filasPanel(v: Vista = vista): number {
+  const ancho = anchoVisto || 120
+  const porLinea = porLineaDe(ancho)
+  let filas = 1 // botones de Vista
+  const n = (x: Vista) => filasTabla(true, x).length
+  if (v === 'general') {
+    filas += altoColumnas([altoSesion(), altoUso(), altoLimites(), altoMaquina()], porLinea)
+    if (flujoSale()) filas += 3 // título, siguiente paso y la fila de datos
+    if (n('general') > 0) filas += altoTabla(n('general'))
+  } else if (v === 'sesion') {
+    filas += altoColumnas([altoSesion(), altoUso(), altoLimites()], porLinea)
+    if (flujoSale()) filas += 3
+  } else if (v === 'maquina') {
+    filas += hayMaquina() ? altoMaquina() + (n('maquina') > 0 ? altoTabla(n('maquina')) : 0) : 1
+  } else {
+    filas += altoTabla(n(v))
+  }
   return Math.min(255, Math.max(6, filas))
+}
+
+// Máquina sin nada que decir: ni temperaturas ni modelos de IA local.
+const hayMaquina = () => foto.temp.cpu !== null || foto.temp.gpu !== null || foto.ia.length > 0
+
+// El peor Estado de una Vista, para su botón: `fallo` (✗ magenta), `atencion` (◌ ámbar) o null. La General, el peor de las demás.
+export type PeorEstado = 'fallo' | 'atencion' | null
+export function peorEstado(v: Vista): PeorEstado {
+  const peor = (...l: PeorEstado[]): PeorEstado => l.includes('fallo') ? 'fallo' : l.includes('atencion') ? 'atencion' : null
+  if (v === 'general') return peor(...VISTAS.filter(x => x !== 'general').map(peorEstado))
+  if (v === 'sesion') {
+    const { ctxPct, limites } = cifras()
+    const altos = [...(ctxPct !== undefined ? [ctxPct] : []), ...limites.map(l => l.pct)]
+    return foto.ci?.actual && foto.ci.estado === 'fallo' ? 'fallo'
+      : foto.sinSubir || foto.sinCommit > 0 || altos.some(p => p >= 85) || (foto.ci?.actual && foto.ci.estado === 'cola') ? 'atencion' : null
+  }
+  if (v === 'maquina') {
+    const c = [foto.temp.cpu, foto.temp.gpu].filter((x): x is number => x !== null)
+    return c.some(x => x >= 85) ? 'fallo' : c.some(x => x >= 70) ? 'atencion' : null
+  }
+  if (v === 'procesos') {
+    const malo = ['failed', 'killed'], espera = ['waiting', 'pending']
+    const ag = foto.agentes.map(estadoAgente), tr = foto.trabajos.filter(x => !x.oculto).map(x => x.estado as string)
+    return [...ag, ...tr].some(e => malo.includes(e)) ? 'fallo' : ag.some(e => espera.includes(e)) ? 'atencion' : null
+  }
+  return foto.grun.filas.some(g => g.espera) ? 'atencion' : null
 }
 
 // `lleno`: a ventana entera (`placement: 'full'`); sin pedirlo, el Panel se queda donde esté (un `full` que ya tenía lo conserva).
@@ -1888,11 +1963,25 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
     $.ui.invalidate('ui.render')
     return miniPuesto ? t().miniPuesto : t().miniQuitado
   }
+  const v = leerVista(a)
+  if (v) {
+    // Cambia de Vista sin quitar el teclado al prompt: `ui.open` sin `focus`.
+    miniPuesto = false
+    await ponerVista($, v)
+    return t().panelVista(t().vistaNombre[v])
+  }
   return t().argPanelMal(args.trim())
 }
 
+// Elige la Vista, abre el Panel (o lo reajusta de alto) y lo redibuja.
+async function ponerVista($: EngineInterface, v: Vista) {
+  vista = v
+  await abrirPanel($)
+  $.ui.invalidate('ui.render')
+}
+
 async function registrarComandos($: EngineInterface) {
-  await $.command.register({ name: 'gvterm', description: t().descPanel, argumentHint: '[full|mini]' })
+  await $.command.register({ name: 'gvterm', description: t().descPanel, argumentHint: t().argHint })
   await $.command.register({ name: 'gvterm-full', description: t().descFull })
   await $.command.register({ name: 'gvterm-mini', description: t().descMini })
   await $.command.register({ name: 'gvterm-lang', description: t().descIdioma })
@@ -1918,6 +2007,7 @@ async function cambiarIdioma($: EngineInterface, args: string): Promise<string> 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     sesion = { marcaLimite: false }
+    vista = 'general'
     await cargarIdioma($)
     await cargarTema($)
     await registrarComandos($)
@@ -2135,7 +2225,7 @@ export const register: Register = on => {
   // Panel: cuatro columnas (sesión, uso, límites, máquina) y, debajo, la tabla de subagentes.
   // Con poco ancho, las columnas pasan a la línea siguiente en vez de apretarse.
   on('ui.render', { component: 'Pane', requestId: PANEL }, async ($, e) => {
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Text, Button } = $.ui.resolve(e)
     const { u, ctx, ctxPct, limites, cache } = cifras()
     const T = t()
     const ancho = e.props.bodyColumns || e.viewport?.columns || 120
@@ -2214,11 +2304,35 @@ export const register: Register = on => {
         : <Text color={C.alga}>{T.ninguno}</Text>),
     ])
 
-    const partes: RenderChildren[] = [
-      <Box key="cols" flexDirection="row" flexWrap="wrap">{[sesion, uso, lim, maquina]}</Box>,
-    ]
+    // T57: la fila de botones de Vista, siempre los cinco. Cada uno lleva el peor Estado de su Vista (✗ o ◌); el de la Vista
+    // activa, su Acento. Por debajo de 62 columnas, solo la inicial (menos la activa). La tecla es su número.
+    const botones = (
+      <Box key="vistas" flexDirection="row" height={1} overflow="hidden">
+        {VISTAS.map((v, i) => {
+          const activa = v === vista
+          const nombre = T.vistaNombre[v]
+          const peor = activa ? null : peorEstado(v)
+          return (
+            <Box key={'b' + v} marginRight={2} flexShrink={0}>
+              <Button key={'vista-' + v} plain hotkey={String(i + 1)} onPress={() => ponerVista($, v)}>
+                <Text bold={activa} color={activa ? C.acento : C.tinta}>{ancho < 62 && !activa ? nombre[0] : nombre}</Text>
+                {peor ? <Text color={peor === 'fallo' ? C.magenta : C.ambar}> {peor === 'fallo' ? '✗' : '◌'}</Text> : null}
+              </Button>
+            </Box>
+          )
+        })}
+      </Box>
+    )
 
-    if (foto.flujo) {
+    const vacio = (texto: string) => <Text key="vacio" color={C.alga} wrap="wrap">{texto}</Text>
+    const sinMaquina = vista === 'maquina' && !hayMaquina()
+    const columnas: Record<Vista, RenderChildren[]> = {
+      general: [sesion, uso, lim, maquina], sesion: [sesion, uso, lim], maquina: sinMaquina ? [] : [maquina], procesos: [], ecosistema: [],
+    }
+    const partes: RenderChildren[] = [botones]
+    if (columnas[vista].length > 0) partes.push(<Box key="cols" flexDirection="row" flexWrap="wrap">{columnas[vista]}</Box>)
+
+    if (foto.flujo && (vista === 'general' || vista === 'sesion')) {
       // T12: a todo el ancho, debajo de las columnas. Fila 1: el siguiente paso, cortado con «…»;
       // fila 2: los trozos separados por 3 espacios, quitando desde el final los que no caben.
       const dentro = ancho - 2
@@ -2241,8 +2355,12 @@ export const register: Register = on => {
       )
     }
 
-    const tabla = filasTabla(ancho >= 96)
-    if (tabla.length > 0) {
+    const tabla = filasTabla(ancho >= 96, vista)
+    if (tabla.length === 0) {
+      if (sinMaquina) partes.push(vacio(T.vacioMaquina))
+      else if (vista === 'procesos') partes.push(vacio(T.vacioProcesos))
+      else if (vista === 'ecosistema') partes.push(vacio(T.vacioEcosistema))
+    } else {
       // Variante A (T21): 2 espacios entre columnas, cada una mide su texto más largo, la descripción se queda con el
       // resto y Coste acaba en el borde. Con poco ancho, sin tipo y con el estado reducido a su icono.
       const dentro = ancho - 2

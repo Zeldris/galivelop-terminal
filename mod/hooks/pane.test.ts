@@ -42,7 +42,7 @@ test('table: rows asked, effort, cost, narrow width and task mark', async ($, on
   await m.abrir()
   await m.ve(160, /tarea b/, /Sonnet 5\.5 · med/, /\$0\.42/, /● (trabaja|working)/, /E126/)
   await m.turn()
-  expect(m.asked.at(-1)).toBe(10) // four columns of 6, separator, header, two agents
+  expect(m.asked.at(-1)).toBe(11) // Vista buttons, four columns of 6, separator, header, two agents
   await m.ve(80, /tarea b/, /^●$/) // narrow: only the icon
 })
 
