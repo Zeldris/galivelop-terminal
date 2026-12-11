@@ -5,8 +5,9 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 ## 1.2.0 — Panel views
 
 - The version goes up to 1.2.0.
-- In progress: T57 designs the views of the Panel.
+- T57: the Panel has five views (Overview, Session, Machine, Processes, Ecosystem), each with a numbered button (keys `1` to `5`), and `/gvterm <view>` opens one.
 - T28: the Panel shows how far behind `origin` the branch is (or that it has no remote branch), the commit the CI run belongs to, the pace of each limit (whether it is reached before the reset), the tokens left until compaction and the oldest open question; `/gvterm mini` adds limits and branch.
+- T56: the Installer no longer offers «Update» for an unreadable folder, no longer removes a foreign marketplace when a folder does not answer, does not pile up a thread per «Retry», and `nombra` treats `;` and `)` as the end of a path.
 
 ## 1.1.2 — Marketplace manifest
 
