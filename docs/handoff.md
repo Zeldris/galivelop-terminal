@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.1.1`, abierta desde `main` (`b3dfd4c`) |
-| **Fase / tarea** | 1.1.1: T54 hecha (`6d54b50`); revisada (fase 1: 2 leves, anotados); fila cerrada en el roadmap. P-wttvg0 ya estaba entregada y cerrada (2026-12-08). Quedan los worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas). Presupuesto de compactaciones: 1 |
-| **Último punto estable** | 1.1.0 en `main` (PR #45, `b3dfd4c`, fusionado con la confirmación de la persona el 2026-12-11, CI del PR en verde), tag `v1.1.0` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48744178885) |
-| **Siguiente paso** | Retro de la 1.1.1 aprobada (Q-173) y Petición P-mmneb7 enviada a `gw`; fase 3 en curso: PR de `version/1.1.1` a `main` y fusión con el CI en verde, confirmada por la persona (Q-175). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
-| **Check** | 1.1.0: check completo en local sobre `4e781ac` y CI del PR #45 en verde |
+| **Rama** | `version/1.1.2`, abierta desde `version/1.1.1` (`main` más la bitácora) |
+| **Fase / tarea** | 1.1.2: T55, manifiesto del marketplace (Petición P-ws75p0, aceptada, Q-177 a). Quedan los worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas). Presupuesto de compactaciones: 1 |
+| **Último punto estable** | 1.1.1 en `main` (PR #46, `ce796e7`, fusionado con la confirmación de la persona el 2026-12-11, CI del PR en verde); tag `v1.1.1` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48779127914). Antes: 1.1.0, tag `v1.1.0` con release publicada |
+| **Siguiente paso** | La persona confirmó el 2026-12-11 (Q-178 a Q-181): retro aplicada (P1 `worktreeDir`, P2 test del manifiesto, P3 es T56) y PR de `version/1.1.2` a `main`, fusión con el CI en verde, tag `v1.1.2` y `gvsd deliver --version 1.1.2` para P-ws75p0. Después: abrir `version/1.2.0`. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Check** | 1.1.2: revisión de fase 1 (`origin/main..f405272`): 1 leve, corregido con la retro (P2); lo posterior, revisado en la sesión sin hallazgos. Check completo en verde sobre `cd91185` (`pre-push`) |
 
 ## Para la próxima publicación
 

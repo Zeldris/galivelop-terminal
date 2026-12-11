@@ -178,12 +178,19 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 |---|---|---|
 | T54 | Barrido de 4 leves de `docs/records/pending.md` (retro de la 1.1.0, P2): el test «table: rows asked, states, effort, cost…» de `mod/hooks/pane.test.ts` pasa de 5000 ms; «grun 0.6 or later» sin fecha ni fuente en `README.md` y `docs/tasks/T41.md`; `grun` lee `GRUN_OLLAMA_URL` y el Mod `OLLAMA_HOST`; `mod/README.md` con el resumen antiguo del Mod; cada arreglo de código con su test en rojo sin él | hecho (2026-12-11) |
 
+## `1.1.2` — Manifiesto del marketplace
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T55 | `galivelop-product.json` en la raíz, publicado en una release estable (Petición P-ws75p0 de galivelop-marketplace, aceptada por la persona, Q-177) | hecho (2026-12-11) |
+
 ## `1.2` — Barrido del Instalador y datos que faltan
 
 | Id | Tarea | Estado |
 |---|---|---|
 | T27 | Barrido de los leves de `docs/records/pending.md` que tocan `installer/app/src/tema.rs`, `marca.rs` y `disposicion.rs` (retro de la 1.0.0, P1); la persona elige cuáles entran; cada uno con su test en rojo sin el arreglo | pendiente |
 | T28 | Datos que el Panel, la Línea de estado y el Instalador no muestran, de la revisión G1 a G12 de [`docs/pruebas-manuales.md`](pruebas-manuales.md) (decisión de la persona, 2026-12-06: lo que falta va a la 1.1.0): uso de los modelos locales (memoria, tokens por segundo, desde cuándo), si cuentan como Agentes, modelos locales y segundo plano en la Línea de estado, adelantado o atrasado respecto a `origin`, PR y CI con su commit, ritmo de los límites, falta para compactar en tokens, batería, RAM y disco, próxima ejecución de las programadas, pregunta más antigua y Temas ya aplicados; entran todos (G1 a G12, decisión de la persona, 2026-12-06); queda abierto si van en el Panel actual o en varias vistas (otras skills que saquen datos distintos), a decidir al llegar a ella y después de cerrar la 1.0.x; pasa a la 1.2.0 (retro de la 1.1.0, P3) | pendiente |
+| T56 | Barrido de los leves de `installer/nucleo/src/plugin.rs` que T27 no cubre, en `pending.md` (retro de la 1.1.2, P3, Q-180): carpeta ilegible que ofrece «Actualizar» (T51); `marketplace remove` quita también el Mod (T51); un hilo colgado por cada «Reintentar» (T53); `nombra` admite `;` y `)` como fin de ruta (T53); frases en español sin test que las compare con `textos.rs` (T53) | pendiente |
 
 ## Ideas
 

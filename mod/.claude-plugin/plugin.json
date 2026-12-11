@@ -1,6 +1,6 @@
 {
   "name": "gvterm",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "GVTerm (Galivelop Terminal): status table, colored tool rows and highlighted questions for Claude Code, in Spanish or English",
   "license": "MIT",
   "author": {

@@ -282,7 +282,7 @@
     "node_modules",
     ".venv"
   ],
-  "worktreeDir": "",
+  "worktreeDir": "installer/target/gw-wt",
   "reviewMark": "docs/records/reviewed.txt",
   "requireRetro": false,
   "agentSignatures": false,
