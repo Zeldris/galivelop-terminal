@@ -67,6 +67,14 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Vista Procesos**: la Tabla de trabajo en segundo plano y los Procesos de la máquina que importan a la Sesión.
 - **Vista Ecosistema**: lo que dicen de este repo y de la máquina las otras herramientas Galivelop (el Buzón de gvsd,
   grun, gimg, gvoice, galivelop-watch).
+- **Ritmo** (pace): bajo cada Límite con duración conocida (5 h, semana), si al uso actual y al tiempo ya pasado de la
+  ventana se llega al 100 % antes del reinicio («ritmo: 100% en 1h20, antes del reinicio») o no («ritmo: no llegas»).
+  Fórmula: uso / tiempo transcurrido × duración de la ventana.
+- **Faltan** (Left): fila de USO con los tokens que faltan hasta la compactación (tope de compactación − Tokens).
+- **Atrás de origin** (behind origin) y **sin rama remota** (no remote branch): lo que la fila Repo añade además de
+  «sin subir»; sale de `@{upstream}`.
+- **Pregunta más antigua**: de las Preguntas abiertas, la de fecha `Asked` más lejana; el trozo Preguntas de FLUJO dice
+  su número y desde cuándo está abierta.
 - **Tabla de trabajo en segundo plano**: la tabla del Panel con una fila por cada Trabajo en segundo plano.
   _Evitar_: tabla de subagentes (era su nombre cuando solo listaba subagentes).
 - **Columna FLUJO**: la del Panel con el estado de Galivelop-workflow en el repo: siguiente paso, preguntas abiertas,

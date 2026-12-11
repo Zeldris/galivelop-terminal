@@ -6,6 +6,7 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 
 - The version goes up to 1.2.0.
 - In progress: T57 designs the views of the Panel.
+- T28: the Panel shows how far behind `origin` the branch is (or that it has no remote branch), the commit the CI run belongs to, the pace of each limit (whether it is reached before the reset), the tokens left until compaction and the oldest open question; `/gvterm mini` adds limits and branch.
 
 ## 1.1.2 — Marketplace manifest
 

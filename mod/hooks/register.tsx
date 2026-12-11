@@ -26,6 +26,10 @@ const TXT = {
     sinSubir: (n: number) => `◌ ↑${n} sin subir`,
     sinCommit: (n: number) => `◌ ✚${n} sin commit`,
     alDia: '✓ al día',
+    atrasado: (n: number) => `↓${n} atrás de origin`, sinRemota: 'sin rama remota',
+    faltanF: 'Faltan', aCompactar: (x: string) => `${x} a compactar`,
+    ritmoSi: (en: string) => `ritmo: 100% en ${en}, antes del reinicio`, ritmoNo: 'ritmo: no llegas',
+    haceDias: (d: number) => d === 0 ? 'hoy' : `hace ${d} d`,
     sesion: 'SESIÓN', uso: 'USO', limites: 'LÍMITES', maquina: 'MÁQUINA', subagentesT: 'SEGUNDO PLANO',
     ecosistemaT: 'ECOSISTEMA', iaLocal: (n: number) => `IA local: ${n}`,
     grunResumen: (n: number, e: number) => `grun: ${n} ${n === 1 ? 'fila' : 'filas'}${e > 0 ? `, ${e} esperando` : ''}`,
@@ -90,6 +94,10 @@ const TXT = {
     sinSubir: (n: number) => `◌ ↑${n} unpushed`,
     sinCommit: (n: number) => `◌ ✚${n} uncommitted`,
     alDia: '✓ up to date',
+    atrasado: (n: number) => `↓${n} behind origin`, sinRemota: 'no remote branch',
+    faltanF: 'Left', aCompactar: (x: string) => `${x} to compact`,
+    ritmoSi: (en: string) => `pace: 100% in ${en}, before the reset`, ritmoNo: 'pace: you will not reach it',
+    haceDias: (d: number) => d === 0 ? 'today' : `${d} d ago`,
     sesion: 'SESSION', uso: 'USAGE', limites: 'LIMITS', maquina: 'MACHINE', subagentesT: 'BACKGROUND',
     ecosistemaT: 'ECOSYSTEM', iaLocal: (n: number) => `Local AI: ${n}`,
     grunResumen: (n: number, e: number) => `grun: ${n} ${n === 1 ? 'row' : 'rows'}${e > 0 ? `, ${e} waiting` : ''}`,
@@ -299,9 +307,12 @@ type Foto = {
   tarea: string
   sinCommit: number
   sinSubir: number | null
+  // T28 (G4): commits que `origin` tiene y la rama no, y si la rama no tiene rama remota.
+  atrasado: number | null
+  sinRemota: boolean
   tope: number | null
   temp: { cpu: number | null; gpu: number | null }
-  ci: { estado: EstadoCI; actual: boolean } | null
+  ci: { estado: EstadoCI; actual: boolean; sha?: string } | null
   // T12: lo leído de los archivos del flujo; null si el repo no usa Galivelop-workflow.
   flujo: LecturaFlujo | null
 }
@@ -310,7 +321,7 @@ type EstadoCI = 'ok' | 'fallo' | 'marcha' | 'cola'
 
 const foto: Foto = {
   proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, ahora: 0,
-  tarea: '', sinCommit: 0, sinSubir: null, tope: null,
+  tarea: '', sinCommit: 0, sinSubir: null, atrasado: null, sinRemota: false, tope: null,
   temp: { cpu: null, gpu: null }, ci: null, flujo: null,
 }
 let firma = ''
@@ -363,6 +374,39 @@ async function tareaEnCurso($: EngineInterface, rama: string): Promise<string> {
   return soloId(ambito?.split(/[,\s]+/).find(Boolean))
 }
 
+// Lo que se añade a la fila Repo: atrasado respecto a `origin` o sin rama remota. Vacío si no hay nada que decir.
+export function sufijoRepo(atrasado: number | null, sinRemota: boolean, lang: Idioma): string {
+  const T = TXT[lang]
+  if (atrasado !== null && atrasado > 0) return T.atrasado(atrasado)
+  return sinRemota ? T.sinRemota : ''
+}
+
+// T28 (G7): tokens que faltan para que salte la compactación; null sin uno de los dos datos.
+export function faltanParaCompactar(tokens: number | undefined, tope: number | null): number | null {
+  if (tokens === undefined || !tope || tope <= 0) return null
+  return Math.max(0, tope - tokens)
+}
+
+// T28 (G6): duración de cada ventana de límite, en ms. Sin duración conocida (gasto), no hay ritmo.
+const DURACION_VENTANA: Record<string, number> = { five_hour: 5 * 3_600_000, seven_day: 7 * 86_400_000 }
+
+// Al ritmo de la ventana (uso / tiempo transcurrido), cuánto falta para el 100 % y si llega antes del reinicio.
+// transcurrido = duración − lo que falta para el reinicio; el 100 % cae a transcurrido × 100 / uso desde el comienzo.
+export function ritmoLimite(kind: string, pct: number, resetsAt: number, ahora: number): { enMs: number; llega: boolean } | null {
+  const dur = DURACION_VENTANA[kind]
+  if (!dur || !Number.isFinite(resetsAt) || !(pct > 0) || pct >= 100) return null
+  const resta = resetsAt - ahora
+  const pasado = dur - resta
+  if (resta <= 0 || pasado <= 0 || pasado > dur) return null
+  const enMs = (pasado * 100) / pct - pasado
+  return { enMs, llega: enMs < resta }
+}
+
+export function textoRitmo(r: { enMs: number; llega: boolean }, lang: Idioma): string {
+  const T = TXT[lang]
+  return r.llega ? T.ritmoSi(falta(r.enMs)) : T.ritmoNo
+}
+
 // Estado del CI de la rama en GitHub, con `gh`: los runs del commit más reciente que tenga alguno.
 // Sin `gh`, sin sesión o sin runs, no se muestra nada.
 async function refrescarCI($: EngineInterface) {
@@ -381,7 +425,7 @@ async function refrescarCI($: EngineInterface) {
       : grupo.some(x => x.status === 'in_progress') ? 'marcha'
       : grupo.some(x => x.status !== 'completed') ? 'cola' : 'ok'
     const head = await $.process.run(['git', 'rev-parse', 'HEAD'], { timeoutMs: 3000 })
-    foto.ci = { estado: estadoCI, actual: head.stdout.trim() === runs[0]?.headSha }
+    foto.ci = { estado: estadoCI, actual: head.stdout.trim() === runs[0]?.headSha, sha: (runs[0]?.headSha ?? '').slice(0, 7) || undefined }
   } catch {
     foto.ci = null
   }
@@ -403,6 +447,10 @@ async function refrescarGit($: EngineInterface) {
     foto.sinCommit = st.exitCode === 0 ? st.stdout.split('\n').filter(l => l.trim()).length : 0
     const ad = await $.process.run(['git', 'rev-list', '--count', '@{upstream}..HEAD'], { timeoutMs: 3000 })
     foto.sinSubir = ad.exitCode === 0 ? Number(ad.stdout.trim()) : null
+    // T28 (G4): sin rama remota (`@{upstream}` no existe) o cuántos commits lleva `origin` de más.
+    const at = ad.exitCode === 0 ? await $.process.run(['git', 'rev-list', '--count', 'HEAD..@{upstream}'], { timeoutMs: 3000 }) : null
+    foto.atrasado = at && at.exitCode === 0 && /^\d+$/.test(at.stdout.trim()) ? Number(at.stdout.trim()) : null
+    foto.sinRemota = ad.exitCode !== 0 && foto.rama !== ''
     await refrescarFlujo($, raiz.exitCode === 0 ? raiz.stdout.trim() : '')
   } catch {
     // Sin git: se queda lo último que hubo.
@@ -1357,7 +1405,7 @@ async function refrescar($: EngineInterface) {
   const u = foto.usage
   const nueva = JSON.stringify([
     idioma,
-    foto.proyecto, foto.rama, foto.modelo, foto.tarea, foto.sinCommit, foto.sinSubir, foto.tope,
+    foto.proyecto, foto.rama, foto.modelo, foto.tarea, foto.sinCommit, foto.sinSubir, foto.atrasado, foto.sinRemota, foto.tope,
     Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0),
     u?.context.percent, u?.context.tokens, u?.cost?.usd.toFixed(2),
     u?.rateLimits.map(r => [r.kind, r.percentUsed, r.resetsAt]),
@@ -1454,7 +1502,8 @@ function cifras() {
       : ctx.percent ?? (ctx.tokens !== undefined ? (ctx.tokens / ctx.window) * 100 : undefined)
   const limites = (u?.rateLimits ?? []).map(r => {
     const ms = r.resetsAt ? Date.parse(r.resetsAt) - foto.ahora : NaN
-    return { nombre: ventana(r.kind), pct: r.percentUsed, reinicio: Number.isFinite(ms) ? falta(ms) : '' }
+    const ritmo = r.resetsAt ? ritmoLimite(r.kind, r.percentUsed, Date.parse(r.resetsAt), foto.ahora) : null
+    return { nombre: ventana(r.kind), pct: r.percentUsed, reinicio: Number.isFinite(ms) ? falta(ms) : '', ritmo: ritmo ? textoRitmo(ritmo, idioma) : '' }
   })
   const cache = u?.promptCache?.expiresAt
   return { u, ctx, ctxPct, limites, cache }
@@ -1631,6 +1680,8 @@ export function elegirTrozos(textos: string[], ancho: number): { n: number; prim
 export type LecturaFlujo = {
   siguiente: string
   preguntas: { n: number; primera: string } | null
+  // T28 (G10): la más antigua de las abiertas y sus días abierta.
+  antigua?: { id: string; dias: number | null } | null
   presupuesto: number | null
   lineas: number | null
   bloque: number
@@ -1669,6 +1720,24 @@ export function preguntasAbiertas(texto: string): { n: number; primera: string }
     if (id && /^- Status:\s*open\s*$/m.test(trozo)) abiertas.push(Number(id))
   }
   return { n: abiertas.length, primera: abiertas.length ? 'Q-' + Math.min(...abiertas) : '' }
+}
+
+// T28 (G10): la pregunta abierta más antigua: la de `- Asked:` más lejana (a igual fecha o sin ella, la de número más
+// bajo) y cuántos días lleva abierta (null sin fecha). Sin abiertas, null.
+export function preguntaMasAntigua(texto: string, hoy: number): { id: string; dias: number | null } | null {
+  let mejor: { n: number; t: number | null } | null = null
+  for (const trozo of texto.split(/^(?=## Q-\d+\s*$)/m)) {
+    const id = /^## Q-(\d+)\s*$/m.exec(trozo)?.[1]
+    if (!id || !/^- Status:\s*open\s*$/m.test(trozo)) continue
+    const f = /^- Asked:\s*(\d{4}-\d{2}-\d{2})/m.exec(trozo)?.[1]
+    const t = f ? Date.parse(f + 'T00:00:00Z') : null
+    const n = Number(id)
+    const antes = !mejor || (t !== null && mejor.t === null) || (t !== null && mejor.t !== null && t < mejor.t)
+      || ((t === mejor.t) && n < mejor.n)
+    if (antes) mejor = { n, t }
+  }
+  if (!mejor) return null
+  return { id: 'Q-' + mejor.n, dias: mejor.t === null ? null : Math.max(0, Math.floor((hoy - mejor.t) / 86_400_000)) }
 }
 
 // El presupuesto de compactaciones de la bitácora (la expresión de `handoff.py`): la primera que aparezca.
@@ -1710,7 +1779,7 @@ export function trozosFlujo(d: DatosFlujo, lang: Idioma): TrozoFlujo[][] {
     ? { texto: '—', tono: 'alga' }
     : d.preguntas.n === 0
       ? { texto: '✓ 0', tono: 'verde' }
-      : { texto: `◌ ${d.preguntas.n} · ${d.preguntas.primera}`, tono: 'ambar' }])
+      : { texto: `◌ ${d.preguntas.n} · ${d.antigua ? d.antigua.id + (d.antigua.dias !== null ? ` (${T.haceDias(d.antigua.dias)})` : '') : d.preguntas.primera}`, tono: 'ambar' }])
   trozos.push([{ texto: T.compactF + ' ', tono: 'alga' }, {
     texto: d.presupuesto === null ? String(d.compactaciones) : `${d.compactaciones}/${d.presupuesto}`,
     tono: nivelCompactaciones(d.compactaciones, d.presupuesto),
@@ -1772,6 +1841,7 @@ async function refrescarFlujo($: EngineInterface, raiz: string) {
     foto.flujo = {
       siguiente: siguientePaso(bitacora, rama, gw.logRows === true, cuerpo),
       preguntas: preguntasTxt ? preguntasAbiertas(preguntasTxt) : null,
+      antigua: preguntasTxt ? preguntaMasAntigua(preguntasTxt, await $.clock.now()) : null,
       presupuesto: presupuesto(bitacora),
       lineas, bloque: Number.isFinite(bloque) && bloque > 0 ? bloque : 1000,
       marca: marcaSha !== '' && (marcaSha === head || marcaSha === padre),
@@ -1833,8 +1903,9 @@ let vista: Vista = 'general'
 
 // Altos de las columnas de arriba (con su título): sesión, uso, límites (una fila por ventana) y máquina.
 const altoSesion = () => 6
-const altoUso = () => 5
-const altoLimites = () => 1 + Math.max(1, foto.usage?.rateLimits.length ?? 0)
+const hayFaltan = () => faltanParaCompactar(foto.usage?.context.tokens, foto.tope) !== null
+const altoUso = () => 5 + (hayFaltan() ? 1 : 0)
+const altoLimites = () => 1 + Math.max(1, cifras().limites.reduce((n, l) => n + 1 + (l.ritmo ? 1 : 0), 0))
 const altoMaquina = () => 4
 function altoColumnas(altos: number[], porLinea: number): number {
   let filas = 0
@@ -1969,16 +2040,26 @@ function segundoPlanoMini(): Parte[] {
   return grupos.filter(g => g[0] > 0).map((g, i) => ({ texto: (i > 0 ? '  ' : '') + `${g[2]} ${g[1](g[0])}`, color: g[3] }))
 }
 
+// T28 (G13): lo que el mini suma tras el coste: los límites (uno por ventana) y la rama. Sin datos, sin trozo.
+export function trozosMiniDatos(limites: { nombre: string; pct: number }[], rama: string): { texto: string; tono: 'verde' | 'ambar' | 'magenta' | 'rama' }[][] {
+  const nivel = (p: number) => p >= 85 ? 'magenta' as const : p >= 60 ? 'ambar' as const : 'verde' as const
+  const trozos: { texto: string; tono: 'verde' | 'ambar' | 'magenta' | 'rama' }[][] = []
+  if (limites.length > 0) trozos.push(limites.map((l, i) => ({ texto: (i > 0 ? '  ' : '') + `${l.nombre} ${Math.round(l.pct)}%`, tono: nivel(l.pct) })))
+  if (rama) trozos.push([{ texto: `⎇ ${rama}`, tono: 'rama' }])
+  return trozos
+}
+
 // Los trozos del mini, en su orden: espera, segundo plano por tipo, contexto y coste. El que no tiene datos no sale.
 function trozosMini(trabajando: boolean): Parte[][] {
   const T = t()
-  const { u, ctxPct } = cifras()
+  const { u, ctxPct, limites } = cifras()
   const esp = esperaAhora(trabajando)
   const trozos: Parte[][] = [[{ texto: esp.texto, color: esp.color }]]
   const plano = segundoPlanoMini()
   if (plano.length > 0) trozos.push(plano)
   if (ctxPct !== undefined) trozos.push([{ texto: `ctx ${barra(ctxPct, 6)} ${Math.round(ctxPct)}%`, color: colorPorciento(ctxPct) }])
   if (u?.cost) trozos.push([{ texto: `$${u.cost.usd.toFixed(2)}${u.cost.hasUnknownPrice ? '+' : ''}`, color: C.tinta }])
+  trozos.push(...trozosMiniDatos(limites, foto.rama).map(tr => tr.map(p => ({ texto: p.texto, color: p.tono === 'rama' ? C.tinta : C[p.tono] }))))
   return trozos
 }
 
@@ -2316,6 +2397,12 @@ export const register: Register = on => {
     } else if (foto.sinSubir === 0) {
       repo = <Text color={C.verde}>{T.alDia}</Text>
     }
+    const extraRepo = sufijoRepo(foto.atrasado, foto.sinRemota, idioma)
+    if (extraRepo) {
+      repo = repo === nada
+        ? <Text color={C.ambar} wrap="truncate-end">{extraRepo}</Text>
+        : <Box flexDirection="row" flexShrink={1}>{repo}<Text color={C.ambar} wrap="truncate-end"> · {extraRepo}</Text></Box>
+    }
 
     const sesion = columna(T.sesion, [
       fila(T.proyecto, <Text bold color={C.tinta} wrap="truncate-end">{foto.proyecto}</Text>),
@@ -2323,13 +2410,14 @@ export const register: Register = on => {
       fila(T.tarea, (
         <Box flexDirection="row">
           <Text color={C.tinta}>{foto.tarea || '—'}</Text>
-          {foto.ci ? <Text color={foto.ci.actual ? C[CI[foto.ci.estado].tono] : C.alga}> CI {CI[foto.ci.estado].icono}</Text> : null}
+          {foto.ci ? <Text color={foto.ci.actual ? C[CI[foto.ci.estado].tono] : C.alga}> CI {CI[foto.ci.estado].icono}{foto.ci.sha ? ` ${foto.ci.sha}` : ''}</Text> : null}
         </Box>
       )),
       fila(T.repo, repo),
       fila(T.modelo, <Text bold color={C.acento}>{nombreModelo(foto.modelo)}</Text>),
     ])
 
+    const faltan = faltanParaCompactar(ctx?.tokens, foto.tope)
     const uso = columna(T.uso, [
       fila(T.contexto, ctxPct !== undefined
         ? <Text color={colorPorciento(ctxPct)}>{barra(ctxPct, 6)} {Math.round(ctxPct)}%</Text>
@@ -2337,6 +2425,7 @@ export const register: Register = on => {
       fila(T.tokens, ctx?.tokens !== undefined
         ? <Text color={C.tinta}>{miles(ctx.tokens)}/{miles(foto.tope ?? ctx.window)}</Text>
         : nada),
+      ...(faltan !== null ? [fila(T.faltanF, <Text color={C.tinta} wrap="truncate-end">{T.aCompactar(miles(faltan))}</Text>)] : []),
       fila(T.coste, u?.cost
         ? <Text color={C.tinta}>${u.cost.usd.toFixed(2)}{u.cost.hasUnknownPrice ? '+' : ''}</Text>
         : nada),
@@ -2349,12 +2438,12 @@ export const register: Register = on => {
 
     const lim = columna(T.limites, limites.length === 0
       ? [<Text key="sd" color={C.alga}>{T.sinDatos}</Text>]
-      : limites.map(l => fila(l.nombre, (
+      : limites.flatMap(l => [fila(l.nombre, (
         <Box flexDirection="row">
           <Text color={colorPorciento(l.pct)}>{barra(l.pct, 4)} {Math.round(l.pct)}%</Text>
           {l.reinicio ? <Text color={C.alga} wrap="truncate-end"> ↻{l.reinicio}</Text> : null}
         </Box>
-      ))))
+      )), ...(l.ritmo ? [fila('', <Text color={C.alga} wrap="truncate-end">{l.ritmo}</Text>, l.nombre + 'r')] : [])]))
 
     const n = activos().length
     const maquina = columna(T.maquina, [
