@@ -605,3 +605,42 @@ pub const EN: Textos = Textos {
         a_mano: "You can install the Terminal themes and the Mod by hand: {enlace}",
     },
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gvterm_nucleo::plugin::ErrorMod;
+    use std::path::PathBuf;
+
+    /// Las frases de la carpeta que no contesta están dos veces en español: aquí (`ES.bloque_mod`) y en el `Display`
+    /// del núcleo (`frase_es`). Tienen que decir lo mismo.
+    #[test]
+    fn las_frases_de_la_carpeta_que_no_contesta_son_las_del_nucleo() {
+        let t = &ES.bloque_mod;
+        let carpeta = PathBuf::from("/proyecto/colgado");
+        let sin_respuesta = ErrorMod::SinRespuesta {
+            carpeta: carpeta.clone(),
+            segundos: 5,
+        };
+        assert_eq!(
+            rellenar(
+                t.sin_respuesta,
+                &[
+                    ("carpeta", &carpeta.display().to_string()),
+                    ("segundos", "5")
+                ]
+            ),
+            sin_respuesta.to_string()
+        );
+        let carpetas = vec![carpeta, PathBuf::from("/otro/colgado")];
+        let sin_leer = ErrorMod::SinLeer {
+            carpetas: carpetas.clone(),
+            segundos: 5,
+        };
+        let mut esperado = rellenar(t.sin_leer, &[("segundos", "5")]);
+        for c in &carpetas {
+            esperado.push_str(&format!("\n{}", c.display()));
+        }
+        assert_eq!(esperado, sin_leer.to_string());
+    }
+}
