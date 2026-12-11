@@ -178,6 +178,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 |---|---|---|
 | T54 | Barrido de 4 leves de `docs/records/pending.md` (retro de la 1.1.0, P2): el test «table: rows asked, states, effort, cost…» de `mod/hooks/pane.test.ts` pasa de 5000 ms; «grun 0.6 or later» sin fecha ni fuente en `README.md` y `docs/tasks/T41.md`; `grun` lee `GRUN_OLLAMA_URL` y el Mod `OLLAMA_HOST`; `mod/README.md` con el resumen antiguo del Mod; cada arreglo de código con su test en rojo sin él | hecho (2026-12-11) |
 
+## `1.1.2` — Manifiesto del marketplace
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T55 | `galivelop-product.json` en la raíz, publicado en una release estable (Petición P-ws75p0 de galivelop-marketplace, aceptada por la persona, Q-177) | pendiente |
+
 ## `1.2` — Barrido del Instalador y datos que faltan
 
 | Id | Tarea | Estado |

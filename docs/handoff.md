@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.1.1`, abierta desde `main` (`b3dfd4c`) |
-| **Fase / tarea** | 1.1.1: T54 hecha (`6d54b50`); revisada (fase 1: 2 leves, anotados); fila cerrada en el roadmap. P-wttvg0 ya estaba entregada y cerrada (2026-12-08). Quedan los worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas). Presupuesto de compactaciones: 1 |
+| **Rama** | `version/1.1.2`, abierta desde `version/1.1.1` (`main` más la bitácora) |
+| **Fase / tarea** | 1.1.2: T55, manifiesto del marketplace (Petición P-ws75p0, aceptada, Q-177 a). Quedan los worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.1.1 en `main` (PR #46, `ce796e7`, fusionado con la confirmación de la persona el 2026-12-11, CI del PR en verde); tag `v1.1.1` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48779127914). Antes: 1.1.0, tag `v1.1.0` con release publicada |
-| **Siguiente paso** | Respuesta de la persona a Q-177 (Petición P-ws75p0 del marketplace, `gvsd show P-ws75p0`) antes de abrir otra versión. 1.1.1 cerrada. Abrir `version/1.2.0` desde `version/1.1.1` (es `main` más esta bitácora). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
-| **Check** | 1.1.1: check completo en local sobre `87271be` y CI del PR #46 en verde |
+| **Siguiente paso** | Fases antes de `main`, PR de `version/1.1.2` (con la confirmación de la persona), tag `v1.1.2`, y entregar P-ws75p0 con `gvsd deliver --version 1.1.2`. Después: abrir `version/1.2.0`. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Check** | 1.1.2: en curso |
 
 ## Para la próxima publicación
 

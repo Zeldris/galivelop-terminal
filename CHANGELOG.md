@@ -2,6 +2,12 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.1.2 — Marketplace manifest
+
+- The version goes up to 1.1.2.
+- T55: `galivelop-product.json` describes GVTerm for the Galivelop marketplace: name, texts, icon and the downloads of
+  the release.
+
 ## 1.1.1 — Fixes for 1.1.0
 
 - The version goes up to 1.1.1.
