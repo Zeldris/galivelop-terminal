@@ -12,8 +12,9 @@ WORKFLOW = ROOT / ".github" / "workflows" / "paquetes.yml"
 
 def release_files():
     """The files paquetes.yml uploads to the release."""
-    text = WORKFLOW.read_text(encoding="utf-8")
-    return sorted(set(re.findall(r"salida/(galivelop-terminal-[a-z]+\.[A-Za-z]+)", text)))
+    text = WORKFLOW.read_text(encoding="utf-8").replace("\\\n", " ")
+    uploads = re.findall(r"^\s*gh release upload (.+)$", text, re.MULTILINE)
+    return sorted({word for line in uploads for word in line.split() if word.startswith("galivelop-terminal-")})
 
 
 class ProductManifest(unittest.TestCase):
@@ -31,7 +32,9 @@ class ProductManifest(unittest.TestCase):
     def test_each_asset_matches_one_release_file(self):
         files = release_files()
         self.assertTrue(files, "no release files found in paquetes.yml")
+        self.assertTrue(self.manifest["platforms"], "no platforms in the manifest")
         for platform, downloads in self.manifest["platforms"].items():
+            self.assertTrue(downloads, f"{platform}: no downloads")
             for download in downloads:
                 matches = [f for f in files if fnmatchcase(f, download["asset"])]
                 self.assertEqual(len(matches), 1, f"{platform}: {download['asset']} matches {matches}")

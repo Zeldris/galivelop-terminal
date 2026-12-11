@@ -1,6 +1,6 @@
 # Retro · 1.1.2 (T55, manifiesto del marketplace)
 
-**Estado:** pendiente
+**Estado:** decidida (2026-12-11, la persona): P1, P2 y P3 aceptadas (Q-178 a Q-180); P1 y P2 aplicadas, P3 es T56
 
 Sesión: 37 llamadas, 73k de contexto medio, sin compactaciones; la revisión, 8 llamadas (490k de entrada, Sonnet). Sin
 desvíos de alcance nuevos.
