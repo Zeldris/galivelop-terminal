@@ -3,6 +3,10 @@
 //!
 //! El examen mira palabras del código, no comentarios; en las cadenas solo busca colores escritos. Es una búsqueda
 //! de texto: lo que Freya trae con esquinas, sombra o movimiento se rechaza por su nombre.
+//!
+//! Límites conocidos: una tupla de tres o cuatro enteros de 0 a 255 que no sigue a un nombre (`(255, 0, 0)`) se lee como
+//! color, porque Freya la convierte en uno; una coordenada o un tamaño así de pequeño, como `(1, 0, 0)`, se rechaza
+//! también. Se escribe con un tipo con nombre (`Punto(1, 0, 0)`) o fuera de `src`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -162,10 +166,19 @@ fn piezas(fuente: &str) -> Vec<(usize, Pieza)> {
 /// `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa` o una función de color de CSS dentro de una cadena.
 fn cadena_con_color(texto: &str) -> bool {
     let hexadecimal = texto.match_indices('#').any(|(en, _)| {
+        // Un `#` tras un carácter de enlace es un ancla (`…/README#add`), no un color.
+        let antes = texto[..en].chars().next_back();
+        if antes.is_some_and(|c| c.is_alphanumeric() || "/-_.~%?=&".contains(c)) {
+            return false;
+        }
         let resto = &texto[en + 1..];
         let n = resto.chars().take_while(char::is_ascii_hexdigit).count();
         let despues = resto[n..].chars().next();
-        matches!(n, 3 | 4 | 6 | 8) && !despues.is_some_and(char::is_alphanumeric)
+        // «PR #100», «issue #1234»: tres o cuatro cifras sueltas dentro de un texto son un número, no un color.
+        let numero = n < 6
+            && resto[..n].chars().all(|c| c.is_ascii_digit())
+            && !texto.trim().eq(&texto[en..en + 1 + n]);
+        matches!(n, 3 | 4 | 6 | 8) && !despues.is_some_and(char::is_alphanumeric) && !numero
     });
     let funcion = ["rgb(", "rgba(", "hsl(", "hsla(", "oklab(", "oklch("]
         .iter()
@@ -186,12 +199,45 @@ fn entero(palabra: &str) -> Option<u64> {
     }
 }
 
-/// `0xrrggbb` o `0xaarrggbb`.
+/// `0xrrggbb` o `0xffrrggbb`. Con ocho cifras solo cuenta el opaco: `0x0800_0000` (una bandera de Windows) no es un color.
+/// Un color con alfa va dentro de `color(…)`, `background(…)` o `fill(…)`, que se examinan aparte.
 fn entero_de_color(palabra: &str) -> bool {
     let p = palabra.replace('_', "");
     let p = p.strip_suffix("u32").unwrap_or(&p);
-    p.strip_prefix("0x")
-        .is_some_and(|h| matches!(h.len(), 6 | 8) && h.chars().all(|c| c.is_ascii_hexdigit()))
+    p.strip_prefix("0x").is_some_and(|h| {
+        h.chars().all(|c| c.is_ascii_hexdigit())
+            && (h.len() == 6 || (h.len() == 8 && h[..2].eq_ignore_ascii_case("ff")))
+    })
+}
+
+/// Las piezas hasta el `;` que cierra la frase.
+fn hasta_punto_y_coma(resto: &[(usize, Pieza)]) -> &[(usize, Pieza)] {
+    let fin = resto
+        .iter()
+        .position(|(_, x)| matches!(x, Pieza::Signo(';')))
+        .unwrap_or(resto.len());
+    &resto[..fin]
+}
+
+/// ¿Importa un `use` algún componente de la lista? Mira hasta su `;`.
+fn usa_componente(resto: &[(usize, Pieza)]) -> bool {
+    hasta_punto_y_coma(resto)
+        .iter()
+        .any(|(_, x)| matches!(x, Pieza::Palabra(w) if COMPONENTES.contains(&w.as_str())))
+}
+
+/// ¿Es un `type T = …Color;`? Mira hasta su `;`.
+fn alias_de_color(resto: &[(usize, Pieza)]) -> bool {
+    let frase = hasta_punto_y_coma(resto);
+    let Some(igual) = frase
+        .iter()
+        .position(|(_, x)| matches!(x, Pieza::Signo('=')))
+    else {
+        return false;
+    };
+    frase[igual..]
+        .iter()
+        .any(|(_, x)| matches!(x, Pieza::Palabra(w) if w == "Color"))
 }
 
 /// La regla que rompe una palabra del código allí donde esté.
@@ -253,8 +299,19 @@ fn examinar(fuente: &str, es_tema: bool) -> Vec<(usize, &'static str)> {
                 if w == "radio" && signo(i + 1, '(') && !es_metodo_o_definicion {
                     anotar(COMPONENTE);
                 }
+                // `use …::Button as B;` o `use …::{label, Button};`: nombrar el componente al importarlo ya lo trae.
+                if w == "use" && usa_componente(&p[i + 1..]) {
+                    anotar(COMPONENTE);
+                }
                 if es_tema {
                     continue;
+                }
+                // `type T = …Color;` y `<Color>::RED`: el alias o los ángulos esconden `Color::`.
+                if w == "type" && alias_de_color(&p[i + 1..]) {
+                    anotar(COLOR);
+                }
+                if w == "Color" && signo(i + 1, '>') && signo(i + 2, ':') && signo(i + 3, ':') {
+                    anotar(COLOR);
                 }
                 // `Color::lo_que_sea`, `Color as C` y los tipos de color de Skia.
                 if (w == "Color" && signo(i + 1, ':') && signo(i + 2, ':'))
@@ -276,7 +333,14 @@ fn examinar(fuente: &str, es_tema: bool) -> Vec<(usize, &'static str)> {
                     anotar(COLOR);
                 }
                 // Freya convierte un entero en color.
-                if ["color", "background", "fill"].contains(&w.as_str())
+                if [
+                    "color",
+                    "background",
+                    "fill",
+                    "cursor_color",
+                    "highlight_color",
+                ]
+                .contains(&w.as_str())
                     && signo(i + 1, '(')
                     && palabra(i + 2).and_then(entero).is_some()
                 {
@@ -284,7 +348,12 @@ fn examinar(fuente: &str, es_tema: bool) -> Vec<(usize, &'static str)> {
                 }
             }
             // Freya convierte en color una tupla de tres o cuatro bytes: `(255, 0, 0)`.
-            Pieza::Signo('(') if !es_tema && (i == 0 || palabra(i - 1).is_none()) => {
+            Pieza::Signo('(')
+                if !es_tema
+                    && (i == 0
+                        || palabra(i - 1)
+                            .is_none_or(|w| ["return", "else", "break", "in"].contains(&w))) =>
+            {
                 let byte = |j: usize| palabra(j).and_then(entero).is_some_and(|v| v <= 255);
                 if byte(i + 1)
                     && signo(i + 2, ',')
@@ -376,6 +445,54 @@ fn cada_color_de_estado_sale_con_su_icono() {
     );
 }
 
+/// Los colores `#rrggbb` de la fila `| <token> |` de una tabla de `docs/marca.md`, en el orden en que están escritos.
+fn colores_de_fila(marca: &str, token: &str) -> Vec<Color> {
+    let inicio = format!("| {token} |");
+    let fila = marca
+        .lines()
+        .find(|l| l.starts_with(&inicio))
+        .unwrap_or_else(|| panic!("falta la fila «{token}» en docs/marca.md"));
+    fila.match_indices("`#")
+        .map(|(en, _)| {
+            let h = &fila[en + 2..en + 8];
+            let v = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).expect("color hexadecimal");
+            Color::from_rgb(v(0), v(2), v(4))
+        })
+        .collect()
+}
+
+/// Las paletas de `tema.rs` dicen lo mismo que las tablas de `docs/marca.md` (la marca manda: si divergen, falla).
+#[test]
+fn las_paletas_de_tema_rs_siguen_las_tablas_de_marca_md() {
+    let ruta = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/marca.md");
+    let marca = fs::read_to_string(ruta).expect("docs/marca.md legible");
+    // Tablas «Paleta de terminal»: oscuro y luego claro.
+    for (token, oscuro, claro) in [
+        ("fondo", tema::OSCURO.fondo, tema::CLARO.fondo),
+        ("tinta", tema::OSCURO.tinta, tema::CLARO.tinta),
+        ("alga", tema::OSCURO.alga, tema::CLARO.alga),
+        ("filete", tema::OSCURO.filete, tema::CLARO.filete),
+    ] {
+        assert_eq!(colores_de_fila(&marca, token), [oscuro, claro], "{token}");
+    }
+    // Tabla «Acento»: vivo, claro (sobre oscuro) y hondo (sobre claro).
+    assert_eq!(
+        colores_de_fila(&marca, "vivo"),
+        [tema::CLARO.acento_vivo],
+        "vivo"
+    );
+    assert_eq!(
+        colores_de_fila(&marca, "claro"),
+        [tema::OSCURO.acento],
+        "claro"
+    );
+    assert_eq!(
+        colores_de_fila(&marca, "hondo"),
+        [tema::CLARO.acento],
+        "hondo"
+    );
+}
+
 mod detector {
     use super::*;
 
@@ -398,6 +515,15 @@ mod detector {
             "rect().background((255u8, 0, 0, 0.5))",
             "rect().background(0)",
             "let c = 0xff00ff;",
+            "let c = 0xff00ff00;",
+            "rect().cursor_color(0)",
+            "paragraph().highlight_color(255)",
+            "fn f() -> Color { return (255, 0, 0); }",
+            "let c = if x { 1 } else { (255, 0, 0) };",
+            "type T = Color; let c = T::RED;",
+            "type T = freya::prelude::Color;",
+            "let c = <Color>::RED;",
+            "let c = <freya::prelude::Color>::RED;",
             "let c = SkColor::WHITE;",
             "c.with_a(10)",
             "let c = SkColor4f::new(r, g, b, a);",
@@ -451,6 +577,9 @@ mod detector {
             ("SvgViewer::new(s)", COMPONENTE),
             ("let c = use_cursor_blink(true, c);", ANIMACION),
             ("rect().child(radio())", COMPONENTE),
+            ("use freya::prelude::Button as B;", COMPONENTE),
+            ("use freya::prelude::{label, Button};", COMPONENTE),
+            ("use freya_components::table::Table;", COMPONENTE),
         ] {
             assert_eq!(reglas(codigo), [(1, regla)], "{codigo}");
         }
@@ -486,6 +615,11 @@ mod detector {
             "#[derive(Debug)] struct A<'a>(&'a str);",
             "let p = punto(1, 2, 3); let q = (1, 2);",
             "rect().background(tema::CLARO.fondo).color(paleta.tinta)",
+            "let banderas = 0x0800_0000;",
+            "let t = \"PR #100\";",
+            "let t = \"https://github.com/Zeldris/galivelop-terminal#add\";",
+            "let t = \"véase la issue #1234\";",
+            "use freya::prelude::{label, rect};",
             "fn f(c: Color) -> Color { c }",
         ] {
             assert!(reglas(codigo).is_empty(), "{codigo}: {:?}", reglas(codigo));

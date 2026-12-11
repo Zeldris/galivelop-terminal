@@ -7,7 +7,7 @@ const T0 = 1_000_000
 const MIN = 60_000
 
 const pane = (cols = 160) => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
-  props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'inline', scroll: { offset: 0, bodyRows: 30 }, view: {} } }) as any
+  props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as any
 
 const aviso = (id: string, status: string, summary: string) =>
   `<task-notification>\n<task-id>${id}</task-id>\n<tool-use-id>toolu_1</tool-use-id>\n<output-file>/tmp/x.output</output-file>\n`
@@ -336,11 +336,11 @@ test('el Panel pide las filas de la tabla entera: subagentes y registro', async 
   const m = montar($, on, { Bash: { backgroundTaskId: 'b1' }, Monitor: { taskId: 'm1' } }, [ag])
   await m.abrir()
   await m.turno()
-  expect(m.asked.at(-1)).toBe(9) // columnas 6, separador, cabecera y el subagente
+  expect(m.asked.at(-1)).toBe(10) // botones de Vista, columnas 6, separador, cabecera y el subagente
   await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
   await $.tool.call({ tool: 'Monitor', command: 'b', description: 'Dos' } as any)
   await m.turno()
-  expect(m.asked.at(-1)).toBe(11)
+  expect(m.asked.at(-1)).toBe(12)
 })
 
 test('en inglés, la programada dice «in 1h05» y «scheduled»', async ($, on) => {

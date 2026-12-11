@@ -1,7 +1,7 @@
 import { expect, test, mock } from 'claude-code/testing'
 
 const pane = (cols: number) => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
-  props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'inline', scroll: { offset: 0, bodyRows: 30 }, view: {} } }) as any
+  props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as any
 
 // Montaje de las dos pruebas de la tabla. `ve` monta el Panel una vez por ancho y busca en él todos los textos:
 // montar es lo caro, y juntas en una sola prueba pasaban de 5000 ms con la máquina cargada.
@@ -42,7 +42,7 @@ test('table: rows asked, effort, cost, narrow width and task mark', async ($, on
   await m.abrir()
   await m.ve(160, /tarea b/, /Sonnet 5\.5 · med/, /\$0\.42/, /● (trabaja|working)/, /E126/)
   await m.turn()
-  expect(m.asked.at(-1)).toBe(10) // four columns of 6, separator, header, two agents
+  expect(m.asked.at(-1)).toBe(11) // Vista buttons, four columns of 6, separator, header, two agents
   await m.ve(80, /tarea b/, /^●$/) // narrow: only the icon
 })
 
@@ -76,7 +76,7 @@ test('CI: a failed run of the newest commit shows a magenta cross', async ($, on
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.turn.complete({ answer: '' } as any)
   const v = await $.ui.mount({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
-    props: { title: 'x', isFocused: false, bodyColumns: 160, placement: 'inline', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as any)
+    props: { title: 'x', isFocused: false, bodyColumns: 160, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } } as any)
   expect(await v.find({ type: 'Text', text: /CI ✗/ })).toBeTruthy()
   await v.unmount()
 })
@@ -122,7 +122,7 @@ test('T2 round 1: wording, unpushed in amber and task ids only', async ($, on) =
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.turn.complete({ answer: '' } as any)
   const v = await $.ui.mount(pane(160))
-  expect(await v.find({ type: 'Text', text: /^MÁQUINA$/ })).toBeTruthy()
+  expect(await v.find({ type: 'Text', text: /^SESIÓN$/ })).toBeTruthy()
   expect(await v.find({ type: 'Text', text: /^Coste$/ })).toBeTruthy()
   expect((await v.find({ type: 'Text', text: /↑2 sin subir/ }) as any)?.props.color).toBe('#e0a526')
   expect(await v.find({ type: 'Text', text: /no es un id|^readme$/ })).toBeFalsy()

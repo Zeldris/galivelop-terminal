@@ -1,7 +1,7 @@
 import { expect, test, mock } from 'claude-code/testing'
 
 const pane = { plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
-  props: { title: 'x', isFocused: false, bodyColumns: 160, placement: 'inline', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as any
+  props: { title: 'x', isFocused: false, bodyColumns: 160, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } } as any
 const statusLine = { plugin: 'gvterm', component: 'StatusLine', surface: 'terminal', props: { isWorking: false } } as any
 const tool = (name: string, isErrored: boolean) => ({ plugin: 'gvterm', component: 'ToolUse', surface: 'terminal',
   props: { tool: name, input: {}, isRunning: false, isErrored, isInterrupted: false } }) as any
@@ -47,7 +47,7 @@ async function expectPalette($: any, p: typeof DARK) {
   expect(await colour($, pane, /^Sonnet 5\.5$/)).toBe(p.acento)
   expect(await colour($, pane, /^Proyecto$/)).toBe(p.alga)
   expect(await colour($, pane, /^repo$/)).toBe(p.tinta)
-  expect(await colour($, pane, /^● 1 en marcha$/)).toBe(p.celeste)
+  expect(await colour($, pane, /^● trabaja$/)).toBe(p.celeste)
   expect(await colour($, pane, /◌ ↑2 sin subir/)).toBe(p.ambar)
   expect(await colour($, statusLine, /^● espera: 2\.º plano \(1\)$/)).toBe(p.celeste)
   expect(await colour($, statusLine, /◆ repo/)).toBe(p.acento)

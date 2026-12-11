@@ -55,6 +55,11 @@ las crea una vez; desde entonces son del proyecto.
 - Arreglo en un archivo grande: se lee la función entera una vez y las ediciones van en un solo `python3` por archivo,
   no `sed -n`/`grep` a trozos (1.0.7: `acciones/mod.rs` y `plugin.rs`, 8 lecturas, ~44k arrastrados; P2).
 - Ventana de compactación automática: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en `.claude/settings.json`.
+- Tras un `/clear`, el estado que imprime el hook de inicio basta: no se repite `recover.py --state` ni se lee
+  `docs/handoff.md` entero; solo la sección que haga falta (1.2.0 fase 1: 4 lecturas, 86k arrastrados; gw-opt-tokens de la 1.2.0, P1).
+- Arreglos de revisión de menos de ~40 líneas de diff en archivos que la sesión ya leyó: se hacen en la sesión, no en un
+  `gw-worker` (23 llamadas, 746k para dos medios; gw-opt-tokens de la 1.2.0, P2). Sigue valiendo el worker para barridos
+  grandes o archivos sin leer.
 
 ## Referencias medidas
 
@@ -85,3 +90,4 @@ las crea una vez; desde entonces son del proyecto.
   subagentes 2 (18 llamadas, Sonnet), 0,84 M; total 4,12 M de entrada.
 - 2026-12-10, T51 y fase 1 de la 1.0.10: principal 37 llamadas (Sonnet), contexto medio 87k, 3,2 M; subagentes 6
   (81 llamadas), 5,7 M, de ellos 1,14 M en dos revisiones anidadas.
+- 2026-12-11, fase 1 de la 1.2.0: principal 36 llamadas, contexto medio 66k, 2,36 M; subagentes 2 (30 llamadas, Sonnet), 1,06 M.

@@ -51,11 +51,17 @@ impl fmt::Display for ErrorEjecutar {
 
 impl std::error::Error for ErrorEjecutar {}
 
+/// Si `c` es una carpeta que se puede leer: la ilegible (`chmod 000` en ella misma) cuenta como `is_dir`, pero su
+/// instalación no se puede actualizar y «Actualizar» saldría para siempre.
+fn carpeta_legible(c: &Path) -> bool {
+    c.is_dir() && std::fs::read_dir(c).is_ok()
+}
+
 pub trait Ejecutor {
     /// Cómo se comprueba que la carpeta de un proyecto está al leer el estado del Mod; los tests lo cambian por una que
     /// no contesta.
     fn comprobador_de_carpetas(&self) -> fn(&Path) -> bool {
-        Path::is_dir
+        carpeta_legible
     }
 
     /// Lanza `programa` con `entrada` en su entrada estándar y espera a que acabe.
@@ -348,6 +354,40 @@ impl Ejecutor for EjecutorSistema {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn una_carpeta_ilegible_no_cuenta_como_carpeta() {
+        use std::os::unix::fs::PermissionsExt;
+        struct Sin;
+        impl Ejecutor for Sin {
+            fn ejecutar_con_entrada(
+                &self,
+                _: &str,
+                _: &[&str],
+                _: &str,
+            ) -> Result<Salida, ErrorEjecutar> {
+                unreachable!()
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let comprobar = Sin.comprobador_de_carpetas();
+        assert!(comprobar(dir.path()), "una carpeta legible cuenta");
+        let modo = |m| std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(m));
+        modo(0o000).unwrap();
+        if std::fs::read_dir(dir.path()).is_ok() {
+            // root salta los permisos: la carpeta sigue legible y no hay nada que comprobar
+            modo(0o700).unwrap();
+            eprintln!("se salta: el usuario puede leer una carpeta con chmod 000 (¿root?)");
+            return;
+        }
+        let ilegible = comprobar(dir.path());
+        modo(0o700).unwrap();
+        assert!(
+            !ilegible,
+            "una carpeta con chmod 000 no se puede actualizar"
+        );
+    }
 
     #[test]
     fn sin_carpeta_personal_las_ordenes_van_a_la_temporal() {

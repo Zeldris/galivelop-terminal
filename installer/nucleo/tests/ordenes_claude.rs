@@ -821,12 +821,8 @@ fn una_carpeta_que_no_contesta_no_detiene_actualizar_ni_instalar() {
         ),
         // Sin otra instalación no se lanza un `update` sin ámbito.
         (actualizar(&sola), false, vec![]),
-        // Con el marketplace ajeno se sustituye igual y el de usuario se instala.
-        (
-            Apunta::new(&sola),
-            true,
-            vec![en(None, "plugin install gvterm@gvterm")],
-        ),
+        // Con el marketplace ajeno no se sustituye: quitarlo quitaría el Mod de la carpeta, sin poder reponerlo.
+        (Apunta::new(&sola), true, vec![]),
     ];
     for (ej, instalar, ordenes) in casos {
         // En otro hilo: sin plazo, el fallo sería no acabar.
@@ -853,6 +849,39 @@ fn una_carpeta_que_no_contesta_no_detiene_actualizar_ni_instalar() {
                 c.display()
             )
         );
+    }
+}
+
+/// Quitar un marketplace ajeno desinstala el Mod de la carpeta que no contesta, y ahí no se puede reponer.
+#[cfg(unix)]
+#[test]
+fn un_marketplace_ajeno_no_se_quita_con_una_carpeta_que_no_contesta() {
+    let colgada = proyecto_colgado();
+    let lista = serde_json::json!([
+        entrada("local", Some(colgada.path())),
+        entrada("user", None)
+    ]);
+    for instalar in [false, true] {
+        let ej = Apunta::new(&lista);
+        let cambio = if instalar {
+            acciones::instalar_mod(&ej)
+        } else {
+            acciones::actualizar_mod(&ej)
+        };
+        let e = cambio.resultado.unwrap_err();
+        assert!(
+            e.mensaje.contains("la carpeta no contestó"),
+            "{}",
+            e.mensaje
+        );
+        let ordenes: Vec<String> = ej.ordenes.borrow().iter().map(|(_, o)| o.clone()).collect();
+        assert!(
+            !ordenes
+                .iter()
+                .any(|o| o.starts_with("plugin marketplace remove")),
+            "{ordenes:?}"
+        );
+        assert_eq!(ej.repuestas(), vec![]);
     }
 }
 
@@ -995,6 +1024,9 @@ fn una_carpeta_solo_se_da_por_nombrada_como_ruta_completa() {
         format!("/usr/bin:{c}:/bin"),
         format!("{c}-otra"),
         format!("/mnt{c}"),
+        // `;` separa las entradas del `PATH` en Windows; y una sola entrada acaba en el `)` del mensaje.
+        format!("{c};/otra"),
+        format!("PATH: {c})"),
     ] {
         let mut ej = Lecturas::new(lista.clone());
         ej.path = path;

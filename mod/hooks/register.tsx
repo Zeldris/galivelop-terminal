@@ -26,7 +26,13 @@ const TXT = {
     sinSubir: (n: number) => `◌ ↑${n} sin subir`,
     sinCommit: (n: number) => `◌ ✚${n} sin commit`,
     alDia: '✓ al día',
+    atrasado: (n: number) => `↓${n} atrás de origin`, sinRemota: 'sin rama remota',
+    faltanF: 'Faltan', aCompactar: (x: string) => `${x} a compactar`,
+    ritmoSi: (en: string) => `ritmo: 100% en ${en}, antes del reinicio`, ritmoNo: 'ritmo: no llegas',
+    haceDias: (d: number) => d === 0 ? 'hoy' : `hace ${d} d`,
     sesion: 'SESIÓN', uso: 'USO', limites: 'LÍMITES', maquina: 'MÁQUINA', subagentesT: 'SEGUNDO PLANO',
+    ecosistemaT: 'ECOSISTEMA', iaLocal: (n: number) => `IA local: ${n}`,
+    grunResumen: (n: number, e: number) => `grun: ${n} ${n === 1 ? 'fila' : 'filas'}${e > 0 ? `, ${e} esperando` : ''}`,
     proyecto: 'Proyecto', rama: 'Rama', tarea: 'Tarea', repo: 'Repo', modelo: 'Modelo',
     contexto: 'Contexto', tokens: 'Tokens', coste: 'Coste', cache: 'Caché', fria: '◌ fría',
     modeloT: 'Modelo · esfuerzo', tiempo: 'Tiempo', sinDatos: 'tras la 1.ª respuesta',
@@ -52,7 +58,13 @@ const TXT = {
     miniPuesto: 'Resumen de GVTerm sobre el prompt.',
     miniNoPuesto: 'No se pudo cerrar el Panel de GVTerm (otro mod lo impide): el resumen no se ha puesto.',
     miniQuitado: 'Resumen de GVTerm quitado.',
-    argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full o /gvterm mini.`,
+    argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full, /gvterm mini o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema).`,
+    argHint: '[full|mini|general|sesion|maquina|procesos|ecosistema]',
+    panelVista: (n: string) => `Panel de GVTerm: vista ${n}.`,
+    vistaNombre: { general: 'General', sesion: 'Sesión', maquina: 'Máquina', procesos: 'Procesos', ecosistema: 'Ecosistema' } as Record<string, string>,
+    vacioMaquina: 'Sin datos de la máquina: hacen falta sensores de temperatura (k10temp, coretemp, amdgpu) o un servidor de IA local (Ollama, llama.cpp, LM Studio) en marcha.',
+    vacioProcesos: 'Nada en segundo plano: lanza un subagente, un shell o un monitor en segundo plano y saldrá aquí.',
+    vacioEcosistema: 'Sin filas de grun: instala `grun` y lanza un trabajo con él, y saldrá aquí.',
     miniSubagentes: (n: number) => `${n} subagente${n === 1 ? '' : 's'}`,
     miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
     miniMonitores: (n: number) => `${n} monitor${n === 1 ? '' : 'es'}`,
@@ -82,7 +94,13 @@ const TXT = {
     sinSubir: (n: number) => `◌ ↑${n} unpushed`,
     sinCommit: (n: number) => `◌ ✚${n} uncommitted`,
     alDia: '✓ up to date',
+    atrasado: (n: number) => `↓${n} behind origin`, sinRemota: 'no remote branch',
+    faltanF: 'Left', aCompactar: (x: string) => `${x} to compact`,
+    ritmoSi: (en: string) => `pace: 100% in ${en}, before the reset`, ritmoNo: 'pace: you will not reach it',
+    haceDias: (d: number) => d === 0 ? 'today' : `${d} d ago`,
     sesion: 'SESSION', uso: 'USAGE', limites: 'LIMITS', maquina: 'MACHINE', subagentesT: 'BACKGROUND',
+    ecosistemaT: 'ECOSYSTEM', iaLocal: (n: number) => `Local AI: ${n}`,
+    grunResumen: (n: number, e: number) => `grun: ${n} ${n === 1 ? 'row' : 'rows'}${e > 0 ? `, ${e} waiting` : ''}`,
     proyecto: 'Project', rama: 'Branch', tarea: 'Task', repo: 'Repo', modelo: 'Model',
     contexto: 'Context', tokens: 'Tokens', coste: 'Cost', cache: 'Cache', fria: '◌ cold',
     modeloT: 'Model · effort', tiempo: 'Time', sinDatos: 'after the 1st reply',
@@ -108,7 +126,13 @@ const TXT = {
     miniPuesto: 'GVTerm summary above the prompt.',
     miniNoPuesto: "Couldn't close the GVTerm panel (another mod is blocking it): summary not set.",
     miniQuitado: 'GVTerm summary removed.',
-    argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full or /gvterm mini.`,
+    argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full, /gvterm mini or /gvterm <view> (overview, session, machine, processes, ecosystem).`,
+    argHint: '[full|mini|overview|session|machine|processes|ecosystem]',
+    panelVista: (n: string) => `GVTerm panel: ${n} view.`,
+    vistaNombre: { general: 'Overview', sesion: 'Session', maquina: 'Machine', procesos: 'Processes', ecosistema: 'Ecosystem' } as Record<string, string>,
+    vacioMaquina: 'No machine data: needs temperature sensors (k10temp, coretemp, amdgpu) or a local AI server (Ollama, llama.cpp, LM Studio) running.',
+    vacioProcesos: 'Nothing in the background: start a subagent, a shell or a monitor in the background and it will show here.',
+    vacioEcosistema: 'No grun rows: install `grun` and start a job with it, and it will show here.',
     miniSubagentes: (n: number) => `${n} subagent${n === 1 ? '' : 's'}`,
     miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
     miniMonitores: (n: number) => `${n} monitor${n === 1 ? '' : 's'}`,
@@ -283,9 +307,12 @@ type Foto = {
   tarea: string
   sinCommit: number
   sinSubir: number | null
+  // T28 (G4): commits que `origin` tiene y la rama no, y si la rama no tiene rama remota.
+  atrasado: number | null
+  sinRemota: boolean
   tope: number | null
   temp: { cpu: number | null; gpu: number | null }
-  ci: { estado: EstadoCI; actual: boolean } | null
+  ci: { estado: EstadoCI; actual: boolean; sha?: string } | null
   // T12: lo leído de los archivos del flujo; null si el repo no usa Galivelop-workflow.
   flujo: LecturaFlujo | null
 }
@@ -294,7 +321,7 @@ type EstadoCI = 'ok' | 'fallo' | 'marcha' | 'cola'
 
 const foto: Foto = {
   proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, ahora: 0,
-  tarea: '', sinCommit: 0, sinSubir: null, tope: null,
+  tarea: '', sinCommit: 0, sinSubir: null, atrasado: null, sinRemota: false, tope: null,
   temp: { cpu: null, gpu: null }, ci: null, flujo: null,
 }
 let firma = ''
@@ -347,6 +374,39 @@ async function tareaEnCurso($: EngineInterface, rama: string): Promise<string> {
   return soloId(ambito?.split(/[,\s]+/).find(Boolean))
 }
 
+// Lo que se añade a la fila Repo: atrasado respecto a `origin` o sin rama remota. Vacío si no hay nada que decir.
+export function sufijoRepo(atrasado: number | null, sinRemota: boolean, lang: Idioma): string {
+  const T = TXT[lang]
+  if (atrasado !== null && atrasado > 0) return T.atrasado(atrasado)
+  return sinRemota ? T.sinRemota : ''
+}
+
+// T28 (G7): tokens que faltan para que salte la compactación; null sin uno de los dos datos.
+export function faltanParaCompactar(tokens: number | undefined, tope: number | null): number | null {
+  if (tokens === undefined || !tope || tope <= 0) return null
+  return Math.max(0, tope - tokens)
+}
+
+// T28 (G6): duración de cada ventana de límite, en ms. Sin duración conocida (gasto), no hay ritmo.
+const DURACION_VENTANA: Record<string, number> = { five_hour: 5 * 3_600_000, seven_day: 7 * 86_400_000 }
+
+// Al ritmo de la ventana (uso / tiempo transcurrido), cuánto falta para el 100 % y si llega antes del reinicio.
+// transcurrido = duración − lo que falta para el reinicio; el 100 % cae a transcurrido × 100 / uso desde el comienzo.
+export function ritmoLimite(kind: string, pct: number, resetsAt: number, ahora: number): { enMs: number; llega: boolean } | null {
+  const dur = DURACION_VENTANA[kind]
+  if (!dur || !Number.isFinite(resetsAt) || !(pct > 0) || pct >= 100) return null
+  const resta = resetsAt - ahora
+  const pasado = dur - resta
+  if (resta <= 0 || pasado <= 0 || pasado > dur) return null
+  const enMs = (pasado * 100) / pct - pasado
+  return { enMs, llega: enMs < resta }
+}
+
+export function textoRitmo(r: { enMs: number; llega: boolean }, lang: Idioma): string {
+  const T = TXT[lang]
+  return r.llega ? T.ritmoSi(falta(r.enMs)) : T.ritmoNo
+}
+
 // Estado del CI de la rama en GitHub, con `gh`: los runs del commit más reciente que tenga alguno.
 // Sin `gh`, sin sesión o sin runs, no se muestra nada.
 async function refrescarCI($: EngineInterface) {
@@ -365,7 +425,7 @@ async function refrescarCI($: EngineInterface) {
       : grupo.some(x => x.status === 'in_progress') ? 'marcha'
       : grupo.some(x => x.status !== 'completed') ? 'cola' : 'ok'
     const head = await $.process.run(['git', 'rev-parse', 'HEAD'], { timeoutMs: 3000 })
-    foto.ci = { estado: estadoCI, actual: head.stdout.trim() === runs[0]?.headSha }
+    foto.ci = { estado: estadoCI, actual: head.stdout.trim() === runs[0]?.headSha, sha: (runs[0]?.headSha ?? '').slice(0, 7) || undefined }
   } catch {
     foto.ci = null
   }
@@ -387,6 +447,10 @@ async function refrescarGit($: EngineInterface) {
     foto.sinCommit = st.exitCode === 0 ? st.stdout.split('\n').filter(l => l.trim()).length : 0
     const ad = await $.process.run(['git', 'rev-list', '--count', '@{upstream}..HEAD'], { timeoutMs: 3000 })
     foto.sinSubir = ad.exitCode === 0 ? Number(ad.stdout.trim()) : null
+    // T28 (G4): sin rama remota (`@{upstream}` no existe) o cuántos commits lleva `origin` de más.
+    const at = ad.exitCode === 0 ? await $.process.run(['git', 'rev-list', '--count', 'HEAD..@{upstream}'], { timeoutMs: 3000 }) : null
+    foto.atrasado = at && at.exitCode === 0 && /^\d+$/.test(at.stdout.trim()) ? Number(at.stdout.trim()) : null
+    foto.sinRemota = ad.exitCode !== 0 && foto.rama !== ''
     await refrescarFlujo($, raiz.exitCode === 0 ? raiz.stdout.trim() : '')
   } catch {
     // Sin git: se queda lo último que hubo.
@@ -1242,12 +1306,21 @@ export function filasIA(
   })
 }
 
+const vivaAg = (id: string) => foto.agentes.some(a => a.id === id && ACTIVOS.includes(estadoAgente(a)))
+const vivaTr = (id: string) => foto.trabajos.some(x => x.id === id && (x.estado === 'running' || x.estado === 'scheduled') && !x.oculto)
+
 const TIPO_IA = (s: ServidorIA) => {
   const T = t()
   return { ollama: T.tOllama, 'llama.cpp': T.tLlama, 'lm studio': T.tLmStudio }[s]
 }
 
-function filasTabla(amplia: boolean): Fila[] {
+// `activas`: en Procesos, solo lo que está en marcha, en espera o programado (el bloque de la General en el Panel); si no hay
+// nada así, lo terminado que aún se ve (30 s), para que un fallo no desaparezca de la General.
+function filasTabla(amplia: boolean, v: Vista = 'general', activas = false): Fila[] {
+  if (activas && v === 'procesos') {
+    const vivas = filasTabla(amplia, v).filter(f => f.id.startsWith('ag') ? vivaAg(f.id.slice(2)) : vivaTr(f.id.slice(2)))
+    return vivas.length > 0 ? vivas : filasTabla(amplia, v)
+  }
   const agentes = foto.agentes.map((a): Fila => {
     const ef = amplia ? esfuerzo(a.effort) : ''
     return { id: 'ag' + a.id, desc: a.description || a.label, tipo: a.type, estado: estado(estadoAgente(a)),
@@ -1266,6 +1339,11 @@ function filasTabla(amplia: boolean): Fila[] {
     id: 'gr' + i, desc: g.desc, tipo: t().tGrun, modelo: g.recurso, tokens: '', coste: '',
     estado: estado(g.espera ? 'waiting' : 'running'), tiempo: g.desde === null ? '' : duracion(foto.ahora - g.desde),
   }))
+  // T57: cada Vista tiene sus filas; la General arma las suyas con bloquesGeneral.
+  if (v === 'procesos') return [...agentes, ...trabajos]
+  if (v === 'maquina') return ia
+  if (v === 'ecosistema') return grun
+  if (v === 'sesion') return []
   return [...agentes, ...trabajos, ...ia, ...grun]
 }
 
@@ -1327,7 +1405,7 @@ async function refrescar($: EngineInterface) {
   const u = foto.usage
   const nueva = JSON.stringify([
     idioma,
-    foto.proyecto, foto.rama, foto.modelo, foto.tarea, foto.sinCommit, foto.sinSubir, foto.tope,
+    foto.proyecto, foto.rama, foto.modelo, foto.tarea, foto.sinCommit, foto.sinSubir, foto.atrasado, foto.sinRemota, foto.tope,
     Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0),
     u?.context.percent, u?.context.tokens, u?.cost?.usd.toFixed(2),
     u?.rateLimits.map(r => [r.kind, r.percentUsed, r.resetsAt]),
@@ -1424,7 +1502,8 @@ function cifras() {
       : ctx.percent ?? (ctx.tokens !== undefined ? (ctx.tokens / ctx.window) * 100 : undefined)
   const limites = (u?.rateLimits ?? []).map(r => {
     const ms = r.resetsAt ? Date.parse(r.resetsAt) - foto.ahora : NaN
-    return { nombre: ventana(r.kind), pct: r.percentUsed, reinicio: Number.isFinite(ms) ? falta(ms) : '' }
+    const ritmo = r.resetsAt ? ritmoLimite(r.kind, r.percentUsed, Date.parse(r.resetsAt), foto.ahora) : null
+    return { nombre: ventana(r.kind), pct: r.percentUsed, reinicio: Number.isFinite(ms) ? falta(ms) : '', ritmo: ritmo ? textoRitmo(ritmo, idioma) : '' }
   })
   const cache = u?.promptCache?.expiresAt
   return { u, ctx, ctxPct, limites, cache }
@@ -1601,6 +1680,8 @@ export function elegirTrozos(textos: string[], ancho: number): { n: number; prim
 export type LecturaFlujo = {
   siguiente: string
   preguntas: { n: number; primera: string } | null
+  // T28 (G10): la más antigua de las abiertas y sus días abierta.
+  antigua?: { id: string; dias: number | null } | null
   presupuesto: number | null
   lineas: number | null
   bloque: number
@@ -1639,6 +1720,24 @@ export function preguntasAbiertas(texto: string): { n: number; primera: string }
     if (id && /^- Status:\s*open\s*$/m.test(trozo)) abiertas.push(Number(id))
   }
   return { n: abiertas.length, primera: abiertas.length ? 'Q-' + Math.min(...abiertas) : '' }
+}
+
+// T28 (G10): la pregunta abierta más antigua: la de `- Asked:` más lejana (a igual fecha o sin ella, la de número más
+// bajo) y cuántos días lleva abierta (null sin fecha). Sin abiertas, null.
+export function preguntaMasAntigua(texto: string, hoy: number): { id: string; dias: number | null } | null {
+  let mejor: { n: number; t: number | null } | null = null
+  for (const trozo of texto.split(/^(?=## Q-\d+\s*$)/m)) {
+    const id = /^## Q-(\d+)\s*$/m.exec(trozo)?.[1]
+    if (!id || !/^- Status:\s*open\s*$/m.test(trozo)) continue
+    const f = /^- Asked:\s*(\d{4}-\d{2}-\d{2})/m.exec(trozo)?.[1]
+    const t = f ? Date.parse(f + 'T00:00:00Z') : null
+    const n = Number(id)
+    const antes = !mejor || (t !== null && mejor.t === null) || (t !== null && mejor.t !== null && t < mejor.t)
+      || ((t === mejor.t) && n < mejor.n)
+    if (antes) mejor = { n, t }
+  }
+  if (!mejor) return null
+  return { id: 'Q-' + mejor.n, dias: mejor.t === null ? null : Math.max(0, Math.floor((hoy - mejor.t) / 86_400_000)) }
 }
 
 // El presupuesto de compactaciones de la bitácora (la expresión de `handoff.py`): la primera que aparezca.
@@ -1680,7 +1779,7 @@ export function trozosFlujo(d: DatosFlujo, lang: Idioma): TrozoFlujo[][] {
     ? { texto: '—', tono: 'alga' }
     : d.preguntas.n === 0
       ? { texto: '✓ 0', tono: 'verde' }
-      : { texto: `◌ ${d.preguntas.n} · ${d.preguntas.primera}`, tono: 'ambar' }])
+      : { texto: `◌ ${d.preguntas.n} · ${d.antigua ? d.antigua.id + (d.antigua.dias !== null ? ` (${T.haceDias(d.antigua.dias)})` : '') : d.preguntas.primera}`, tono: 'ambar' }])
   trozos.push([{ texto: T.compactF + ' ', tono: 'alga' }, {
     texto: d.presupuesto === null ? String(d.compactaciones) : `${d.compactaciones}/${d.presupuesto}`,
     tono: nivelCompactaciones(d.compactaciones, d.presupuesto),
@@ -1742,6 +1841,7 @@ async function refrescarFlujo($: EngineInterface, raiz: string) {
     foto.flujo = {
       siguiente: siguientePaso(bitacora, rama, gw.logRows === true, cuerpo),
       preguntas: preguntasTxt ? preguntasAbiertas(preguntasTxt) : null,
+      antigua: preguntasTxt ? preguntaMasAntigua(preguntasTxt, await $.clock.now()) : null,
       presupuesto: presupuesto(bitacora),
       lineas, bloque: Number.isFinite(bloque) && bloque > 0 ? bloque : 1000,
       marca: marcaSha !== '' && (marcaSha === head || marcaSha === padre),
@@ -1790,19 +1890,124 @@ const anchoColumna = (ancho: number) => Math.floor((ancho - 2) / porLineaDe(anch
 // FLUJO sale solo si el repo usa el flujo (T12); no en el mini.
 const flujoSale = () => foto.flujo !== null
 
-// Filas que necesita el panel: las columnas (que bajan de línea con poco ancho) y la tabla de segundo plano (subagentes y registro).
-// Sin pedirlas, la terminal recorta por abajo y las filas de los agentes no se ven.
-function filasPanel(): number {
-  const ancho = anchoVisto || 120
-  const porLinea = porLineaDe(ancho)
-  // Alto de cada columna, con su título: sesión, uso, límites (una fila por ventana) y máquina.
-  const altos = [6, 5, 1 + Math.max(1, foto.usage?.rateLimits.length ?? 0), 4]
+// T57: las cinco Vistas del Panel, con el número de su botón. La última usada se guarda mientras dure la Sesión.
+export const VISTAS = ['general', 'sesion', 'maquina', 'procesos', 'ecosistema'] as const
+export type Vista = typeof VISTAS[number]
+// Los nombres que admite `/gvterm <vista>`: español sin tilde e inglés.
+const NOMBRES_VISTA: Record<string, Vista> = {
+  general: 'general', overview: 'general', sesion: 'sesion', session: 'sesion', maquina: 'maquina', machine: 'maquina',
+  procesos: 'procesos', processes: 'procesos', ecosistema: 'ecosistema', ecosystem: 'ecosistema',
+}
+export const leerVista = (a: string): Vista | null => NOMBRES_VISTA[a.trim().toLowerCase()] ?? null
+let vista: Vista = 'general'
+
+// Altos de las columnas de arriba (con su título): sesión, uso, límites (una fila por ventana) y máquina.
+const altoSesion = () => 6
+const hayFaltan = () => faltanParaCompactar(foto.usage?.context.tokens, foto.tope) !== null
+const altoUso = () => 5 + (hayFaltan() ? 1 : 0)
+const altoLimites = () => 1 + Math.max(1, cifras().limites.reduce((n, l) => n + 1 + (l.ritmo ? 1 : 0), 0))
+const altoMaquina = () => 4
+function altoColumnas(altos: number[], porLinea: number): number {
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
-  if (flujoSale()) filas += 3 // título, siguiente paso y la fila de datos
-  const n = foto.agentes.length + foto.trabajos.length + foto.ia.length + foto.grun.filas.length
-  if (n > 0) filas += 2 + n // separador, cabecera y una por agente
+  return filas
+}
+
+// Filas de la tabla de una Vista (separador, cabecera y una por fila); sin filas, la de su aviso de «vacía».
+const altoTabla = (n: number) => n > 0 ? 2 + n : 1
+
+// Filas del aviso de «Vista vacía»: va con `wrap="wrap"` dentro del relleno del Panel (una columna a cada lado).
+const altoVacio = (texto: string, ancho: number) => Math.max(1, Math.ceil([...texto].length / Math.max(1, ancho - 2)))
+
+// Filas que necesita el Panel en una Vista: la fila de botones, las columnas (que bajan de línea con poco ancho), FLUJO y la
+// tabla. Sin pedirlas, la terminal recorta por abajo y las filas de los agentes no se ven.
+export function filasPanel(v: Vista = vista): number {
+  const ancho = anchoVisto || 120
+  const porLinea = porLineaDe(ancho)
+  let filas = 1 // botones de Vista
+  const n = (x: Vista) => filasTabla(true, x).length
+  if (v === 'general') {
+    filas += bloquesGeneral(ancho).reduce((t, b) => t + b.compacto, 0)
+  } else if (v === 'sesion') {
+    filas += altoColumnas([altoSesion(), altoUso(), altoLimites()], porLinea)
+    if (flujoSale()) filas += 3
+  } else if (v === 'maquina') {
+    filas += hayMaquina() ? altoMaquina() + (n('maquina') > 0 ? altoTabla(n('maquina')) : 0) : altoVacio(t().vacioMaquina, ancho)
+  } else {
+    filas += n(v) > 0 ? altoTabla(n(v)) : altoVacio(v === 'procesos' ? t().vacioProcesos : t().vacioEcosistema, ancho)
+  }
   return Math.min(255, Math.max(6, filas))
+}
+
+// T57: los bloques de la General, en su orden (Sesión, Procesos, Máquina, Ecosistema), con lo que ocupan en el Panel
+// (`compacto`) y a pantalla completa (`detalle`). El bloque sin nada que decir no sale: Procesos sin filas activas, Máquina
+// sin sensores ni modelos y Ecosistema sin filas de grun.
+export type BloqueGeneral = { vista: Vista; compacto: number; detalle: number }
+export function bloquesGeneral(ancho: number): BloqueGeneral[] {
+  const bloques: BloqueGeneral[] = []
+  const sesion = altoColumnas([altoSesion(), altoUso(), altoLimites()], porLineaDe(ancho)) + (flujoSale() ? 3 : 0)
+  bloques.push({ vista: 'sesion', compacto: sesion, detalle: sesion })
+  const activas = filasTabla(true, 'procesos', true).length
+  if (activas > 0) bloques.push({ vista: 'procesos', compacto: altoTabla(activas), detalle: altoTabla(filasTabla(true, 'procesos').length) })
+  if (hayMaquina()) {
+    const ia = filasTabla(true, 'maquina').length
+    bloques.push({ vista: 'maquina', compacto: 1, detalle: altoMaquina() + (ia > 0 ? altoTabla(ia) : 0) })
+  }
+  const grun = filasTabla(true, 'ecosistema').length
+  if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: 1, detalle: altoTabla(grun) })
+  return bloques
+}
+
+// Qué bloques caben en `disponibles` filas: en su orden, quitando bloques enteros desde el final (el primero siempre se
+// queda). A pantalla completa (`lleno`), los que caben suben a su detalle, por orden, mientras quede sitio.
+export function repartoGeneral(bloques: BloqueGeneral[], disponibles: number, lleno: boolean): { caben: { vista: Vista; detalle: boolean }[]; fuera: Vista[] } {
+  const caben: { vista: Vista; detalle: boolean }[] = []
+  const fuera: Vista[] = []
+  let usado = 0
+  bloques.forEach((b, i) => {
+    if (fuera.length === 0 && (i === 0 || usado + b.compacto <= disponibles)) {
+      usado += b.compacto
+      caben.push({ vista: b.vista, detalle: false })
+    } else {
+      fuera.push(b.vista)
+    }
+  })
+  if (lleno) {
+    for (const c of caben) {
+      const b = bloques.find(x => x.vista === c.vista)!
+      if (usado + b.detalle - b.compacto <= disponibles) {
+        usado += b.detalle - b.compacto
+        c.detalle = true
+      }
+    }
+  }
+  return { caben, fuera }
+}
+
+// Máquina sin nada que decir: ni temperaturas ni modelos de IA local.
+const hayMaquina = () => foto.temp.cpu !== null || foto.temp.gpu !== null || foto.ia.length > 0
+
+// El peor Estado de una Vista, para su botón: `fallo` (✗ magenta), `atencion` (◌ ámbar) o null. La General, el peor de las demás.
+export type PeorEstado = 'fallo' | 'atencion' | null
+export function peorEstado(v: Vista): PeorEstado {
+  const peor = (...l: PeorEstado[]): PeorEstado => l.includes('fallo') ? 'fallo' : l.includes('atencion') ? 'atencion' : null
+  if (v === 'general') return peor(...VISTAS.filter(x => x !== 'general').map(peorEstado))
+  if (v === 'sesion') {
+    const { ctxPct, limites } = cifras()
+    const altos = [...(ctxPct !== undefined ? [ctxPct] : []), ...limites.map(l => l.pct)]
+    return foto.ci?.actual && foto.ci.estado === 'fallo' ? 'fallo'
+      : foto.sinSubir || foto.sinCommit > 0 || altos.some(p => p >= 85) || (foto.ci?.actual && foto.ci.estado === 'cola') ? 'atencion' : null
+  }
+  if (v === 'maquina') {
+    const c = [foto.temp.cpu, foto.temp.gpu].filter((x): x is number => x !== null)
+    return c.some(x => x >= 85) ? 'fallo' : c.some(x => x >= 70) ? 'atencion' : null
+  }
+  if (v === 'procesos') {
+    const malo = ['failed', 'killed'], espera = ['waiting', 'pending']
+    const ag = foto.agentes.map(estadoAgente), tr = foto.trabajos.filter(x => !x.oculto).map(x => x.estado as string)
+    return [...ag, ...tr].some(e => malo.includes(e)) ? 'fallo' : ag.some(e => espera.includes(e)) ? 'atencion' : null
+  }
+  return foto.grun.filas.some(g => g.espera) ? 'atencion' : null
 }
 
 // `lleno`: a ventana entera (`placement: 'full'`); sin pedirlo, el Panel se queda donde esté (un `full` que ya tenía lo conserva).
@@ -1835,16 +2040,26 @@ function segundoPlanoMini(): Parte[] {
   return grupos.filter(g => g[0] > 0).map((g, i) => ({ texto: (i > 0 ? '  ' : '') + `${g[2]} ${g[1](g[0])}`, color: g[3] }))
 }
 
+// T28 (G13): lo que el mini suma tras el coste: los límites (uno por ventana) y la rama. Sin datos, sin trozo.
+export function trozosMiniDatos(limites: { nombre: string; pct: number }[], rama: string): { texto: string; tono: 'verde' | 'ambar' | 'magenta' | 'rama' }[][] {
+  const nivel = (p: number) => p >= 85 ? 'magenta' as const : p >= 60 ? 'ambar' as const : 'verde' as const
+  const trozos: { texto: string; tono: 'verde' | 'ambar' | 'magenta' | 'rama' }[][] = []
+  if (limites.length > 0) trozos.push(limites.map((l, i) => ({ texto: (i > 0 ? '  ' : '') + `${l.nombre} ${Math.round(l.pct)}%`, tono: nivel(l.pct) })))
+  if (rama) trozos.push([{ texto: `⎇ ${rama}`, tono: 'rama' }])
+  return trozos
+}
+
 // Los trozos del mini, en su orden: espera, segundo plano por tipo, contexto y coste. El que no tiene datos no sale.
 function trozosMini(trabajando: boolean): Parte[][] {
   const T = t()
-  const { u, ctxPct } = cifras()
+  const { u, ctxPct, limites } = cifras()
   const esp = esperaAhora(trabajando)
   const trozos: Parte[][] = [[{ texto: esp.texto, color: esp.color }]]
   const plano = segundoPlanoMini()
   if (plano.length > 0) trozos.push(plano)
   if (ctxPct !== undefined) trozos.push([{ texto: `ctx ${barra(ctxPct, 6)} ${Math.round(ctxPct)}%`, color: colorPorciento(ctxPct) }])
   if (u?.cost) trozos.push([{ texto: `$${u.cost.usd.toFixed(2)}${u.cost.hasUnknownPrice ? '+' : ''}`, color: C.tinta }])
+  trozos.push(...trozosMiniDatos(limites, foto.rama).map(tr => tr.map(p => ({ texto: p.texto, color: p.tono === 'rama' ? C.tinta : C[p.tono] }))))
   return trozos
 }
 
@@ -1888,11 +2103,27 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
     $.ui.invalidate('ui.render')
     return miniPuesto ? t().miniPuesto : t().miniQuitado
   }
+  const v = leerVista(a)
+  if (v) {
+    // Cambia de Vista sin quitar el teclado al prompt: `ui.open` sin `focus`.
+    miniPuesto = false
+    const r = await ponerVista($, v)
+    if (r && !r.isPlaced) return t().panelEspera
+    return t().panelVista(t().vistaNombre[v])
+  }
   return t().argPanelMal(args.trim())
 }
 
+// Elige la Vista, abre el Panel (o lo reajusta de alto) y lo redibuja.
+async function ponerVista($: EngineInterface, v: Vista) {
+  vista = v
+  const r = await abrirPanel($)
+  $.ui.invalidate('ui.render')
+  return r
+}
+
 async function registrarComandos($: EngineInterface) {
-  await $.command.register({ name: 'gvterm', description: t().descPanel, argumentHint: '[full|mini]' })
+  await $.command.register({ name: 'gvterm', description: t().descPanel, argumentHint: t().argHint })
   await $.command.register({ name: 'gvterm-full', description: t().descFull })
   await $.command.register({ name: 'gvterm-mini', description: t().descMini })
   await $.command.register({ name: 'gvterm-lang', description: t().descIdioma })
@@ -1918,6 +2149,7 @@ async function cambiarIdioma($: EngineInterface, args: string): Promise<string> 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     sesion = { marcaLimite: false }
+    vista = 'general'
     await cargarIdioma($)
     await cargarTema($)
     await registrarComandos($)
@@ -2135,7 +2367,7 @@ export const register: Register = on => {
   // Panel: cuatro columnas (sesión, uso, límites, máquina) y, debajo, la tabla de subagentes.
   // Con poco ancho, las columnas pasan a la línea siguiente en vez de apretarse.
   on('ui.render', { component: 'Pane', requestId: PANEL }, async ($, e) => {
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Text, Button } = $.ui.resolve(e)
     const { u, ctx, ctxPct, limites, cache } = cifras()
     const T = t()
     const ancho = e.props.bodyColumns || e.viewport?.columns || 120
@@ -2165,6 +2397,12 @@ export const register: Register = on => {
     } else if (foto.sinSubir === 0) {
       repo = <Text color={C.verde}>{T.alDia}</Text>
     }
+    const extraRepo = sufijoRepo(foto.atrasado, foto.sinRemota, idioma)
+    if (extraRepo) {
+      repo = repo === nada
+        ? <Text color={C.ambar} wrap="truncate-end">{extraRepo}</Text>
+        : <Box flexDirection="row" flexShrink={1}>{repo}<Text color={C.ambar} wrap="truncate-end"> · {extraRepo}</Text></Box>
+    }
 
     const sesion = columna(T.sesion, [
       fila(T.proyecto, <Text bold color={C.tinta} wrap="truncate-end">{foto.proyecto}</Text>),
@@ -2172,13 +2410,14 @@ export const register: Register = on => {
       fila(T.tarea, (
         <Box flexDirection="row">
           <Text color={C.tinta}>{foto.tarea || '—'}</Text>
-          {foto.ci ? <Text color={foto.ci.actual ? C[CI[foto.ci.estado].tono] : C.alga}> CI {CI[foto.ci.estado].icono}</Text> : null}
+          {foto.ci ? <Text color={foto.ci.actual ? C[CI[foto.ci.estado].tono] : C.alga}> CI {CI[foto.ci.estado].icono}{foto.ci.sha ? ` ${foto.ci.sha}` : ''}</Text> : null}
         </Box>
       )),
       fila(T.repo, repo),
       fila(T.modelo, <Text bold color={C.acento}>{nombreModelo(foto.modelo)}</Text>),
     ])
 
+    const faltan = faltanParaCompactar(ctx?.tokens, foto.tope)
     const uso = columna(T.uso, [
       fila(T.contexto, ctxPct !== undefined
         ? <Text color={colorPorciento(ctxPct)}>{barra(ctxPct, 6)} {Math.round(ctxPct)}%</Text>
@@ -2186,6 +2425,7 @@ export const register: Register = on => {
       fila(T.tokens, ctx?.tokens !== undefined
         ? <Text color={C.tinta}>{miles(ctx.tokens)}/{miles(foto.tope ?? ctx.window)}</Text>
         : nada),
+      ...(faltan !== null ? [fila(T.faltanF, <Text color={C.tinta} wrap="truncate-end">{T.aCompactar(miles(faltan))}</Text>)] : []),
       fila(T.coste, u?.cost
         ? <Text color={C.tinta}>${u.cost.usd.toFixed(2)}{u.cost.hasUnknownPrice ? '+' : ''}</Text>
         : nada),
@@ -2198,12 +2438,12 @@ export const register: Register = on => {
 
     const lim = columna(T.limites, limites.length === 0
       ? [<Text key="sd" color={C.alga}>{T.sinDatos}</Text>]
-      : limites.map(l => fila(l.nombre, (
+      : limites.flatMap(l => [fila(l.nombre, (
         <Box flexDirection="row">
           <Text color={colorPorciento(l.pct)}>{barra(l.pct, 4)} {Math.round(l.pct)}%</Text>
           {l.reinicio ? <Text color={C.alga} wrap="truncate-end"> ↻{l.reinicio}</Text> : null}
         </Box>
-      ))))
+      )), ...(l.ritmo ? [fila('', <Text color={C.alga} wrap="truncate-end">{l.ritmo}</Text>, l.nombre + 'r')] : [])]))
 
     const n = activos().length
     const maquina = columna(T.maquina, [
@@ -2214,13 +2454,14 @@ export const register: Register = on => {
         : <Text color={C.alga}>{T.ninguno}</Text>),
     ])
 
-    const partes: RenderChildren[] = [
-      <Box key="cols" flexDirection="row" flexWrap="wrap">{[sesion, uso, lim, maquina]}</Box>,
-    ]
-
-    if (foto.flujo) {
-      // T12: a todo el ancho, debajo de las columnas. Fila 1: el siguiente paso, cortado con «…»;
-      // fila 2: los trozos separados por 3 espacios, quitando desde el final los que no caben.
+    // T57: la fila de botones de Vista, siempre los cinco. Cada uno lleva el peor Estado de su Vista (✗ o ◌); el de la Vista
+    // activa, su Acento; y «…» si en la General su bloque no cupo. Por debajo de 62 columnas, solo la inicial (menos la
+    // activa). La tecla es su número.
+    const sesionNodos = (): RenderChildren[] => [<Box key="sesion-cols" flexDirection="row" flexWrap="wrap">{[sesion, uso, lim]}</Box>, ...flujoNodos()]
+    // T12: a todo el ancho, debajo de las columnas. Fila 1: el siguiente paso, cortado con «…»;
+    // fila 2: los trozos separados por 3 espacios, quitando desde el final los que no caben.
+    function flujoNodos(): RenderChildren[] {
+      if (!foto.flujo) return []
       const dentro = ancho - 2
       const etiqueta = T.siguiente + '  '
       const trozos = trozosFlujo({ ...foto.flujo, compactaciones }, idioma)
@@ -2231,20 +2472,21 @@ export const register: Register = on => {
           ...(i > 0 ? [<Text key={'s' + i}>{'   '}</Text>] : []),
           ...tr.map((p, j) => <Text key={`t${i}-${j}`} color={C[p.tono]}>{p.texto}</Text>),
         ])
-      partes.push(
+      return [
         <Text key="flujo-t" bold color={C.acento}>{T.flujo}</Text>,
         <Box key="flujo-1" flexDirection="row" height={1} overflow="hidden">
           <Text color={C.alga}>{etiqueta}</Text>
           <Text color={C.tinta}>{foto.flujo.siguiente ? cortar(foto.flujo.siguiente, Math.max(1, dentro - anchoTexto(etiqueta))) : '—'}</Text>
         </Box>,
         <Box key="flujo-2" flexDirection="row" height={1} overflow="hidden">{dibujo}</Box>,
-      )
+      ]
     }
 
-    const tabla = filasTabla(ancho >= 96)
-    if (tabla.length > 0) {
-      // Variante A (T21): 2 espacios entre columnas, cada una mide su texto más largo, la descripción se queda con el
-      // resto y Coste acaba en el borde. Con poco ancho, sin tipo y con el estado reducido a su icono.
+    // Variante A (T21): 2 espacios entre columnas, cada una mide su texto más largo, la descripción se queda con el
+    // resto y Coste acaba en el borde. Con poco ancho, sin tipo y con el estado reducido a su icono. `p` separa las
+    // claves cuando la General lleva más de una tabla.
+    function tablaNodos(tabla: Fila[], p: string): RenderChildren[] {
+      if (tabla.length === 0) return []
       const dentro = ancho - 2
       const amplia = ancho >= 96
       const cab: Celdas = {
@@ -2256,9 +2498,9 @@ export const register: Register = on => {
         estado: amplia ? `${f.estado.icono} ${f.estado.texto}` : f.estado.icono, tiempo: f.tiempo, coste: f.coste,
       })
       const w = anchosTabla(cab, tabla.map(celdas), ancho)
-      const columnas = COLUMNAS.filter(k => w[k] > 0)
+      const cols = COLUMNAS.filter(k => w[k] > 0)
       const celda = (k: Columna, texto: string, color: string, bold = false, dim = false) => (
-        <Box key={k} width={w[k]} flexShrink={0} marginLeft={k === columnas[0] ? 0 : HUECO}
+        <Box key={k} width={w[k]} flexShrink={0} marginLeft={k === cols[0] ? 0 : HUECO}
           justifyContent={A_LA_DERECHA.includes(k) ? 'flex-end' : 'flex-start'}>
           <Text color={color} bold={bold} dimColor={dim} wrap="truncate-end">{texto}</Text>
         </Box>
@@ -2266,28 +2508,96 @@ export const register: Register = on => {
       // El separador lleva la leyenda de colores: no gasta una fila más.
       const leyenda = (['running', 'waiting', 'completed', 'failed'] as const).map(estado)
       const usado = leyenda.reduce((n, e) => n + e.texto.length + 4, 2)
-      partes.push(
-        <Box key="sep" flexDirection="row" height={1} overflow="hidden">
+      const nodos: RenderChildren[] = [
+        <Box key={p + 'sep'} flexDirection="row" height={1} overflow="hidden">
           <Text color={C.alga}>──</Text>
           {leyenda.map(e => <Text key={'ly' + e.texto} color={e.color}> {e.icono} {e.texto} </Text>)}
           <Text color={C.alga}>{'─'.repeat(Math.max(0, dentro - usado))}</Text>
         </Box>,
-        <Box key="cab" flexDirection="row">
-          {columnas.map(k => celda(k, cab[k], k === 'desc' ? C.acento : C.alga, k === 'desc'))}
+        <Box key={p + 'cab'} flexDirection="row">
+          {cols.map(k => celda(k, cab[k], k === 'desc' ? C.acento : C.alga, k === 'desc'))}
         </Box>,
-      )
+      ]
       for (const f of tabla) {
         const c = celdas(f)
         const color: Record<Columna, string> = {
           desc: C.tinta, tipo: C.alga, modelo: C.acento, tokens: C.tinta, estado: f.estado.color, tiempo: C.tinta, coste: C.tinta,
         }
-        partes.push(
-          <Box key={f.id} flexDirection="row">
-            {columnas.map(k => celda(k, c[k], color[k], false, k === 'tipo'))}
+        nodos.push(
+          <Box key={p + f.id} flexDirection="row">
+            {cols.map(k => celda(k, c[k], color[k], false, k === 'tipo'))}
           </Box>,
         )
       }
+      return nodos
     }
+
+    const vacio = (texto: string) => <Text key="vacio" color={C.alga} wrap="wrap">{texto}</Text>
+    const sinMaquina = !hayMaquina()
+    const amplia = ancho >= 96
+    // Un bloque de la General: la fila compacta (Panel) o su detalle (pantalla completa, mientras quepa).
+    const bloqueNodos = (v: Vista, detalle: boolean): RenderChildren[] => {
+      if (v === 'sesion') return sesionNodos()
+      if (v === 'procesos') return tablaNodos(filasTabla(amplia, 'procesos', !detalle), 'p')
+      if (v === 'maquina') {
+        if (detalle) return [<Box key="maq-cols" flexDirection="row" flexWrap="wrap">{[maquina]}</Box>, ...tablaNodos(filasTabla(amplia, 'maquina'), 'm')]
+        return [(
+          <Box key="maq-1" flexDirection="row" height={1} overflow="hidden">
+            <Text bold color={C.acento}>{T.maquina}</Text>
+            {foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>  CPU {Math.round(foto.temp.cpu)} °C</Text> : null}
+            {foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}>  GPU {Math.round(foto.temp.gpu)} °C</Text> : null}
+            {foto.ia.length > 0 ? <Text color={C.tinta}>  {T.iaLocal(foto.ia.length)}</Text> : null}
+          </Box>
+        )]
+      }
+      if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema'), 'e')
+      const esperan = foto.grun.filas.filter(g => g.espera).length
+      return [(
+        <Box key="eco-1" flexDirection="row" height={1} overflow="hidden">
+          <Text bold color={C.acento}>{T.ecosistemaT}</Text>
+          <Text color={esperan > 0 ? C.ambar : C.tinta}>  {T.grunResumen(foto.grun.filas.length, esperan)}</Text>
+        </Box>
+      )]
+    }
+
+    // La General: los bloques que dicen algo, en su orden; si no caben, se quitan desde el final y su botón lleva «…».
+    let fuera: Vista[] = []
+    const cuerpo: RenderChildren[] = []
+    if (vista === 'general') {
+      const filasPane = (e.props as { scroll?: { bodyRows?: number } }).scroll?.bodyRows
+      const disp = (filasPane && filasPane > 0 ? filasPane : 255) - 1 // menos la fila de botones
+      const r = repartoGeneral(bloquesGeneral(ancho), disp, e.props.placement === 'full')
+      fuera = r.fuera
+      for (const c of r.caben) cuerpo.push(...bloqueNodos(c.vista, c.detalle))
+    } else if (vista === 'sesion') {
+      cuerpo.push(...sesionNodos())
+    } else if (vista === 'maquina') {
+      if (sinMaquina) cuerpo.push(vacio(T.vacioMaquina))
+      else cuerpo.push(...bloqueNodos('maquina', true))
+    } else {
+      const filas = filasTabla(amplia, vista)
+      cuerpo.push(...(filas.length > 0 ? tablaNodos(filas, 't') : [vacio(vista === 'procesos' ? T.vacioProcesos : T.vacioEcosistema)]))
+    }
+
+    const botones = (
+      <Box key="vistas" flexDirection="row" height={1} overflow="hidden">
+        {VISTAS.map((v, i) => {
+          const activa = v === vista
+          const nombre = T.vistaNombre[v]
+          const peor = activa ? null : peorEstado(v)
+          return (
+            <Box key={'b' + v} marginRight={2} flexShrink={0}>
+              <Button key={'vista-' + v} plain hotkey={String(i + 1)} onPress={() => ponerVista($, v)}>
+                <Text bold={activa} color={activa ? C.acento : C.tinta}>{i + 1} {ancho < 62 && !activa ? nombre[0] : nombre}</Text>
+                {peor ? <Text color={peor === 'fallo' ? C.magenta : C.ambar}> {peor === 'fallo' ? '✗' : '◌'}</Text> : null}
+                {fuera.includes(v) ? <Text color={C.alga}> …</Text> : null}
+              </Button>
+            </Box>
+          )
+        })}
+      </Box>
+    )
+    const partes: RenderChildren[] = [botones, ...cuerpo]
 
     return <Box flexDirection="column" paddingX={1}>{partes}</Box>
   })

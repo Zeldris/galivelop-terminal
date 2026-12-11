@@ -6,7 +6,7 @@
 use crate::ejecutor::{Ejecutor, ErrorEjecutar, Salida};
 use serde_json::Value;
 use std::cmp::Ordering;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -169,15 +169,26 @@ fn frase_es(frase: Frase) -> String {
 
 /// Si `mensaje` nombra `carpeta` como ruta completa: ni como comienzo de otra, ni como parte, ni dentro de un `PATH`.
 fn nombra(mensaje: &str, carpeta: &str) -> bool {
-    // `:` y `.` cierran la ruta solo si detrás no sigue nada pegado.
+    // `:`, `;` (en Windows separa las entradas del `PATH`) y `.` cierran la ruta solo si detrás no sigue nada pegado.
     let suelto = |c: Option<char>| c.is_none_or(char::is_whitespace);
+    // El `PATH` de «falta Claude Code» o «no encuentra git» (hasta el fin de su línea) no nombra la carpeta: es una
+    // lista de rutas, y su última entrada acaba en `)` o en el fin de la línea.
+    let sin_path = match mensaje.find("PATH: ") {
+        Some(en) => {
+            let resto = &mensaje[en..];
+            let fin = resto.find('\n').map_or(mensaje.len(), |n| en + n);
+            format!("{}{}", &mensaje[..en], &mensaje[fin..])
+        }
+        None => mensaje.to_string(),
+    };
+    let mensaje = sin_path.as_str();
     mensaje.match_indices(carpeta).any(|(en, _)| {
         let antes = mensaje[..en].chars().next_back();
         let mut detras = mensaje[en + carpeta.len()..].chars();
         antes.is_none_or(|c| c.is_whitespace() || "(['\"`".contains(c))
             && match detras.next() {
-                None | Some(')' | ']' | '\'' | '"' | '`' | ',' | ';' | '\n') => true,
-                Some(':' | '.') => suelto(detras.next()),
+                None | Some(')' | ']' | '\'' | '"' | '`' | ',' | '\n') => true,
+                Some(':' | '.' | ';') => suelto(detras.next()),
                 Some(_) => false,
             }
     })
@@ -459,6 +470,42 @@ fn version_del_mod_mirando(
     (version, sin_respuesta)
 }
 
+/// Las miradas en curso (de qué y a qué): su número y cuándo empezó, para no lanzar otra sobre lo que sigue sin contestar.
+static EN_CURSO: std::sync::Mutex<BTreeMap<String, (u64, Instant)>> =
+    std::sync::Mutex::new(BTreeMap::new());
+static NUMERO: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Una mirada en curso: al soltarla (acabe el hilo o se pierda) deja de estarlo, pero solo si la entrada sigue siendo
+/// la suya (un hilo viejo no borra la de uno nuevo).
+struct Pendiente(String, Option<u64>);
+
+impl Pendiente {
+    /// `None` si la mirada anterior lleva más de `plazo` colgada; si la anterior sigue dentro de su ventana (otro
+    /// llamador leyendo a la vez), se lanza igualmente y la entrada se queda con la más antigua.
+    fn tomar(clave: String, plazo: Duration) -> Option<Self> {
+        let mut en_curso = EN_CURSO.lock().unwrap_or_else(|e| e.into_inner());
+        match en_curso.get(&clave) {
+            Some((_, desde)) if desde.elapsed() >= plazo => None,
+            Some(_) => Some(Pendiente(clave, None)),
+            None => {
+                let id = NUMERO.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                en_curso.insert(clave.clone(), (id, Instant::now()));
+                Some(Pendiente(clave, Some(id)))
+            }
+        }
+    }
+}
+
+impl Drop for Pendiente {
+    fn drop(&mut self) {
+        let Some(id) = self.1 else { return };
+        let mut en_curso = EN_CURSO.lock().unwrap_or_else(|e| e.into_inner());
+        if en_curso.get(&self.0).is_some_and(|(otro, _)| *otro == id) {
+            en_curso.remove(&self.0);
+        }
+    }
+}
+
 /// `mirar` sobre todas las `claves` a la vez, esperando como mucho `plazo` por el conjunto: el disco de una carpeta de
 /// red sin servidor no tiene plazo. La que no contesta no sale en el resultado y su hilo se deja atrás.
 fn mirar_a_tiempo<K, T>(
@@ -467,13 +514,20 @@ fn mirar_a_tiempo<K, T>(
     mirar: impl Fn(&K) -> T + Clone + Send + 'static,
 ) -> HashMap<K, T>
 where
-    K: Ord + std::hash::Hash + Send + 'static,
+    K: Ord + std::hash::Hash + std::fmt::Debug + Send + 'static,
     T: Send + 'static,
 {
     let (envia, recibe) = mpsc::channel();
+    let quien = std::any::type_name_of_val(&mirar);
     for clave in claves {
+        // Si el hilo de una lectura anterior lleva más de `plazo` colgado en esta clave, no se lanza otro: cada
+        // «Reintentar» dejaría uno más hasta que el disco responda. Sin respuesta, como entonces.
+        let Some(pendiente) = Pendiente::tomar(format!("{quien}|{clave:?}"), plazo) else {
+            continue;
+        };
         let (envia, mirar) = (envia.clone(), mirar.clone());
         std::thread::spawn(move || {
+            let _pendiente = pendiente;
             let visto = mirar(&clave);
             // Pasado el plazo ya no escucha nadie.
             let _ = envia.send((clave, visto));
@@ -571,11 +625,11 @@ pub fn asegurar_marketplace(ej: &dyn Ejecutor) -> Result<(), ErrorMod> {
 /// Cambia el marketplace `gvterm` de otra fuente por el de GitHub y devuelve si se reinstaló en el ámbito `user`.
 /// Quitarlo desinstala el Mod en todos sus ámbitos, así que cada instalación (`user`, y `project` o `local` de cada
 /// carpeta) se repone en el suyo, desactivada si lo estaba. La de una carpeta que ya no existe no se repone, se apunta
-/// en `omitidas` y no impide reponer las demás; la que no contesta a tiempo tampoco, y su error se apunta en
-/// `sin_respuesta`. Con el marketplace ya cambiado, los fallos al reponer van junto al resultado y no cortan (quien
+/// en `omitidas` y no impide reponer las demás. Si alguna no contesta a tiempo no se cambia nada (quitar el
+/// marketplace quitaría también su Mod, que no se podría reponer) y se devuelven sus errores. Con el marketplace ya cambiado, los fallos al reponer van junto al resultado y no cortan (quien
 /// instala todavía tiene que poner el de `user`), y el de `user` va aparte, en `de_usuario`: quien llama lo pone el
 /// primero. Si no se puede quitar o añadir, se intenta dejar lo que había (la fuente original y el Mod) y se devuelven
-/// todos los errores: el del cambio, el de `user`, las carpetas que no contestaron y el resto.
+/// todos los errores: el del cambio, el de `user` y el resto.
 fn sustituir(
     ej: &dyn Ejecutor,
     entrada: &Value,
@@ -584,6 +638,12 @@ fn sustituir(
     de_usuario: &mut Option<ErrorMod>,
 ) -> Result<(bool, Vec<ErrorMod>), ErrorMod> {
     let puestos = instalaciones_del_mod(ej, omitidas, sin_respuesta)?;
+    // Quitar el marketplace desinstalaría también el Mod de una carpeta que no contesta, y no se podría reponer: no se
+    // quita. Se devuelve su error y, al volver a intentarlo, ya contestará.
+    if !sin_respuesta.is_empty() {
+        let fallos = std::mem::take(sin_respuesta);
+        return Err(juntar(fallos).expect_err("al menos una carpeta"));
+    }
     let cambiar = || -> Result<(), ErrorMod> {
         claude(
             ej,
@@ -614,11 +674,7 @@ fn sustituir(
                 Err(otro) => otros.push(otro),
             }
         }
-        let fallos = std::iter::once(e)
-            .chain(suyo)
-            .chain(sin_respuesta.drain(..))
-            .chain(otros)
-            .collect();
+        let fallos = std::iter::once(e).chain(suyo).chain(otros).collect();
         return Err(juntar(fallos).expect_err("al menos el de cambiar"));
     }
     let en_usuario = puestos.iter().any(|p| p.carpeta.is_none());
@@ -1222,6 +1278,52 @@ mod tests {
         version_del_mod_mirando(&entradas, plazo, es_carpeta)
     }
 
+    /// Cada «Reintentar» lee el estado otra vez: sobre una carpeta que sigue sin contestar no se lanza otro hilo.
+    #[test]
+    fn una_carpeta_que_sigue_colgada_no_suma_hilos_en_cada_lectura() {
+        let lanzados = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        for _ in 0..3 {
+            let cuenta = lanzados.clone();
+            let vistas = mirar_a_tiempo(
+                BTreeSet::from([PathBuf::from("/colgada/sin-sumar")]),
+                Duration::from_millis(50),
+                move |_| {
+                    cuenta.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    std::thread::sleep(Duration::from_secs(30));
+                    true
+                },
+            );
+            assert!(vistas.is_empty());
+        }
+        // Mismo código de mirar: es la misma lectura repetida, no tres.
+        assert_eq!(lanzados.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    /// Dos lecturas a la vez sobre una carpeta lenta pero sana: la segunda no la da por muda.
+    #[test]
+    fn dos_lecturas_concurrentes_de_una_carpeta_lenta_pero_sana_no_dan_sin_respuesta() {
+        let leer = || {
+            std::thread::spawn(|| {
+                mirar_a_tiempo(
+                    BTreeSet::from([PathBuf::from("/lenta/concurrente")]),
+                    Duration::from_secs(5),
+                    |_| {
+                        std::thread::sleep(Duration::from_millis(300));
+                        true
+                    },
+                )
+            })
+        };
+        let (a, b) = (leer(), leer());
+        for vistas in [a.join().unwrap(), b.join().unwrap()] {
+            assert_eq!(
+                vistas.get(&PathBuf::from("/lenta/concurrente")),
+                Some(&true),
+                "la lectura concurrente no debe quedar sin respuesta"
+            );
+        }
+    }
+
     #[test]
     fn cada_carpeta_se_mira_una_sola_vez() {
         let miradas = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -1800,28 +1902,6 @@ mod tests {
         assert!(lineas[1].starts_with(FALLA_EL_DE_USUARIO), "{e}");
     }
 
-    #[cfg(unix)]
-    #[test]
-    fn al_actualizar_las_carpetas_que_no_contestan_no_tapan_el_de_usuario() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut entradas: Vec<Value> = (0..3)
-            .map(|i| entrada_local(&carpeta_colgada(dir.path(), &format!("colgada{i}"))))
-            .collect();
-        entradas.push(entrada_de_usuario());
-        let ej = sustitucion_con_fallos(entradas.clone(), 1);
-        let e = actualizar(&ej).resultado.unwrap_err().to_string();
-        let lineas: Vec<&str> = e.lines().collect();
-        assert!(lineas[0].starts_with(FALLA_EL_DE_USUARIO), "{e}");
-        assert!(lineas[1].contains("la carpeta no contestó"), "{e}");
-        // Restaurando: el del cambio, el de usuario y las carpetas.
-        let ej = restauracion_con_fallos(entradas, 1);
-        let e = actualizar(&ej).resultado.unwrap_err().to_string();
-        let lineas: Vec<&str> = e.lines().collect();
-        assert!(lineas[0].starts_with(FALLA_EL_ADD), "{e}");
-        assert!(lineas[1].starts_with(FALLA_EL_DE_USUARIO), "{e}");
-        assert!(lineas[2].contains("la carpeta no contestó"), "{e}");
-    }
-
     /// Una carpeta que no contesta: leer su `settings.local.json`, una tubería sin escritor, no acaba nunca.
     #[cfg(unix)]
     fn carpeta_colgada(dir: &Path, nombre: &str) -> PathBuf {
@@ -1842,13 +1922,6 @@ mod tests {
         let colgada = carpeta_colgada(dir.path(), "colgada");
         entradas.push(entrada_local(&colgada));
         let aviso = format!("{}: la carpeta no contestó", colgada.display());
-
-        // Instalando, detrás solo del fallo del `install` de usuario.
-        let ej = sustitucion_con_fallos(entradas.clone(), 4);
-        let e = instalar(&ej).resultado.unwrap_err().to_string();
-        let lineas: Vec<&str> = e.lines().collect();
-        assert!(lineas[0].starts_with(FALLA_EL_DE_USUARIO), "{e}");
-        assert!(lineas[1].contains(&aviso), "{e}");
 
         // Actualizando, la primera.
         let mut respuestas = vec![

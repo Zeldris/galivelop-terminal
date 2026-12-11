@@ -184,17 +184,65 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 |---|---|---|
 | T55 | `galivelop-product.json` en la raíz, publicado en una release estable (Petición P-ws75p0 de galivelop-marketplace, aceptada por la persona, Q-177) | hecho (2026-12-11) |
 
-## `1.2` — Barrido del Instalador y datos que faltan
+## `1.2` — Vistas del Panel y barrido
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T27 | Barrido de los leves de `docs/records/pending.md` que tocan `installer/app/src/tema.rs`, `marca.rs` y `disposicion.rs` (retro de la 1.0.0, P1); la persona elige cuáles entran; cada uno con su test en rojo sin el arreglo | pendiente |
-| T28 | Datos que el Panel, la Línea de estado y el Instalador no muestran, de la revisión G1 a G12 de [`docs/pruebas-manuales.md`](pruebas-manuales.md) (decisión de la persona, 2026-12-06: lo que falta va a la 1.1.0): uso de los modelos locales (memoria, tokens por segundo, desde cuándo), si cuentan como Agentes, modelos locales y segundo plano en la Línea de estado, adelantado o atrasado respecto a `origin`, PR y CI con su commit, ritmo de los límites, falta para compactar en tokens, batería, RAM y disco, próxima ejecución de las programadas, pregunta más antigua y Temas ya aplicados; entran todos (G1 a G12, decisión de la persona, 2026-12-06); queda abierto si van en el Panel actual o en varias vistas (otras skills que saquen datos distintos), a decidir al llegar a ella y después de cerrar la 1.0.x; pasa a la 1.2.0 (retro de la 1.1.0, P3) | pendiente |
-| T56 | Barrido de los leves de `installer/nucleo/src/plugin.rs` que T27 no cubre, en `pending.md` (retro de la 1.1.2, P3, Q-180): carpeta ilegible que ofrece «Actualizar» (T51); `marketplace remove` quita también el Mod (T51); un hilo colgado por cada «Reintentar» (T53); `nombra` admite `;` y `)` como fin de ruta (T53); frases en español sin test que las compare con `textos.rs` (T53) | pendiente |
+| T27 | Barrido de los leves de `docs/records/pending.md` que tocan `installer/app/src/tema.rs`, `marca.rs` y `disposicion.rs` (retro de la 1.0.0, P1); la persona elige cuáles entran; cada uno con su test en rojo sin el arreglo | hecho (2026-12-11) |
+| T28 | Datos que ya se tienen a mano, de la revisión G1 a G12 de [`docs/pruebas-manuales.md`](pruebas-manuales.md): adelantado o atrasado respecto a `origin` (G4), PR y CI con su commit (G5), ritmo de los límites (G6), tokens hasta compactar (G7), pregunta más antigua (G10) y más datos en `/gvterm` (G13). El resto de G1 a G12 pasa a T58, T59, T66 y T70 (plan hasta la 2.0.0, Q-186) | hecho (2026-12-11) |
+| T56 | Barrido de los leves de `installer/nucleo/src/plugin.rs` que T27 no cubre, en `pending.md` (retro de la 1.1.2, P3, Q-180): carpeta ilegible que ofrece «Actualizar» (T51); `marketplace remove` quita también el Mod (T51); un hilo colgado por cada «Reintentar» (T53); `nombra` admite `;` y `)` como fin de ruta (T53); frases en español sin test que las compare con `textos.rs` (T53) | hecho (2026-12-11) |
+| T57 | Diseño de las vistas del Panel (Q-182): la mini (`/gvterm`) comprimida; la completa muestra todo lo que quepa; cada vista específica (Sesión, Máquina, Procesos, Ecosistema) el detalle de sus procesos. Va antes que T28 y que todo lo de la 1.3 en adelante | hecho (2026-12-11) |
+
+## `1.3` — La máquina
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T58 | RAM y swap, disco libre de `/home` y `/tmp` con aviso bajo un umbral (la cuota de `/tmp` tiró el `pre-push` cuatro veces), batería y carga, red (G8), uso de GPU y VRAM además de las temperaturas (en la Deck, `gpu_busy_percent` y `mem_info_vram_*` de `amdgpu`). Windows, pendiente para la persona | pendiente |
+| T59 | Modelos locales con su RAM y VRAM (`/api/ps`), desde cuándo están cargados y cuándo se descargan (G1); si cuentan como Agentes (G2); modelos y segundo plano en la Línea de estado (G3) | pendiente |
+| T75 | Barrido de los leves de `mod/hooks/register.tsx`: comentario de los 2 s de `grun` a Ollama (T41); `OLLAMA_HOST` remoto y el aviso `ollama_without_gpu` (T54); umbrales 85/70 de `peorEstado` a constantes, contexto ≥85 % magenta con botón ◌ y `sinGpu` en `peorEstado('maquina')` (T57) | pendiente |
+
+## `1.4` — Procesos en segundo plano
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T60 | Árbol de procesos de la sesión: RAM (RSS), CPU y tiempo de cada proceso que cuelga de Claude Code (tareas en segundo plano, el `cargo` del check, servidores) y de los servicios conocidos aunque no cuelguen de ella (Ollama, `llama-server`, worker de `grun`, `gimg`, `gvoice`). Solo se muestran, no se paran (Q-183) | pendiente |
+| T61 | Pico de memoria y duración de cada tarea en segundo plano al terminar; el check en curso: qué paso corre, cuánto lleva y cuánto ocupa su carpeta | pendiente |
+
+## `1.5` — Ecosistema Galivelop
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T62 | Buzón de `gvsd` (`gvsd inbox --json`, `gvsd.inbox.1`): Peticiones y Avisos pendientes del repo de la sesión | pendiente |
+| T63 | Cola, esperas y recursos de `grun` (esquemas `grun.queue.0`, `grun.wait.0`, `grun.resources.0`) | pendiente |
+| T64 | Servicios `gimg` y `gvoice`: si corren y qué tienen cargado; si no dan salida `--json`, se pide con `gvsd send` | pendiente |
+| T65 | Registros de galivelop-watch: temperaturas y memoria de las ejecuciones largas (fine-tunes de galivelop-forge) | pendiente |
+| T66 | Tareas programadas con su próxima ejecución (G9) | pendiente |
+
+## `1.6` — Historial, avisos y medidas para el flujo
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T67 | Muestras de máquina y procesos en un JSONL por sesión, con tope de tamaño y nunca subido (Q-184); gráficas pequeñas en el Panel | pendiente |
+| T68 | Avisos: RAM o disco bajos, temperatura alta, batería baja, contexto cerca del tope | pendiente |
+| T69 | Resumen por sesión (pico de RAM, temperatura máxima, duración del check) que `metrics.py` y `/gw-opt-ai` lean junto al gasto de tokens (Petición a Galivelop-workflow); gasto del día frente a la media en el Panel | pendiente |
+
+## `1.7` — Instalador
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T70 | Si el Mod instalado es el de la sesión o un `--plugin-dir` (G11); Temas aplicados por emulador (G12) | pendiente |
+| T71 | La paleta ANSI como archivo de datos compartido, para galivelop-ade (su T10) | pendiente |
+| T72 | Que el Instalador se actualice a sí mismo | pendiente |
+
+## `2.0` — GVTerm como fuente de datos
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T73 | `gvterm status --json` con esquema versionado (`gvterm.status/1`): sesión, máquina y procesos, para galivelop-ade, galivelop-watch o el evaluador; contrato público, por eso sube el número mayor | pendiente |
+| T74 | Windows a la par en las medidas de máquina y procesos (pruebas de la persona) | pendiente |
 
 ## Ideas
 
 Mejoras sin versión ni id todavía; cuando se decide hacer una, pasa a una versión con su `T<n>`.
 
-- Que el Instalador se actualice a sí mismo.
-- macOS en el Instalador y en los Temas.
+- macOS en el Instalador y en los Temas (sin Mac donde probarlo, Q-185).

@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { anchoTexto, anchosTabla, cortar, grafemas, elegirLinea, SEP_LINEA, type TrozoLinea, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
+import { filasPanel, repartoGeneral, anchoTexto, anchosTabla, cortar, grafemas, elegirLinea, SEP_LINEA, type TrozoLinea, A_LA_DERECHA, COLUMNAS, DESC_MIN, elegirTrozos, HUECO, SEP_MINI } from './register'
 import type { Celdas } from './register'
 
 // T21: la tabla de segundo plano del Panel (variante A), `/gvterm full` y `/gvterm mini` (M1).
@@ -212,7 +212,7 @@ const T0 = 1_000_000
 
 // Una sesión con dos subagentes, dos shells, un monitor y una programada en marcha, contexto al 54 % y $3.21.
 // `vacia`: sin subagentes ni cifras.
-function montar($: any, on: any, vacia = false) {
+function montar($: any, on: any, vacia = false, malo = false, sinSitio = false) {
   mock.clock(on, { now: T0 })
   const abiertos: any[] = []
   let abierto = false
@@ -220,10 +220,11 @@ function montar($: any, on: any, vacia = false) {
     taskStatus: 'running', model: modelo, effort: 'medium', tokenCount: 45_000, startTime: T0 - 250_000, cost: { usd: 0.21 } })
   const salidas: Record<string, any> = { 'sleep 1': { backgroundTaskId: 'b1' }, 'sleep 3': { backgroundTaskId: 'b3' }, 'sleep 2': { backgroundTaskId: 'b2' },
     'gh run watch': { taskId: 'm1' }, 'cron': { id: 'c1', recurring: false, nextFireAt: T0 + 12 * 60_000 } }
+  let fallo = malo
   const comandos: any[] = []
   on('command.register', (_: any, e: any) => { comandos.push(e); return { value: { command: 'gvterm' } } })
   on('store.get', () => ({ value: 'es' }) as any)
-  on('ui.open', (_: any, e: any) => { abiertos.push(e); abierto = true; return { value: { isPlaced: true } } })
+  on('ui.open', (_: any, e: any) => { abiertos.push(e); abierto = true; return { value: { isPlaced: !sinSitio } } })
   // `retener`: la próxima lectura de `ui.panes` devuelve lo que había y espera a que se suelte (una carrera con otra orden).
   let retener: Promise<void> | null = null
   let tomada: () => void = () => {}
@@ -241,7 +242,7 @@ function montar($: any, on: any, vacia = false) {
   on('ui.close', () => { if (!negarCierre) abierto = false; return { value: undefined } as any })
   on('ui.invalidate', () => ({ value: undefined }) as any)
   on('ui.toast', () => ({ value: undefined }) as any)
-  on('agent.list', () => ({ value: vacia ? [] : [agente('a', 'gw-worker', 'claude-sonnet-5-5'), agente('b', 'gw-reviewer', 'claude-opus-5-5')] }) as any)
+  on('agent.list', () => ({ value: vacia ? [] : [agente('a', 'gw-worker', 'claude-sonnet-5-5'), { ...agente('b', 'gw-reviewer', 'claude-opus-5-5'), ...(fallo ? { status: 'failed', taskStatus: 'failed' } : {}) }] }) as any)
   on('session.usage', () => {
     if (vacia) throw new Error('sin cifras')
     return { value: { context: { percent: 54, tokens: 86_000, window: 160_000 }, cost: { usd: 3.21 }, rateLimits: [] } } as any
@@ -262,7 +263,7 @@ function montar($: any, on: any, vacia = false) {
     retener = new Promise<void>(r => { soltar = r })
     return { soltar, lecturaTomada }
   }
-  return { abiertos, comandos, preparar, orden, abierto: () => abierto, retenerPanes, negarCierre: () => { negarCierre = true } }
+  return { fallar: () => { fallo = true }, abiertos, comandos, preparar, orden, abierto: () => abierto, retenerPanes, negarCierre: () => { negarCierre = true } }
 }
 
 const textos = async (v: any) => ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
@@ -297,7 +298,7 @@ test('/gvterm full abre el Panel a ventana entera; /gvterm sin argumento lo deja
   expect((await m.orden('')).text).toBe('Panel de GVTerm cerrado.') // abierto, /gvterm lo cierra
   expect((await m.orden('')).text).toBe('Panel de GVTerm abierto.')
   expect(m.abiertos.at(-1).placement).toBeUndefined()
-  expect((await m.orden('otra')).text).toContain('/gvterm full o /gvterm mini')
+  expect((await m.orden('otra')).text).toContain('/gvterm full, /gvterm mini o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema)')
 })
 
 test('/gvterm se descubre: argumentHint y los comandos /gvterm-full y /gvterm-mini', async ($, on) => {
@@ -305,7 +306,7 @@ test('/gvterm se descubre: argumentHint y los comandos /gvterm-full y /gvterm-mi
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   const de = (n: string) => m.comandos.find(c => c.name === n)
-  expect(de('gvterm').argumentHint).toBe('[full|mini]')
+  expect(de('gvterm').argumentHint).toBe('[full|mini|general|sesion|maquina|procesos|ecosistema]')
   expect(de('gvterm-full').description).toContain('ventana entera')
   expect(de('gvterm-mini').description).toContain('una fila')
   expect((await $.command.run({ command: 'gvterm-full' } as any)).text).toBe('Panel de GVTerm a ventana entera (Esc lo devuelve a su sitio).')
@@ -456,4 +457,297 @@ test('T32 g: el aviso sin pantalla completa, en inglés, dice «Claude Code\'s f
   await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
   const r = await $.command.run({ command: 'gvterm', args: 'full', presentation: { isFullscreen: false } } as any)
   expect(r.text).toContain("Claude Code's fullscreen layout")
+})
+
+// T57: las Vistas del Panel. La Vista activa es el único texto de botón en negrita (el nombre, no el título de columna).
+const NOMBRES = /^[1-5] (General|Sesión|Máquina|Procesos|Ecosistema|Overview|Session|Machine|Processes|Ecosystem)$/
+async function activa(v: any): Promise<string | undefined> {
+  const l = (await v.findAll({ type: 'Text' })) as any[]
+  return l.find(x => NOMBRES.test(x.text) && x.props.bold === true)?.text.slice(2)
+}
+
+test('T57: /gvterm <vista> elige la Vista por su nombre en español e inglés, sin tomar el foco', async ($, on) => {
+  const m = montar($, on)
+  on('store.set', () => ({ value: undefined }) as any)
+  const ver = async () => { const v = await $.ui.mount(pane(160)); const a = await activa(v); await v.unmount(); return a }
+  for (const [n, nombre] of [['sesion', 'Sesión'], ['Maquina', 'Máquina'], ['procesos', 'Procesos'], ['ecosistema', 'Ecosistema'], ['general', 'General']]) {
+    expect((await m.orden(n)).text).toBe(`Panel de GVTerm: vista ${nombre}.`)
+    expect(m.abiertos.at(-1).focus).toBeUndefined()
+    expect(m.abierto()).toBe(true)
+    expect(await ver()).toBe(nombre)
+  }
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  for (const [n, nombre] of [['session', 'Session'], ['machine', 'Machine'], ['processes', 'Processes'], ['ecosystem', 'Ecosystem'], ['overview', 'Overview']]) {
+    expect((await m.orden(n)).text).toBe(`GVTerm panel: ${nombre} view.`)
+    expect(await ver()).toBe(nombre)
+  }
+  // Un nombre desconocido contesta con la lista de Vistas y no cambia la Vista.
+  expect((await m.orden('nada')).text).toBe('Unknown "nada". Use /gvterm, /gvterm full, /gvterm mini or /gvterm <view> (overview, session, machine, processes, ecosystem).')
+  expect(await ver()).toBe('Overview')
+  await $.command.run({ command: 'gvterm-lang', args: 'es' } as any)
+  expect((await m.orden('nada')).text).toContain('(general, sesion, maquina, procesos, ecosistema)')
+})
+
+test('T57: /gvterm a secas reabre la última Vista usada', async ($, on) => {
+  const m = montar($, on)
+  const ver = async () => { const v = await $.ui.mount(pane(160)); const a = await activa(v); await v.unmount(); return a }
+  await m.orden('procesos')
+  expect((await m.orden('')).text).toBe('Panel de GVTerm cerrado.')
+  expect((await m.orden('')).text).toBe('Panel de GVTerm abierto.')
+  expect(await ver()).toBe('Procesos')
+  await m.orden('general')
+})
+
+test('T57: pulsar un botón o su tecla cambia de Vista', async ($, on) => {
+  const m = montar($, on)
+  await m.orden('general')
+  const v = await $.ui.mount(pane(160))
+  const b = (await v.findAll({ type: 'Button' })) as any[]
+  expect(b.map(x => x.props.hotkey)).toEqual(['1', '2', '3', '4', '5'])
+  await v.press({ key: 'vista-maquina' })
+  await v.unmount()
+  const w = await $.ui.mount(pane(160))
+  expect(await activa(w)).toBe('Máquina')
+  await w.unmount()
+  await m.orden('general')
+})
+
+// Los botones como los pinta el Panel: nombre (o inicial) y su marca de Estado, por Vista.
+async function leerBotones($: any, cols: number): Promise<Record<string, string>> {
+  const v = await $.ui.mount(pane(cols))
+  const l = await textos(v)
+  await v.unmount()
+  // Tras cada nombre (o inicial) sale, si lo lleva, su marca de Estado.
+  const r: Record<string, string> = {}
+  const marca = /^ [✗◌]$/
+  const boton = /^[1-5] (G|S|M|P|E|General|Sesión|Máquina|Procesos|Ecosistema)$/
+  const nombres = ['general', 'sesion', 'maquina', 'procesos', 'ecosistema']
+  let k = 0
+  for (const x of l.slice(0, 12)) {
+    if (marca.test(x)) { r[nombres[k - 1]] += x; continue }
+    if (k < 5 && boton.test(x)) { expect(x[0]).toBe(String(k + 1)); r[nombres[k++]] = x.slice(2) }
+  }
+  return r
+}
+
+test('T57: cada botón lleva el peor Estado de su Vista y la activa, su Acento', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  m.fallar() // un subagente que se vio en marcha acaba mal
+  await $.turn.complete({ answer: '' } as any)
+  await m.orden('sesion')
+  const b = await leerBotones($, 160)
+  expect(Object.keys(b)).toHaveLength(5)
+  expect(b.procesos).toContain('✗')
+  expect(b.sesion).not.toMatch(/[✗◌]/) // la activa se marca con Acento, no con Estado
+  expect(b.maquina).not.toMatch(/[✗◌]/)
+  expect(b.general).toContain('✗') // la General lleva el peor de las demás
+  await m.orden('general')
+})
+
+test('T57: por debajo de 62 columnas los botones se quedan en la inicial, salvo el de la Vista activa; siempre cinco', async ($, on) => {
+  const m = montar($, on)
+  await m.orden('procesos')
+  const corto = await leerBotones($, 61)
+  expect(Object.values(corto)).toHaveLength(5)
+  expect(corto.procesos).toContain('Procesos')
+  expect(corto.sesion.trim()).toBe('S')
+  expect(corto.maquina.trim()).toBe('M')
+  expect(corto.ecosistema.trim()).toBe('E')
+  expect(corto.general.trim()).toBe('G')
+  const ancho = await leerBotones($, 62)
+  expect(ancho.sesion).toContain('Sesión')
+  expect(ancho.ecosistema).toContain('Ecosistema')
+  await m.orden('general')
+})
+
+test('T57: una Vista sin datos dice qué falta y cómo tenerlo, en español e inglés', async ($, on) => {
+  const m = montar($, on, true)
+  on('store.set', () => ({ value: undefined }) as any)
+  const dice = async () => { const v = await $.ui.mount(pane(160)); const l = await textos(v); await v.unmount(); return l.join('|') }
+  await m.orden('procesos')
+  expect(await dice()).toContain('Nada en segundo plano: lanza un subagente, un shell o un monitor en segundo plano y saldrá aquí.')
+  await m.orden('ecosistema')
+  expect(await dice()).toContain('Sin filas de grun: instala `grun`')
+  await m.orden('maquina')
+  const l = await dice()
+  expect(l).toContain('Sin datos de la máquina: hacen falta sensores de temperatura')
+  expect(l).not.toContain('MÁQUINA')
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await m.orden('processes')
+  expect(await dice()).toContain('Nothing in the background: start a subagent')
+  await m.orden('ecosystem')
+  expect(await dice()).toContain('No grun rows: install `grun`')
+  await m.orden('machine')
+  expect(await dice()).toContain('No machine data: needs temperature sensors')
+  await m.orden('overview')
+})
+
+test('T57: sesión: columnas y FLUJO, sin MÁQUINA ni la tabla; procesos: la tabla sin columnas', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  const dice = async () => { const v = await $.ui.mount(pane(160)); const l = await textos(v); await v.unmount(); return l }
+  await m.orden('sesion')
+  let l = await dice()
+  expect(l).toEqual(expect.arrayContaining(['SESIÓN', 'USO', 'LÍMITES']))
+  expect(l).not.toContain('MÁQUINA')
+  expect(l).not.toContain('claude plugin test mod')
+  await m.orden('procesos')
+  l = await dice()
+  expect(l).toContain('claude plugin test mod')
+  expect(l).not.toContain('SESIÓN')
+  expect(l).not.toContain('MÁQUINA')
+  await m.orden('maquina')
+  l = await dice()
+  expect(l).toContain('Sin datos de la máquina: hacen falta sensores de temperatura (k10temp, coretemp, amdgpu) o un servidor de IA local (Ollama, llama.cpp, LM Studio) en marcha.')
+  expect(l).not.toContain('claude plugin test mod')
+  await m.orden('general')
+})
+
+test('T57: cada Vista pide su altura y cambiar de Vista la cambia', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  const v = await $.ui.mount(pane(160)) // fija el ancho para el cálculo de filas
+  await v.unmount()
+  const filas = async (n: string) => { await m.orden(n); return m.abiertos.at(-1).rows }
+  const general = await filas('general')
+  const sesion = await filas('sesion')
+  const maquina = await filas('maquina')
+  const procesos = await filas('procesos')
+  const ecosistema = await filas('ecosistema')
+  expect(sesion).toBe(7) // botones + columnas de 6
+  expect(maquina).toBe(6) // sin sensores ni modelos: botones + su aviso, con el mínimo de 6
+  expect(procesos).toBe(1 + 2 + 6) // botones, separador, cabecera y seis filas
+  expect(ecosistema).toBe(6)
+  expect(general).toBe(1 + 6 + 2 + 6)
+  await m.orden('general')
+})
+
+// T57: la General. Un bloque por Vista (Sesión, Procesos, Máquina, Ecosistema); lo que no cabe se quita desde el final.
+const paneG = (cols: number, filas: number, placement: 'inline' | 'full') => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm',
+  surface: 'terminal', props: { title: 'x', isFocused: false, bodyColumns: cols, placement, scroll: { offset: 0, bodyRows: filas }, view: {} } }) as any
+const generalEn = async ($: any, filas: number, placement: 'inline' | 'full' = 'inline') => {
+  const v = await $.ui.mount(paneG(160, filas, placement))
+  const l = await textos(v)
+  await v.unmount()
+  return l
+}
+
+test('T57: repartoGeneral quita bloques enteros desde el final y a pantalla completa sube al detalle lo que cabe', () => {
+  const b = [
+    { vista: 'sesion' as const, compacto: 6, detalle: 6 }, { vista: 'procesos' as const, compacto: 4, detalle: 9 },
+    { vista: 'maquina' as const, compacto: 1, detalle: 7 }, { vista: 'ecosistema' as const, compacto: 1, detalle: 5 },
+  ]
+  expect(repartoGeneral(b, 11, false)).toEqual({ caben: b.slice(0, 3).map(x => ({ vista: x.vista, detalle: false })), fuera: ['ecosistema'] })
+  // Se quita desde el final: si el tercero no cabe, el cuarto tampoco aunque sea de una fila.
+  expect(repartoGeneral(b, 10, false).fuera).toEqual(['maquina', 'ecosistema'])
+  expect(repartoGeneral(b, 5, false).caben).toEqual([{ vista: 'sesion', detalle: false }]) // el primero siempre se queda
+  expect(repartoGeneral(b, 100, false).fuera).toEqual([])
+  // Pantalla completa: detalle por orden mientras quepa.
+  const lleno = repartoGeneral(b, 25, true)
+  expect(lleno.fuera).toEqual([])
+  expect(lleno.caben.map(c => c.detalle)).toEqual([true, true, true, false]) // 12 + 5 + 6 = 23; el cuarto pasa de 25
+  expect(repartoGeneral(b, 12, true).caben.map(c => c.detalle)).toEqual([true, false, false, false])
+})
+
+test('T57: la General quita el bloque que no cabe y el botón de su Vista lleva «…»', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  await m.orden('general')
+  const todo = await generalEn($, 30)
+  expect(todo).toContain('claude plugin test mod')
+  expect(todo).not.toContain('…')
+  // 1 de botones + 6 de Sesión caben en 7; Procesos (8 filas) no.
+  const corto = await generalEn($, 7)
+  expect(corto).toContain('SESIÓN')
+  expect(corto).not.toContain('claude plugin test mod')
+  expect(corto.filter(x => x.includes('…'))).toEqual([' …'])
+  expect(corto[corto.indexOf('4 Procesos') + 1]).toBe(' …') // en el botón de Procesos, no en otro
+  await m.orden('general')
+})
+
+test('T57: un bloque sin nada que decir no sale ni marca «…»', async ($, on) => {
+  const m = montar($, on, true)
+  await m.orden('general')
+  const l = await generalEn($, 30, 'full')
+  expect(l).toContain('SESIÓN')
+  for (const x of ['SEGUNDO PLANO', 'MÁQUINA', 'ECOSISTEMA']) expect(l).not.toContain(x)
+  expect(l.some(x => x.includes('…'))).toBe(false)
+})
+
+test('T57: a pantalla completa cada bloque da más detalle que en el Panel; los bloques y su orden son los mismos', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  m.fallar() // el subagente «b» acaba mal: ya no está activo
+  await $.turn.complete({ answer: '' } as any)
+  await m.orden('general')
+  const panel = await generalEn($, 40, 'inline')
+  const lleno = await generalEn($, 40, 'full')
+  expect(panel).toContain('tarea a')
+  expect(panel).not.toContain('tarea b') // en el Panel, solo las filas activas
+  expect(lleno).toContain('tarea a')
+  expect(lleno).toContain('tarea b') // a pantalla completa, todas
+  const titulos = (l: string[]) => ['SESIÓN', 'SEGUNDO PLANO'].filter(x => l.includes(x))
+  expect(titulos(panel)).toEqual(['SESIÓN', 'SEGUNDO PLANO'])
+  expect(titulos(lleno)).toEqual(titulos(panel))
+  for (const l of [panel, lleno]) expect(l.indexOf('SESIÓN')).toBeLessThan(l.indexOf('SEGUNDO PLANO'))
+  expect(lleno.length).toBeGreaterThan(panel.length)
+  await m.orden('general')
+})
+
+test('T57: la Vista vacía reserva las filas de su texto a 80 columnas, en español e inglés', async ($, on) => {
+  const m = montar($, on, true)
+  on('store.set', () => ({ value: undefined }) as any)
+  const alto = async (marca: string) => {
+    const v = await $.ui.mount(pane(80))
+    const l = await textos(v)
+    await v.unmount()
+    const texto = l.find(x => x.includes(marca))!
+    expect(texto).toBeDefined()
+    return { filas: filasPanel(), texto }
+  }
+  const casos: [string, string, string][] = [
+    ['procesos', 'Nada en segundo plano', 'processes'], ['ecosistema', 'Sin filas de grun', 'ecosystem'], ['maquina', 'Sin datos de la máquina', 'machine'],
+  ]
+  for (const [es, marca] of casos.map(c => [c[0], c[1]])) {
+    await m.orden(es)
+    const { filas, texto } = await alto(marca)
+    expect(filas).toBeGreaterThanOrEqual(1 + Math.ceil(texto.length / 78))
+  }
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  for (const [, marca, en] of [['', 'Nothing in the background', 'processes'], ['', 'No grun rows', 'ecosystem'], ['', 'No machine data', 'machine']]) {
+    await m.orden(en)
+    const { filas, texto } = await alto(marca)
+    expect(filas).toBeGreaterThanOrEqual(1 + Math.ceil(texto.length / 78))
+  }
+  await m.orden('overview')
+})
+
+test('T57: /gvterm <vista> con el Panel sin sitio responde que espera, no la vista', async ($, on) => {
+  const m = montar($, on, false, false, true)
+  expect((await m.orden('sesion')).text).toBe('El panel se abrirá cuando la terminal sea más ancha.')
+})
+
+// Las claves React de los bloques de la General van al mismo array: no pueden repetirse entre bloques.
+test('la General a pantalla completa con la Máquina en detalle no repite claves entre bloques', async ($, on) => {
+  mock.clock(on, { now: T0 })
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.panes', () => ({ value: [] }) as any)
+  on('agent.list', () => ({ value: [] }) as any)
+  on('process.run', (_, e: any) => ({ value: { exitCode: 0, stdout: JSON.stringify(e).includes('hwmon') ? 'coretemp 71000\n' : '', stderr: '' } }) as any)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('turn.complete', () => ({ text: '' }) as any)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.complete({ answer: '' } as any)
+  const v = await $.ui.mount(paneG(160, 60, 'full'))
+  const l = await textos(v)
+  expect(l).toContain('SESIÓN')
+  expect(l).toContain('MÁQUINA')
+  const claves = ((await v.findAll({ type: 'Box' })) as any[]).map(b => b.key ?? b.props?.key).filter(Boolean) as string[]
+  expect(claves).toContain('sesion-cols')
+  expect(claves).toContain('maq-cols')
+  expect(claves.filter(k => k === 'cols')).toEqual([])
+  await v.unmount()
 })
