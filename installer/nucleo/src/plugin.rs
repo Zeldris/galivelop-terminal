@@ -459,6 +459,28 @@ fn version_del_mod_mirando(
     (version, sin_respuesta)
 }
 
+/// Las miradas en curso (de qué y a qué), para no lanzar otra sobre lo que sigue sin contestar.
+static EN_CURSO: std::sync::Mutex<BTreeSet<String>> = std::sync::Mutex::new(BTreeSet::new());
+
+/// Una mirada en curso: al soltarla (acabe el hilo o se pierda) deja de estarlo.
+struct Pendiente(String);
+
+impl Pendiente {
+    fn tomar(clave: String) -> Option<Self> {
+        let mut en_curso = EN_CURSO.lock().unwrap_or_else(|e| e.into_inner());
+        en_curso.insert(clave.clone()).then(|| Pendiente(clave))
+    }
+}
+
+impl Drop for Pendiente {
+    fn drop(&mut self) {
+        EN_CURSO
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&self.0);
+    }
+}
+
 /// `mirar` sobre todas las `claves` a la vez, esperando como mucho `plazo` por el conjunto: el disco de una carpeta de
 /// red sin servidor no tiene plazo. La que no contesta no sale en el resultado y su hilo se deja atrás.
 fn mirar_a_tiempo<K, T>(
@@ -467,13 +489,20 @@ fn mirar_a_tiempo<K, T>(
     mirar: impl Fn(&K) -> T + Clone + Send + 'static,
 ) -> HashMap<K, T>
 where
-    K: Ord + std::hash::Hash + Send + 'static,
+    K: Ord + std::hash::Hash + std::fmt::Debug + Send + 'static,
     T: Send + 'static,
 {
     let (envia, recibe) = mpsc::channel();
+    let quien = std::any::type_name_of_val(&mirar);
     for clave in claves {
+        // Si el hilo de una lectura anterior sigue colgado en esta clave, no se lanza otro: cada «Reintentar» dejaría
+        // uno más hasta que el disco responda. Sin respuesta, como entonces.
+        let Some(pendiente) = Pendiente::tomar(format!("{quien}|{clave:?}")) else {
+            continue;
+        };
         let (envia, mirar) = (envia.clone(), mirar.clone());
         std::thread::spawn(move || {
+            let _pendiente = pendiente;
             let visto = mirar(&clave);
             // Pasado el plazo ya no escucha nadie.
             let _ = envia.send((clave, visto));
@@ -1222,6 +1251,27 @@ mod tests {
         }));
         let entradas: Vec<&Value> = lista.iter().collect();
         version_del_mod_mirando(&entradas, plazo, es_carpeta)
+    }
+
+    /// Cada «Reintentar» lee el estado otra vez: sobre una carpeta que sigue sin contestar no se lanza otro hilo.
+    #[test]
+    fn una_carpeta_que_sigue_colgada_no_suma_hilos_en_cada_lectura() {
+        let lanzados = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        for _ in 0..3 {
+            let cuenta = lanzados.clone();
+            let vistas = mirar_a_tiempo(
+                BTreeSet::from([PathBuf::from("/colgada/sin-sumar")]),
+                Duration::from_millis(50),
+                move |_| {
+                    cuenta.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    std::thread::sleep(Duration::from_secs(30));
+                    true
+                },
+            );
+            assert!(vistas.is_empty());
+        }
+        // Mismo código de mirar: es la misma lectura repetida, no tres.
+        assert_eq!(lanzados.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
 
     #[test]
