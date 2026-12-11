@@ -1,6 +1,6 @@
 # Retro de la 1.1.1 (T54, 2026-12-11)
 
-**Estado:** pendiente de la persona.
+**Estado:** aprobada por la persona sin cambios (2026-12-11, Q-173). Las tres notas del flujo van en la Petición P-mmneb7 a `gw` (Q-174).
 
 ## Gasto (gw-opt-tokens, sesión desde el `/clear` hasta la fase 1)
 

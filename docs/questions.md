@@ -1553,21 +1553,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-173
 - Refs: T54
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: ¿Apruebas la retro de la 1.1.1?
 - Recommendation: sí: aprobarla sin cambios (P1 no abrir barrido, P2 nada que aplicar)
+- Answer: sí, aprobada sin cambios
+- Answered: 2026-12-11
 
 ## Q-174
 - Refs: T54
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: ¿Envío las tres notas «For Galivelop-workflow» de la retro como Petición de gvsd a ese repo?
 - Recommendation: sí: como una sola Petición con las tres notas
+- Answer: sí, una sola Petición
+- Answered: 2026-12-11
 
 ## Q-175
 - Refs: T54
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: ¿Llevo la 1.1.1 a main por pull request y la fusiono?
 - Recommendation: sí, tras la fase 3 y con el CI del PR en verde
+- Answer: sí
+- Answered: 2026-12-11
