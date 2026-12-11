@@ -1550,3 +1550,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) en las filas de Ollama
 - Answer: a
 - Answered: 2026-12-11
+
+## Q-173
+- Refs: T54
+- Status: open
+- Asked: 2026-12-11
+- Question: ¿Apruebas la retro de la 1.1.1?
+- Recommendation: sí: aprobarla sin cambios (P1 no abrir barrido, P2 nada que aplicar)
+
+## Q-174
+- Refs: T54
+- Status: open
+- Asked: 2026-12-11
+- Question: ¿Envío las tres notas «For Galivelop-workflow» de la retro como Petición de gvsd a ese repo?
+- Recommendation: sí: como una sola Petición con las tres notas
+
+## Q-175
+- Refs: T54
+- Status: open
+- Asked: 2026-12-11
+- Question: ¿Llevo la 1.1.1 a main por pull request y la fusiono?
+- Recommendation: sí, tras la fase 3 y con el CI del PR en verde
