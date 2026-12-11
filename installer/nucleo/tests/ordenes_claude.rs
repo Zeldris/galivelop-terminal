@@ -1024,6 +1024,9 @@ fn una_carpeta_solo_se_da_por_nombrada_como_ruta_completa() {
         format!("/usr/bin:{c}:/bin"),
         format!("{c}-otra"),
         format!("/mnt{c}"),
+        // `;` separa las entradas del `PATH` en Windows; y una sola entrada acaba en el `)` del mensaje.
+        format!("{c};/otra"),
+        format!("PATH: {c})"),
     ] {
         let mut ej = Lecturas::new(lista.clone());
         ej.path = path;

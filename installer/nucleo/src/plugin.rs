@@ -169,15 +169,26 @@ fn frase_es(frase: Frase) -> String {
 
 /// Si `mensaje` nombra `carpeta` como ruta completa: ni como comienzo de otra, ni como parte, ni dentro de un `PATH`.
 fn nombra(mensaje: &str, carpeta: &str) -> bool {
-    // `:` y `.` cierran la ruta solo si detrás no sigue nada pegado.
+    // `:`, `;` (en Windows separa las entradas del `PATH`) y `.` cierran la ruta solo si detrás no sigue nada pegado.
     let suelto = |c: Option<char>| c.is_none_or(char::is_whitespace);
+    // El `PATH` de «falta Claude Code» o «no encuentra git» (hasta el fin de su línea) no nombra la carpeta: es una
+    // lista de rutas, y su última entrada acaba en `)` o en el fin de la línea.
+    let sin_path = match mensaje.find("PATH: ") {
+        Some(en) => {
+            let resto = &mensaje[en..];
+            let fin = resto.find('\n').map_or(mensaje.len(), |n| en + n);
+            format!("{}{}", &mensaje[..en], &mensaje[fin..])
+        }
+        None => mensaje.to_string(),
+    };
+    let mensaje = sin_path.as_str();
     mensaje.match_indices(carpeta).any(|(en, _)| {
         let antes = mensaje[..en].chars().next_back();
         let mut detras = mensaje[en + carpeta.len()..].chars();
         antes.is_none_or(|c| c.is_whitespace() || "(['\"`".contains(c))
             && match detras.next() {
-                None | Some(')' | ']' | '\'' | '"' | '`' | ',' | ';' | '\n') => true,
-                Some(':' | '.') => suelto(detras.next()),
+                None | Some(')' | ']' | '\'' | '"' | '`' | ',' | '\n') => true,
+                Some(':' | '.' | ';') => suelto(detras.next()),
                 Some(_) => false,
             }
     })
