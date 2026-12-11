@@ -1532,3 +1532,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) mantener la frase que dice lo que hace el código y corregir el contrato de T44
 - Answer: a
 - Answered: 2026-12-11
+
+## Q-171
+- Refs: T41
+- Status: open
+- Asked: 2026-12-11
+- Question: T41: ¿cómo salen en la Tabla de trabajo en segundo plano los titulares y las esperas de GPU/CPU de grun, que no dicen para qué modelo son? a) filas propias (tipo grun, recurso, app, estado trabaja/espera, desde cuándo), solo cuando hay titular o espera, sin contar como activas; b) solo un texto en la Descripción de las filas de modelos de Ollama
+- Recommendation: a) filas propias solo cuando hay titular o espera
+
+## Q-172
+- Refs: T41
+- Status: open
+- Asked: 2026-12-11
+- Question: T41: el aviso status.ollama_without_gpu (modelos de Ollama cargados sin que nadie tenga la GPU), ¿dónde sale? a) en la Descripción de esas filas de modelo, si la sesión no tiene otra que poner; b) además un toast la primera vez
+- Recommendation: a) en las filas de Ollama

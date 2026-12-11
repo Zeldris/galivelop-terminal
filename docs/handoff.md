@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.1.0`, abierta desde `version/1.0.12` (ya en `main`) |
-| **Fase / tarea** | 1.1.0: T44 (vista «Ayuda» y manual del Mod en el README) hecha, revisada y fusionada (`738f704`). Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | 1.1.0: T44 hecha y fusionada (`738f704`). T41 (`grun status` en la Tabla de trabajo) en diseño: falta que la persona conteste Q-171 y Q-172; sin código todavía. `grun` no está instalado en este equipo. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.0.12 en `main` (PR #44, `8a9b6ec`, fusionado por la persona el 2026-12-10, CI del PR en verde), tag `v1.0.12` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48656009938) |
-| **Siguiente paso** | La persona elige la siguiente de la 1.1.0: T41, T27 (elige qué leves) o T28 (decidir antes Panel o varias vistas). Q-170 (frase de privacidad sobre `OLLAMA_HOST`) sin contestar. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53 y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Siguiente paso** | Con Q-171 y Q-172 contestadas: ficha `docs/tasks/T41.md` y un `gw-worker` en `sonnet` para `mod/hooks/register.tsx` (contrato: `galivelop-runtime/schemas/grun.status.0.json`; códigos de aviso `status.ollama_without_gpu`; sin `grun`, como T23). Al entregarla, `gvsd deliver` de P-wttvg0. Después, T27 o T28. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53 y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
 | **Check** | 1.0.12: CI del PR #44 en verde |
 
 ## Para la próxima publicación
