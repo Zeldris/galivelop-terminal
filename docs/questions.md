@@ -1586,3 +1586,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí: como en la 1.1.0, el tag dispara paquetes.yml y publica la release
 - Answer: sí
 - Answered: 2026-12-11
+
+## Q-177
+- Refs:
+- Status: open
+- Asked: 2026-12-11
+- Question: Petición P-ws75p0 de galivelop-marketplace: añadir galivelop-product.json y publicarlo en una release estable. ¿a) aceptar, en una 1.1.2 ahora; b) aceptar, dentro de la 1.2.0; c) rechazar?
+- Recommendation: a) aceptar y publicarla ya como 1.1.2 (solo el manifiesto y la release), antes de abrir la 1.2.0
