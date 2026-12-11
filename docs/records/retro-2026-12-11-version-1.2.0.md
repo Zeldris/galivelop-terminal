@@ -1,6 +1,6 @@
 # Retro · 1.2.0 (T57, T28, T56, T27)
 
-**Estado:** pendiente de la persona; ninguna propuesta decidida todavía.
+**Estado:** decidida (2026-12-11, la persona): P1 y P2 aceptadas; P2 aplicada, P1 es T75 en la 1.3.0
 
 Fase 1 de la 1.2.0: revisión con un `gw-reviewer` (7 llamadas, 318k de entrada, Sonnet) y arreglo de 2 medios (23
 llamadas, 746k). `gw-opt-tokens` dejó dos notas aplicadas (relectura de la bitácora tras el hook de inicio; arreglos

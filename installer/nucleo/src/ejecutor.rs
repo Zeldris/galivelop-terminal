@@ -375,6 +375,12 @@ mod tests {
         assert!(comprobar(dir.path()), "una carpeta legible cuenta");
         let modo = |m| std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(m));
         modo(0o000).unwrap();
+        if std::fs::read_dir(dir.path()).is_ok() {
+            // root salta los permisos: la carpeta sigue legible y no hay nada que comprobar
+            modo(0o700).unwrap();
+            eprintln!("se salta: el usuario puede leer una carpeta con chmod 000 (¿root?)");
+            return;
+        }
         let ilegible = comprobar(dir.path());
         modo(0o700).unwrap();
         assert!(

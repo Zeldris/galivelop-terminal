@@ -143,7 +143,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - mod/hooks/register.tsx (T57, revisión, leve): el contexto ≥85 % se pinta magenta en la barra pero el botón de Sesión da ◌ (Atención), no ✗.
 - mod/hooks/register.tsx (T57, revisión, leve): `peorEstado('maquina')` ignora `sinGpu` de la IA local; decidir si cuenta como Atención.
 - T56 (revisión de la 1.2.0, leve): la clave de dedupe de `mirar_a_tiempo` (`plugin.rs`) es `type_name_of_val|{clave:?}` en un `static` global y no incluye el estado capturado por el closure; tests en paralelo con rutas iguales pueden pisarse.
-- T56 (revisión de la 1.2.0, leve): `carpeta_legible` (`ejecutor.rs`) usa `read_dir`, que falla en una carpeta `--x` que sí deja leer `settings.local.json`; su test `una_carpeta_ilegible_no_cuenta_como_carpeta` falla como root (`chmod 000` no lo impide).
+- T56 (revisión de la 1.2.0, leve): `carpeta_legible` (`ejecutor.rs`) usa `read_dir`, que falla en una carpeta `--x` que sí deja leer `settings.local.json`.
 - T56 (revisión de la 1.2.0, leve): `nombra` (`plugin.rs`) solo quita el primer «PATH: »; con dos listas (claude y git) la segunda da un falso «nombra la carpeta».
 - T57 (revisión de la 1.2.0, leve): `/gvterm sesión` y `/gvterm máquina` (con tilde, como los botones) se rechazan con `argPanelMal`; normalizar con `normalize('NFD')`.
 - T28 (revisión de la 1.2.0, leve): `sinRemota` en `refrescarGit` también salta si `git rev-list` falla por otro motivo; la fila Repo dice «sin rama remota» sin serlo (distinguir con `git rev-parse --abbrev-ref @{upstream}`). `ritmoLimite` solo conoce `five_hour` y `seven_day`; sin test que diga si es intencionado.

@@ -199,6 +199,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 |---|---|---|
 | T58 | RAM y swap, disco libre de `/home` y `/tmp` con aviso bajo un umbral (la cuota de `/tmp` tiró el `pre-push` cuatro veces), batería y carga, red (G8), uso de GPU y VRAM además de las temperaturas (en la Deck, `gpu_busy_percent` y `mem_info_vram_*` de `amdgpu`). Windows, pendiente para la persona | pendiente |
 | T59 | Modelos locales con su RAM y VRAM (`/api/ps`), desde cuándo están cargados y cuándo se descargan (G1); si cuentan como Agentes (G2); modelos y segundo plano en la Línea de estado (G3) | pendiente |
+| T75 | Barrido de los leves de `mod/hooks/register.tsx`: comentario de los 2 s de `grun` a Ollama (T41); `OLLAMA_HOST` remoto y el aviso `ollama_without_gpu` (T54); umbrales 85/70 de `peorEstado` a constantes, contexto ≥85 % magenta con botón ◌ y `sinGpu` en `peorEstado('maquina')` (T57) | pendiente |
 
 ## `1.4` — Procesos en segundo plano
 
