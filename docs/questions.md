@@ -1577,3 +1577,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí, tras la fase 3 y con el CI del PR en verde
 - Answer: sí
 - Answered: 2026-12-11
+
+## Q-176
+- Refs: T54
+- Status: open
+- Asked: 2026-12-11
+- Question: ¿Creo y subo el tag v1.1.1, que publica la release con los paquetes?
+- Recommendation: sí: como en la 1.1.0, el tag dispara paquetes.yml y publica la release
