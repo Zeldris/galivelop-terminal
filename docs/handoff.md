@@ -11,7 +11,7 @@
 | **Rama** | `version/1.1.0`, abierta desde `version/1.0.12` (ya en `main`) |
 | **Fase / tarea** | 1.1.0: T44 y T41 hechas, revisadas y fusionadas (`738f704`, `80e7306`); mod copiado a `~/.claude/mods/gvterm`. P-wttvg0 sin entregar: `gvsd deliver` cuando la 1.1.0 esté en `main`. Queda el worktree bloqueado `.claude/worktrees/agent-ac1d6b420d59b7e7e` (rama ya fusionada). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.0.12 en `main` (PR #44, `8a9b6ec`, fusionado por la persona el 2026-12-10, CI del PR en verde), tag `v1.0.12` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48656009938) |
-| **Siguiente paso** | La persona elige: T27 (elige qué leves), T28 (decidir antes Panel o varias vistas) o llevar la 1.1.0 a `main` (opt-tokens, retro, PR). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Siguiente paso** | Llevar la 1.1.0 a `main` (elegido por la persona el 2026-12-11). Fase 1 cubierta por las revisiones de T44 y T41; fase 2: la persona decide la retro (`docs/records/retro-2026-12-11-version-1.1.0.md`, P1-P3); después, cierre y PR. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
 | **Check** | 1.0.12: CI del PR #44 en verde |
 
 ## Para la próxima publicación
