@@ -145,3 +145,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T44: el lanzamiento real de `installer/app/src/enlace.rs` no lo ejecuta ningún test (solo `orden()`); falta una prueba de humo.
 - T44: comprobar el botón del manual desde el AppImage publicado (hereda `LD_LIBRARY_PATH`) y en Windows; lo mira la persona.
 - Test intermitente: `mod/hooks/pane.test.ts` «table: rows asked, states, effort, cost…» pasó de 5000 ms en el pre-push (2026-12-11); repetido solo, 185 en verde.
+- T41 (revisión, leve): «grun 0.6 or later» (`README.md`, `docs/tasks/T41.md`) sin fecha ni fuente; el 2026-12-11 la última etiqueta de galivelop-runtime era v0.3.0, sin `grun status`. Arreglo: anotarlo.
+- T41 (revisión, leve): el comentario de `register.tsx` sobre los 2 s de `grun` a Ollama (y `docs/tasks/T41.md`) no cita `grun/status.py` (`TIMEOUT_S`) ni fecha.
+- T41 (revisión, leve): `grun` solo se prueba con un doble; falta una prueba de humo contra el real y verlo en pantalla (la persona, cuando `grun` esté instalado).
+- T41 (observación): `grun` lee la URL de Ollama de `GRUN_OLLAMA_URL` y el Mod de `OLLAMA_HOST`; con otro puerto, el aviso «sin turno de GPU» no sale o habla de otro Ollama.
+- T41 (observación): ningún test comprueba que las filas de grun no salgan en `/gvterm mini` ni en la Línea de estado.
