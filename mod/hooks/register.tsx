@@ -2457,7 +2457,7 @@ export const register: Register = on => {
     // T57: la fila de botones de Vista, siempre los cinco. Cada uno lleva el peor Estado de su Vista (✗ o ◌); el de la Vista
     // activa, su Acento; y «…» si en la General su bloque no cupo. Por debajo de 62 columnas, solo la inicial (menos la
     // activa). La tecla es su número.
-    const sesionNodos = (): RenderChildren[] => [<Box key="cols" flexDirection="row" flexWrap="wrap">{[sesion, uso, lim]}</Box>, ...flujoNodos()]
+    const sesionNodos = (): RenderChildren[] => [<Box key="sesion-cols" flexDirection="row" flexWrap="wrap">{[sesion, uso, lim]}</Box>, ...flujoNodos()]
     // T12: a todo el ancho, debajo de las columnas. Fila 1: el siguiente paso, cortado con «…»;
     // fila 2: los trozos separados por 3 espacios, quitando desde el final los que no caben.
     function flujoNodos(): RenderChildren[] {
@@ -2540,7 +2540,7 @@ export const register: Register = on => {
       if (v === 'sesion') return sesionNodos()
       if (v === 'procesos') return tablaNodos(filasTabla(amplia, 'procesos', !detalle), 'p')
       if (v === 'maquina') {
-        if (detalle) return [<Box key="cols" flexDirection="row" flexWrap="wrap">{[maquina]}</Box>, ...tablaNodos(filasTabla(amplia, 'maquina'), 'm')]
+        if (detalle) return [<Box key="maq-cols" flexDirection="row" flexWrap="wrap">{[maquina]}</Box>, ...tablaNodos(filasTabla(amplia, 'maquina'), 'm')]
         return [(
           <Box key="maq-1" flexDirection="row" height={1} overflow="hidden">
             <Text bold color={C.acento}>{T.maquina}</Text>

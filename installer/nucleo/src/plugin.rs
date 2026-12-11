@@ -6,7 +6,7 @@
 use crate::ejecutor::{Ejecutor, ErrorEjecutar, Salida};
 use serde_json::Value;
 use std::cmp::Ordering;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -470,25 +470,39 @@ fn version_del_mod_mirando(
     (version, sin_respuesta)
 }
 
-/// Las miradas en curso (de qué y a qué), para no lanzar otra sobre lo que sigue sin contestar.
-static EN_CURSO: std::sync::Mutex<BTreeSet<String>> = std::sync::Mutex::new(BTreeSet::new());
+/// Las miradas en curso (de qué y a qué): su número y cuándo empezó, para no lanzar otra sobre lo que sigue sin contestar.
+static EN_CURSO: std::sync::Mutex<BTreeMap<String, (u64, Instant)>> =
+    std::sync::Mutex::new(BTreeMap::new());
+static NUMERO: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Una mirada en curso: al soltarla (acabe el hilo o se pierda) deja de estarlo.
-struct Pendiente(String);
+/// Una mirada en curso: al soltarla (acabe el hilo o se pierda) deja de estarlo, pero solo si la entrada sigue siendo
+/// la suya (un hilo viejo no borra la de uno nuevo).
+struct Pendiente(String, Option<u64>);
 
 impl Pendiente {
-    fn tomar(clave: String) -> Option<Self> {
+    /// `None` si la mirada anterior lleva más de `plazo` colgada; si la anterior sigue dentro de su ventana (otro
+    /// llamador leyendo a la vez), se lanza igualmente y la entrada se queda con la más antigua.
+    fn tomar(clave: String, plazo: Duration) -> Option<Self> {
         let mut en_curso = EN_CURSO.lock().unwrap_or_else(|e| e.into_inner());
-        en_curso.insert(clave.clone()).then(|| Pendiente(clave))
+        match en_curso.get(&clave) {
+            Some((_, desde)) if desde.elapsed() >= plazo => None,
+            Some(_) => Some(Pendiente(clave, None)),
+            None => {
+                let id = NUMERO.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                en_curso.insert(clave.clone(), (id, Instant::now()));
+                Some(Pendiente(clave, Some(id)))
+            }
+        }
     }
 }
 
 impl Drop for Pendiente {
     fn drop(&mut self) {
-        EN_CURSO
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .remove(&self.0);
+        let Some(id) = self.1 else { return };
+        let mut en_curso = EN_CURSO.lock().unwrap_or_else(|e| e.into_inner());
+        if en_curso.get(&self.0).is_some_and(|(otro, _)| *otro == id) {
+            en_curso.remove(&self.0);
+        }
     }
 }
 
@@ -506,9 +520,9 @@ where
     let (envia, recibe) = mpsc::channel();
     let quien = std::any::type_name_of_val(&mirar);
     for clave in claves {
-        // Si el hilo de una lectura anterior sigue colgado en esta clave, no se lanza otro: cada «Reintentar» dejaría
-        // uno más hasta que el disco responda. Sin respuesta, como entonces.
-        let Some(pendiente) = Pendiente::tomar(format!("{quien}|{clave:?}")) else {
+        // Si el hilo de una lectura anterior lleva más de `plazo` colgado en esta clave, no se lanza otro: cada
+        // «Reintentar» dejaría uno más hasta que el disco responda. Sin respuesta, como entonces.
+        let Some(pendiente) = Pendiente::tomar(format!("{quien}|{clave:?}"), plazo) else {
             continue;
         };
         let (envia, mirar) = (envia.clone(), mirar.clone());
@@ -1283,6 +1297,31 @@ mod tests {
         }
         // Mismo código de mirar: es la misma lectura repetida, no tres.
         assert_eq!(lanzados.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    /// Dos lecturas a la vez sobre una carpeta lenta pero sana: la segunda no la da por muda.
+    #[test]
+    fn dos_lecturas_concurrentes_de_una_carpeta_lenta_pero_sana_no_dan_sin_respuesta() {
+        let leer = || {
+            std::thread::spawn(|| {
+                mirar_a_tiempo(
+                    BTreeSet::from([PathBuf::from("/lenta/concurrente")]),
+                    Duration::from_secs(5),
+                    |_| {
+                        std::thread::sleep(Duration::from_millis(300));
+                        true
+                    },
+                )
+            })
+        };
+        let (a, b) = (leer(), leer());
+        for vistas in [a.join().unwrap(), b.join().unwrap()] {
+            assert_eq!(
+                vistas.get(&PathBuf::from("/lenta/concurrente")),
+                Some(&true),
+                "la lectura concurrente no debe quedar sin respuesta"
+            );
+        }
     }
 
     #[test]

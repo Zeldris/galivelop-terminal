@@ -727,3 +727,27 @@ test('T57: /gvterm <vista> con el Panel sin sitio responde que espera, no la vis
   const m = montar($, on, false, false, true)
   expect((await m.orden('sesion')).text).toBe('El panel se abrirá cuando la terminal sea más ancha.')
 })
+
+// Las claves React de los bloques de la General van al mismo array: no pueden repetirse entre bloques.
+test('la General a pantalla completa con la Máquina en detalle no repite claves entre bloques', async ($, on) => {
+  mock.clock(on, { now: T0 })
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.panes', () => ({ value: [] }) as any)
+  on('agent.list', () => ({ value: [] }) as any)
+  on('process.run', (_, e: any) => ({ value: { exitCode: 0, stdout: JSON.stringify(e).includes('hwmon') ? 'coretemp 71000\n' : '', stderr: '' } }) as any)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('turn.complete', () => ({ text: '' }) as any)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.complete({ answer: '' } as any)
+  const v = await $.ui.mount(paneG(160, 60, 'full'))
+  const l = await textos(v)
+  expect(l).toContain('SESIÓN')
+  expect(l).toContain('MÁQUINA')
+  const claves = ((await v.findAll({ type: 'Box' })) as any[]).map(b => b.key ?? b.props?.key).filter(Boolean) as string[]
+  expect(claves).toContain('sesion-cols')
+  expect(claves).toContain('maq-cols')
+  expect(claves.filter(k => k === 'cols')).toEqual([])
+  await v.unmount()
+})
