@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.1.2`, abierta desde `version/1.1.1` (`main` más la bitácora) |
-| **Fase / tarea** | 1.1.2 cerrada (T55 entregada, P-ws75p0). Quedan los worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas). Presupuesto de compactaciones: 1 |
+| **Rama** | `version/1.2.0`, abierta desde `version/1.1.2` (2026-12-11, con `origin/main` fusionada) |
+| **Fase / tarea** | 1.2.0: T57 en curso (diseño de las vistas del Panel, `grilling` en Opus). 1.1.2 cerrada (T55 entregada, P-ws75p0). Quedan los worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas). Presupuesto de compactaciones: 0 (T57) |
 | **Último punto estable** | 1.1.2 en `main` (PR #47, `4fb4d4c`, fusionado con la confirmación de la persona el 2026-12-11, CI del PR en verde); tag `v1.1.2` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48813212298); P-ws75p0 entregada con `--version 1.1.2` |
-| **Siguiente paso** | Plan hasta la 2.0.0 aprobado por la persona (Q-182 a Q-186, 2026-12-11) y pasado a `docs/roadmap.md` (T57 a T74; 1.1.2 anunciada, N-pc8ctm). Abrir `version/1.2.0` desde `version/1.1.2` y empezar por T57 (diseño de las vistas, en Opus) desde `version/1.1.2` (T27, T28 y T56 en la sección `1.2` del roadmap). Cerrar P-ws75p0 le toca al marketplace. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Siguiente paso** | T57: rondas de `grilling` sobre las vistas del Panel (Q-182); el resultado va a `docs/tasks/T57.md`. Luego T28, T27 y T56 (sección `1.2` del roadmap). Cerrar P-ws75p0 le toca al marketplace. Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
 | **Check** | 1.1.2: check completo en verde (`pre-push`, CI del PR #47 y `paquetes.yml`) |
 
 ## Para la próxima publicación
