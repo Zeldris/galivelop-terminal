@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.1.0`, abierta desde `version/1.0.12` (ya en `main`) |
-| **Fase / tarea** | 1.1.0: T44 y T41 hechas, revisadas y fusionadas (`738f704`, `80e7306`); mod copiado a `~/.claude/mods/gvterm`. P-wttvg0 sin entregar: `gvsd deliver` cuando la 1.1.0 esté en `main`. Queda el worktree bloqueado `.claude/worktrees/agent-ac1d6b420d59b7e7e` (rama ya fusionada). Presupuesto de compactaciones: 1 |
-| **Último punto estable** | 1.0.12 en `main` (PR #44, `8a9b6ec`, fusionado por la persona el 2026-12-10, CI del PR en verde), tag `v1.0.12` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48656009938) |
-| **Siguiente paso** | Llevar la 1.1.0 a `main` (elegido por la persona el 2026-12-11). Fases 1 y 2 hechas (retro aplicada); cierre hecho: PR #45 abierto; falta que la persona confirme la fusión con el CI en verde. Después, T54 (1.1.1). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
-| **Check** | 1.0.12: CI del PR #44 en verde |
+| **Rama** | `version/1.1.1`, abierta desde `main` (`b3dfd4c`) |
+| **Fase / tarea** | 1.1.1: T54 hecha (`6d54b50`); revisada (fase 1: 2 leves, anotados); fila cerrada en el roadmap. P-wttvg0 ya estaba entregada y cerrada (2026-12-08). Quedan los worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas). Presupuesto de compactaciones: 1 |
+| **Último punto estable** | 1.1.0 en `main` (PR #45, `b3dfd4c`, fusionado con la confirmación de la persona el 2026-12-11, CI del PR en verde), tag `v1.1.0` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48744178885) |
+| **Siguiente paso** | Retro de la 1.1.1 aprobada (Q-173) y Petición P-mmneb7 enviada a `gw`; fase 3 en curso: PR de `version/1.1.1` a `main` y fusión con el CI en verde, confirmada por la persona (Q-175). Pendiente de la persona: probar el AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, el aviso de T47, el de omitidas de T49, lo de T53, las filas de grun de T41 (necesita `grun` instalado) y la vista «Ayuda» de T44 con su botón del manual; no ha visto ningún Tema en pantalla (2026-12-10) |
+| **Check** | 1.1.0: check completo en local sobre `4e781ac` y CI del PR #45 en verde |
 
 ## Para la próxima publicación
 
@@ -26,11 +26,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-10 — 1.0.12 en main (PR #44, 8a9b6ec), tag v1.0.12 y release: T53 (carpetas sin respuesta a la vista y traducidas) y retro aplicada (P1)
-2. 2026-12-10 — 1.0.11 en main (PR #43, 986f61b), tag v1.0.11 y release: T52 (errores del Mod) y retro aplicada (T53 en la 1.0.12)
-3. 2026-12-10 — T52: errores del Mod en `plugin.rs` (primero el `install` en `user`, luego las carpetas que no contestan, y se nombran todas las afectadas)
-4. 2026-12-10 — 1.0.10 en main (PR #42, 7ec3a53), tag v1.0.10 y release: T51 (barrido de plugin.rs y su regresión arreglada) y retro aplicada (T52 en la 1.0.11)
-5. 2026-12-10 — 1.0.9 en main (PR #41, d481add), tag v1.0.9 y release: T49 (omitidas y fallos del Mod), T50 (se queda Konsole) y retro aplicada (T51 en la 1.0.10)
+1. 2026-12-11 — 1.1.0 en main (PR #45, b3dfd4c), tag v1.1.0 y release: T44 (vista Ayuda), T41 (grun status) y retro aplicada (T54 en la 1.1.1)
+2. 2026-12-10 — 1.0.12 en main (PR #44, 8a9b6ec), tag v1.0.12 y release: T53 (carpetas sin respuesta a la vista y traducidas) y retro aplicada (P1)
+3. 2026-12-10 — 1.0.11 en main (PR #43, 986f61b), tag v1.0.11 y release: T52 (errores del Mod) y retro aplicada (T53 en la 1.0.12)
+4. 2026-12-10 — T52: errores del Mod en `plugin.rs` (primero el `install` en `user`, luego las carpetas que no contestan, y se nombran todas las afectadas)
+5. 2026-12-10 — 1.0.10 en main (PR #42, 7ec3a53), tag v1.0.10 y release: T51 (barrido de plugin.rs y su regresión arreglada) y retro aplicada (T52 en la 1.0.11)
 
 ## Pendiente
 

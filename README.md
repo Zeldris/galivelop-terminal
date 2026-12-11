@@ -122,6 +122,13 @@ GPU, the CPU and the other resources (`working`) and who is waiting for them (`w
 work and are not counted as such. When `grun` sees Ollama with models loaded and nobody holding the GPU, the row of
 each of those models that the session has not used says `⚠ no GPU turn`.
 
+On 2026-12-11 no tag of the galivelop-runtime repository had `grun status` yet: the latest one was v0.3.0, and the
+command was on its `main` branch.
+
+If `OLLAMA_HOST` is set and `GRUN_OLLAMA_URL` is not, GVTerm runs `grun` with `GRUN_OLLAMA_URL` taken from
+`OLLAMA_HOST`, so that both look at the same Ollama. `grun` only accepts an Ollama on this machine (`localhost`,
+`127.0.0.1` or `[::1]`): any other address is not passed to it.
+
 #### Notices
 
 Short messages that go away on their own:
@@ -143,7 +150,8 @@ The Mod has no settings file. What changes its behavior:
   environment variable starts with `es`, English otherwise.
 - **Colors:** the `theme` of Claude Code's `/config` (see [Colors](#colors)).
 - **Context percentage:** measured against the compaction limit when auto-compaction is on, else against the window.
-- **`OLLAMA_HOST`:** environment variable with the address of Ollama.
+- **`OLLAMA_HOST`:** environment variable with the address of Ollama; `grun` gets it too (see
+  [GPU and CPU turns](#gpu-and-cpu-turns)).
 
 #### Colors
 
@@ -364,6 +372,13 @@ tipo `grun`, la aplicación, el recurso y el tiempo desde entonces. Estas filas 
 cuentan como tal. Cuando `grun` ve a Ollama con modelos cargados y a nadie con la GPU, la fila de cada uno de esos
 modelos que la sesión no ha usado dice `⚠ sin turno de GPU`.
 
+El 2026-12-11 ninguna etiqueta del repositorio de galivelop-runtime tenía aún `grun status`: la última era v0.3.0, y la
+orden estaba en su rama `main`.
+
+Si hay `OLLAMA_HOST` y no `GRUN_OLLAMA_URL`, GVTerm llama a `grun` con `GRUN_OLLAMA_URL` sacada de `OLLAMA_HOST`, para
+que los dos miren el mismo Ollama. `grun` solo admite un Ollama de esta máquina (`localhost`, `127.0.0.1` o `[::1]`):
+otra dirección no se le pasa.
+
 #### Avisos
 
 Mensajes breves que se van solos:
@@ -387,7 +402,8 @@ El Mod no tiene archivo de ajustes. Esto cambia lo que hace:
 - **Colores:** el `theme` del `/config` de Claude Code (ver [Colores](#colores)).
 - **Porcentaje de contexto:** se mide contra el tope de compactación si la compactación automática está activa; si no,
   contra la ventana.
-- **`OLLAMA_HOST`:** variable de entorno con la dirección de Ollama.
+- **`OLLAMA_HOST`:** variable de entorno con la dirección de Ollama; `grun` la recibe también (ver
+  [Turnos de GPU y CPU](#turnos-de-gpu-y-cpu)).
 
 #### Colores
 

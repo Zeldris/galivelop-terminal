@@ -140,13 +140,11 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - installer/nucleo/src/plugin.rs (T53, revisión, leve): `nombra` admite `;` como fin de ruta, que en Windows separa las entradas del `PATH`: si la carpeta del proyecto es la primera, el fallo no la lleva detrás; lo mismo con `)` si es la única (`PATH: /p)`). Arreglo: tratar `;` como `:` y `.` y mirar el `PATH` de `SinClaude` aparte, con los casos `{c};/otra` y `PATH: {c})` en `una_carpeta_solo_se_da_por_nombrada_como_ruta_completa` (`installer/nucleo/tests/ordenes_claude.rs`).
 - installer/app/src/textos.rs (T53, revisión, leve): las frases en español de la carpeta que no contesta están en `ES.bloque_mod` y en `frase_es` (`plugin.rs`) sin test que las compare.
 - installer/nucleo/src/acciones/errores.rs (T53, revisión, leve): el `PartialEq` derivado de `ErrorComando` incluye `origen`: dos errores con el mismo `tipo` y `mensaje` pueden salir distintos.
-- T44: `mod/README.md` conserva el resumen antiguo del Mod; el manual completo está en el README de la raíz.
 - Flujo (retro de la 1.1.0): un commit hecho mientras `push.sh` corre el check sube sin pasar por el `pre-push` (pasó con `eb2c602`, 2026-12-10; el CI salió verde).
 - T44: el lanzamiento real de `installer/app/src/enlace.rs` no lo ejecuta ningún test (solo `orden()`); falta una prueba de humo.
 - T44: comprobar el botón del manual desde el AppImage publicado (hereda `LD_LIBRARY_PATH`) y en Windows; lo mira la persona.
-- Test intermitente: `mod/hooks/pane.test.ts` «table: rows asked, states, effort, cost…» pasó de 5000 ms en el pre-push (2026-12-11); repetido solo, 185 en verde.
-- T41 (revisión, leve): «grun 0.6 or later» (`README.md`, `docs/tasks/T41.md`) sin fecha ni fuente; el 2026-12-11 la última etiqueta de galivelop-runtime era v0.3.0, sin `grun status`. Arreglo: anotarlo.
 - T41 (revisión, leve): el comentario de `register.tsx` sobre los 2 s de `grun` a Ollama (y `docs/tasks/T41.md`) no cita `grun/status.py` (`TIMEOUT_S`) ni fecha.
 - T41 (revisión, leve): `grun` solo se prueba con un doble; falta una prueba de humo contra el real y verlo en pantalla (la persona, cuando `grun` esté instalado).
-- T41 (observación): `grun` lee la URL de Ollama de `GRUN_OLLAMA_URL` y el Mod de `OLLAMA_HOST`; con otro puerto, el aviso «sin turno de GPU» no sale o habla de otro Ollama.
 - T41 (observación): ningún test comprueba que las filas de grun no salgan en `/gvterm mini` ni en la Línea de estado.
+- mod/hooks/palette.test.ts (T54, visto): «palette change: config.set of the theme is re-read, a denied one is not» pasó de 5000 ms con la máquina cargada (carga 24, 2026-12-11), como el de `pane.test.ts` antes de partirlo.
+- T54 (revisión, leve): con `OLLAMA_HOST` en otra máquina `grun` sigue mirando el Ollama local, y su aviso `status.ollama_without_gpu` puede salir en la fila de un modelo remoto del mismo nombre (`register.tsx`, `sinGpu`). Arreglo: descartarlo si `OLLAMA_HOST` no es local y no hay `GRUN_OLLAMA_URL`, con su test.

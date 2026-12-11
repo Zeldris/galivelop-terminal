@@ -842,6 +842,22 @@ let proximoGrun = 0
 let fallosGrun = 0
 let sondeoGrun: Promise<void> | null = null
 
+// Las direcciones de Ollama que `grun` admite en GRUN_OLLAMA_URL: http(s) en esta máquina (galivelop-runtime,
+// grun/ollama.py `check_local`, leído el 2026-12-11).
+const OLLAMA_PARA_GRUN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d+$/i
+
+// Para que `grun` mire el mismo Ollama que el Mod: GRUN_OLLAMA_URL sacada de OLLAMA_HOST, salvo que la persona ya
+// la haya puesto o `grun` no admita esa dirección (con otro host fallaría y no habría filas).
+async function entornoGrun($: EngineInterface): Promise<Record<string, string> | undefined> {
+  try {
+    if (await $.env.get('GRUN_OLLAMA_URL')) return
+    const host = await $.env.get('OLLAMA_HOST')
+    if (!host?.trim()) return
+    const url = hostOllama(host)
+    if (OLLAMA_PARA_GRUN.test(url)) return { GRUN_OLLAMA_URL: url }
+  } catch { /* sin entorno */ }
+}
+
 // Como `refrescarIA`: no frena a `refrescar`, no hay dos a la vez y un solo fallo conserva las filas.
 function refrescarGrun($: EngineInterface, ahora: number) {
   if (sondeoGrun || ahora < proximoGrun) return
@@ -849,7 +865,8 @@ function refrescarGrun($: EngineInterface, ahora: number) {
   sondeoGrun = (async () => {
     let leido: Grun | null = null
     try {
-      const r = await $.process.run(['grun', 'status', '--json'], { timeoutMs: LIMITE_GRUN })
+      const env = await entornoGrun($)
+      const r = await $.process.run(['grun', 'status', '--json'], { timeoutMs: LIMITE_GRUN, ...(env && { env }) })
       if (r.exitCode === 0) leido = leerGrun(r.stdout)
     } catch { /* sin grun */ }
     if (leido === null) {

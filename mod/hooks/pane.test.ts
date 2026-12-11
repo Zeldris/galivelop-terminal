@@ -3,22 +3,24 @@ import { expect, test, mock } from 'claude-code/testing'
 const pane = (cols: number) => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
   props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'inline', scroll: { offset: 0, bodyRows: 30 }, view: {} } }) as any
 
-test('table: rows asked, states, effort, cost, narrow width, task mark and toasts', async ($, on) => {
+// Montaje de las dos pruebas de la tabla. `ve` monta el Panel una vez por ancho y busca en él todos los textos:
+// montar es lo caro, y juntas en una sola prueba pasaban de 5000 ms con la máquina cargada.
+function tabla($: any, on: any) {
   const asked: number[] = []
   const toasts: string[] = []
+  const estado = { b: 'running' }
   let open = false
-  let st = 'running'
   mock.clock(on)
-  const agent = (id: string) => ({ id, description: 'tarea ' + id, label: id, type: 'gw-worker', status: id === 'b' ? st : 'running',
+  const agent = (id: string) => ({ id, description: 'tarea ' + id, label: id, type: 'gw-worker', status: id === 'b' ? estado.b : 'running',
     model: 'claude-sonnet-5-5', effort: 'medium', tokenCount: 1000, startTime: 0, cost: { usd: 0.42 } })
   on('command.register', () => ({ value: { command: 'gvterm' } }))
-  on('ui.open', (_, e: any) => { asked.push(e.rows); open = true; return { value: { isPlaced: true } } })
+  on('ui.open', (_: any, e: any) => { asked.push(e.rows); open = true; return { value: { isPlaced: true } } })
   on('ui.panes', () => ({ value: open ? [{ id: 'gvterm' }] : [] }) as any)
   on('ui.close', () => ({ value: undefined }) as any)
   on('ui.invalidate', () => ({ value: undefined }) as any)
-  on('ui.toast', (_, e: any) => { toasts.push(JSON.stringify(e)); return { value: undefined } as any })
+  on('ui.toast', (_: any, e: any) => { toasts.push(JSON.stringify(e)); return { value: undefined } as any })
   on('agent.list', () => ({ value: [agent('a'), agent('b')] }) as any)
-  on('process.run', (_, e: any) => {
+  on('process.run', (_: any, e: any) => {
     const c = JSON.stringify(e)
     const out = c.includes('gw/current-task') && c.includes('rev-parse') ? '.git/gw/current-task'
       : c.includes('"cat"') ? 'E126\n' : c.includes('--show-current') ? 'trabajo' : ''
@@ -26,26 +28,34 @@ test('table: rows asked, states, effort, cost, narrow width, task mark and toast
   })
   on('turn.complete', () => ({ text: '' }) as any)
   const turn = () => $.turn.complete({ answer: '' } as any)
-  const has = async (cols: number, re: RegExp) => {
+  const ve = async (cols: number, ...res: RegExp[]) => {
     const v = await $.ui.mount(pane(cols))
-    const found = await v.find({ type: 'Text', text: re })
+    for (const re of res) expect(!!(await v.find({ type: 'Text', text: re })), String(re)).toBe(true)
     await v.unmount()
-    return !!found
   }
-  await $.command.run({ command: 'gvterm', args: '' } as any)
-  await turn()
-  for (const re of [/tarea b/, /Sonnet 5\.5 · med/, /\$0\.42/, /● (trabaja|working)/, /E126/]) expect(await has(160, re)).toBe(true)
-  await turn()
-  expect(asked.at(-1)).toBe(10) // four columns of 6, separator, header, two agents
-  expect(await has(80, /tarea b/)).toBe(true)
-  expect(await has(80, /^●$/)).toBe(true) // narrow: only the icon
+  const abrir = async () => { await $.command.run({ command: 'gvterm', args: '' } as any); await turn() }
+  return { asked, toasts, estado, turn, ve, abrir }
+}
+
+test('table: rows asked, effort, cost, narrow width and task mark', async ($, on) => {
+  const m = tabla($, on)
+  await m.abrir()
+  await m.ve(160, /tarea b/, /Sonnet 5\.5 · med/, /\$0\.42/, /● (trabaja|working)/, /E126/)
+  await m.turn()
+  expect(m.asked.at(-1)).toBe(10) // four columns of 6, separator, header, two agents
+  await m.ve(80, /tarea b/, /^●$/) // narrow: only the icon
+})
+
+test('table: states and toasts', async ($, on) => {
+  const m = tabla($, on)
+  await m.abrir()
   for (const [status, re] of [['waiting', /◌ (espera|waiting)/], ['completed', /✓ (terminado|done)/], ['failed', /✗ (falló|failed)/]] as const) {
-    st = status
-    await turn()
-    expect(await has(160, re)).toBe(true)
+    m.estado.b = status
+    await m.turn()
+    await m.ve(160, re)
   }
-  expect(toasts.length).toBe(1)
-  expect(toasts[0]).toContain('tarea b')
+  expect(m.toasts.length).toBe(1)
+  expect(m.toasts[0]).toContain('tarea b')
 })
 
 test('CI: a failed run of the newest commit shows a magenta cross', async ($, on) => {
