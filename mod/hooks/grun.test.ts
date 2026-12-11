@@ -28,8 +28,8 @@ const SIN_TURNO = informe({ resources: { gpu: { busy: false, capacity: 1, holder
 
 type Resp = { exitCode?: number; stdout?: string } | 'throw'
 
-// `srv.grun` es lo que contesta grun (sin él, no está); `srv.modelos`, los de Ollama.
-function montar($: any, on: any, srv: { grun?: Resp; modelos?: string[] }, lang = 'es', lento: Promise<void> | null = null) {
+// `srv.grun` es lo que contesta grun (sin él, no está); `srv.modelos`, los de Ollama; `srv.env`, el entorno.
+function montar($: any, on: any, srv: { grun?: Resp; modelos?: string[]; env?: Record<string, string> }, lang = 'es', lento: Promise<void> | null = null) {
   const reloj = mock.clock(on, { now: T0 })
   const llamadas: string[] = []
   const asked: number[] = []
@@ -37,7 +37,7 @@ function montar($: any, on: any, srv: { grun?: Resp; modelos?: string[] }, lang 
   let open = false
   on('command.register', () => ({ value: { command: 'gvterm' } }))
   on('store.get', () => ({ value: lang }) as any)
-  on('env.get', () => ({ value: undefined }) as any)
+  on('env.get', (_: any, e: any) => ({ value: srv.env?.[e.name] }) as any)
   on('ui.open', (_: any, e: any) => { asked.push(e.rows); open = true; return { value: { isPlaced: true } } })
   on('ui.panes', () => ({ value: open ? [{ id: 'gvterm' }] : [] }) as any)
   on('ui.close', () => ({ value: undefined }) as any)
@@ -99,6 +99,22 @@ test('llama solo a «grun status --json», con 5 s de límite', async ($, on) =>
   expect(m.llamadas[0]).toContain('["grun","status","--json"]')
   expect(m.llamadas[0]).toContain('"timeoutMs":5000')
 })
+
+// grun lee GRUN_OLLAMA_URL; el Mod, OLLAMA_HOST. `llega` es la GRUN_OLLAMA_URL que el Mod le añade (null: ninguna).
+const entorno = (env: Record<string, string>, llega: string | null) => async ($: any, on: any) => {
+  const m = montar($, on, { grun: { stdout: LIBRE }, env })
+  await m.turno()
+  expect(m.llamadas.length).toBe(1)
+  expect(JSON.parse(m.llamadas[0]!).init?.env).toEqual(llega === null ? undefined : { GRUN_OLLAMA_URL: llega })
+}
+test('con OLLAMA_HOST en otro puerto, grun recibe esa dirección',
+  entorno({ OLLAMA_HOST: '127.0.0.1:12000' }, 'http://127.0.0.1:12000'))
+test('OLLAMA_HOST «0.0.0.0» llega a grun como 127.0.0.1', entorno({ OLLAMA_HOST: '0.0.0.0' }, 'http://127.0.0.1:11434'))
+test('OLLAMA_HOST en [::1] o localhost llega a grun', entorno({ OLLAMA_HOST: '::1' }, 'http://[::1]:11434'))
+test('una GRUN_OLLAMA_URL de la persona se respeta',
+  entorno({ OLLAMA_HOST: '127.0.0.1:12000', GRUN_OLLAMA_URL: 'http://127.0.0.1:13000' }, null))
+test('un OLLAMA_HOST de otra máquina, que grun rechaza, no se le pasa', entorno({ OLLAMA_HOST: 'ollama.example.com:11434' }, null))
+test('sin OLLAMA_HOST, grun va con su dirección', entorno({}, null))
 
 const sinFilas = (grun: Resp | undefined) => async ($: any, on: any) => {
   const m = montar($, on, { grun })
