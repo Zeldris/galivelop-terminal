@@ -2,6 +2,11 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.2.1 — Mod sweep
+
+- The version goes up to 1.2.1.
+- T75: the colour thresholds are shared constants (the Panel buttons and the colours cannot diverge); context or a limit at 85 % or more gives the Session button ✗; a local AI model without GPU makes the Machine button ◌; with `OLLAMA_HOST` on another machine the `ollama_without_gpu` warning of `grun` is dropped.
+
 ## 1.2.0 — Panel views
 
 - The version goes up to 1.2.0.

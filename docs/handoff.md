@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.2.0`, abierta desde `version/1.1.2` (2026-12-11, con `origin/main` fusionada) |
-| **Fase / tarea** | 1.2.0: T57 y T56 hechas (T56: instalar con marketplace ajeno y carpeta colgada ahora falla con el error de la carpeta). T28 hecha en el Mod (falta verla en pantalla). T27 hecha (leves de `marca.rs` y test de paletas; los de `tema.rs`/`disposicion.rs` no entran, confirmado por la persona 2026-12-11; la línea 93 de `pending.md` queda como tarea futura). Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas). Fase 1 (código) hecha: 2 medios arreglados en `345a04d`, 5 leves en `pending.md`. Compactaciones: 0 |
-| **Último punto estable** | 1.1.2 en `main` (PR #47, `4fb4d4c`, fusionado con la confirmación de la persona el 2026-12-11, CI del PR en verde); tag `v1.1.2` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `paquetes.yml` en verde, run 48813212298); P-ws75p0 entregada con `--version 1.1.2` |
-| **Siguiente paso** | Fase 2 antes de `main` (`gw-opt-tokens` y `retro`, presentadas a la persona), luego fase 3 (cierre). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41 y la vista «Ayuda» de T44; no ha visto ningún Tema en pantalla (2026-12-10) |
-| **Check** | 1.1.2: check completo en verde (`pre-push`, CI del PR #47 y `paquetes.yml`) |
+| **Rama** | `version/1.2.1`, abierta desde `origin/main` (2026-12-12) |
+| **Fase / tarea** | 1.2.1: T75 hecha salvo el comentario de los 2 s de `grun` (T41), que pide leer `grun/status.py` de galivelop-runtime con un subagente y sigue en `pending.md`. Test de `peorEstado` por botón (leve de T57) sigue en `pending.md`. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
+| **Último punto estable** | 1.2.0 en `main` (PR #48, `0dde999`), tag `v1.2.0` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `Paquetes`, `Check` y `Windows` en verde) |
+| **Siguiente paso** | Commit y push de T75 en `version/1.2.1`, luego las tres fases antes de `main`. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41 y la vista «Ayuda» de T44 |
+| **Check** | 1.2.1: check completo en verde en local (`check.sh`) |
 
 ## Para la próxima publicación
 

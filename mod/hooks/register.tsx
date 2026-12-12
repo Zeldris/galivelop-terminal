@@ -246,12 +246,17 @@ function miles(n: number): string {
   return n >= 1_000_000 ? (n / 1_000_000).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n)
 }
 
+// Umbrales de color de los porcentajes (contexto, límites) y de las temperaturas; `peorEstado` usa los mismos.
+export const PORCIENTO_AMBAR = 60
+export const TEMP_AMBAR = 70
+export const UMBRAL_MAGENTA = 85
+
 function colorPorciento(p: number): string {
-  return p < 60 ? C.verde : p < 85 ? C.ambar : C.magenta
+  return p < PORCIENTO_AMBAR ? C.verde : p < UMBRAL_MAGENTA ? C.ambar : C.magenta
 }
 
 function colorTemp(c: number): string {
-  return c < 70 ? C.verde : c < 85 ? C.ambar : C.magenta
+  return c < TEMP_AMBAR ? C.verde : c < UMBRAL_MAGENTA ? C.ambar : C.magenta
 }
 
 function barra(p: number, ancho = 10): string {
@@ -900,7 +905,8 @@ export function leerGrun(salida: string): Grun | null {
   return { filas, sinGpu }
 }
 
-// grun espera hasta 2 s a Ollama por operación.
+// grun espera hasta 2 s a Ollama por operación (`TIMEOUT_S` de grun/status.py en galivelop-runtime; sin comprobar
+// contra su código, pendiente en `pending.md`).
 const LIMITE_GRUN = 5_000
 let proximoGrun = 0
 let fallosGrun = 0
@@ -910,16 +916,25 @@ let sondeoGrun: Promise<void> | null = null
 // grun/ollama.py `check_local`, leído el 2026-12-11).
 const OLLAMA_PARA_GRUN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d+$/i
 
+// `grun` mira el Ollama de esta máquina. Con OLLAMA_HOST en otra y sin GRUN_OLLAMA_URL, su aviso
+// `ollama_without_gpu` hablaría de otro Ollama: no se usa.
+export function grunMiraOtroOllama(ollamaHost: string | undefined, grunUrl: string | undefined): boolean {
+  return !grunUrl?.trim() && !!ollamaHost?.trim() && !OLLAMA_PARA_GRUN.test(hostOllama(ollamaHost))
+}
+
 // Para que `grun` mire el mismo Ollama que el Mod: GRUN_OLLAMA_URL sacada de OLLAMA_HOST, salvo que la persona ya
 // la haya puesto o `grun` no admita esa dirección (con otro host fallaría y no habría filas).
-async function entornoGrun($: EngineInterface): Promise<Record<string, string> | undefined> {
+// `otro`: grun mira un Ollama que no es el de OLLAMA_HOST (`grunMiraOtroOllama`).
+async function entornoGrun($: EngineInterface): Promise<{ env?: Record<string, string>; otro: boolean }> {
   try {
-    if (await $.env.get('GRUN_OLLAMA_URL')) return
+    const propia = await $.env.get('GRUN_OLLAMA_URL')
+    if (propia) return { otro: false }
     const host = await $.env.get('OLLAMA_HOST')
-    if (!host?.trim()) return
+    if (!host?.trim()) return { otro: false }
     const url = hostOllama(host)
-    if (OLLAMA_PARA_GRUN.test(url)) return { GRUN_OLLAMA_URL: url }
-  } catch { /* sin entorno */ }
+    if (OLLAMA_PARA_GRUN.test(url)) return { env: { GRUN_OLLAMA_URL: url }, otro: false }
+    return { otro: grunMiraOtroOllama(host, propia) }
+  } catch { return { otro: false } /* sin entorno */ }
 }
 
 // Como `refrescarIA`: no frena a `refrescar`, no hay dos a la vez y un solo fallo conserva las filas.
@@ -928,8 +943,11 @@ function refrescarGrun($: EngineInterface, ahora: number) {
   proximoGrun = ahora + PERIODO_IA - MARGEN_IA
   sondeoGrun = (async () => {
     let leido: Grun | null = null
+    let otro = false
     try {
-      const env = await entornoGrun($)
+      const entorno = await entornoGrun($)
+      const env = entorno.env
+      otro = entorno.otro
       const r = await $.process.run(['grun', 'status', '--json'], { timeoutMs: LIMITE_GRUN, ...(env && { env }) })
       if (r.exitCode === 0) leido = leerGrun(r.stdout)
     } catch { /* sin grun */ }
@@ -937,6 +955,7 @@ function refrescarGrun($: EngineInterface, ahora: number) {
       proximoGrun = ahora + REINTENTO_IA
       if (++fallosGrun < 2) return
     } else fallosGrun = 0
+    if (leido && otro) leido = { ...leido, sinGpu: [] }
     const antes = JSON.stringify(foto.grun)
     foto.grun = leido ?? { filas: [], sinGpu: [] }
     if (JSON.stringify(foto.grun) !== antes) await refrescar($)
@@ -1995,12 +2014,12 @@ export function peorEstado(v: Vista): PeorEstado {
   if (v === 'sesion') {
     const { ctxPct, limites } = cifras()
     const altos = [...(ctxPct !== undefined ? [ctxPct] : []), ...limites.map(l => l.pct)]
-    return foto.ci?.actual && foto.ci.estado === 'fallo' ? 'fallo'
-      : foto.sinSubir || foto.sinCommit > 0 || altos.some(p => p >= 85) || (foto.ci?.actual && foto.ci.estado === 'cola') ? 'atencion' : null
+    return (foto.ci?.actual && foto.ci.estado === 'fallo') || altos.some(p => p >= UMBRAL_MAGENTA) ? 'fallo'
+      : foto.sinSubir || foto.sinCommit > 0 || (foto.ci?.actual && foto.ci.estado === 'cola') ? 'atencion' : null
   }
   if (v === 'maquina') {
     const c = [foto.temp.cpu, foto.temp.gpu].filter((x): x is number => x !== null)
-    return c.some(x => x >= 85) ? 'fallo' : c.some(x => x >= 70) ? 'atencion' : null
+    return c.some(x => x >= UMBRAL_MAGENTA) ? 'fallo' : c.some(x => x >= TEMP_AMBAR) || foto.grun.sinGpu.length > 0 ? 'atencion' : null
   }
   if (v === 'procesos') {
     const malo = ['failed', 'killed'], espera = ['waiting', 'pending']
@@ -2042,7 +2061,7 @@ function segundoPlanoMini(): Parte[] {
 
 // T28 (G13): lo que el mini suma tras el coste: los límites (uno por ventana) y la rama. Sin datos, sin trozo.
 export function trozosMiniDatos(limites: { nombre: string; pct: number }[], rama: string): { texto: string; tono: 'verde' | 'ambar' | 'magenta' | 'rama' }[][] {
-  const nivel = (p: number) => p >= 85 ? 'magenta' as const : p >= 60 ? 'ambar' as const : 'verde' as const
+  const nivel = (p: number) => p >= UMBRAL_MAGENTA ? 'magenta' as const : p >= PORCIENTO_AMBAR ? 'ambar' as const : 'verde' as const
   const trozos: { texto: string; tono: 'verde' | 'ambar' | 'magenta' | 'rama' }[][] = []
   if (limites.length > 0) trozos.push(limites.map((l, i) => ({ texto: (i > 0 ? '  ' : '') + `${l.nombre} ${Math.round(l.pct)}%`, tono: nivel(l.pct) })))
   if (rama) trozos.push([{ texto: `⎇ ${rama}`, tono: 'rama' }])
