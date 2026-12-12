@@ -11,7 +11,7 @@
 | **Rama** | `version/1.2.1`, abierta desde `origin/main` (2026-12-12) |
 | **Fase / tarea** | 1.2.1: T75 hecha salvo el comentario de los 2 s de `grun` (T41), que pide leer `grun/status.py` de galivelop-runtime con un subagente y sigue en `pending.md`. Test de `peorEstado` por botón (leve de T57) sigue en `pending.md`. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
 | **Último punto estable** | 1.2.0 en `main` (PR #48, `0dde999`), tag `v1.2.0` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `Paquetes`, `Check` y `Windows` en verde) |
-| **Siguiente paso** | Commit y push de T75 en `version/1.2.1`, luego las tres fases antes de `main`. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41 y la vista «Ayuda» de T44 |
+| **Siguiente paso** | Fase 2 antes de `main` (`gw-opt-tokens` y `retro`, presentadas a la persona), luego fase 3 (cierre). Fase 1 hecha (3 leves: 2 arreglados, el 3 —✗ con contexto ≥85 %— lo confirma la persona). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41 y la vista «Ayuda» de T44 |
 | **Check** | 1.2.1: check completo en verde en local (`check.sh`) |
 
 ## Para la próxima publicación

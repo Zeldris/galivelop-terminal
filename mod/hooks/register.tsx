@@ -928,7 +928,7 @@ export function grunMiraOtroOllama(ollamaHost: string | undefined, grunUrl: stri
 async function entornoGrun($: EngineInterface): Promise<{ env?: Record<string, string>; otro: boolean }> {
   try {
     const propia = await $.env.get('GRUN_OLLAMA_URL')
-    if (propia) return { otro: false }
+    if (propia?.trim()) return { otro: false }
     const host = await $.env.get('OLLAMA_HOST')
     if (!host?.trim()) return { otro: false }
     const url = hostOllama(host)

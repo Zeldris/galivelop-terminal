@@ -200,6 +200,13 @@ test('aviso: en la fila del modelo de Ollama sin acción; no pisa la de uno con 
   expect(m.toasts.length).toBe(0)
 })
 
+test('T75: con OLLAMA_HOST en otra máquina, el aviso de grun no sale en la fila del modelo', async ($, on) => {
+  const m = montar($, on, { grun: { stdout: SIN_TURNO }, modelos: ['llama3:8b'], env: { OLLAMA_HOST: 'ollama.example.com:11434' } })
+  await m.turno()
+  expect(m.llamadas.length).toBe(1)
+  expect(cuantos(await m.textos(), '⚠ sin turno de GPU')).toBe(0)
+})
+
 test('en inglés: «waiting», «working» y el aviso', async ($, on) => {
   const aviso = JSON.parse(SIN_TURNO).warnings
   const m = montar($, on, { grun: { stdout: informe({ warnings: aviso }) }, modelos: ['llama3:8b'] }, 'en')
