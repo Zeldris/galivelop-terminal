@@ -62,7 +62,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T11 (revisión, observación): `waiting` con un `waitingFor` desconocido (uno nuevo de la API) cae en «● trabajando» o «✓ lista»; un «◌ espera» genérico en ámbar aguantaría razones nuevas.
 - T11 (revisión, observación): la marca de límite y la herramienta del permiso viven en memoria: al recargar el mod se pierden (el `session.state` que se vuelve a emitir solo trae el estado). Como `miniPuesto`.
 - T11 (lo mira la persona en pantalla): la hora del Límite («· 14:30») sale en hora local con `getHours`; los tests no distinguen local de UTC. Comprobar que coincide con la del reloj de la persona cuando se llegue a un Límite.
-- T22 (leve, revisión): `/gvterm-full` no se prueba con `isFullscreen` falso (`mod/hooks/panel.test.ts`).
 - T12 (leve, revisión en sesión): las líneas de Revisión cuentan también lo que `changeSize.exclude` deja fuera (p. ej. `docs/metrics/ledger.jsonl`), a diferencia del `commit-msg`.
 - T20 (leve, revisión): rojo falso posible si un PR solo de documentación fusionó `main` y la rama de versión cambió el mismo archivo de código: el commit de merge de GitHub en `HEAD` lo lista como propio; recorrer desde `HEAD^2` y probar ese merge (`scripts/check_reviewed_pr.py`).
 - T20 (leve, revisión, para el flujo): `ci-local.py` pone siempre `GITHUB_BASE_REF` a la rama protegida, así que el CI en local de un PR a `version/*` pasa sin exigir `Findings:`.
@@ -133,9 +132,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T44: el lanzamiento real de `installer/app/src/enlace.rs` no lo ejecuta ningún test (solo `orden()`); falta una prueba de humo.
 - T44: comprobar el botón del manual desde el AppImage publicado (hereda `LD_LIBRARY_PATH`) y en Windows; lo mira la persona.
 - T41 (revisión, leve): `grun` solo se prueba con un doble; falta una prueba de humo contra el real y verlo en pantalla (la persona, cuando `grun` esté instalado).
-- T41 (observación): ningún test comprueba que las filas de grun no salgan en `/gvterm mini` ni en la Línea de estado.
 - mod/hooks/palette.test.ts (T54, visto): «palette change: config.set of the theme is re-read, a denied one is not» pasó de 5000 ms con la máquina cargada (carga 24, 2026-12-11), como el de `pane.test.ts` antes de partirlo.
-- mod/hooks/panel.test.ts (T57, revisión, leve): el test del peor Estado por botón solo cubre ✗ en Procesos. Faltan ◌ (Sesión sin subir, Máquina ≥70 °C, grun esperando, agente en espera) y ✗ en Máquina ≥85 °C.
 - mod/hooks/register.tsx (T57, decisión de la persona): `/gvterm full` abre la última Vista a ventana entera, aunque la spec dice que la General es la misma en el Panel y a pantalla completa; decidir si `full` fija la General.
 - T56 (revisión de la 1.2.0, leve): la clave de dedupe de `mirar_a_tiempo` (`plugin.rs`) es `type_name_of_val|{clave:?}` en un `static` global y no incluye el estado capturado por el closure; tests en paralelo con rutas iguales pueden pisarse.
 - T56 (revisión de la 1.2.0, leve): `carpeta_legible` (`ejecutor.rs`) usa `read_dir`, que falla en una carpeta `--x` que sí deja leer `settings.local.json`.

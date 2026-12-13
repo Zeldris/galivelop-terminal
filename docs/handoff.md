@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.2.2`, abierta desde `origin/main` (2026-12-13) |
-| **Fase / tarea** | 1.2.2: T76 (leves de `mod/hooks/panel.test.ts`), sin empezar. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
+| **Fase / tarea** | 1.2.2: T76 hecha (tests nuevos en `mod/hooks/panel.test.ts`), pendiente de revisión de código antes del PR a `main`. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
 | **Último punto estable** | 1.2.1 en `main` (PR #49, `704b555`), tag `v1.2.1` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `Paquetes` en verde) |
-| **Siguiente paso** | T76 (`roadmap.py show T76`; los leves en `pending.md`, `grep -n 'panel.test' docs/records/pending.md`); la versión ya está en 1.2.2. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Siguiente paso** | fase 1: revisión del diff contra `origin/main`, y luego el PR de la 1.2.2. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
 | **Check** | 1.2.2: CI en verde en `2c7c81b` (solo cambio de versión) |
 
 ## Para la próxima publicación
