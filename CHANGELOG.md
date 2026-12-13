@@ -5,6 +5,7 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 ## 1.2.4 — Runner sweep
 
 - The version goes up to 1.2.4.
+- T78: the installer's runner computes the command `PATH` once and its test compares against it, accepts a `--x` project folder, and returns standard-input write errors (other than a broken pipe) and a writer-thread panic as `Io` errors.
 
 ## 1.2.3 — Panel tests follow-up
 
