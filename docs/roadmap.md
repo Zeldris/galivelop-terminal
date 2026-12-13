@@ -211,6 +211,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 |---|---|---|
 | T77 | Barrido de los leves de `mod/hooks/panel.test.ts` (revisión de T76): contraste de la Línea de estado en el test de T41 (`ll` no vacío); restaurar `miniPuesto` al acabar ese test; el doble de `process.run` de `montarE` compara `argv` en vez de `includes` sobre el JSON | hecho (2026-12-13) |
 
+## `1.2.4` — Barrido de `ejecutor.rs`
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T78 | Barrido de los leves de `installer/nucleo/src/ejecutor.rs`: el test `programa_inexistente_da_no_encontrado` no se apaga sin `PATH` y compara con `path_de_ordenes`, que se calcula una sola vez (T36); `carpeta_legible` admite una carpeta `--x` con `settings.local.json` legible (T56); `ejecutar_con_entrada` devuelve como `ErrorEjecutar::Io` los errores de la entrada estándar que no sean `BrokenPipe`, y el pánico del hilo (T6) | pendiente |
+
 ## `1.3` — La máquina
 
 | Id | Tarea | Estado |

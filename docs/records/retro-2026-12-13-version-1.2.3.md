@@ -1,6 +1,6 @@
 # Retro de la 1.2.3 (T77, leves de `mod/hooks/panel.test.ts`)
 
-**Estado:** pendiente.
+**Estado:** aprobada y aplicada (P1 en `AGENTS.md`, P2 en `gw-opt-tokens.md`, P3 como T78 en el roadmap), 2026-12-13.
 
 ## Qué pasó
 
