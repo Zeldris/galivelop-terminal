@@ -2,6 +2,10 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.2.4 — Runner sweep
+
+- The version goes up to 1.2.4.
+
 ## 1.2.3 — Panel tests follow-up
 
 - The version goes up to 1.2.3.
