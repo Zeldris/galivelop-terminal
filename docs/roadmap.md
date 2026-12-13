@@ -221,7 +221,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T79 | Barrido de los leves de `installer/nucleo/src/plugin.rs`: la clave de dedupe de `mirar_a_tiempo` (T56); `nombra` quita solo el primer «PATH: » (T56); `mod_instalado` mira `enabled` (T36) | pendiente |
+| T79 | Barrido de los leves de `installer/nucleo/src/plugin.rs`: la clave de dedupe de `mirar_a_tiempo` (T56); `nombra` quita solo el primer «PATH: » (T56); `mod_instalado` mira `enabled` (T36) | hecho (2026-12-13) |
 
 ## `1.3` — La máquina
 
