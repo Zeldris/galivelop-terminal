@@ -11,7 +11,7 @@
 | **Rama** | `version/1.2.3`, abierta desde `origin/main` (`f461ffa`, 2026-12-13) |
 | **Fase / tarea** | 1.2.3: T77 (leves de `mod/hooks/panel.test.ts` de la revisión de T76) hecho; la versión ya está en 1.2.3. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
 | **Último punto estable** | 1.2.2 en `main` (PR #50, `f461ffa`, fusionado con confirmación de la persona y CI en verde), tag `v1.2.2` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `Paquetes` en verde) |
-| **Siguiente paso** | Cerrar la versión 1.2.3 (`releaseDocs` vacío): fase 1 hecha (diff trivial, revisado en la sesión, sin hallazgos); falta la fase 2 (`gw-opt-tokens` y `retro`, presentadas a la persona), `reviewed.sh` y el PR a `main` con su confirmación. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Siguiente paso** | Cerrar la versión 1.2.3 (`releaseDocs` vacío): fase 1 hecha (diff trivial, revisado en la sesión, sin hallazgos); fase 2 presentada (`docs/records/retro-2026-12-13-version-1.2.3.md`); falta la decisión de la persona sobre P1-P3, `reviewed.sh` y el PR a `main` con su confirmación. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
 | **Check** | 1.2.3: CI en verde en `598b228` (T77) |
 
 ## Para la próxima publicación
