@@ -52,7 +52,8 @@ impl fmt::Display for ErrorEjecutar {
 impl std::error::Error for ErrorEjecutar {}
 
 /// Si `c` es una carpeta que se puede leer: la ilegible (`chmod 000` en ella misma) cuenta como `is_dir`, pero su
-/// instalación no se puede actualizar y «Actualizar» saldría para siempre.
+/// instalación no se puede actualizar y «Actualizar» saldría para siempre. Solo vale para carpetas de proyecto:
+/// el paso se prueba con su `settings.local.json`.
 fn carpeta_legible(c: &Path) -> bool {
     if !c.is_dir() {
         return false;
@@ -325,15 +326,25 @@ impl EjecutorSistema {
         let Some(estado) = estado? else {
             return Ok(None);
         };
-        // El hilo escritor ya acabó si el hijo cerró la entrada; si un nieto la mantiene abierta no se espera.
+        let limite = Instant::now() + ESPERA_TUBOS;
+        // Con el hijo ya fuera, el escritor acaba en cuanto se rompe el tubo: se espera un poco por su resultado.
+        // Solo un nieto que mantenga abierta la entrada lo deja bloqueado, y entonces no se espera más.
+        while !escritor.is_finished() && Instant::now() < limite {
+            std::thread::sleep(PASO_ESPERA);
+        }
         if escritor.is_finished() {
-            match escritor.join() {
-                Ok(Ok(())) => {}
-                Ok(Err(e)) => return Err(ErrorEjecutar::Io(format!("entrada estándar: {e}"))),
-                Err(_) => return Err(ErrorEjecutar::Io("falló el hilo de la entrada".into())),
+            let fallo = match escritor.join() {
+                Ok(Ok(())) => None,
+                Ok(Err(e)) => Some(format!("entrada estándar: {e}")),
+                Err(_) => Some("falló el hilo de la entrada".to_string()),
+            };
+            // Una orden que acabó bien ya hizo su trabajo: su salida no se tira por un fallo al escribirle.
+            if let Some(fallo) = fallo
+                && !estado.success()
+            {
+                return Err(ErrorEjecutar::Io(fallo));
             }
         }
-        let limite = Instant::now() + ESPERA_TUBOS;
         Ok(Some(Salida {
             codigo: estado.code(),
             stdout: tomar(&stdout, limite),
