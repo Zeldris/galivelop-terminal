@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.2.3`, abierta desde `origin/main` (`f461ffa`, 2026-12-13) |
-| **Fase / tarea** | 1.2.3: T77 (leves de `mod/hooks/panel.test.ts` de la revisión de T76) hecho; la versión ya está en 1.2.3. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
-| **Último punto estable** | 1.2.2 en `main` (PR #50, `f461ffa`, fusionado con confirmación de la persona y CI en verde), tag `v1.2.2` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `Paquetes` en verde) |
-| **Siguiente paso** | PR de `version/1.2.3` a `main`: retro aplicada (P1-P3); se fusiona solo con confirmación de la persona y CI en verde; después tag `v1.2.3`, release y T78 en la 1.2.4. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
-| **Check** | 1.2.3: CI en verde en `598b228` (T77) |
+| **Rama** | `version/1.2.4`, abierta desde `origin/main` (`c8fd430`, 2026-12-13) |
+| **Fase / tarea** | 1.2.4: T78 (leves de `installer/nucleo/src/ejecutor.rs`) pendiente. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
+| **Último punto estable** | 1.2.3 en `main` (PR #51, `c8fd430`, con CI en verde y confirmación de la persona), tag `v1.2.3` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
+| **Siguiente paso** | Poner la versión 1.2.4 y hacer T78 (`roadmap.py show T78`). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Check** | 1.2.3: CI en verde en `542a13c` y en la release |
 
 ## Para la próxima publicación
 
@@ -26,11 +26,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-13 — 1.2.1 en main (PR #49, 704b555), tag v1.2.1: T75 (barrido de register.tsx) y retro aplicada (T76 en la 1.2.2)
-2. 2026-12-11 — 1.1.0 en main (PR #45, b3dfd4c), tag v1.1.0 y release: T44 (vista Ayuda), T41 (grun status) y retro aplicada (T54 en la 1.1.1)
-3. 2026-12-10 — 1.0.12 en main (PR #44, 8a9b6ec), tag v1.0.12 y release: T53 (carpetas sin respuesta a la vista y traducidas) y retro aplicada (P1)
-4. 2026-12-10 — 1.0.11 en main (PR #43, 986f61b), tag v1.0.11 y release: T52 (errores del Mod) y retro aplicada (T53 en la 1.0.12)
-5. 2026-12-10 — T52: errores del Mod en `plugin.rs` (primero el `install` en `user`, luego las carpetas que no contestan, y se nombran todas las afectadas)
+1. 2026-12-13 — 1.2.3 en main (PR #51, c8fd430), tag v1.2.3 y release: T77 (leves de panel.test.ts) y retro aplicada (T78 en la 1.2.4)
+2. 2026-12-13 — 1.2.1 en main (PR #49, 704b555), tag v1.2.1: T75 (barrido de register.tsx) y retro aplicada (T76 en la 1.2.2)
+3. 2026-12-11 — 1.1.0 en main (PR #45, b3dfd4c), tag v1.1.0 y release: T44 (vista Ayuda), T41 (grun status) y retro aplicada (T54 en la 1.1.1)
+4. 2026-12-10 — 1.0.12 en main (PR #44, 8a9b6ec), tag v1.0.12 y release: T53 (carpetas sin respuesta a la vista y traducidas) y retro aplicada (P1)
+5. 2026-12-10 — 1.0.11 en main (PR #43, 986f61b), tag v1.0.11 y release: T52 (errores del Mod) y retro aplicada (T53 en la 1.0.12)
 
 ## Pendiente
 
