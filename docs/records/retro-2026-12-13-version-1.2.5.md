@@ -1,6 +1,6 @@
 # Retro de la 1.2.5 (T79, leves de `installer/nucleo/src/plugin.rs`)
 
-**Estado:** pendiente.
+**Estado:** aprobada por la persona: P1 aplicada, P2 decidida sin cambios, P3 aprobada (T80 en el roadmap).
 
 ## Qué pasó
 
