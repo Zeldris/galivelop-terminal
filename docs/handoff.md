@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.2.4`, abierta desde `origin/main` (`c8fd430`, 2026-12-13) |
-| **Fase / tarea** | 1.2.4: T78 (leves de `installer/nucleo/src/ejecutor.rs`) pendiente. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
+| **Fase / tarea** | 1.2.4: T78 hecha (leves de `ejecutor.rs`: PATH calculado una vez y test que lo compara, `carpeta_legible` con `--x`, errores de la entrada estándar devueltos como `Io`); falta revisión y retro antes de `main`. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
 | **Último punto estable** | 1.2.3 en `main` (PR #51, `c8fd430`, con CI en verde y confirmación de la persona), tag `v1.2.3` y release publicada (AppImage, deb, exe y `SHA256SUMS`) |
-| **Siguiente paso** | Poner la versión 1.2.4 y hacer T78 (`roadmap.py show T78`). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Siguiente paso** | Fases de `main` de la 1.2.4: revisión de código, `gw-opt-tokens` y retro, `reviewed.sh`. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
 | **Check** | 1.2.3: CI en verde en `542a13c` y en la release |
 
 ## Para la próxima publicación

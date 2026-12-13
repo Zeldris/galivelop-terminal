@@ -54,7 +54,18 @@ impl std::error::Error for ErrorEjecutar {}
 /// Si `c` es una carpeta que se puede leer: la ilegible (`chmod 000` en ella misma) cuenta como `is_dir`, pero su
 /// instalación no se puede actualizar y «Actualizar» saldría para siempre.
 fn carpeta_legible(c: &Path) -> bool {
-    c.is_dir() && std::fs::read_dir(c).is_ok()
+    if !c.is_dir() {
+        return false;
+    }
+    if std::fs::read_dir(c).is_ok() {
+        return true;
+    }
+    // Una carpeta `--x` no se lista, pero deja llegar a `settings.local.json`: solo la que niega también el paso
+    // (`chmod 000`) es ilegible.
+    !matches!(
+        std::fs::symlink_metadata(c.join("settings.local.json")),
+        Err(e) if e.kind() == ErrorKind::PermissionDenied
+    )
 }
 
 pub trait Ejecutor {
@@ -174,8 +185,8 @@ fn path_de_ordenes(heredado: Option<OsString>, casa: Option<&Path>) -> Option<Os
     std::env::join_paths(rutas).ok().or(heredado)
 }
 
-/// La orden lista para lanzar: entradas y salidas en tubos, el `PATH` de [`path_de_ordenes`], la carpeta de
-/// [`carpeta_de_trabajo`], sin pedir credenciales a `git` y en su propio grupo.
+/// La orden lista para lanzar: entradas y salidas en tubos, `path` (el de [`path_de_ordenes`], ya calculado), la
+/// carpeta de [`carpeta_de_trabajo`], sin pedir credenciales a `git` y en su propio grupo.
 fn preparar(
     programa: &str,
     args: &[&str],
@@ -189,7 +200,7 @@ fn preparar(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     // Con `PATH` cambiado en la orden, `Command` busca el programa en ese `PATH`, no en el del Instalador.
-    if let Some(path) = path_de_ordenes(path, casa.as_deref().map(Path::new)) {
+    if let Some(path) = path {
         orden.env("PATH", path);
     }
     orden.current_dir(carpeta_de_trabajo(casa));
@@ -249,9 +260,10 @@ impl EjecutorSistema {
         }
         let casa = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
         // El mismo `PATH` que usa la orden, para decir dónde se buscó si no se encuentra.
-        let path_buscado =
-            path_de_ordenes(std::env::var_os("PATH"), casa.as_deref().map(Path::new))
-                .map(|p| p.to_string_lossy().into_owned());
+        let path_orden = path_de_ordenes(std::env::var_os("PATH"), casa.as_deref().map(Path::new));
+        let path_buscado = path_orden
+            .as_ref()
+            .map(|p| p.to_string_lossy().into_owned());
         let error = |e: std::io::Error| {
             if e.kind() == ErrorKind::NotFound {
                 ErrorEjecutar::NoEncontrado {
@@ -262,7 +274,7 @@ impl EjecutorSistema {
                 ErrorEjecutar::Io(e.to_string())
             }
         };
-        let mut orden = preparar(programa, args, casa, std::env::var_os("PATH"));
+        let mut orden = preparar(programa, args, casa, path_orden);
         if let Some(carpeta) = carpeta {
             orden.current_dir(carpeta);
         }
@@ -271,9 +283,10 @@ impl EjecutorSistema {
         // evita que el hijo se bloquee con la salida llena.
         let mut stdin = hijo.stdin.take().expect("stdin con pipe");
         let datos = entrada.to_string();
-        std::thread::spawn(move || {
+        let escritor = std::thread::spawn(move || match stdin.write_all(datos.as_bytes()) {
             // Un hijo que cierra la entrada antes de tiempo (`BrokenPipe`) no es un error nuestro.
-            let _ = stdin.write_all(datos.as_bytes());
+            Err(e) if e.kind() != ErrorKind::BrokenPipe => Err(e),
+            _ => Ok(()),
         });
         let stdout = leer_aparte(hijo.stdout.take().expect("stdout con pipe"));
         let stderr = leer_aparte(hijo.stderr.take().expect("stderr con pipe"));
@@ -312,6 +325,14 @@ impl EjecutorSistema {
         let Some(estado) = estado? else {
             return Ok(None);
         };
+        // El hilo escritor ya acabó si el hijo cerró la entrada; si un nieto la mantiene abierta no se espera.
+        if escritor.is_finished() {
+            match escritor.join() {
+                Ok(Ok(())) => {}
+                Ok(Err(e)) => return Err(ErrorEjecutar::Io(format!("entrada estándar: {e}"))),
+                Err(_) => return Err(ErrorEjecutar::Io("falló el hilo de la entrada".into())),
+            }
+        }
         let limite = Instant::now() + ESPERA_TUBOS;
         Ok(Some(Salida {
             codigo: estado.code(),
@@ -389,6 +410,19 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn una_carpeta_sin_lectura_pero_con_paso_cuenta_como_carpeta() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("settings.local.json"), "{}").unwrap();
+        let modo = |m| std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(m));
+        modo(0o100).unwrap();
+        let legible = carpeta_legible(dir.path());
+        modo(0o700).unwrap();
+        assert!(legible, "una carpeta --x deja leer su settings.local.json");
+    }
+
     #[test]
     fn sin_carpeta_personal_las_ordenes_van_a_la_temporal() {
         let temporal = std::env::temp_dir();
@@ -442,7 +476,7 @@ mod tests {
             "gvterm-solo-local",
             &["-c", "echo local"],
             Some(casa.path().as_os_str().to_owned()),
-            Some("/gvterm/sin/nada".into()),
+            path_de_ordenes(Some("/gvterm/sin/nada".into()), Some(casa.path())),
         )
         .output()
         .unwrap();
@@ -456,9 +490,11 @@ mod tests {
             Err(ErrorEjecutar::NoEncontrado { programa, path }) => {
                 assert_eq!(programa, "gvterm-programa-que-no-existe");
                 // El `PATH` buscado es el de las órdenes: el heredado, con `~/.local/bin`.
-                if std::env::var_os("PATH").is_some() {
-                    assert!(path.is_some());
-                }
+                let casa = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+                let esperado =
+                    path_de_ordenes(std::env::var_os("PATH"), casa.as_deref().map(Path::new))
+                        .map(|p| p.to_string_lossy().into_owned());
+                assert_eq!(path, esperado);
             }
             otro => panic!("resultado inesperado: {otro:?}"),
         }
