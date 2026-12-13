@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { leerGrun } from './register'
+import { leerGrun, grunMiraOtroOllama, PORCIENTO_AMBAR, TEMP_AMBAR, UMBRAL_MAGENTA } from './register'
 
 // T41: `grun status --json` en la Tabla de trabajo en segundo plano: quién tiene la GPU y la CPU y quién espera.
 
@@ -200,6 +200,13 @@ test('aviso: en la fila del modelo de Ollama sin acción; no pisa la de uno con 
   expect(m.toasts.length).toBe(0)
 })
 
+test('T75: con OLLAMA_HOST en otra máquina, el aviso de grun no sale en la fila del modelo', async ($, on) => {
+  const m = montar($, on, { grun: { stdout: SIN_TURNO }, modelos: ['llama3:8b'], env: { OLLAMA_HOST: 'ollama.example.com:11434' } })
+  await m.turno()
+  expect(m.llamadas.length).toBe(1)
+  expect(cuantos(await m.textos(), '⚠ sin turno de GPU')).toBe(0)
+})
+
 test('en inglés: «waiting», «working» y el aviso', async ($, on) => {
   const aviso = JSON.parse(SIN_TURNO).warnings
   const m = montar($, on, { grun: { stdout: informe({ warnings: aviso }) }, modelos: ['llama3:8b'] }, 'en')
@@ -265,4 +272,17 @@ test('T57: las filas de grun son de Ecosistema, los modelos de IA local de Máqu
   const l = await ver('sesion')
   expect(l.filter(x => x === ' ◌')).toHaveLength(2)
   await ver('general')
+})
+
+test('T75: grun mira otro Ollama solo con OLLAMA_HOST remoto y sin GRUN_OLLAMA_URL', () => {
+  expect(grunMiraOtroOllama('otra-maquina:11434', undefined)).toBe(true)
+  expect(grunMiraOtroOllama('http://ollama.example.com:11434', '')).toBe(true)
+  expect(grunMiraOtroOllama('otra-maquina:11434', 'http://localhost:11434')).toBe(false)
+  expect(grunMiraOtroOllama('127.0.0.1:11434', undefined)).toBe(false)
+  expect(grunMiraOtroOllama('0.0.0.0', undefined)).toBe(false)
+  expect(grunMiraOtroOllama(undefined, undefined)).toBe(false)
+})
+
+test('T75: los umbrales de color son los mismos que los de peorEstado', () => {
+  expect([PORCIENTO_AMBAR, TEMP_AMBAR, UMBRAL_MAGENTA]).toEqual([60, 70, 85])
 })
