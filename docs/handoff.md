@@ -11,7 +11,7 @@
 | **Rama** | `version/1.2.5`, abierta desde `origin/main` (`4611e6f`, 2026-12-13) |
 | **Fase / tarea** | T79 hecho en `version/1.2.5` (`plugin.rs`: `mirar_a_tiempo` con etiqueta explícita, `nombra` quita todos los «PATH: », `mod_instalado` mira `enabled`); falta el PR a `main` (tres fases). Sin publicar: tag `v1.2.4` y release |
 | **Último punto estable** | 1.2.4 en `main` (PR #52, `4611e6f`, CI en verde y confirmación de la persona) |
-| **Siguiente paso** | Revisión de código de la 1.2.5 hecha (sin graves, 2 leves arreglados); fases 2 y 3 hechas (retro aprobada); solo falta crear el PR a `main` (con confirmación de la persona); decidir si se publica la release 1.2.4. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Siguiente paso** | Revisión de código de la 1.2.5 hecha (sin graves, 2 leves arreglados); fases 2 y 3 hechas (retro aprobada); PR de `version/1.2.5` a `main` creado: falta CI en verde y confirmación de la persona para fusionar; decidir si se publica la release 1.2.4. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
 | **Check** | 1.2.4: CI en verde en el PR #52 |
 
 ## Para la próxima publicación
