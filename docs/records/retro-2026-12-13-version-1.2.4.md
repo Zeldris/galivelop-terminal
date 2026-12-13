@@ -1,6 +1,6 @@
 # Retro de la 1.2.4 (T78, leves de `installer/nucleo/src/ejecutor.rs`)
 
-**Estado:** pendiente de la decisión de la persona sobre P1 y P2.
+**Estado:** aceptada por la persona (P1 aplicada; P2 con las tres: T79 en la 1.2.5; P3 sin cambios).
 
 ## Qué pasó
 
