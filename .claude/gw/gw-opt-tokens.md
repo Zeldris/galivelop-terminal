@@ -63,31 +63,9 @@ las crea una vez; desde entonces son del proyecto.
 
 ## Referencias medidas
 
-<!-- Cifras medidas con las que comparar: fecha, sesión, contexto medio, llamadas, total. -->
-- 2026-12-03, revisión de T1: principal 14 llamadas, contexto medio 75k, 1,05 M; subagentes 51 llamadas, 2,86 M;
-  total 3,91 M de entrada.
-- 2026-12-04, T7 entera: principal 173 llamadas, contexto medio 114k, 19,8 M; subagentes 21 (417 llamadas), 26,5 M;
-  total 46,2 M de entrada.
-- 2026-12-04, cierre de la 0.1.0 (fase 1 y retro): principal 18 llamadas, contexto medio 48k, 0,87 M; ~5 llamadas
-  para hallar a mano un commit sin revisar (T15), que P2 de su retro propone al flujo como `review-scope.py --unreviewed`.
-- 2026-12-04, cierre de la 0.2.0 (fusión de T17 y T18, fase 1 y retro): principal 51 llamadas, contexto medio 75k,
-  3,84 M; revisión 24 llamadas, 1,45 M; ~6 llamadas para sortear el ledger sin commit al traer la rama (P1).
-- 2026-12-05, T23 entera (diseño e implementación en una sesión): principal 88 llamadas, contexto medio 113k,
-  9,94 M; subagentes 3 (87 llamadas), 6,25 M; total 16,2 M de entrada. Cierre de la 0.3.0 (fases 1 y 2): principal
-  ~25 llamadas, contexto medio ~60k.
-- 2026-12-07, T32 de la 1.0.2 (barrido de 10 leves en 3 bloques y fase 1): principal 60 llamadas (Opus), contexto
-  medio 86k, 5,17 M; subagentes 4 (82 llamadas, Sonnet), 3,54 M; total 8,7 M de entrada.
-- 2026-12-07, pruebas y cierre de la 1.0.3 (H14 y T35, fase 1): principal 84 llamadas, contexto medio 92k, 7,75 M;
-  subagentes 2 (12 llamadas, Sonnet), 0,3 M. ~12 llamadas (~1 M) en turnos extra para esperar el CI (P2, al flujo).
-- 2026-12-08, T38 y flujo 0.10.2 de la 1.0.5 (antes del `/clear` de la fase 1): principal 35 llamadas (Opus), contexto
-  medio 73k, 2,56 M; fase 1 con un `gw-reviewer`, 45k. Leer el repo del flujo en la principal durante `gw-update`
-  arrastró ~170k (propuesto al flujo, retro de la 1.0.5, P3).
-- 2026-12-08, la 1.0.6 entera (publicar la 1.0.5, T39, T40 a medias, revisión de bloque y cierre), 5 sesiones con
-  `/clear` entre tareas: principal 168 llamadas (Opus), contexto medio 57-85k, techo ≤100k; subagentes 5 (50
-  llamadas), ~2,1 M; total ~14,5 M de entrada. La revisión de bloque pagó dos registros en Opus (`gw-reviewer` 471k
-  + su `/code-review` 479k; al flujo, P1).
-- 2026-12-09, fase 1 de la 1.0.7 (T46, arreglo y revisión): principal 27 llamadas, contexto medio 121k, 3,28 M;
-  subagentes 2 (18 llamadas, Sonnet), 0,84 M; total 4,12 M de entrada.
+<!-- Solo las 3 últimas (las anteriores, en git): fecha, sesión, contexto medio, llamadas, total. -->
 - 2026-12-10, T51 y fase 1 de la 1.0.10: principal 37 llamadas (Sonnet), contexto medio 87k, 3,2 M; subagentes 6
   (81 llamadas), 5,7 M, de ellos 1,14 M en dos revisiones anidadas.
 - 2026-12-11, fase 1 de la 1.2.0: principal 36 llamadas, contexto medio 66k, 2,36 M; subagentes 2 (30 llamadas, Sonnet), 1,06 M.
+- 2026-12-13, T77 de la 1.2.3: principal 14 llamadas, contexto medio 65k, 0,90 M; subagente 1 (9 llamadas, Sonnet),
+  0,33 M; total 1,23 M de entrada.

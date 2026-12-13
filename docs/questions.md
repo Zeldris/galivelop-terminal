@@ -1892,3 +1892,30 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: aplicar: dejarlo en la retro para el flujo
 - Answer: dejarlo en la retro para el flujo
 - Answered: 2026-12-13
+
+## Q-211
+- Refs: T77
+- Status: answered
+- Asked: 2026-12-13
+- Question: Retro 1.2.3, P1: ¿un barrido que solo toca tests deja de abrir versión propia?
+- Recommendation: Sí
+- Answer: sí
+- Answered: 2026-12-13
+
+## Q-212
+- Refs: T77
+- Status: answered
+- Asked: 2026-12-13
+- Question: Retro 1.2.3, P2: ¿dejar en gw-opt-tokens.md solo las 3 últimas referencias medidas?
+- Recommendation: Sí
+- Answer: sí
+- Answered: 2026-12-13
+
+## Q-213
+- Refs: T77
+- Status: answered
+- Asked: 2026-12-13
+- Question: Retro 1.2.3, P3: ¿hacer T78 (3 leves de ejecutor.rs) en la 1.2.4?
+- Recommendation: Sí
+- Answer: sí
+- Answered: 2026-12-13
