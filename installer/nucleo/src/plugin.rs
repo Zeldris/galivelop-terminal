@@ -518,9 +518,9 @@ impl Drop for Pendiente {
     }
 }
 
-/// `mirar` sobre todas las `claves` a la vez (`quien` nombra la lectura: con la clave, evita lanzar otro hilo sobre lo
-/// que ya cuelga; el estado que capture `mirar` no entra en la clave, así que dos lecturas distintas llevan `quien` distinto), esperando como mucho `plazo` por el conjunto: el disco de una carpeta de
-/// red sin servidor no tiene plazo. La que no contesta no sale en el resultado y su hilo se deja atrás.
+/// `mirar` sobre todas las `claves` a la vez, esperando como mucho `plazo` por el conjunto: el disco de una carpeta de
+/// red sin servidor no tiene plazo. `quien` nombra la lectura y entra en la clave, porque lo que captura `mirar` no
+/// entra: con ella se evita lanzar otro hilo sobre lo que ya cuelga. La que no contesta no sale en el resultado y su hilo se deja atrás.
 fn mirar_a_tiempo<K, T>(
     quien: &str,
     claves: BTreeSet<K>,
@@ -1251,6 +1251,14 @@ mod tests {
             r#"[{"id":"gvterm@inline","version":"0.0.0","scope":"session","enabled":false}]"#;
         let m = mod_instalado(&EjecutorFalso::new(vec![ok(lista)])).unwrap();
         assert!(!m.inline);
+    }
+
+    /// Sin el campo `enabled`, un `gvterm@inline` cuenta como activo.
+    #[test]
+    fn inline_sin_enabled_cuenta() {
+        let lista = r#"[{"id":"gvterm@inline","version":"0.0.0","scope":"session"}]"#;
+        let m = mod_instalado(&EjecutorFalso::new(vec![ok(lista)])).unwrap();
+        assert!(m.inline);
     }
 
     /// Con dos listas de `PATH` (claude y git), ninguna cuenta como nombrar la carpeta.
