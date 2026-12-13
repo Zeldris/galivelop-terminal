@@ -24,6 +24,9 @@ las crea una vez; desde entonces son del proyecto.
   lectura con `offset` y `limit`, no varios `sed -n` seguidos (T78: 9 lecturas, 110k arrastrados; gw-opt-tokens de la
   1.2.4, P1).
 
+- Commit de arreglos de una revisión: el último párrafo lleva seguidos `Refs:`, `Findings:` y `Siguiente:`, o el
+  `commit-msg` lo rechaza (dos rechazos en la 1.2.5; retro de la 1.2.5, P1).
+
 ## Costes conocidos
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->

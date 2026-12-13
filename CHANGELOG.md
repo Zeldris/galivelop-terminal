@@ -2,6 +2,11 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.2.5 — Plugin sweep
+
+- The version goes up to 1.2.5.
+- T79: the installer no longer counts a disabled `gvterm@inline` as installed by hand, ignores every `PATH: ` list (not only the first) when checking whether an error names a folder, and labels each timed folder read so two different reads do not share a pending one.
+
 ## 1.2.4 — Runner sweep
 
 - The version goes up to 1.2.4.

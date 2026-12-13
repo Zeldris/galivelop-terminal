@@ -173,14 +173,18 @@ fn nombra(mensaje: &str, carpeta: &str) -> bool {
     let suelto = |c: Option<char>| c.is_none_or(char::is_whitespace);
     // El `PATH` de «falta Claude Code» o «no encuentra git» (hasta el fin de su línea) no nombra la carpeta: es una
     // lista de rutas, y su última entrada acaba en `)` o en el fin de la línea.
-    let sin_path = match mensaje.find("PATH: ") {
-        Some(en) => {
-            let resto = &mensaje[en..];
-            let fin = resto.find('\n').map_or(mensaje.len(), |n| en + n);
-            format!("{}{}", &mensaje[..en], &mensaje[fin..])
+    let mut sin_path = String::with_capacity(mensaje.len());
+    for linea in mensaje.split_inclusive('\n') {
+        match linea.find("PATH: ") {
+            Some(en) => {
+                sin_path.push_str(&linea[..en]);
+                if linea.ends_with('\n') {
+                    sin_path.push('\n');
+                }
+            }
+            None => sin_path.push_str(linea),
         }
-        None => mensaje.to_string(),
-    };
+    }
     let mensaje = sin_path.as_str();
     mensaje.match_indices(carpeta).any(|(en, _)| {
         let antes = mensaje[..en].chars().next_back();
@@ -412,11 +416,18 @@ pub fn mod_instalado(ej: &dyn Ejecutor) -> Result<ModInstalado, ErrorMod> {
     let v = claude_json(ej, &args)?;
     let entradas: Vec<&Value> = v.as_array().into_iter().flatten().collect();
     let id = |e: &Value| cadena(e, "id");
-    let (version, sin_respuesta) =
-        version_del_mod_mirando(&entradas, PLAZO_CARPETAS, ej.comprobador_de_carpetas());
+    let (version, sin_respuesta) = version_del_mod_mirando(
+        "version_del_mod",
+        &entradas,
+        PLAZO_CARPETAS,
+        ej.comprobador_de_carpetas(),
+    );
     Ok(ModInstalado {
         version,
-        inline: entradas.iter().any(|e| id(e).as_deref() == Some(ID_INLINE)),
+        inline: entradas.iter().any(|e| {
+            id(e).as_deref() == Some(ID_INLINE)
+                && e.get("enabled").and_then(Value::as_bool) != Some(false)
+        }),
         sin_respuesta,
     })
 }
@@ -425,6 +436,7 @@ pub fn mod_instalado(ej: &dyn Ejecutor) -> Result<ModInstalado, ErrorMod> {
 /// no cuenta: no se puede actualizar y «Actualizar» saldría para siempre; la de una que no contesta tampoco, pero se
 /// dice. Una que no es semver no tapa a las demás; si ninguna lo es, se da la primera para que salga el error.
 fn version_del_mod_mirando(
+    quien: &str,
     entradas: &[&Value],
     plazo: Duration,
     es_carpeta: impl Fn(&Path) -> bool + Clone + Send + 'static,
@@ -440,7 +452,7 @@ fn version_del_mod_mirando(
         .map(|(carpeta, _)| carpeta)
         .collect();
     // La que no contesta a tiempo no sale en el mapa; la que no existe sale con `false`.
-    let vistas = mirar_a_tiempo(rutas.clone(), plazo, move |r| es_carpeta(r));
+    let vistas = mirar_a_tiempo(quien, rutas.clone(), plazo, move |r| es_carpeta(r));
     let sin_respuesta = rutas
         .into_iter()
         .filter(|r| !vistas.contains_key(r))
@@ -507,8 +519,10 @@ impl Drop for Pendiente {
 }
 
 /// `mirar` sobre todas las `claves` a la vez, esperando como mucho `plazo` por el conjunto: el disco de una carpeta de
-/// red sin servidor no tiene plazo. La que no contesta no sale en el resultado y su hilo se deja atrás.
+/// red sin servidor no tiene plazo. `quien` nombra la lectura y entra en la clave, porque lo que captura `mirar` no
+/// entra: con ella se evita lanzar otro hilo sobre lo que ya cuelga. La que no contesta no sale en el resultado y su hilo se deja atrás.
 fn mirar_a_tiempo<K, T>(
+    quien: &str,
     claves: BTreeSet<K>,
     plazo: Duration,
     mirar: impl Fn(&K) -> T + Clone + Send + 'static,
@@ -518,7 +532,6 @@ where
     T: Send + 'static,
 {
     let (envia, recibe) = mpsc::channel();
-    let quien = std::any::type_name_of_val(&mirar);
     for clave in claves {
         // Si el hilo de una lectura anterior lleva más de `plazo` colgado en esta clave, no se lanza otro: cada
         // «Reintentar» dejaría uno más hasta que el disco responda. Sin respuesta, como entonces.
@@ -758,7 +771,7 @@ fn instalaciones_del_mod(
         .collect();
     // Todo lo que toca el disco de la carpeta va aquí dentro. `None`: no existe; si no, si el Mod está activo.
     let claves = entradas.iter().filter_map(|e| carpeta_de(e)).collect();
-    let vistas = mirar_a_tiempo(claves, PLAZO_CARPETAS, |(c, ambito)| {
+    let vistas = mirar_a_tiempo("puestos", claves, PLAZO_CARPETAS, |(c, ambito)| {
         // Solo se omite la que no existe. En la que está y no sirve (sin permiso, un archivo) la orden falla y se ve.
         c.try_exists()
             .unwrap_or(true)
@@ -1231,6 +1244,32 @@ mod tests {
         );
     }
 
+    /// Un `gvterm@inline` desactivado no está «puesto a mano»: no se carga.
+    #[test]
+    fn inline_desactivado_no_cuenta() {
+        let lista =
+            r#"[{"id":"gvterm@inline","version":"0.0.0","scope":"session","enabled":false}]"#;
+        let m = mod_instalado(&EjecutorFalso::new(vec![ok(lista)])).unwrap();
+        assert!(!m.inline);
+    }
+
+    /// Sin el campo `enabled`, un `gvterm@inline` cuenta como activo.
+    #[test]
+    fn inline_sin_enabled_cuenta() {
+        let lista = r#"[{"id":"gvterm@inline","version":"0.0.0","scope":"session"}]"#;
+        let m = mod_instalado(&EjecutorFalso::new(vec![ok(lista)])).unwrap();
+        assert!(m.inline);
+    }
+
+    /// Con dos listas de `PATH` (claude y git), ninguna cuenta como nombrar la carpeta.
+    #[test]
+    fn nombra_quita_todos_los_path() {
+        let mensaje =
+            "falta Claude Code (busqué en PATH: /a:/b)\nno encuentra git en el PATH: /x/p";
+        assert!(!nombra(mensaje, "/x/p"));
+        assert!(nombra("falla en /x/p\nPATH: /a", "/x/p"));
+    }
+
     fn estado_desde_lista(lista: &str) -> EstadoMod {
         let m = mod_instalado(&EjecutorFalso::new(vec![ok(lista)])).unwrap();
         estado_mod_con_inline(m.version.as_deref(), m.inline, Some("0.1.0")).unwrap()
@@ -1266,6 +1305,7 @@ mod tests {
 
     /// Una instalación `user` en la 0.3.0 y las de estas carpetas en la 0.1.0.
     fn leer_con_carpetas(
+        quien: &str,
         carpetas: &[(&str, &str)],
         plazo: Duration,
         es_carpeta: impl Fn(&Path) -> bool + Clone + Send + 'static,
@@ -1275,7 +1315,7 @@ mod tests {
             serde_json::json!({"id": ID_PLUGIN, "version": "0.1.0", "scope": ambito, "projectPath": carpeta})
         }));
         let entradas: Vec<&Value> = lista.iter().collect();
-        version_del_mod_mirando(&entradas, plazo, es_carpeta)
+        version_del_mod_mirando(quien, &entradas, plazo, es_carpeta)
     }
 
     /// Cada «Reintentar» lee el estado otra vez: sobre una carpeta que sigue sin contestar no se lanza otro hilo.
@@ -1285,6 +1325,7 @@ mod tests {
         for _ in 0..3 {
             let cuenta = lanzados.clone();
             let vistas = mirar_a_tiempo(
+                "test_colgada_sin_sumar",
                 BTreeSet::from([PathBuf::from("/colgada/sin-sumar")]),
                 Duration::from_millis(50),
                 move |_| {
@@ -1305,6 +1346,7 @@ mod tests {
         let leer = || {
             std::thread::spawn(|| {
                 mirar_a_tiempo(
+                    "test_lenta_concurrente",
                     BTreeSet::from([PathBuf::from("/lenta/concurrente")]),
                     Duration::from_secs(5),
                     |_| {
@@ -1329,6 +1371,7 @@ mod tests {
         let miradas = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let apunta = miradas.clone();
         let version = leer_con_carpetas(
+            "test_una_sola_vez",
             &[("project", "/a"), ("local", "/a"), ("local", "/b")],
             PLAZO_CARPETAS,
             move |c| {
@@ -1346,11 +1389,15 @@ mod tests {
     #[test]
     fn una_carpeta_que_no_contesta_no_deja_la_lectura_esperando() {
         let antes = Instant::now();
-        let version =
-            leer_con_carpetas(&[("local", "/colgada")], Duration::from_millis(200), |_| {
+        let version = leer_con_carpetas(
+            "test_no_deja_esperando",
+            &[("local", "/colgada")],
+            Duration::from_millis(200),
+            |_| {
                 std::thread::sleep(Duration::from_secs(30));
                 true
-            });
+            },
+        );
         // No cuenta, como la que no existe, pero se dice.
         assert_eq!(
             version,
