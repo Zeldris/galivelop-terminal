@@ -10,9 +10,9 @@
 |---|---|
 | **Rama** | `version/1.2.3`, abierta desde `origin/main` (`f461ffa`, 2026-12-13) |
 | **Fase / tarea** | 1.2.3: T77 (leves de `mod/hooks/panel.test.ts` de la revisión de T76), sin empezar; la versión ya está en 1.2.3. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
-| **Último punto estable** | 1.2.2 en `main` (PR #50, `f461ffa`, fusionado con confirmación de la persona y CI en verde), tag `v1.2.2`; release en construcción (`Paquetes`) |
-| **Siguiente paso** | comprobar la release de `v1.2.2` (AppImage, deb, exe y `SHA256SUMS`) y empezar T77 (`roadmap.py show T77`; los leves con `grep -n 'T77' docs/records/pending.md`). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
-| **Check** | 1.2.3: solo cambio de versión; `check_changelog.py` en verde |
+| **Último punto estable** | 1.2.2 en `main` (PR #50, `f461ffa`, fusionado con confirmación de la persona y CI en verde), tag `v1.2.2` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `Paquetes` en verde) |
+| **Siguiente paso** | T77 (`roadmap.py show T77`; los leves con `grep -n 'T77' docs/records/pending.md`). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Check** | 1.2.3: CI en verde en `1f155f8` (solo cambio de versión) |
 
 ## Para la próxima publicación
 
