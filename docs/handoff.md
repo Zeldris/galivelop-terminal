@@ -11,7 +11,7 @@
 | **Rama** | `version/1.2.1`, abierta desde `origin/main` (2026-12-12) |
 | **Fase / tarea** | 1.2.1: T75 hecha entera (comentario de los 2 s de `grun` cerrado con `grun/status.py:18`, `60109b3`). Fase 2 decidida (retro `docs/records/retro-2026-12-13-version-1.2.1.md`): T76 a la 1.2.2. Test de `peorEstado` por botón (leve de T57) pasa a T76. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
 | **Último punto estable** | 1.2.0 en `main` (PR #48, `0dde999`), tag `v1.2.0` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `Paquetes`, `Check` y `Windows` en verde) |
-| **Siguiente paso** | Fase 3 (cierre): revisión en sesión del diff de la fase 2 (comentario de `register.tsx`), `reviewed.sh`, push y PR a `main` con la skill `pr`; a `main` solo con confirmación de la persona. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41 y la vista «Ayuda» de T44 |
+| **Siguiente paso** | PR #49 (`version/1.2.1` → `main`) abierto con la marca de revisión (`9b87592`); fusionar solo con el CI en verde y la confirmación de la persona; luego tag `v1.2.1` y release. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
 | **Check** | 1.2.1: check completo en verde en local (`check.sh`) |
 
 ## Para la próxima publicación
