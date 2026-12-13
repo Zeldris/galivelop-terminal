@@ -2,6 +2,11 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.2.5 — Plugin sweep
+
+- The version is opened at 1.2.5.
+- T79: pending, minor findings in `installer/nucleo/src/plugin.rs`.
+
 ## 1.2.4 — Runner sweep
 
 - The version goes up to 1.2.4.
