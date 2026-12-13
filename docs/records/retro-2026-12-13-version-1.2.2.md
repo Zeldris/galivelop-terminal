@@ -1,6 +1,6 @@
 # Retro de la 1.2.2 (T76, leves de `mod/hooks/panel.test.ts`)
 
-**Estado:** sin decidir; la persona elige entre P1-P4.
+**Estado:** aprobada y aplicada (P1, P2, P3 con T77 en la 1.2.3 solo para `panel.test.ts`, P4 dejada abajo para el flujo), 2026-12-13.
 
 ## Qué pasó
 

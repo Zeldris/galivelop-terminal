@@ -1859,28 +1859,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-207
 - Refs: T76
-- Status: open
+- Status: answered
 - Asked: 2026-12-13
 - Question: Retro 1.2.2, P1: ¿añado a .claude/gw/gw-orchestrate-dealer.md que el encargo de un worker que cierra tarea pide la línea de CHANGELOG.md bajo ## X.Y.Z?
 - Recommendation: aplicar
+- Answer: aplicar
+- Answered: 2026-12-13
 
 ## Q-208
 - Refs: T76
-- Status: open
+- Status: answered
 - Asked: 2026-12-13
 - Question: Retro 1.2.2, P2: ¿pongo checkLockWait: 1800 en .claude/gw.json para que un push espere al check en marcha en vez de fallar?
 - Recommendation: aplicar
+- Answer: aplicar
+- Answered: 2026-12-13
 
 ## Q-209
 - Refs: T76
-- Status: open
+- Status: answered
 - Asked: 2026-12-13
 - Question: Retro 1.2.2, P3: ¿abro T77 (barrido de los 3 leves de mod/hooks/panel.test.ts) para la 1.2.3, solo ese archivo o junto a pane/palette/ia-local.test.ts?
 - Recommendation: aplicar: T77 en 1.2.3 con los 3 leves de panel.test.ts
+- Answer: T77 en 1.2.3 solo panel.test.ts
+- Answered: 2026-12-13
 
 ## Q-210
 - Refs: T76
-- Status: open
+- Status: answered
 - Asked: 2026-12-13
 - Question: Retro 1.2.2, P4: ¿dejo para Galivelop-workflow las mejoras de push.sh (avisar del candado del check) y red-without-fix.sh (--mutate)?
 - Recommendation: aplicar: dejarlo en la retro para el flujo
+- Answer: dejarlo en la retro para el flujo
+- Answered: 2026-12-13

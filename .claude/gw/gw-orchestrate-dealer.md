@@ -21,3 +21,5 @@
   la 1.0.11, P2: 6,6k leídos, 166k arrastrados).
 - **Con el contrato en la ficha, subido, pide `/clear` antes de repartir** (retro de la 1.1.0, P1: T44 partió de 86k y
   llegó a 154k, a 6k del corte).
+- **El encargo de un worker que cierra una tarea pide su línea en `CHANGELOG.md`** bajo `## X.Y.Z`: el `pre-push` la
+  exige (retro de la 1.2.2, P1: el worker de T76 rehízo su commit con `--amend` por ella).
