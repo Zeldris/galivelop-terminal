@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.2.5`, ya fusionada en `main`; el siguiente cambio abre su rama desde `origin/main` |
+| **Rama** | `version/1.2.5`, ya fusionada en `main`; el siguiente cambio abre su rama desde `origin/main` y fusiona `version/1.2.5` (lleva Q-214 y Q-215) |
 | **Fase / tarea** | T79 cerrada; 1.2.5 en `main`. Sin tarea en curso. Sin publicar: tags `v1.2.4` y `v1.2.5` y sus releases |
 | **Último punto estable** | 1.2.5 en `main` (PR #53, `e100a05`, CI en verde y confirmación de la persona) |
-| **Siguiente paso** | La persona elige el siguiente cambio de producto (T80 va en su rama) y si se publica una release (1.2.4 o 1.2.5). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Siguiente paso** | La persona responde Q-214 (siguiente cambio de producto; T80 va en su rama) y Q-215 (qué release publicar). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
 | **Check** | 1.2.5: CI en verde en el PR #53 |
 
 ## Para la próxima publicación

@@ -1919,3 +1919,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí
 - Answer: sí
 - Answered: 2026-12-13
+
+## Q-214
+- Refs: T58
+- Status: open
+- Asked: 2026-12-13
+- Question: Siguiente cambio de producto: a) 1.3.0 con T58 (RAM, swap, disco, batería, red, GPU) y T80; b) 1.3.0 con T59 (modelos locales) y T80; c) otra cosa
+- Recommendation: a: abrir la 1.3.0 con T58 (la máquina) y T80 en la misma rama
+
+## Q-215
+- Refs: T58
+- Status: open
+- Asked: 2026-12-13
+- Question: Publicación: a) tag y release v1.2.5; b) v1.2.4 y v1.2.5; c) nada por ahora
+- Recommendation: a: publicar solo v1.2.5, que ya incluye la 1.2.4
