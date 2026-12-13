@@ -89,7 +89,7 @@
     "bash installer/cargo.sh test -q --workspace"
   ],
   "checkWrapper": "",
-  "checkLockWait": 0,
+  "checkLockWait": 1800,
   "checkReuseMark": true,
   "branchCheck": "full",
   "spikeBranch": "spike/",

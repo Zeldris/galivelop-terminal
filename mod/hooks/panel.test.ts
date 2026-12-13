@@ -751,3 +751,122 @@ test('la General a pantalla completa con la Máquina en detalle no repite claves
   expect(claves.filter(k => k === 'cols')).toEqual([])
   await v.unmount()
 })
+
+// ── T76: huecos de T22, T41 y T57 ──────────────────────────────────────────────────────
+
+// Un motor con lo justo para controlar cada entrada del peor Estado: lo que dice grun, las temperaturas, los commits sin subir
+// y el estado de un subagente. Sin cifras de sesión, para que el contexto no cuente.
+type Entradas = { grun?: string; temp?: string; sinSubir?: number; agente?: string }
+const GRUN_FILAS = (espera: boolean) => JSON.stringify({ schema: 'grun.status/0', resources: {
+  gpu: { busy: true, capacity: 1, holder: { app: 'forge', pid: 11 }, waits: espera ? [{ app: 'image-gen', pid: 12, resource: 'gpu' }] : [] } },
+  warnings: [] })
+function montarE($: any, on: any, e: Entradas = {}) {
+  mock.clock(on, { now: T0 })
+  let abierto = false
+  const abiertos: any[] = []
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('ui.open', (_: any, ev: any) => { abiertos.push(ev); abierto = true; return { value: { isPlaced: true } } })
+  on('ui.panes', () => ({ value: abierto ? [{ id: 'gvterm' }] : [] }) as any)
+  on('ui.close', () => { abierto = false; return { value: undefined } as any })
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.toast', () => ({ value: undefined }) as any)
+  on('agent.list', () => ({ value: e.agente ? [{ id: 'a', description: 'tarea', label: 'a', type: 'gw-worker', status: e.agente,
+    taskStatus: 'running', model: 'claude-sonnet-5-5', effort: 'medium', tokenCount: 1000, startTime: T0 - 5000, cost: { usd: 0.1 } }] : [] }) as any)
+  on('session.usage', () => { throw new Error('sin cifras') })
+  on('process.run', (_: any, ev: any) => {
+    const c = JSON.stringify(ev)
+    const sale = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '' } }) as any
+    if (c.includes('"grun"')) return e.grun ? sale(e.grun) : sale('', 1)
+    if (c.includes('hwmon')) return sale(e.temp ?? '')
+    if (c.includes('@{upstream}..HEAD')) return e.sinSubir === undefined ? sale('', 1) : sale(String(e.sinSubir))
+    return sale('')
+  })
+  on('turn.complete', () => ({ text: '' }) as any)
+  on('tool.call', () => ({ result: {} }) as any)
+  const turno = () => $.turn.complete({ answer: '' } as any)
+  return { turno, abiertos, abierto: () => abierto }
+}
+
+// Los botones de las cinco Vistas tras una vuelta del reloj, con la General a un lado para no ser la activa.
+async function botonesTras($: any, on: any, e: Entradas, vista = 'ecosistema') {
+  const m = montarE($, on, e)
+  await m.turno()
+  await $.command.run({ command: 'gvterm', args: vista } as any)
+  const b = await leerBotones($, 160)
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+  return b
+}
+const sinMarca = (b: Record<string, string>, ...vistas: string[]) => { for (const v of vistas) expect(b[v]).not.toMatch(/[✗◌]/) }
+
+test('T22: /gvterm-full con isFullscreen falso abre el Panel donde cabe (sin placement full) y lo dice', async ($, on) => {
+  const m = montarE($, on)
+  const r = await $.command.run({ command: 'gvterm-full', presentation: { isFullscreen: false, columns: 120 } } as any)
+  expect(r.text).toBe('La ventana entera pide la pantalla completa de Claude Code: Panel de GVTerm abierto donde cabe.')
+  expect(m.abiertos.at(-1).placement).toBeUndefined()
+  expect(m.abierto()).toBe(true)
+})
+
+test('T41: las filas de grun salen en la vista completa y no en /gvterm mini ni en la Línea de estado', async ($, on) => {
+  const m = montarE($, on, { grun: GRUN_FILAS(true) })
+  await m.turno()
+  const completa = await $.ui.mount(paneG(160, 60, 'full'))
+  const lc = await textos(completa)
+  await completa.unmount()
+  expect(lc).toContain('forge')
+  expect(lc).toContain('image-gen')
+  await $.command.run({ command: 'gvterm', args: 'mini' } as any)
+  const mini = await $.ui.mount(banda(160))
+  const lm = (await textos(mini)).join('|')
+  await mini.unmount()
+  expect(lm.length).toBeGreaterThan(0) // el mini existe: el contraste no es vacío
+  expect(lm).not.toMatch(/forge|image-gen|grun/)
+  const linea = await $.ui.mount({ plugin: 'gvterm', component: 'StatusLine', surface: 'terminal', props: { isWorking: false, text: '' } } as any)
+  const ll = (await textos(linea)).join('|')
+  await linea.unmount()
+  expect(ll).not.toMatch(/forge|image-gen|grun/)
+})
+
+test('T57: ◌ en Sesión con commits sin subir; sin ellos, ningún botón', async ($, on) => {
+  const b = await botonesTras($, on, { sinSubir: 2 })
+  expect(b.sesion).toContain('◌')
+  expect(b.sesion).not.toContain('✗')
+  expect(b.general).toContain('◌')
+  sinMarca(b, 'maquina', 'procesos', 'ecosistema')
+})
+
+const bordeTemp = (grados: number, marca: string) => async ($: any, on: any) => {
+  const b = await botonesTras($, on, { temp: `k10temp ${grados}000` })
+  expect(b.maquina.replace(/^\S+/, '').trim()).toBe(marca)
+}
+test('T57: Máquina a 69 °C no lleva marca', bordeTemp(69, ''))
+test('T57: Máquina a 70 °C lleva ◌', bordeTemp(70, '◌'))
+test('T57: Máquina a 84 °C lleva ◌', bordeTemp(84, '◌'))
+test('T57: Máquina a 85 °C lleva ✗', bordeTemp(85, '✗'))
+
+test('T57: Máquina con la GPU a 85 °C da ✗ y la General lo hereda', async ($, on) => {
+  const b = await botonesTras($, on, { temp: 'k10temp 40000\namdgpu 85000' })
+  expect(b.maquina).toContain('✗')
+  expect(b.general).toContain('✗')
+  sinMarca(b, 'sesion', 'procesos', 'ecosistema')
+})
+
+test('T57: ◌ en Ecosistema con una fila de grun esperando', async ($, on) => {
+  const b = await botonesTras($, on, { grun: GRUN_FILAS(true) }, 'sesion')
+  expect(b.ecosistema).toContain('◌')
+  sinMarca(b, 'maquina', 'procesos')
+  expect(b.general).toContain('◌')
+})
+
+test('T57: grun sin nadie esperando no marca Ecosistema ni la General', async ($, on) => {
+  const b = await botonesTras($, on, { grun: GRUN_FILAS(false) }, 'sesion')
+  sinMarca(b, 'ecosistema', 'general')
+})
+
+test('T57: ◌ en Procesos con un agente en espera', async ($, on) => {
+  const b = await botonesTras($, on, { agente: 'waiting' })
+  expect(b.procesos).toContain('◌')
+  expect(b.procesos).not.toContain('✗')
+  expect(b.general).toContain('◌')
+  sinMarca(b, 'sesion', 'maquina', 'ecosistema')
+})

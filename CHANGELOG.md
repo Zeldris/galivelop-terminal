@@ -2,6 +2,11 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.2.2 — Mod tests sweep
+
+- The version goes up to 1.2.2.
+- T76: tests for `/gvterm-full` outside fullscreen, for grun rows staying out of `/gvterm mini` and the status line, and for the worst-state mark of each Panel button (◌ and ✗ cases and the 69/70 and 84/85 °C edges).
+
 ## 1.2.1 — Mod sweep
 
 - The version goes up to 1.2.1.

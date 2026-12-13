@@ -203,7 +203,13 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T76 | Barrido de los leves de `mod/hooks/panel.test.ts`: `/gvterm-full` con `isFullscreen` falso (T22); filas de grun fuera de `/gvterm mini` y de la Línea de estado (T41); peor Estado por botón con ◌ (Sesión sin subir, Máquina ≥70 °C, grun esperando, agente en espera) y ✗ de Máquina ≥85 °C (T57) | pendiente |
+| T76 | Barrido de los leves de `mod/hooks/panel.test.ts`: `/gvterm-full` con `isFullscreen` falso (T22); filas de grun fuera de `/gvterm mini` y de la Línea de estado (T41); peor Estado por botón con ◌ (Sesión sin subir, Máquina ≥70 °C, grun esperando, agente en espera) y ✗ de Máquina ≥85 °C (T57) | hecho (2026-12-13) |
+
+## `1.2.3` — Barrido de los leves de la revisión de T76
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T77 | Barrido de los leves de `mod/hooks/panel.test.ts` (revisión de T76): contraste de la Línea de estado en el test de T41 (`ll` no vacío); restaurar `miniPuesto` al acabar ese test; el doble de `process.run` de `montarE` compara `argv` en vez de `includes` sobre el JSON | pendiente |
 
 ## `1.3` — La máquina
 
