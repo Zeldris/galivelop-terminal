@@ -20,6 +20,10 @@ las crea una vez; desde entonces son del proyecto.
 - Pruebas manuales abiertas: `python3 scripts/pruebas.py pendientes` (`--estados " "` solo las `[ ]`), en vez de
   leer `docs/pruebas-manuales.md` a trozos (1.0.3: 8 lecturas, ~214k arrastrados; gw-opt-tokens de la 1.0.3, P3).
 
+- Un archivo de más de 400 líneas (p. ej. `installer/nucleo/src/ejecutor.rs`): `grep -n` de los símbolos y una sola
+  lectura con `offset` y `limit`, no varios `sed -n` seguidos (T78: 9 lecturas, 110k arrastrados; gw-opt-tokens de la
+  1.2.4, P1).
+
 ## Costes conocidos
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
