@@ -1823,28 +1823,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-203
 - Refs: T75
-- Status: open
+- Status: answered
 - Asked: 2026-12-13
 - Question: ¿Confirmas el cambio de T75: con contexto o límite ≥85 % el botón de Sesión da ✗ (antes ◌)? a) sí · b) volver a ◌
 - Recommendation: a: el botón de Sesión pasa a ✗ (Error) con contexto o límite ≥85 %, igual que el magenta de la barra
+- Answer: a
+- Answered: 2026-12-13
 
 ## Q-204
 - Refs: T75
-- Status: open
+- Status: answered
 - Asked: 2026-12-13
 - Question: El comentario de los 2 s de grun (T41) pide leer grun/status.py de galivelop-runtime. a) leerlo ahora con un subagente y cerrar T75 en la 1.2.1 · b) pasarlo a T76
 - Recommendation: a: un subagente haiku lee grun/status.py (TIMEOUT_S) de galivelop-runtime y el comentario se cierra en la 1.2.1; así T75 queda hecha entera
+- Answer: a
+- Answered: 2026-12-13
 
 ## Q-205
 - Refs: T75
-- Status: open
+- Status: answered
 - Asked: 2026-12-13
 - Question: Barrido de leves para la siguiente versión: T76 con los 3 leves de panel.test.ts (/gvterm-full con isFullscreen falso; filas de grun fuera de /gvterm mini y la Línea de estado; peorEstado por botón con ◌ y ✗ de Máquina). a) sí, en la 1.2.2 · b) otra selección · c) no
 - Recommendation: a: T76 en la 1.2.2 con los 3 leves de mod/hooks/panel.test.ts (líneas 65, 137 y 139 de pending.md)
+- Answer: a
+- Answered: 2026-12-13
 
 ## Q-206
 - Refs: T75
-- Status: open
+- Status: answered
 - Asked: 2026-12-13
 - Question: Gasto: roadmap.md se leyó 7 veces con sed -n por rangos (61k arrastrados) porque wholeReadDenyPaths solo para lecturas enteras. a) proponer al flujo que whole-read.py avise también de rangos con sed/head/tail sobre una ruta denegada · b) no
 - Recommendation: a: se apunta en la retro, «Para Galivelop-workflow»; no se toca la copia local del guarda
+- Answer: a
+- Answered: 2026-12-13

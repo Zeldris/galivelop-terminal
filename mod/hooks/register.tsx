@@ -905,8 +905,8 @@ export function leerGrun(salida: string): Grun | null {
   return { filas, sinGpu }
 }
 
-// grun espera hasta 2 s a Ollama por operación (`TIMEOUT_S` de grun/status.py en galivelop-runtime; sin comprobar
-// contra su código, pendiente en `pending.md`).
+// grun espera hasta 2 s a Ollama: una sola petición `GET /api/ps` por `grun status`, sin reintento
+// (`TIMEOUT_S = 2.0`, grun/status.py:18 de galivelop-runtime, commit 60109b3 del 2026-12-09).
 const LIMITE_GRUN = 5_000
 let proximoGrun = 0
 let fallosGrun = 0

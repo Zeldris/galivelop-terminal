@@ -197,7 +197,13 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T75 | Barrido de los leves de `mod/hooks/register.tsx`: comentario de los 2 s de `grun` a Ollama (T41); `OLLAMA_HOST` remoto y el aviso `ollama_without_gpu` (T54); umbrales 85/70 de `peorEstado` a constantes, contexto ≥85 % magenta con botón ◌ y `sinGpu` en `peorEstado('maquina')` (T57) | en curso |
+| T75 | Barrido de los leves de `mod/hooks/register.tsx`: comentario de los 2 s de `grun` a Ollama (T41); `OLLAMA_HOST` remoto y el aviso `ollama_without_gpu` (T54); umbrales 85/70 de `peorEstado` a constantes, contexto ≥85 % magenta con botón ◌ y `sinGpu` en `peorEstado('maquina')` (T57) | hecho (2026-12-13) |
+
+## `1.2.2` — Barrido de los tests del Mod
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T76 | Barrido de los leves de `mod/hooks/panel.test.ts`: `/gvterm-full` con `isFullscreen` falso (T22); filas de grun fuera de `/gvterm mini` y de la Línea de estado (T41); peor Estado por botón con ◌ (Sesión sin subir, Máquina ≥70 °C, grun esperando, agente en espera) y ✗ de Máquina ≥85 °C (T57) | pendiente |
 
 ## `1.3` — La máquina
 

@@ -132,7 +132,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Flujo (retro de la 1.1.0): un commit hecho mientras `push.sh` corre el check sube sin pasar por el `pre-push` (pasó con `eb2c602`, 2026-12-10; el CI salió verde).
 - T44: el lanzamiento real de `installer/app/src/enlace.rs` no lo ejecuta ningún test (solo `orden()`); falta una prueba de humo.
 - T44: comprobar el botón del manual desde el AppImage publicado (hereda `LD_LIBRARY_PATH`) y en Windows; lo mira la persona.
-- T41 (revisión, leve): el comentario de `register.tsx` sobre los 2 s de `grun` a Ollama (y `docs/tasks/T41.md`) no cita `grun/status.py` (`TIMEOUT_S`) ni fecha.
 - T41 (revisión, leve): `grun` solo se prueba con un doble; falta una prueba de humo contra el real y verlo en pantalla (la persona, cuando `grun` esté instalado).
 - T41 (observación): ningún test comprueba que las filas de grun no salgan en `/gvterm mini` ni en la Línea de estado.
 - mod/hooks/palette.test.ts (T54, visto): «palette change: config.set of the theme is re-read, a denied one is not» pasó de 5000 ms con la máquina cargada (carga 24, 2026-12-11), como el de `pane.test.ts` antes de partirlo.
