@@ -5,6 +5,7 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 ## 1.2.3 — Panel tests follow-up
 
 - The version goes up to 1.2.3.
+- T77: the panel tests now require the status line to be painted, restore `/gvterm mini` after use and match the fake `process.run` by exact `argv`.
 
 ## 1.2.2 — Mod tests sweep
 

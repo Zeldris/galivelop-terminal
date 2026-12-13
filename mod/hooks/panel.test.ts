@@ -775,11 +775,13 @@ function montarE($: any, on: any, e: Entradas = {}) {
     taskStatus: 'running', model: 'claude-sonnet-5-5', effort: 'medium', tokenCount: 1000, startTime: T0 - 5000, cost: { usd: 0.1 } }] : [] }) as any)
   on('session.usage', () => { throw new Error('sin cifras') })
   on('process.run', (_: any, ev: any) => {
-    const c = JSON.stringify(ev)
+    const es = (...argv: string[]) => JSON.stringify(ev.argv) === JSON.stringify(argv)
     const sale = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '' } }) as any
-    if (c.includes('"grun"')) return e.grun ? sale(e.grun) : sale('', 1)
-    if (c.includes('hwmon')) return sale(e.temp ?? '')
-    if (c.includes('@{upstream}..HEAD')) return e.sinSubir === undefined ? sale('', 1) : sale(String(e.sinSubir))
+    // Con la raíz hay Proyecto, y sin Proyecto la Línea de estado no pinta nada.
+    if (es('git', 'rev-parse', '--show-toplevel')) return sale('/repo/demo')
+    if (es('grun', 'status', '--json')) return e.grun ? sale(e.grun) : sale('', 1)
+    if (ev.argv.length === 3 && es('sh', '-c', ev.argv[2]) && ev.argv[2].includes('/sys/class/hwmon/')) return sale(e.temp ?? '')
+    if (es('git', 'rev-list', '--count', '@{upstream}..HEAD')) return e.sinSubir === undefined ? sale('', 1) : sale(String(e.sinSubir))
     return sale('')
   })
   on('turn.complete', () => ({ text: '' }) as any)
@@ -824,6 +826,8 @@ test('T41: las filas de grun salen en la vista completa y no en /gvterm mini ni 
   const linea = await $.ui.mount({ plugin: 'gvterm', component: 'StatusLine', surface: 'terminal', props: { isWorking: false, text: '' } } as any)
   const ll = (await textos(linea)).join('|')
   await linea.unmount()
+  await $.command.run({ command: 'gvterm', args: 'mini' } as any) // quita el mini: es estado de módulo del mod
+  expect(ll).toContain('◆ demo') // la Línea de estado se ha pintado: el contraste no es vacío
   expect(ll).not.toMatch(/forge|image-gen|grun/)
 })
 

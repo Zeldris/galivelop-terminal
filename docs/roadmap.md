@@ -209,7 +209,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T77 | Barrido de los leves de `mod/hooks/panel.test.ts` (revisión de T76): contraste de la Línea de estado en el test de T41 (`ll` no vacío); restaurar `miniPuesto` al acabar ese test; el doble de `process.run` de `montarE` compara `argv` en vez de `includes` sobre el JSON | pendiente |
+| T77 | Barrido de los leves de `mod/hooks/panel.test.ts` (revisión de T76): contraste de la Línea de estado en el test de T41 (`ll` no vacío); restaurar `miniPuesto` al acabar ese test; el doble de `process.run` de `montarE` compara `argv` en vez de `includes` sobre el JSON | hecho (2026-12-13) |
 
 ## `1.3` — La máquina
 
