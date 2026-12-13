@@ -11,7 +11,7 @@
 | **Rama** | `version/1.2.2`, abierta desde `origin/main` (2026-12-13) |
 | **Fase / tarea** | 1.2.2: T76 hecha (tests nuevos en `mod/hooks/panel.test.ts`), revisión de código hecha. Worktrees bloqueados `agent-a316daee23bd66937` y `agent-ac1d6b420d59b7e7e` (ramas ya fusionadas) |
 | **Último punto estable** | 1.2.1 en `main` (PR #49, `704b555`), tag `v1.2.1` y release publicada (AppImage, deb, exe y `SHA256SUMS`; `Paquetes` en verde) |
-| **Siguiente paso** | fases 1 y 2 hechas (retro aprobada y aplicada: P1-P3; T77 abierta en la 1.2.3); fase 3: `reviewed.sh`, PR de la 1.2.2 a `main` con la skill `pr` y fusión solo con confirmación de la persona y el CI en verde. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Siguiente paso** | fases 1 y 2 hechas (retro aprobada y aplicada: P1-P3; T77 abierta en la 1.2.3); fase 3 hecha (marca `9a444a3`); PR #50 de la 1.2.2 abierto: fusionar solo con confirmación de la persona y el CI en verde; luego tag `v1.2.2` y release. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
 | **Check** | 1.2.2: CI en verde en `fd801bf`; local en verde (`claude plugin test mod`: 248 pass) |
 
 ## Para la próxima publicación
