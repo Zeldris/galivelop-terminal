@@ -2,6 +2,10 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.3.0 — The machine
+
+- In progress (T58, T80).
+
 ## 1.2.5 — Plugin sweep
 
 - The version goes up to 1.2.5.
