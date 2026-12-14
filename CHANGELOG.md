@@ -2,6 +2,10 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.3.1 — Machine and local models cleanup
+
+- T81: small fixes to the Machine view and local AI models (in progress).
+
 ## 1.3.0 — The machine
 
 - T58: on Linux, the Machine view also shows RAM and swap, free disk space, battery, network speed and GPU use and
