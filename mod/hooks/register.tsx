@@ -512,8 +512,8 @@ async function refrescarTemp($: EngineInterface) {
 // virtuales) y activas; `red` marca que se pudo mirar, para distinguir «sin red» de «no se sabe».
 const LEER_MAQUINA = '[ "$(uname -s)" = Linux ] || exit 0; ' +
   'while read -r k v _; do case "$k" in MemTotal:|MemAvailable:|SwapTotal:|SwapFree:) echo "mem ${k%:} $v";; esac; done < /proc/meminfo; ' +
-  '[ -n "$HOME" ] && df -Pk "$HOME" 2>/dev/null | { read -r _; read -r l && echo "home $l"; }; ' +
-  'df -Pk /tmp 2>/dev/null | { read -r _; read -r l && echo "tmp $l"; }; ' +
+  '[ -n "$HOME" ] && timeout 1 df -Pk "$HOME" 2>/dev/null | { read -r _; read -r l && echo "home $l"; }; ' +
+  'timeout 1 df -Pk /tmp 2>/dev/null | { read -r _; read -r l && echo "tmp $l"; }; ' +
   'for p in /sys/class/power_supply/*; do [ "$(cat "$p/type" 2>/dev/null)" = Battery ] || continue; ' +
   '[ "$(cat "$p/scope" 2>/dev/null)" = Device ] && continue; v=$(cat "$p/capacity" 2>/dev/null) || continue; ' +
   'echo "bat $v $(cat "$p/status" 2>/dev/null)"; done; ' +

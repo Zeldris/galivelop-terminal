@@ -88,6 +88,21 @@ const valor = (l: Textos, etiqueta: string) => {
 }
 const ETIQUETAS = ['RAM', 'Swap', 'Disco ~', '/tmp', 'Batería', 'Red', 'Uso GPU', 'VRAM']
 
+test('T58: un df colgado no se lleva el resto de la lectura', async ($, on) => {
+  const guiones: string[] = []
+  on('process.run', (_: any, ev: any) => {
+    if (ev.argv[0] === 'sh') guiones.push(ev.argv[2])
+    return { value: { exitCode: 0, stdout: '', stderr: '' } } as any
+  })
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('turn.complete', () => ({ text: '' }) as any)
+  await $.turn.complete({ answer: '' } as any)
+  const guion = guiones.find(g => g.includes('/proc/meminfo')) ?? ''
+  // Cada `df` con plazo propio, menor que el del proceso entero (3 s).
+  expect(guion.match(/timeout 1 df -Pk/g)?.length).toBe(2)
+  expect(guion.match(/df -Pk/g)?.length).toBe(2)
+})
+
 test('T58: cada dato leído sale en su fila', async ($, on) => {
   const m = montar($, on)
   await m.ver(TODO)
