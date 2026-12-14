@@ -231,6 +231,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T59 | Modelos locales con su RAM y VRAM (`/api/ps`), desde cuándo están cargados y cuándo se descargan (G1); si cuentan como Agentes (G2); modelos y segundo plano en la Línea de estado (G3) | hecho (2026-12-14) |
 | T80 | Leves de T20 en `scripts/check_reviewed_pr.py`: rojo falso si un PR solo de documentación fusionó `main`; test de `origin/<protectedBranch>` ausente y comparar el evento con `== "pull_request"`. Va en la rama del siguiente cambio de producto | hecho (2026-12-14) |
 
+## `1.3.1` — Barrido de la Máquina y los Modelos locales
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T81 | Barrido de los leves que T58 y T59 dejaron en `mod/hooks/register.tsx` y sus tests: Descarga entre 59 min y 1 h; el test «sin modelos no hay fila»; la Máquina de 0 filas en la General y a pantalla completa; prueba de humo de `LEER_MAQUINA` y sus 19 `execve` | pendiente |
+
 ## `1.4` — Procesos en segundo plano
 
 | Id | Tarea | Estado |

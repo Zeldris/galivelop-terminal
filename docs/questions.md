@@ -2003,21 +2003,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-223
 - Refs: T59
-- Status: open
+- Status: answered
 - Asked: 2026-12-14
 - Question: La Memoria de un modelo sale como VRAM 4.8 GiB (punto, como el resto de la Vista Máquina) y la ficha pone 4,8: ¿punto o coma?
 - Recommendation: Dejar el punto y corregir el ejemplo de la ficha
+- Answer: ok
+- Answered: 2026-12-14
 
 ## Q-224
 - Refs: T59
-- Status: open
+- Status: answered
 - Asked: 2026-12-14
 - Question: La fila «IA local» dice «1 cargado» y «2 trabajan» (con plural); la ficha escribe n cargados y m trabaja: ¿vale el plural?
 - Recommendation: Dejar el plural
+- Answer: ok
+- Answered: 2026-12-14
 
 ## Q-225
 - Refs: T59
-- Status: open
+- Status: answered
 - Asked: 2026-12-14
 - Question: Con algún modelo trabajando, toda la fila «IA local» va en celeste con ●, no solo «· m trabaja»: ¿vale?
 - Recommendation: Dejar la fila entera en celeste
+- Answer: ok
+- Answered: 2026-12-14
