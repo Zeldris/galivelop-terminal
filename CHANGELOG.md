@@ -4,7 +4,9 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 
 ## 1.3.0 — The machine
 
-- In progress (T58, T80).
+- In progress (T58).
+- The `Findings:` check on pull requests to `version/*` no longer fails a docs-only pull request over code that the
+  base branch and `main` both changed, and it only acts on the `pull_request` event (T80).
 
 ## 1.2.5 — Plugin sweep
 

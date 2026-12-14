@@ -8,7 +8,12 @@ Casos límite:
 - un `Findings:` de la rama base o traído de la rama protegida con un merge no cuenta, ni su código se exige;
 - la resolución de un conflicto de merge es código propio;
 - código movido a contenido sigue contando;
-- sin la rama base en el clon falla diciendo qué traer.
+- sin la rama base o sin la protegida en el clon falla diciendo qué traer;
+- con el commit de merge de GitHub en HEAD (primer padre en la base) se miran los commits de HEAD^2: un archivo que
+  cambiaron la base y lo fusionado de `main` no es del PR, aunque la base haya avanzado después; el código del PR, sus
+  merges resueltos y su `Findings:` siguen contando;
+- un merge de la base hecho en la propia rama (primer padre fuera de la base) sigue contando su resolución;
+- solo el evento `pull_request` exige: `pull_request_target` o `pull_request_review` no.
 """
 
 import os
@@ -150,6 +155,72 @@ class Test(unittest.TestCase):
 
     def test_missing_base_branch_fails_with_the_command(self):
         self.assert_fails("git fetch origin version/9.9.0", base="version/9.9.0")
+
+    def test_missing_protected_branch_fails_with_the_command(self):
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        self.assert_fails("falta origin/main", "git fetch origin main")
+
+    def test_other_pull_request_events_require_nothing(self):
+        self.commit("codigo", {"app.py": "nuevo\n"})
+        for event in ("pull_request_target", "pull_request_review"):
+            self.assert_passes("no es un PR a version/*", event=event)
+
+    def diverge(self):
+        """La base y `main` cambian cada una un extremo de app.py; la rama sale de antes de ambos."""
+        lines = [f"{n}\n" for n in range(20)]
+        self.git("checkout", "-q", "main")
+        self.commit("largo", {"app.py": "".join(lines)})
+        self.publish("main")
+        self.git("checkout", "-q", "-B", BASE)
+        self.commit("de la base", {"app.py": "".join([*lines[:-1], "base\n"])})
+        self.publish(BASE)
+        self.git("checkout", "-q", "-B", "agent/T1-x", "main")
+        self.merge_main("de main", {"app.py": "".join(["main\n", *lines[1:]])})
+
+    def github_merge(self):
+        """Deja en HEAD el merge que GitHub Actions saca en un pull request: la base y, de segundo padre, la rama."""
+        self.git("checkout", "-q", "--detach", BASE)
+        self.git("merge", "-q", "--no-ff", "-m", "Merge de GitHub", "agent/T1-x")
+
+    def test_github_merge_of_docs_pr_does_not_own_code_of_base_and_main(self):
+        self.diverge()
+        self.commit("docs", {"docs/a.md": "a\n"})
+        self.git("merge", "-q", "--no-ff", "-m", "merge main", "main")
+        self.github_merge()
+        self.assert_passes("no cambia código")
+        merge = self.git("rev-parse", "HEAD").stdout.strip()
+        self.git("checkout", "-q", BASE)
+        self.commit("la base avanza", {"docs/b.md": "b\n"})
+        self.publish(BASE)
+        self.git("checkout", "-q", merge)
+        self.assert_passes("no cambia código")
+
+    def test_github_merge_still_requires_findings_for_the_pr_code(self):
+        self.commit("codigo", {"app.py": "nuevo\n"})
+        self.github_merge()
+        self.assert_fails("app.py", "Findings:")
+        self.git("checkout", "-q", "agent/T1-x")
+        self.commit("revision\n\nFindings: 0")
+        self.github_merge()
+        self.assert_passes("lleva `Findings:`")
+
+    def test_github_merge_keeps_the_conflict_resolved_in_the_pr(self):
+        self.merge_main("de main", {"app.py": "main\n"})
+        self.commit("la rama", {"app.py": "rama\n"})
+        self.git("merge", "main", check=False)
+        self.commit("merge resuelto", {"app.py": "mezcla\n"})
+        self.github_merge()
+        self.assert_fails("app.py")
+
+    def test_merge_of_the_base_in_the_branch_keeps_its_resolution(self):
+        self.git("checkout", "-q", BASE)
+        self.commit("de la base", {"app.py": "de la base\n"})
+        self.publish(BASE)
+        self.git("checkout", "-q", "agent/T1-x")
+        self.commit("la rama", {"app.py": "rama\n"})
+        self.git("merge", BASE, check=False)
+        self.commit("merge resuelto", {"app.py": "mezcla\n"})
+        self.assert_fails("app.py")
 
 
 if __name__ == "__main__":

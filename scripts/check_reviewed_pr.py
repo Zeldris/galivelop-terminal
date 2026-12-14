@@ -3,7 +3,8 @@
 
 Solo actúa en un pull request de GitHub Actions (GITHUB_EVENT_NAME y GITHUB_BASE_REF); fuera no exige nada.
 Los commits del PR son los de HEAD que no están en la rama base ni en la protegida: lo traído con un merge de `main`
-ya pasó su revisión y no cuenta, ni como código ni como `Findings:`. Qué es código lo decide
+ya pasó su revisión y no cuenta, ni como código ni como `Findings:`. GitHub deja en HEAD su propio merge de la rama
+en la base: los commits del PR se miran entonces desde HEAD^2. Qué es código lo decide
 `.claude/gw/scripts/is-code.sh` con la lista `content` de `.claude/gw.json`.
 """
 
@@ -32,9 +33,22 @@ def output(command, hint):
     return r.stdout
 
 
+def pr_head(root, base_ref):
+    """HEAD^2 si HEAD es el merge que GitHub hace del PR (el primer padre está en la base); si no, HEAD.
+
+    Ese merge daría por propio un archivo que cambiaron la base y lo que el PR trajo de la rama protegida.
+    """
+    git = ["git", "-C", root]
+    if run([*git, "rev-parse", "--verify", "--quiet", "HEAD^2"]).returncode != 0:
+        return "HEAD"
+    if run([*git, "merge-base", "--is-ancestor", "HEAD^1", base_ref]).returncode != 0:
+        return "HEAD"
+    return "HEAD^2"
+
+
 def check(root):
     base = os.environ.get("GITHUB_BASE_REF", "")
-    if not os.environ.get("GITHUB_EVENT_NAME", "").startswith("pull_request") or not base.startswith("version/"):
+    if os.environ.get("GITHUB_EVENT_NAME") != "pull_request" or not base.startswith("version/"):
         return "no es un PR a version/*; nada que exigir"
     scripts = os.path.join(root, ".claude", "gw", "scripts")
     config = os.path.join(scripts, "config.py")
@@ -46,7 +60,7 @@ def check(root):
         output(["git", "-C", root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
                f"falta origin/{branch} en el clon; tráela: git fetch origin {branch}")
         excluded.append(f"^{ref}")
-    log = ["git", "-C", root, "-c", "core.quotePath=false", "log", "HEAD", *excluded]
+    log = ["git", "-C", root, "-c", "core.quotePath=false", "log", pr_head(root, f"refs/remotes/origin/{base}"), *excluded]
     hint = "no se pueden leer los commits del PR; con un clon parcial: git fetch --unshallow origin"
     # De un merge solo salen los archivos que difieren de todos sus padres: los conflictos resueltos.
     changed = output([*log, "--format=", "--name-only", "--no-renames", "--diff-merges=dense-combined"], hint)
