@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { cerrarHuerfanas, filasIA, hostOllama, modelosDe, palabrasDe, usoIA } from './register'
+import { anchoTexto, cerrarHuerfanas, filasIA, hostOllama, modelosDe, palabrasDe, usoIA } from './register'
 
 // T23 parte 1: los Modelos de IA locales (Ollama, llama.cpp, LM Studio) en la Tabla de trabajo en segundo plano.
 
@@ -169,10 +169,11 @@ test('hostOllama: host:port, con esquema, solo host, 0.0.0.0 y vacío', () => {
 })
 
 test('modelosDe entiende cada servidor y descarta lo raro', () => {
-  expect(modelosDe('ollama', '{"models":[{"name":"a"},{"name":3},{}]}')).toEqual(['a'])
-  expect(modelosDe('llama.cpp', '{"data":[{"id":"m"},{"id":"n"}]}')).toEqual(['m'])
-  expect(modelosDe('llama.cpp', '{"data":[]}')).toEqual([])
-  expect(modelosDe('lm studio', '{"data":[{"id":"x","state":"loaded"},{"id":"y"}]}')).toEqual(['x'])
+  const nombres = (s: any, j: string) => modelosDe(s, j)?.map(m => m.modelo)
+  expect(nombres('ollama', '{"models":[{"name":"a"},{"name":3},{}]}')).toEqual(['a'])
+  expect(nombres('llama.cpp', '{"data":[{"id":"m"},{"id":"n"}]}')).toEqual(['m'])
+  expect(nombres('llama.cpp', '{"data":[]}')).toEqual([])
+  expect(nombres('lm studio', '{"data":[{"id":"x","state":"loaded"},{"id":"y"}]}')).toEqual(['x'])
   expect(modelosDe('ollama', 'no json')).toBeNull()
   expect(modelosDe('lm studio', '[]')).toBeNull()
 })
@@ -568,3 +569,148 @@ test('T33: --help, --version y las opciones de sudo que no ejecutan la orden no 
     'timeout --help', 'timeout --version', 'nice --help', 'nice --version'])
     expect([c, usoIA(`${c} ollama run m`)]).toEqual([c, null])
 })
+
+// ── T59: memoria, carga y descarga ──────────────────────────────────────────────────────
+
+const GIB = 1024 ** 3
+const hhmm = (ms: number) => { const f = new Date(ms); return String(f.getHours()).padStart(2, '0') + ':' + String(f.getMinutes()).padStart(2, '0') }
+const ps = (...models: object[]) => ({ stdout: JSON.stringify({ models }) })
+const en = (ms: number) => new Date(T0 + ms).toISOString()
+
+test('T59 modelosDe: memoria y descarga de Ollama, con y sin cada campo y con valores rotos', () => {
+  const uno = (m: object, s: any = 'ollama') => modelosDe(s, JSON.stringify(s === 'ollama' ? { models: [m] } : { data: [m] }))![0]
+  // Ollama manda nanosegundos y huso en `expires_at`.
+  expect(uno({ name: 'a', size: 100, size_vram: 40, expires_at: '2026-12-14T15:04:05.123456789+01:00' }))
+    .toEqual({ modelo: 'a', size: 100, sizeVram: 40, expira: Date.parse('2026-12-14T14:04:05.123Z') })
+  expect(uno({ name: 'a' })).toEqual({ modelo: 'a', size: null, sizeVram: null, expira: null })
+  expect(uno({ name: 'a', size: 100 })).toMatchObject({ size: 100, sizeVram: null })
+  expect(uno({ name: 'a', size_vram: 0 })).toMatchObject({ size: null, sizeVram: 0 })
+  expect(uno({ name: 'a', size: '100', size_vram: -1, expires_at: 'mañana' })).toEqual({ modelo: 'a', size: null, sizeVram: null, expira: null })
+  expect(uno({ name: 'a', expires_at: 5 })).toMatchObject({ expira: null })
+  expect(uno({ name: 'a', expires_at: '2026-99-99T99:99:00Z' })).toMatchObject({ expira: null })
+  const otro = { id: 'b', state: 'loaded', size: 100, size_vram: 40, expires_at: '2026-12-14T15:04:05Z' }
+  for (const s of ['llama.cpp', 'lm studio']) expect(uno(otro, s)).toEqual({ modelo: 'b', size: null, sizeVram: null, expira: null })
+})
+
+// Los textos de la tabla en la Vista que se diga, con los modelos de un Ollama.
+async function tabla($: any, m: any, vista = 'maquina', cols = 160) {
+  await $.command.run({ command: 'gvterm', args: vista } as any)
+  const v = await $.ui.mount(pane(cols))
+  const l = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
+  await v.unmount()
+  return l
+}
+
+test('T59 Memoria: VRAM y RAM, solo VRAM, solo RAM y sin datos', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': ps(
+    { name: 'mixto', size: 6 * GIB, size_vram: 4.8 * GIB }, { name: 'gpu', size: 2 * GIB, size_vram: 2 * GIB },
+    { name: 'cpu', size: 3 * GIB, size_vram: 0 }, { name: 'nada' }, { name: 'sinvram', size: 7 * GIB }) })
+  await m.turno()
+  const l = await tabla($, m)
+  expect(l).toContain('Memoria')
+  expect(l.filter(x => /^(VRAM|RAM) \d/.test(x)).sort())
+    .toEqual(['RAM 3.0 GiB', 'VRAM 2.0 GiB', 'VRAM 4.8 GiB · RAM 1.2 GiB'])
+})
+
+test('T59 Descarga: en 4 min, hh:mm, con el día, nunca y vacía', async ($, on) => {
+  const dia = 86_400_000
+  const m = montar($, on, { ':11434/api/ps': ps(
+    { name: 'pronto', expires_at: en(4 * 60_000) }, { name: 'luego', expires_at: en(2 * 3_600_000) },
+    { name: 'otrodia', expires_at: en(3 * dia) }, { name: 'siempre', expires_at: en(290 * 365 * dia) },
+    { name: 'pasado', expires_at: en(-60_000) }, { name: 'nose' }) })
+  await m.turno()
+  const l = await tabla($, m)
+  expect(l).toContain('Descarga')
+  const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+  expect(l).toContain('en 4 min')
+  expect(l).toContain(hhmm(T0 + 2 * 3_600_000))
+  expect(l).toContain(DIAS[new Date(T0 + 3 * dia).getDay()] + ' ' + hhmm(T0 + 3 * dia))
+  expect(l).toContain('nunca')
+  expect(l.filter(x => /^en \d+ min$|\d\d:\d\d$|^nunca$/.test(x)).length).toBe(4)
+})
+
+test('T59 en inglés: Memory, Loaded, Unloads, in 4 min y never', async ($, on) => {
+  on('store.set', () => ({ value: undefined }) as any)
+  const m = montar($, on, { ':11434/api/ps': ps({ name: 'a', expires_at: en(4 * 60_000) }, { name: 'b', expires_at: en(400 * 86_400_000) }) })
+  await m.turno()
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  const l = await tabla($, m)
+  for (const x of ['Memory', 'Loaded', 'Unloads', 'in 4 min', 'never']) expect(l).toContain(x)
+})
+
+test('T59 Cargado: vacío en el primer sondeo, la hora al aparecer, conservado con un fallo suelto y nuevo al volver', async ($, on) => {
+  const srv: Record<string, Resp> = { ':11434/api/ps': ps({ name: 'viejo' }) }
+  const m = montar($, on, srv)
+  const pasa = async (ms: number) => { await m.reloj.advance(ms); await m.turno(); await m.reloj.advance(1); await m.turno() }
+  const horas = async () => (await tabla($, m)).filter(x => /^\d\d:\d\d$/.test(x))
+  await m.turno()
+  expect(await tabla($, m)).toContain('Cargado')
+  expect(await horas()).toEqual([])
+  const dos = ps({ name: 'viejo' }, { name: 'nuevo' })
+  srv[':11434/api/ps'] = dos
+  await pasa(120_000)
+  const primera = await horas()
+  expect(primera.length).toBe(1) // solo «nuevo»
+  srv[':11434/api/ps'] = { exitCode: 28 }
+  await pasa(120_000)
+  srv[':11434/api/ps'] = dos
+  await pasa(120_000)
+  expect(await horas()).toEqual(primera)
+  srv[':11434/api/ps'] = ps({ name: 'viejo' })
+  await pasa(120_000)
+  srv[':11434/api/ps'] = dos
+  await pasa(120_000)
+  const segunda = await horas()
+  expect(segunda.length).toBe(1)
+  expect(segunda).not.toEqual(primera)
+})
+
+test('T59 el tiempo desde la acción va en la descripción en la Vista Máquina; la General no cambia', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': ps({ name: 'llama3:8b', size: 2 * GIB, size_vram: 2 * GIB, expires_at: en(30 * 60_000) }) })
+  await m.turno()
+  await llamar($, 'ollama run llama3:8b "di hola"')
+  await m.reloj.advance(125_000)
+  await m.turno()
+  const maquina = await tabla($, m)
+  expect(maquina).toContain('di hola · 2 min')
+  expect(maquina).not.toContain('2m05')
+  const general = await tabla($, m, 'general')
+  expect(general).toContain('di hola')
+  expect(general).toContain('2m05')
+  for (const x of ['Tokens', 'Tiempo', 'Coste']) expect(general).toContain(x)
+  for (const x of ['Memoria', 'Cargado', 'Descarga', 'VRAM 2.0 GiB']) expect(general).not.toContain(x)
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+})
+
+test('T59 con un prompt largo a 80 columnas, la descripción se corta y el tiempo queda a la vista', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': ps({ name: 'llama3:8b', size: 6 * GIB, size_vram: 4.8 * GIB }) })
+  await m.turno()
+  const largo = 'resume este informe largo y saca las tres ideas principales que tenga, por favor'
+  await llamar($, `ollama run llama3:8b "${largo}"`)
+  await m.reloj.advance(125_000)
+  await m.turno()
+  const desc = (await tabla($, m, 'maquina', 80)).find(x => x.startsWith('resu'))!
+  expect(desc).toMatch(/… · 2 min$/)
+  expect(anchoTexto(desc)).toBeLessThanOrEqual(30)
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+})
+
+// El ancho de la celda que pinta ese texto.
+async function anchoCelda($: any, texto: string, cols: number) {
+  const v = await $.ui.mount(pane(cols))
+  const cajas = (await v.findAll({ type: 'Box' })) as any[]
+  await v.unmount()
+  return cajas.find(c => c.text === texto && typeof c.props?.width === 'number')?.props.width ?? 0
+}
+
+for (const [cols, memoria] of [[60, '4.8+1.2 GiB'], [70, 'VRAM 4.8 GiB · RAM 1.2 GiB']] as const) {
+  test(`T59 a ${cols} columnas el Modelo sale entero`, async ($, on) => {
+    const m = montar($, on, { ':11434/api/ps': ps({ name: 'llama3:8b', size: 6 * GIB, size_vram: 4.8 * GIB },
+      { name: 'qwen2.5:7b', size: 2 * GIB, size_vram: 2 * GIB }) })
+    await m.turno()
+    const l = await tabla($, m, 'maquina', cols)
+    expect(l).toContain(memoria)
+    for (const n of ['llama3:8b', 'qwen2.5:7b']) expect(await anchoCelda($, n, cols)).toBeGreaterThanOrEqual(n.length)
+    await $.command.run({ command: 'gvterm', args: 'general' } as any)
+  })
+}
