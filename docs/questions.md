@@ -1940,28 +1940,57 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-216
 - Refs: T59
-- Status: open
+- Status: answered
 - Asked: 2026-12-14
 - Question: T59 (G1): ¿qué datos de cada Modelo de IA local se leen y de dónde?
 - Recommendation: Sí: de la misma petición de cada 10 s, sin procesos nuevos. Ollama: RAM y VRAM (size y size_vram) y cuándo se descarga (expires_at); llama.cpp y LM Studio no lo dan: celdas vacías. Tokens por segundo, fuera
+- Answer: ok
+- Answered: 2026-12-14
 
 ## Q-217
 - Refs: T59
-- Status: open
+- Status: answered
 - Asked: 2026-12-14
 - Question: T59 (G1): «desde cuándo está cargado» no lo da ningún servidor: a) hora en que el Mod lo vio aparecer, vacía si ya estaba; b) primera vez que lo vio, aunque ya estuviera; c) fuera
 - Recommendation: a) la hora en que el Mod lo vio aparecer (±10 s); vacía si ya estaba cargado en el primer sondeo o tras recargar el Mod
+- Answer: a
+- Answered: 2026-12-14
 
 ## Q-218
 - Refs: T59
-- Status: open
+- Status: answered
 - Asked: 2026-12-14
 - Question: T59 (G2): ¿los Modelos de IA locales cuentan como Agentes?
 - Recommendation: No cuentan: «Agentes» sigue contando solo subagentes; la columna Máquina gana una fila «IA local» con «n cargados» y, si alguno trabaja, «m trabaja»
+- Answer: ok
+- Answered: 2026-12-14
 
 ## Q-219
 - Refs: T59
-- Status: open
+- Status: answered
 - Asked: 2026-12-14
 - Question: T59 (G3): ¿qué gana la Línea de estado con los modelos locales y el segundo plano?
 - Recommendation: Sí: un trozo «IA n» en el grupo de las temperaturas (celeste con ● si alguno trabaja; alga en reposo), de los primeros en quitarse (quita 1); el segundo plano sigue en la Espera (trabajando +n, espera: 2.º plano (n)) sin trozo propio
+- Answer: ok
+- Answered: 2026-12-14
+
+## Q-220
+- Refs: T59
+- Status: open
+- Asked: 2026-12-14
+- Question: T59 (G1): ¿la tabla de modelos de la Vista Máquina usa estas columnas?
+- Recommendation: Sí: en la Vista Máquina la tabla de modelos cambia tres cabeceras: Tokens → Memoria («VRAM 4,8 GiB · RAM 1,2 GiB», solo las partes que no son 0), Tiempo → Cargado (hh:mm), Coste → Descarga («en 4 min» bajo 1 h, hh:mm si no, «nunca» con keep_alive -1); el tiempo desde la última acción pasa a la descripción («di hola · 2 min»)
+
+## Q-221
+- Refs: T59
+- Status: open
+- Asked: 2026-12-14
+- Question: T59 (G1): ¿un modelo cargado en parte en RAM (size_vram < size) lleva Estado?
+- Recommendation: No: sin Estado; la columna Memoria ya enseña la RAM y en la Deck Ollama puede ir entero en RAM (estaría siempre en ámbar); el aviso «sin turno» de grun sigue como está
+
+## Q-222
+- Refs: T59
+- Status: open
+- Asked: 2026-12-14
+- Question: T59: ¿la General y la mini se quedan como están?
+- Recommendation: Sí: la pieza «IA local: n» de la General se queda como está y la mini no cambia (Q-191)
