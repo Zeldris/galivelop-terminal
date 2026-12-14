@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.3.1` (desde `origin/main` más el cierre de `version/1.3.0`) |
-| **Fase / tarea** | T81 (1.3.1): contrato escrito en `docs/tasks/T81.md`, sin repartir. Pendiente de la persona: decidir el tag y la release v1.3.0. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | T81 (1.3.1): puntos 1-4 y 6 de `docs/tasks/T81.md` hechos; falta el 5 (prueba de humo de `LEER_MAQUINA`), sin sitio posible en `mod/hooks` (los tests del mod no lanzan procesos): se propone `scripts/test_leer_maquina.py`, por decidir. Pendiente de la persona: decidir el tag y la release v1.3.0. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.3.0 en `main` (PR #54, `eb423f3`, CI en verde y confirmación de la persona) |
-| **Siguiente paso** | Tras `/clear`, repartir T81 (`docs/tasks/T81.md`) a un `gw-worker` sonnet medium, revisar y cerrar. Pendiente de la persona: ver en la Deck G1-G3 (T59: tabla de modelos, fila «IA local» e `IA n`). Pendiente de la persona: ver G8 en la Deck (T58: Vista Máquina, fila de la General y mini). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
-| **Check** | 1.3.0: CI en verde en el PR #54, Windows incluido |
+| **Siguiente paso** | Decidir dónde va la prueba de humo de T81 (punto 5), añadirla, quitar su entrada de `pending.md`, `roadmap.py done T81` y revisar. Pendiente de la persona: ver en la Deck G1-G3 (T59: tabla de modelos, fila «IA local» e `IA n`). Pendiente de la persona: ver G8 en la Deck (T58: Vista Máquina, fila de la General y mini). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Check** | T81 puntos 1-4: `check.sh` en verde. 1.3.0: CI en verde en el PR #54, Windows incluido |
 
 ## Para la próxima publicación
 

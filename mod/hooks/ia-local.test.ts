@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { anchoTexto, cerrarHuerfanas, filasIA, hostOllama, modelosDe, palabrasDe, usoIA } from './register'
+import { anchoTexto, cerrarHuerfanas, cortar, descargaIA, filasIA, hostOllama, modelosDe, palabrasDe, usoIA } from './register'
 
 // T23 parte 1: los Modelos de IA locales (Ollama, llama.cpp, LM Studio) en la Tabla de trabajo en segundo plano.
 
@@ -10,7 +10,8 @@ const pane = (cols = 160) => ({ plugin: 'gvterm', component: 'Pane', requestId: 
 type Resp = { exitCode?: number; stdout?: string } | 'throw'
 
 // `servidores` dice qué contesta curl a cada URL (por trozo de la URL); lo que no está, no contesta (exit 7).
-function montar($: any, on: any, servidores: Record<string, Resp>, env: Record<string, string> = {}, lento: Promise<void> | null = null) {
+// `maquina`: lo que contesta la lectura de la Máquina (por omisión, nada).
+function montar($: any, on: any, servidores: Record<string, Resp>, env: Record<string, string> = {}, lento: Promise<void> | null = null, maquina = '') {
   const reloj = mock.clock(on, { now: T0 })
   const urls: string[] = []
   const asked: number[] = []
@@ -28,7 +29,7 @@ function montar($: any, on: any, servidores: Record<string, Resp>, env: Record<s
     const c = JSON.stringify(e)
     // La Línea de estado solo se pinta con Proyecto.
     if (c.includes('"--show-toplevel"')) return { value: { exitCode: 0, stdout: '/repo/demo\n', stderr: '' } } as any
-    if (!c.includes('"curl"')) return { value: { exitCode: 0, stdout: '', stderr: '' } } as any
+    if (!c.includes('"curl"')) return { value: { exitCode: 0, stdout: c.includes('/proc/meminfo') ? maquina : '', stderr: '' } } as any
     const url = /"(https?:[^"]+)"/.exec(c)?.[1] ?? ''
     urls.push(url)
     const clave = Object.keys(servidores).find(k => url.includes(k))
@@ -736,14 +737,32 @@ const filaMaq = async ($: any, etiqueta: string, cols = 160) => {
 }
 
 test('T59 sin modelos no hay fila «IA local» ni trozo «IA n»', async ($, on) => {
-  const m = montar($, on, {})
+  const m = montar($, on, {}, {}, null, 'mem MemTotal 16000000\nmem MemAvailable 12000000\nmem SwapTotal 8000000\nmem SwapFree 6000000\n')
   await m.turno()
-  await $.command.run({ command: 'gvterm', args: 'sesion' } as any)
-  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+  await $.command.run({ command: 'gvterm', args: 'maquina' } as any)
+  expect((await filaMaq($, 'Agentes'))?.texto).toBe('ninguno')
+  expect(await filaMaq($, 'RAM')).toBeTruthy()
   expect(await filaMaq($, 'IA local')).toBeUndefined()
+  // botones y la columna (título, CPU, GPU, RAM, Swap, Agentes), sin IA local ni tabla.
+  expect(m.asked.at(-1)).toBe(1 + 6)
   expect((await textosDe($, lineaEstado())).some(x => x.texto.startsWith('◆ demo'))).toBe(true)
   expect(await trozoIA($)).toBeUndefined()
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
 })
+
+// La fila «IA local» como la pinta la terminal: el texto cortado (`truncate-end`) a lo que la columna deja tras su
+// relleno y la etiqueta.
+async function pintadoIA($: any, cols: number) {
+  const v = await $.ui.mount(pane(cols))
+  const cajas = (await v.findAll({ type: 'Box' })) as any[]
+  const textos = (await v.findAll({ type: 'Text' })) as any[]
+  await v.unmount()
+  const columna = cajas.find(c => c.props?.paddingRight === 1 && String(c.text).startsWith('MÁQUINA'))!
+  const etiqueta = cajas.find(c => typeof c.props?.width === 'number' && c.text === 'IA local')!
+  const valor = textos[textos.findIndex(x => x.text === 'IA local') + 1]!
+  expect(valor.props.wrap).toBe('truncate-end')
+  return cortar(String(valor.text), columna.props.width - columna.props.paddingRight - etiqueta.props.width)
+}
 
 test('T59 fila «IA local»: en reposo en alga, con uno trabajando en celeste; «Agentes» no los cuenta', async ($, on) => {
   const m = montar($, on, { ':11434/api/ps': OLLAMA })
@@ -758,8 +777,7 @@ test('T59 fila «IA local»: en reposo en alga, con uno trabajando en celeste; �
   const p = llamar($, 'ollama run llama3:8b "largo"')
   await m.reloj.advance(0)
   expect(await filaMaq($, 'IA local')).toEqual({ texto: '● 2 cargados · 1 trabaja', color: '#1aa6df' })
-  const estrecha = (await filaMaq($, 'IA local', 60))!.texto
-  expect(9 + anchoTexto(estrecha)).toBeLessThanOrEqual(58)
+  expect(await pintadoIA($, 60)).toBe('● 2 cargados · 1 trabaja')
   expect((await filaMaq($, 'Agentes'))?.texto).toBe('ninguno')
   soltar(); await p
   await m.reloj.advance(0)
@@ -792,7 +810,26 @@ test('T59 en inglés: «Local AI», «n loaded» y «AI n»', async ($, on) => {
   await $.command.run({ command: 'gvterm', args: 'machine' } as any)
   expect((await filaMaq($, 'Local AI'))?.texto).toBe('2 loaded')
   expect((await trozoIA($))?.texto).toBe('AI 2')
-  await llamar($, 'ollama run llama3:8b "x" &')
+  let soltar!: () => void
+  m.herr.espera = new Promise<void>(r => { soltar = r })
+  const p = llamar($, 'ollama run llama3:8b "x"')
+  await m.reloj.advance(0)
+  expect((await filaMaq($, 'Local AI'))?.texto).toBe('● 2 loaded · 1 working')
+  soltar(); await p
   await $.command.run({ command: 'gvterm-lang', args: 'es' } as any)
   await $.command.run({ command: 'gvterm', args: 'general' } as any)
+})
+
+test('T81 Descarga: «en n min» con menos de 1 h (tope 59), el día desde más de 24 h y «nunca» a más de un año', () => {
+  const ahora = 1_000_000
+  const en = (ms: number) => descargaIA(ahora + ms, ahora)
+  const H = 3_600_000, D = 24 * H
+  expect(en(1)).toBe('en 1 min')
+  expect(en(H - 59_000)).toBe('en 59 min') // 59 min 01 s
+  expect(en(H - 1)).toBe('en 59 min')
+  expect(en(H)).toMatch(/^\d\d:\d\d$/)
+  expect(en(D)).toMatch(/^\d\d:\d\d$/)
+  expect(en(D + 1)).toMatch(/^\S+ \d\d:\d\d$/)
+  expect(en(365 * D)).toMatch(/^\S+ \d\d:\d\d$/)
+  expect(en(365 * D + 1)).toBe('nunca')
 })
