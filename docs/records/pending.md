@@ -135,6 +135,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T78 (revisión, leve): `ejecutor.rs` no tiene test del error de la entrada estándar ni del pánico del hilo escritor, y el test de la carpeta `--x` se salta como root (pasa sin el arreglo). Windows: `ERROR_NO_DATA` como `BrokenPipe`, sin probar en una máquina Windows.
 - T79 (revisión de la 1.2.5, leve): `quien` de `mirar_a_tiempo` es una cadena libre; dos lecturas con el mismo literal compartirían clave. Falta un test de `nombra` con `\r\n`.
 - T80 (leve): con `--diff-merges=remerge`, `pr_head` (mirar desde `HEAD^2`) sobra en `scripts/check_reviewed_pr.py`; quitarlo cierra un límite fuera del CI (un merge propio con primer padre en la base se salta).
-- T58 (revisión, leve): ningún test ejecuta `LEER_MAQUINA` contra la máquina real (`mod/hooks/register.tsx`); falta la prueba de humo. Los filtros del shell (batería `scope=Device`, interfaces virtuales o caídas, fuera de Linux) no los cubren los dobles.
+- T58 (revisión, leve): los filtros del shell de `LEER_MAQUINA` para interfaces virtuales o caídas y para fuera de Linux no los cubre ningún test (`scripts/test_leer_maquina.py` cubre `/sys/class/power_supply` y `drm`).
 - T58: en un contenedor con solo interfaces virtuales la Máquina dice «◌ sin red» con la red funcionando (cumple la ficha, «sin virtuales»). Con varias baterías de equipo se enseña la de menos carga.
 - T58 (visto una vez, 2026-12-14): un test de `claude plugin test mod` falló en la primera pasada del trozo A, sin identificar, y no volvió.
