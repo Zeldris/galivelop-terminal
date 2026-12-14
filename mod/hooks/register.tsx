@@ -37,6 +37,8 @@ const TXT = {
     contexto: 'Contexto', tokens: 'Tokens', coste: 'Coste', cache: 'Caché', fria: '◌ fría',
     modeloT: 'Modelo · esfuerzo', tiempo: 'Tiempo', sinDatos: 'tras la 1.ª respuesta',
     memoria: 'Memoria', cargado: 'Cargado', descarga: 'Descarga', nunca: 'nunca',
+    mIA: 'IA local', nCargados: (n: number) => `${n} ${n === 1 ? 'cargado' : 'cargados'}`,
+    nTrabajan: (m: number) => `${m} ${m === 1 ? 'trabaja' : 'trabajan'}`, lineaIA: (n: number) => `IA ${n}`,
     agentes: 'Agentes', enMarcha: (n: number) => `● ${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
@@ -108,6 +110,8 @@ const TXT = {
     contexto: 'Context', tokens: 'Tokens', coste: 'Cost', cache: 'Cache', fria: '◌ cold',
     modeloT: 'Model · effort', tiempo: 'Time', sinDatos: 'after the 1st reply',
     memoria: 'Memory', cargado: 'Loaded', descarga: 'Unloads', nunca: 'never',
+    mIA: 'Local AI', nCargados: (n: number) => `${n} loaded`,
+    nTrabajan: (m: number) => `${m} working`, lineaIA: (n: number) => `AI ${n}`,
     agentes: 'Agents', enMarcha: (n: number) => `● ${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
@@ -1535,6 +1539,13 @@ function descargaIA(expira: number | null | undefined, ahora: number): string {
   return min < 60 ? t().dentroDe(`${min} min`) : horaConDia(expira, ahora)
 }
 
+// La acción de la sesión sobre un modelo y si sigue: en segundo plano, mientras su fila del registro esté en marcha.
+const accionDe = (m: ModeloIA, acciones: AccionIA[] | undefined) => {
+  const clave = claveIA(m.servidor, m.modelo)
+  return acciones?.find(x => claveIA(x.servidor, x.modelo) === clave)
+}
+const accionTrabaja = (a: AccionIA) => a.tarea ? foto.trabajos.some(x => x.id === a.tarea && x.estado === 'running') : a.fin === null
+
 // Las filas de la tabla de los modelos: por servidor y modelo, en reposo y con lo demás vacío; con una acción de la
 // sesión sobre el modelo, su descripción («↳ » si fue de un subagente), el tiempo desde ella y, mientras dure, «trabajando».
 export function filasIA(
@@ -1558,8 +1569,7 @@ export function filasIA(
   const orden = (a: ModeloIA, b: ModeloIA) =>
     ORDEN_IA.indexOf(a.servidor) - ORDEN_IA.indexOf(b.servidor) || (a.modelo < b.modelo ? -1 : a.modelo > b.modelo ? 1 : 0)
   return [...modelos].sort(orden).map((m): Fila => {
-    const clave = claveIA(m.servidor, m.modelo)
-    const a = ctx.acciones?.find(x => claveIA(x.servidor, x.modelo) === clave)
+    const a = accionDe(m, ctx.acciones)
     const c = ctx.columnas?.(m)
     const fila: Fila = {
       id: 'ia' + m.servidor + '/' + m.modelo, desc: '', tipo: ctx.tipo(m.servidor), modelo: m.modelo, tokens: c?.memoria ?? '',
@@ -1579,6 +1589,12 @@ export function filasIA(
     return fila
   })
 }
+
+// T59: cuántos modelos cargados trabajan ahora, con el mismo criterio que su fila de la tabla.
+const modelosTrabajando = () => foto.ia.filter(m => {
+  const a = accionDe(m, foto.acciones)
+  return a !== undefined && accionTrabaja(a)
+}).length
 
 const vivaAg = (id: string) => foto.agentes.some(a => a.id === id && ACTIVOS.includes(estadoAgente(a)))
 const vivaTr = (id: string) => foto.trabajos.some(x => x.id === id && (x.estado === 'running' || x.estado === 'scheduled') && !x.oculto)
@@ -1612,7 +1628,7 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
     columnas: propia ? m => ({
       memoria: memoriaIA(m), corta: memoriaCorta(m), cargado: m.cargado == null ? '' : hora(m.cargado), descarga: descargaIA(m.expira, foto.ahora),
     }) : undefined,
-    trabaja: a => a.tarea ? foto.trabajos.some(x => x.id === a.tarea && x.estado === 'running') : a.fin === null,
+    trabaja: accionTrabaja,
     sinGpu: foto.grun.sinGpu, aviso: t().sinTurno,
   })
   const grun = foto.grun.filas.map((g, i): Fila => ({
@@ -2186,7 +2202,8 @@ const altoSesion = () => 6
 const hayFaltan = () => faltanParaCompactar(foto.usage?.context.tokens, foto.tope) !== null
 const altoUso = () => 5 + (hayFaltan() ? 1 : 0)
 const altoLimites = () => 1 + Math.max(1, cifras().limites.reduce((n, l) => n + 1 + (l.ritmo ? 1 : 0), 0))
-const altoMaquina = () => 4 + filasMaquina().length // título, CPU, GPU, los datos leídos y Agentes
+// título, CPU, GPU, los datos leídos, Agentes y, con modelos, IA local
+const altoMaquina = () => 4 + filasMaquina().length + (foto.ia.length > 0 ? 1 : 0)
 function altoColumnas(altos: number[], porLinea: number): number {
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
@@ -2610,6 +2627,10 @@ export const register: Register = on => {
     const temp: TrozoLinea[] = []
     if (foto.temp.cpu !== null) temp.push({ texto: `CPU ${Math.round(foto.temp.cpu)}°`, color: colorTemp(foto.temp.cpu), quita: 1 })
     if (foto.temp.gpu !== null) temp.push({ texto: `GPU ${Math.round(foto.temp.gpu)}°`, color: colorTemp(foto.temp.gpu), pega: ' ', quita: 1 })
+    if (foto.ia.length > 0) {
+      const trabaja = modelosTrabajando() > 0
+      temp.push({ texto: (trabaja ? '● ' : '') + t().lineaIA(foto.ia.length), color: trabaja ? C.celeste : C.alga, pega: ' ', quita: 1 })
+    }
     if (foto.sinSubir) temp.push({ texto: t().sinSubir(foto.sinSubir), color: C.ambar, pega: '  ', quita: 2 })
     temp.push({ texto: '/gvterm', color: C.alga, pega: '   ', quita: 1 })
     const grupos: TrozoLinea[][] = [
@@ -2730,6 +2751,7 @@ export const register: Register = on => {
       )), ...(l.ritmo ? [fila('', <Text color={C.alga} wrap="truncate-end">{l.ritmo}</Text>, l.nombre + 'r')] : [])]))
 
     const n = activos().length
+    const m = modelosTrabajando()
     const maquina = columna(T.maquina, [
       fila('CPU', foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>{Math.round(foto.temp.cpu)} °C</Text> : nada),
       fila('GPU', foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}>{Math.round(foto.temp.gpu)} °C</Text> : nada),
@@ -2737,6 +2759,10 @@ export const register: Register = on => {
       fila(T.agentes, n > 0
         ? <Text color={C.celeste}>{T.enMarcha(n)}</Text>
         : <Text color={C.alga}>{T.ninguno}</Text>),
+      // T59: los modelos no son Agentes: van en su fila, solo si hay alguno cargado.
+      ...(foto.ia.length > 0 ? [fila(T.mIA, <Text color={m > 0 ? C.celeste : C.alga} wrap="truncate-end">
+        {(m > 0 ? '● ' : '') + T.nCargados(foto.ia.length) + (m > 0 ? ' · ' + T.nTrabajan(m) : '')}
+      </Text>)] : []),
     ], ancho - 2) // va sola en su línea: a todo el ancho, para que sus datos no se corten
 
     // T57: la fila de botones de Vista, siempre los cinco. Cada uno lleva el peor Estado de su Vista (✗ o ◌); el de la Vista

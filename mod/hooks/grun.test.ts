@@ -265,7 +265,7 @@ test('T57: las filas de grun son de Ecosistema, los modelos de IA local de Máqu
   // La altura la pide cada Vista: botones + su contenido.
   const filas = async (v: string) => { await ver(v); return m.asked.at(-1) }
   expect(await filas('ecosistema')).toBe(1 + 2 + 3)
-  expect(await filas('maquina')).toBe(1 + 4 + 2 + 1)
+  expect(await filas('maquina')).toBe(1 + 5 + 2 + 1)
   expect(await filas('sesion')).toBe(1 + 6)
   expect(await filas('general')).toBe(1 + 6 + 1 + 1)
   // Una espera de grun es Atención de Ecosistema y, por eso, de General.
