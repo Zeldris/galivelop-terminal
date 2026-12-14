@@ -21,6 +21,10 @@ from 90 % and 97 % used, or under 2 GiB and 512 MiB free; battery not charging a
 In the panel, the Overview's machine row shows CPU and GPU temperature, RAM in use and the local models, plus disk,
 battery and network only when they carry a status. `/gvterm mini` adds one piece for each of RAM, disk, battery and
 network that carries a status, at the end of the row, so they are the first to go when it gets narrow.
+In the Machine view the table of local models shows each one's memory (VRAM and RAM), when it was loaded and when its
+server will unload it (memory and unload time only with Ollama). Local models are not agents: the machine column counts
+them in their own «Local AI» row, with how many are working, and the status line adds `AI n` next to the temperatures
+(`● AI n` while one works); it is among the first pieces to go when the line gets narrow.
 
 The panel has five views, with one button each on its top row: `1 Overview`, `2 Session`, `3 Machine`, `4 Processes` and
 `5 Ecosystem`. Click a button or press its number key (`1` to `5`) with the panel focused (ctrl+x tab, or a click).
@@ -76,6 +80,10 @@ tasas salen desde la segunda lectura. `◌` (atención) y `✗` (fallo): RAM des
 En el panel, la fila de máquina de la General lleva la temperatura de CPU y GPU, la RAM usada y los modelos locales, y
 el disco, la batería y la red solo cuando llevan estado. `/gvterm mini` suma un trozo por cada dato de RAM, disco,
 batería y red que lleve estado, al final de la fila: son los primeros que se quitan cuando falta ancho.
+En la vista Máquina, la tabla de modelos locales dice de cada uno su memoria (VRAM y RAM), cuándo se cargó y cuándo lo
+descargará su servidor (memoria y descarga, solo con Ollama). Los modelos locales no son agentes: la columna de máquina
+los cuenta en su propia fila «IA local», con cuántos trabajan, y la línea de estado suma `IA n` junto a las temperaturas
+(`● IA n` mientras alguno trabaja); es de los primeros trozos que se quitan cuando falta ancho.
 
 El panel tiene cinco vistas, con un botón cada una en su fila de arriba: `1 General`, `2 Sesión`, `3 Máquina`,
 `4 Procesos` y `5 Ecosistema`. Se cambia con un clic en el botón o con su tecla (`1` a `5`) con el panel enfocado

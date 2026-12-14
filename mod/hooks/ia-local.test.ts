@@ -26,6 +26,8 @@ function montar($: any, on: any, servidores: Record<string, Resp>, env: Record<s
   on('agent.list', () => ({ value: [] }) as any)
   on('process.run', async (_: any, e: any) => {
     const c = JSON.stringify(e)
+    // La Línea de estado solo se pinta con Proyecto.
+    if (c.includes('"--show-toplevel"')) return { value: { exitCode: 0, stdout: '/repo/demo\n', stderr: '' } } as any
     if (!c.includes('"curl"')) return { value: { exitCode: 0, stdout: '', stderr: '' } } as any
     const url = /"(https?:[^"]+)"/.exec(c)?.[1] ?? ''
     urls.push(url)
@@ -371,7 +373,7 @@ test('el Panel pide filas para los modelos, aunque no haya más Trabajo', async 
   await m.reloj.advance(1); await m.turno()
   expect(m.asked.at(-1)).toBe(sin + 1) // en la General, el bloque Máquina es una fila
   await $.command.run({ command: 'gvterm', args: 'maquina' } as any)
-  expect(m.asked.at(-1)).toBe(1 + 4 + 2 + 5) // en su Vista: columna, separador, cabecera y una por modelo
+  expect(m.asked.at(-1)).toBe(1 + 5 + 2 + 5) // en su Vista: columna (con «IA local»), separador, cabecera y una por modelo
   await $.command.run({ command: 'gvterm', args: 'general' } as any)
 })
 
@@ -714,3 +716,83 @@ for (const [cols, memoria] of [[60, '4.8+1.2 GiB'], [70, 'VRAM 4.8 GiB · RAM 1.
     await $.command.run({ command: 'gvterm', args: 'general' } as any)
   })
 }
+
+// ── T59: la fila «IA local» de la Máquina y el trozo de la Línea de estado ───────────────
+
+type Trozo = { texto: string; color: string | undefined }
+async function textosDe($: any, sitio: any): Promise<Trozo[]> {
+  const v = await $.ui.mount(sitio)
+  const l = ((await v.findAll({ type: 'Text' })) as any[]).map(x => ({ texto: String(x.text ?? ''), color: x.props?.color }))
+  await v.unmount()
+  return l
+}
+const lineaEstado = (cols = 160) => ({ plugin: 'gvterm', component: 'StatusLine', surface: 'terminal', props: { isWorking: false, bodyColumns: cols } })
+const trozoIA = async ($: any, cols = 160) => (await textosDe($, lineaEstado(cols))).find(x => /^(● )?(IA|AI) \d/.test(x.texto))
+// El valor de la fila de la columna Máquina que lleva esa etiqueta.
+const filaMaq = async ($: any, etiqueta: string, cols = 160) => {
+  const l = await textosDe($, pane(cols))
+  const i = l.findIndex(x => x.texto === etiqueta)
+  return i < 0 ? undefined : l[i + 1]
+}
+
+test('T59 sin modelos no hay fila «IA local» ni trozo «IA n»', async ($, on) => {
+  const m = montar($, on, {})
+  await m.turno()
+  await $.command.run({ command: 'gvterm', args: 'sesion' } as any)
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+  expect(await filaMaq($, 'IA local')).toBeUndefined()
+  expect((await textosDe($, lineaEstado())).some(x => x.texto.startsWith('◆ demo'))).toBe(true)
+  expect(await trozoIA($)).toBeUndefined()
+})
+
+test('T59 fila «IA local»: en reposo en alga, con uno trabajando en celeste; «Agentes» no los cuenta', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await m.turno()
+  await $.command.run({ command: 'gvterm', args: 'maquina' } as any)
+  expect(await filaMaq($, 'IA local')).toEqual({ texto: '2 cargados', color: '#8fb09e' })
+  expect((await filaMaq($, 'Agentes'))?.texto).toBe('ninguno')
+  // botones, la columna (título, CPU, GPU, Agentes, IA local) y la tabla de dos modelos.
+  expect(m.asked.at(-1)).toBe(1 + 5 + 4)
+  let soltar!: () => void
+  m.herr.espera = new Promise<void>(r => { soltar = r })
+  const p = llamar($, 'ollama run llama3:8b "largo"')
+  await m.reloj.advance(0)
+  expect(await filaMaq($, 'IA local')).toEqual({ texto: '● 2 cargados · 1 trabaja', color: '#1aa6df' })
+  const estrecha = (await filaMaq($, 'IA local', 60))!.texto
+  expect(9 + anchoTexto(estrecha)).toBeLessThanOrEqual(58)
+  expect((await filaMaq($, 'Agentes'))?.texto).toBe('ninguno')
+  soltar(); await p
+  await m.reloj.advance(0)
+  expect((await filaMaq($, 'IA local'))?.texto).toBe('2 cargados')
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+})
+
+test('T59 Línea de estado: «IA n» en alga en reposo y «● IA n» en celeste trabajando', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await m.turno()
+  expect(await trozoIA($)).toEqual({ texto: 'IA 2', color: '#8fb09e' })
+  let soltar!: () => void
+  m.herr.espera = new Promise<void>(r => { soltar = r })
+  const p = llamar($, 'ollama run llama3:8b "largo"')
+  await m.reloj.advance(0)
+  expect(await trozoIA($)).toEqual({ texto: '● IA 2', color: '#1aa6df' })
+  soltar(); await p
+  // Con poco ancho se quita entero, antes que el Proyecto y la espera, y lo que queda cabe.
+  const corta = await textosDe($, lineaEstado(30))
+  expect(corta.some(x => /IA/.test(x.texto))).toBe(false)
+  expect(corta.some(x => x.texto === '✓ lista')).toBe(true)
+  expect(anchoTexto(corta.map(x => x.texto).join(''))).toBeLessThanOrEqual(30)
+  expect(await trozoIA($, 80)).toEqual({ texto: 'IA 2', color: '#8fb09e' })
+})
+
+test('T59 en inglés: «Local AI», «n loaded» y «AI n»', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': OLLAMA })
+  await m.turno()
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await $.command.run({ command: 'gvterm', args: 'machine' } as any)
+  expect((await filaMaq($, 'Local AI'))?.texto).toBe('2 loaded')
+  expect((await trozoIA($))?.texto).toBe('AI 2')
+  await llamar($, 'ollama run llama3:8b "x" &')
+  await $.command.run({ command: 'gvterm-lang', args: 'es' } as any)
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+})
