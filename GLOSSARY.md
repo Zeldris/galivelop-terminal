@@ -125,7 +125,8 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Estado del CI**: el resultado de la integración continua del último commit de la rama que la tenga; **de otro
   commit** si no es el que hay en local.
 - **Máquina** (machine): el equipo en que corre la sesión y lo que se lee de él: temperatura de la CPU y la GPU, RAM,
-  swap, disco libre, batería, red y uso de GPU y VRAM. La RAM, el disco, la batería y la red pueden llevar Estado.
+  swap, disco libre, batería, red y uso de GPU y VRAM. La RAM, el disco, la batería y la red pueden llevar Estado,
+  y con él salen también en la fila sobre el prompt (mini).
   _Evitar_: equipo.
 
 ### Colores

@@ -601,21 +601,26 @@ const gib = (b: number) => (b / 1024 ** 3).toFixed(1)
 const tamano = (b: number) => b >= 1024 ** 3 ? gib(b) + ' GiB' : b >= 1024 ** 2 ? Math.round(b / 1024 ** 2) + ' MiB' : Math.round(b / 1024) + ' KiB'
 
 // T58: una fila por dato leído, con su Estado. La Vista, su altura, `peorEstado` y la firma de redibujo salen de aquí.
-type FilaMaquina = { etiqueta: string; texto: string; estado: PeorEstado; color: string }
+// `pieza`: cómo va en la fila compacta de la General y en el mini, donde sale si lleva Estado (`siempre`: en la General, también sin él).
+type FilaMaquina = { etiqueta: string; texto: string; estado: PeorEstado; color: string; pieza: string; siempre: boolean }
 function filasMaquina(): FilaMaquina[] {
   const T = t()
   const { ram, swap, home, tmp, bateria, red, gpu } = foto.maquina
   const filas: FilaMaquina[] = []
   // `bien`: el color sin Estado; verde en los datos que tienen umbral, tinta en los que no.
-  const fila = (etiqueta: string, texto: string, estado: PeorEstado = null, bien: string = C.tinta) => filas.push({
-    etiqueta, estado,
-    texto: (estado === 'fallo' ? '✗ ' : estado === 'atencion' ? '◌ ' : '') + texto,
-    color: estado === 'fallo' ? C.magenta : estado === 'atencion' ? C.ambar : bien,
-  })
+  const fila = (etiqueta: string, texto: string, estado: PeorEstado = null, bien: string = C.tinta, corto = texto, siempre = false) => {
+    const marca = estado === 'fallo' ? '✗ ' : estado === 'atencion' ? '◌ ' : ''
+    filas.push({
+      etiqueta, estado, siempre,
+      texto: marca + texto,
+      pieza: `${etiqueta} ${marca}${corto}`,
+      color: estado === 'fallo' ? C.magenta : estado === 'atencion' ? C.ambar : bien,
+    })
+  }
   const nivel = (magenta: boolean, ambar: boolean): PeorEstado => magenta ? 'fallo' : ambar ? 'atencion' : null
   if (ram) {
     const pct = (ram.usada / ram.total) * 100
-    fila(T.mRam, `${Math.floor(pct)}% · ${gib(ram.usada)}/${gib(ram.total)} GiB`, nivel(pct >= RAM_PCT[1], pct >= RAM_PCT[0]), C.verde)
+    fila(T.mRam, `${Math.floor(pct)}% · ${gib(ram.usada)}/${gib(ram.total)} GiB`, nivel(pct >= RAM_PCT[1], pct >= RAM_PCT[0]), C.verde, `${Math.floor(pct)}%`, true)
   }
   if (swap) fila(T.mSwap, `${gib(swap.usada)}/${gib(swap.total)} GiB`)
   for (const [etiqueta, d] of [[T.mHome, home], [T.mTmp, tmp]] as const) {
@@ -624,7 +629,7 @@ function filasMaquina(): FilaMaquina[] {
   }
   if (bateria) {
     const baja = (tope: number) => !bateria.carga && bateria.pct <= tope
-    fila(T.mBateria, `${bateria.pct}% ${bateria.carga ? T.cargando : T.sinCargar}`, nivel(baja(BATERIA_PCT[1]), baja(BATERIA_PCT[0])), C.verde)
+    fila(T.mBateria, `${bateria.pct}% ${bateria.carga ? T.cargando : T.sinCargar}`, nivel(baja(BATERIA_PCT[1]), baja(BATERIA_PCT[0])), C.verde, `${bateria.pct}%`)
   }
   if (red) {
     if (red.sin) fila(T.mRed, T.sinRed, 'atencion')
@@ -635,6 +640,17 @@ function filasMaquina(): FilaMaquina[] {
     if (gpu.vramUsada !== null) fila(T.mVram, `${gib(gpu.vramUsada)}/${gib(gpu.vramTotal)} GiB`)
   }
   return filas
+}
+
+// La fila compacta de la General: temperaturas, RAM, lo que lleve Estado y los Modelos de IA local.
+function piezasMaquina(): { texto: string; color: string }[] {
+  const { cpu, gpu } = foto.temp
+  return [
+    ...(cpu !== null ? [{ texto: `CPU ${Math.round(cpu)} °C`, color: colorTemp(cpu) }] : []),
+    ...(gpu !== null ? [{ texto: `GPU ${Math.round(gpu)} °C`, color: colorTemp(gpu) }] : []),
+    ...filasMaquina().filter(f => f.siempre || f.estado).map(f => ({ texto: f.pieza, color: f.color })),
+    ...(foto.ia.length > 0 ? [{ texto: t().iaLocal(foto.ia.length), color: C.tinta }] : []),
+  ]
 }
 
 const ACTIVOS = ['pending', 'running', 'waiting']
@@ -2123,7 +2139,8 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
   if (activas > 0) bloques.push({ vista: 'procesos', compacto: altoTabla(activas), detalle: altoTabla(filasTabla(true, 'procesos').length) })
   if (hayMaquina()) {
     const ia = filasTabla(true, 'maquina').length
-    bloques.push({ vista: 'maquina', compacto: 1, detalle: altoMaquina() + (ia > 0 ? altoTabla(ia) : 0) })
+    // Sin nada que enseñar en una fila (solo swap, GPU, o disco, batería y red sin Estado), en el Panel no ocupa.
+    bloques.push({ vista: 'maquina', compacto: piezasMaquina().length > 0 ? 1 : 0, detalle: altoMaquina() + (ia > 0 ? altoTabla(ia) : 0) })
   }
   const grun = filasTabla(true, 'ecosistema').length
   if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: 1, detalle: altoTabla(grun) })
@@ -2222,7 +2239,8 @@ export function trozosMiniDatos(limites: { nombre: string; pct: number }[], rama
   return trozos
 }
 
-// Los trozos del mini, en su orden: espera, segundo plano por tipo, contexto y coste. El que no tiene datos no sale.
+// Los trozos del mini, en su orden: espera, segundo plano por tipo, contexto, coste, límites, rama y lo de la Máquina con
+// Estado. El que no tiene datos no sale; al faltar sitio se quitan desde el final, así que la Máquina cae la primera.
 function trozosMini(trabajando: boolean): Parte[][] {
   const T = t()
   const { u, ctxPct, limites } = cifras()
@@ -2233,6 +2251,7 @@ function trozosMini(trabajando: boolean): Parte[][] {
   if (ctxPct !== undefined) trozos.push([{ texto: `ctx ${barra(ctxPct, 6)} ${Math.round(ctxPct)}%`, color: colorPorciento(ctxPct) }])
   if (u?.cost) trozos.push([{ texto: `$${u.cost.usd.toFixed(2)}${u.cost.hasUnknownPrice ? '+' : ''}`, color: C.tinta }])
   trozos.push(...trozosMiniDatos(limites, foto.rama).map(tr => tr.map(p => ({ texto: p.texto, color: p.tono === 'rama' ? C.tinta : C[p.tono] }))))
+  trozos.push(...filasMaquina().filter(f => f.estado).map(f => [{ texto: f.pieza, color: f.color }]))
   return trozos
 }
 
@@ -2520,7 +2539,7 @@ export const register: Register = on => {
     return <Box flexDirection="row" height={1} overflow="hidden">{dibujo}</Box>
   })
 
-  // /gvterm mini: una fila sobre el prompt con la espera, el segundo plano por tipo, el contexto y el coste.
+  // /gvterm mini: una fila sobre el prompt con la espera, el segundo plano, el contexto, el coste y la Máquina con Estado.
   // Se quitan trozos desde el final si no caben; la Línea de estado sigue debajo del prompt.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (!miniPuesto || e.plugin !== 'gvterm' || e.props.hasSurvey) return next(e)
@@ -2715,12 +2734,12 @@ export const register: Register = on => {
       if (v === 'procesos') return tablaNodos(filasTabla(amplia, 'procesos', !detalle), 'p')
       if (v === 'maquina') {
         if (detalle) return [<Box key="maq-cols" flexDirection="row" flexWrap="wrap">{[maquina]}</Box>, ...tablaNodos(filasTabla(amplia, 'maquina'), 'm')]
+        const piezas = piezasMaquina()
+        if (piezas.length === 0) return []
         return [(
           <Box key="maq-1" flexDirection="row" height={1} overflow="hidden">
             <Text bold color={C.acento}>{T.maquina}</Text>
-            {foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>  CPU {Math.round(foto.temp.cpu)} °C</Text> : null}
-            {foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}>  GPU {Math.round(foto.temp.gpu)} °C</Text> : null}
-            {foto.ia.length > 0 ? <Text color={C.tinta}>  {T.iaLocal(foto.ia.length)}</Text> : null}
+            {piezas.map((p, i) => <Text key={'mq' + i} color={p.color}>  {p.texto}</Text>)}
           </Box>
         )]
       }

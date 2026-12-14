@@ -159,7 +159,7 @@ Cosas que el Panel o la Línea de estado podrían mostrar y hoy no. Cada una es 
 - [ ] G5 Pull request y CI: «T13 CI ✓» no dice de qué commit ni enlaza al PR.
 - [ ] G6 Límites: la hora de reinicio solo está en el Panel (`↻1h42`); falta el ritmo (¿llegas al límite a este paso?).
 - [ ] G7 Contexto: no dice cuánto falta para la compactación en tokens, solo el porcentaje.
-- [ ] G8 Máquina (T58, 1.3.0; lo mira la persona en la Deck). Con `/gvterm maquina` y unos 10 s de espera salen, bajo CPU y GPU: RAM y Swap como `free -h`; Disco ~ y /tmp como `df -h "$HOME" /tmp`; Batería con su porcentaje y «cargando» al enchufar, sin la de ratones ni mandos; Red con ↓ y ↑ que suben al descargar algo, y «◌ sin red» con la wifi apagada; Uso GPU y VRAM. `/gvterm full` en la General enseña las mismas filas. `/gvterm-lang en` las traduce.
+- [ ] G8 Máquina (T58, 1.3.0; lo mira la persona en la Deck). Con `/gvterm maquina` y unos 10 s de espera salen, bajo CPU y GPU: RAM y Swap como `free -h`; Disco ~ y /tmp como `df -h "$HOME" /tmp`; Batería con su porcentaje y «cargando» al enchufar, sin la de ratones ni mandos; Red con ↓ y ↑ que suben al descargar algo, y «◌ sin red» con la wifi apagada; Uso GPU y VRAM. `/gvterm full` en la General enseña las mismas filas. `/gvterm` en la General (sin `full`) enseña una fila MÁQUINA con CPU, GPU, RAM % y modelos; con la wifi apagada se le suma «Red ◌ sin red», y `/gvterm mini` lleva ese trozo al final de la fila. `/gvterm-lang en` las traduce.
 - [ ] G9 Tareas programadas: cuándo es la próxima ejecución.
 - [ ] G10 Preguntas abiertas: solo la cuenta, no cuál es la más antigua.
 - [ ] G11 Instalador: no dice si el Mod instalado es el de la sesión (`--plugin-dir`) ni dónde está.
