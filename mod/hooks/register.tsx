@@ -36,6 +36,7 @@ const TXT = {
     proyecto: 'Proyecto', rama: 'Rama', tarea: 'Tarea', repo: 'Repo', modelo: 'Modelo',
     contexto: 'Contexto', tokens: 'Tokens', coste: 'Coste', cache: 'Caché', fria: '◌ fría',
     modeloT: 'Modelo · esfuerzo', tiempo: 'Tiempo', sinDatos: 'tras la 1.ª respuesta',
+    memoria: 'Memoria', cargado: 'Cargado', descarga: 'Descarga', nunca: 'nunca',
     agentes: 'Agentes', enMarcha: (n: number) => `● ${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
@@ -106,6 +107,7 @@ const TXT = {
     proyecto: 'Project', rama: 'Branch', tarea: 'Task', repo: 'Repo', modelo: 'Model',
     contexto: 'Context', tokens: 'Tokens', coste: 'Cost', cache: 'Cache', fria: '◌ cold',
     modeloT: 'Model · effort', tiempo: 'Time', sinDatos: 'after the 1st reply',
+    memoria: 'Memory', cargado: 'Loaded', descarga: 'Unloads', nunca: 'never',
     agentes: 'Agents', enMarcha: (n: number) => `● ${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
@@ -976,7 +978,14 @@ const TIPO_TRABAJO = (x: Trabajo) => {
 // ── Modelos de IA locales (T23, parte 1) ────────────────────────────────────────────────
 
 export type ServidorIA = 'ollama' | 'llama.cpp' | 'lm studio'
-export type ModeloIA = { servidor: ServidorIA; modelo: string }
+// Lo que un servidor dice de un modelo cargado: bytes en total y en VRAM y cuándo lo descarga (ms); null si no lo dice.
+export type ModeloLeido = { modelo: string; size: number | null; sizeVram: number | null; expira: number | null }
+// `cargado`: cuándo lo vio aparecer el mod (ms); null si ya estaba la primera vez que su servidor contestó.
+export type ModeloIA = { servidor: ServidorIA; modelo: string; cargado?: number | null } & Partial<Omit<ModeloLeido, 'modelo'>>
+// Puertos y endpoints de cada servidor, según su documentación, mirada el 2026-12-14:
+// Ollama, 11434 y /api/ps: https://github.com/ollama/ollama/blob/main/docs/api.md
+// llama.cpp (llama-server), 8080 y /v1/models: https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
+// LM Studio, 1234 y /api/v0/models: https://lmstudio.ai/docs/developer/rest/endpoints
 const ORDEN_IA: readonly ServidorIA[] = ['llama.cpp', 'lm studio', 'ollama']
 // Un servidor que no contesta se vuelve a mirar a los 60 s (el reloj del Panel es de 10 s).
 const REINTENTO_IA = 60_000
@@ -1000,30 +1009,44 @@ export function hostOllama(valor: string | undefined): string {
 }
 
 // Los modelos cargados que dice la respuesta de un servidor; null si no se entiende (JSON roto o de otra forma).
-export function modelosDe(servidor: ServidorIA, salida: string): string[] | null {
+export function modelosDe(servidor: ServidorIA, salida: string): ModeloLeido[] | null {
   let j: any
   try { j = JSON.parse(salida) } catch { return null }
   if (!j || typeof j !== 'object' || Array.isArray(j)) return null
   const lista = (x: unknown): any[] | null => Array.isArray(x) ? x : null
-  const cadenas = (xs: any[], campo: string) => xs.map(m => m?.[campo]).filter((n): n is string => typeof n === 'string' && n !== '')
-  if (servidor === 'ollama') { const l = lista(j.models); return l && cadenas(l, 'name') }
+  const bytes = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null
+  const fecha = (x: unknown) => {
+    const ms = typeof x === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x) ? Date.parse(x) : NaN
+    return Number.isFinite(ms) ? ms : null
+  }
+  // Memoria y descarga solo las da Ollama.
+  const leidos = (xs: any[], campo: string) => xs.flatMap((m): ModeloLeido[] => {
+    const modelo = m?.[campo]
+    if (typeof modelo !== 'string' || modelo === '') return []
+    return [servidor === 'ollama'
+      ? { modelo, size: bytes(m.size), sizeVram: bytes(m.size_vram), expira: fecha(m.expires_at) }
+      : { modelo, size: null, sizeVram: null, expira: null }]
+  })
+  if (servidor === 'ollama') { const l = lista(j.models); return l && leidos(l, 'name') }
   const l = lista(j.data)
   if (!l) return null
-  if (servidor === 'llama.cpp') return cadenas(l.slice(0, 1), 'id')
-  return cadenas(l.filter(m => m?.state === 'loaded'), 'id')
+  if (servidor === 'llama.cpp') return leidos(l.slice(0, 1), 'id')
+  return leidos(l.filter(m => m?.state === 'loaded'), 'id')
 }
 
 const ultimoIA = new Map<ServidorIA, ModeloIA[]>()
 const proximoIA = new Map<ServidorIA, number>()
 // Sondeos fallidos seguidos: uno solo (un servidor ocupado que tarda más de 1 s) conserva las filas.
 const fallosIA = new Map<ServidorIA, number>()
+// Los servidores que ya contestaron alguna vez desde que se cargó el mod: hasta entonces no se sabe cuándo se cargó nada.
+const contestoIA = new Set<ServidorIA>()
 
 async function sondearIA($: EngineInterface, servidor: ServidorIA, ahora: number): Promise<void> {
   if (ahora < (proximoIA.get(servidor) ?? 0)) return
   // El turno se reserva antes del curl: refrescos a la vez no lanzan otro, ni una respuesta vieja pisa una nueva.
   // Con margen de 1 s por si el refresco anterior leyó el reloj más tarde que este.
   proximoIA.set(servidor, ahora + PERIODO_IA - MARGEN_IA)
-  let modelos: string[] | null = null
+  let modelos: ModeloLeido[] | null = null
   try {
     let url: string
     if (servidor === 'ollama') {
@@ -1042,7 +1065,13 @@ async function sondearIA($: EngineInterface, servidor: ServidorIA, ahora: number
     fallosIA.set(servidor, fallos)
     if (fallos < 2) return
   } else fallosIA.delete(servidor)
-  ultimoIA.set(servidor, (modelos ?? []).map(modelo => ({ servidor, modelo })))
+  const antes = ultimoIA.get(servidor)
+  const primera = !contestoIA.has(servidor)
+  if (modelos !== null) contestoIA.add(servidor)
+  ultimoIA.set(servidor, (modelos ?? []).map(m => {
+    const previo = antes?.find(x => x.modelo === m.modelo)
+    return { servidor, ...m, cargado: previo ? previo.cargado : primera ? null : ahora }
+  }))
 }
 
 // El sondeo no frena a `refrescar` (un puerto que no contesta tarda hasta 1 s): corre aparte y, si cambia lo que hay,
@@ -1472,6 +1501,29 @@ async function leerAcciones($: EngineInterface, ahora: number) {
   try { foto.acciones = await update($, accionesIA, l => cerrarHuerfanas(l, vivasIA, ahora)) } catch { /* sin estado */ }
 }
 
+const hora = (ms: number) => {
+  const f = new Date(ms)
+  return `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`
+}
+// La hora, con el día de la semana delante si faltan más de 24 h.
+const horaConDia = (ms: number, ahora: number) => (ms - ahora > 86_400_000 ? `${t().dias[new Date(ms).getDay()]} ` : '') + hora(ms)
+
+// T59: las columnas de un modelo en la Vista Máquina. La RAM es lo que no está en la VRAM; una parte a 0 no sale.
+function memoriaIA(m: ModeloIA): string {
+  const vram = m.sizeVram ?? null
+  if (vram === null) return ''
+  const ram = m.size == null ? 0 : m.size - vram
+  return [vram > 0 ? 'VRAM ' + tamano(vram) : '', ram > 0 ? 'RAM ' + tamano(ram) : ''].filter(Boolean).join(' · ')
+}
+
+// «en 4 min» con menos de 1 h, la hora con más y «nunca» a más de un año (`keep_alive -1`).
+function descargaIA(expira: number | null | undefined, ahora: number): string {
+  if (expira == null || expira <= ahora) return ''
+  if (expira - ahora > 365 * 86_400_000) return t().nunca
+  const min = Math.ceil((expira - ahora) / 60_000)
+  return min < 60 ? t().dentroDe(`${min} min`) : horaConDia(expira, ahora)
+}
+
 // Las filas de la tabla de los modelos: por servidor y modelo, en reposo y con lo demás vacío; con una acción de la
 // sesión sobre el modelo, su descripción («↳ » si fue de un subagente), el tiempo desde ella y, mientras dure, «trabajando».
 export function filasIA(
@@ -1487,6 +1539,9 @@ export function filasIA(
     // T41: los modelos de Ollama sin turno de GPU y lo que dice su fila si no tiene acción.
     sinGpu?: string[]
     aviso?: string
+    // T59: solo en la Vista Máquina. Da Memoria, Cargado y Descarga en las columnas de tokens, tiempo y coste, y el
+    // tiempo desde la acción pasa a la descripción.
+    columnas?: (m: ModeloIA) => { memoria: string; cargado: string; descarga: string }
   },
 ): Fila[] {
   const orden = (a: ModeloIA, b: ModeloIA) =>
@@ -1494,16 +1549,21 @@ export function filasIA(
   return [...modelos].sort(orden).map((m): Fila => {
     const clave = claveIA(m.servidor, m.modelo)
     const a = ctx.acciones?.find(x => claveIA(x.servidor, x.modelo) === clave)
+    const c = ctx.columnas?.(m)
     const fila: Fila = {
-      id: 'ia' + m.servidor + '/' + m.modelo, desc: '', tipo: ctx.tipo(m.servidor), modelo: m.modelo, tokens: '',
-      estado: ctx.reposo, tiempo: '', coste: '',
+      id: 'ia' + m.servidor + '/' + m.modelo, desc: '', tipo: ctx.tipo(m.servidor), modelo: m.modelo, tokens: c?.memoria ?? '',
+      estado: ctx.reposo, tiempo: c?.cargado ?? '', coste: c?.descarga ?? '',
     }
     if (!a) {
       if (m.servidor === 'ollama' && ctx.sinGpu?.includes(m.modelo)) fila.desc = ctx.aviso ?? ''
       return fila
     }
     fila.desc = (a.agente ? '↳ ' : '') + a.desc
-    if (ctx.ahora !== undefined && ctx.duracion) fila.tiempo = ctx.duracion(ctx.ahora - a.inicio)
+    if (ctx.ahora !== undefined && ctx.duracion) {
+      const hace = ctx.duracion(ctx.ahora - a.inicio)
+      if (c) fila.desc += ' · ' + hace
+      else fila.tiempo = hace
+    }
     if (ctx.trabaja?.(a) && ctx.trabajando) fila.estado = ctx.trabajando
     return fila
   })
@@ -1519,7 +1579,8 @@ const TIPO_IA = (s: ServidorIA) => {
 
 // `activas`: en Procesos, solo lo que está en marcha, en espera o programado (el bloque de la General en el Panel); si no hay
 // nada así, lo terminado que aún se ve (30 s), para que un fallo no desaparezca de la General.
-function filasTabla(amplia: boolean, v: Vista = 'general', activas = false): Fila[] {
+// `propia`: en la Vista Máquina, donde los modelos llevan Memoria, Cargado y Descarga.
+function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, propia = false): Fila[] {
   if (activas && v === 'procesos') {
     const vivas = filasTabla(amplia, v).filter(f => f.id.startsWith('ag') ? vivaAg(f.id.slice(2)) : vivaTr(f.id.slice(2)))
     return vivas.length > 0 ? vivas : filasTabla(amplia, v)
@@ -1534,7 +1595,12 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false): Fil
     modelo: '', tokens: '', tiempo: tiempoTrabajo(x), coste: '',
   }))
   const ia = filasIA(foto.ia, {
-    tipo: TIPO_IA, reposo: estado('idle'), acciones: foto.acciones, trabajando: estado('running'), ahora: foto.ahora, duracion,
+    tipo: TIPO_IA, reposo: estado('idle'), acciones: foto.acciones, trabajando: estado('running'), ahora: foto.ahora,
+    // En la descripción, «2 min»; bajo el minuto, segundos (`falta` diría «0 min» o «ya»).
+    duracion: propia ? ms => ms < 60_000 ? duracion(ms) : falta(ms) : duracion,
+    columnas: propia ? m => ({
+      memoria: memoriaIA(m), cargado: m.cargado == null ? '' : hora(m.cargado), descarga: descargaIA(m.expira, foto.ahora),
+    }) : undefined,
     trabaja: a => a.tarea ? foto.trabajos.some(x => x.id === a.tarea && x.estado === 'running') : a.fin === null,
     sinGpu: foto.grun.sinGpu, aviso: t().sinTurno,
   })
@@ -1617,7 +1683,7 @@ async function refrescar($: EngineInterface) {
       Math.floor((foto.ahora - a.startTime) / 10_000)]),
     foto.trabajos.map(x => [x.id, x.estado, x.desc, x.fin, x.repite, x.salta && Math.floor(Math.max(0, x.salta - foto.ahora) / 60000),
       Math.floor((foto.ahora - x.inicio) / 10_000)]),
-    foto.ia.map(m => [m.servidor, m.modelo]),
+    foto.ia,
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
     foto.grun,
     foto.ia.length > 0 || foto.grun.filas.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
@@ -1660,13 +1726,11 @@ export function espera(d: DatosEspera, ahora: number): EsperaElegida {
   if (topados.length > 0) {
     const l = topados[0]
     const ms = l.resetsAt ? Date.parse(l.resetsAt) : NaN
-    let hora = ''
+    let cuando = ''
     if (Number.isFinite(ms)) {
-      const f = new Date(ms)
-      hora = `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`
-      if (ms - ahora > 86_400_000) hora = `${T.dias[f.getDay()]} ${hora}`
+      cuando = horaConDia(ms, ahora)
     }
-    return { texto: T.esperaLimiteDe(ventana(l.kind)) + (hora ? ` · ${hora}` : ''), color: C.ambar }
+    return { texto: T.esperaLimiteDe(ventana(l.kind)) + (cuando ? ` · ${cuando}` : ''), color: C.ambar }
   }
   if (d.marcaLimite) return { texto: T.esperaLimite, color: C.ambar }
   if (d.trabajando) return { texto: T.trabajando + (d.segundoPlano > 0 ? ` +${d.segundoPlano}` : ''), color: C.celeste }
@@ -2693,13 +2757,13 @@ export const register: Register = on => {
     // Variante A (T21): 2 espacios entre columnas, cada una mide su texto más largo, la descripción se queda con el
     // resto y Coste acaba en el borde. Con poco ancho, sin tipo y con el estado reducido a su icono. `p` separa las
     // claves cuando la General lleva más de una tabla.
-    function tablaNodos(tabla: Fila[], p: string): RenderChildren[] {
+    function tablaNodos(tabla: Fila[], p: string, deModelos = false): RenderChildren[] {
       if (tabla.length === 0) return []
       const dentro = ancho - 2
       const amplia = ancho >= 96
       const cab: Celdas = {
-        desc: T.subagentesT, tipo: amplia ? T.tipo : '', modelo: amplia ? T.modeloT : T.modelo, tokens: T.tokens,
-        estado: amplia ? T.estado : '', tiempo: T.tiempo, coste: T.coste,
+        desc: T.subagentesT, tipo: amplia ? T.tipo : '', modelo: amplia ? T.modeloT : T.modelo, tokens: deModelos ? T.memoria : T.tokens,
+        estado: amplia ? T.estado : '', tiempo: deModelos ? T.cargado : T.tiempo, coste: deModelos ? T.descarga : T.coste,
       }
       const celdas = (f: Fila): Celdas => ({
         desc: f.desc, tipo: amplia ? f.tipo : '', modelo: f.modelo, tokens: f.tokens,
@@ -2748,7 +2812,9 @@ export const register: Register = on => {
       if (v === 'sesion') return sesionNodos()
       if (v === 'procesos') return tablaNodos(filasTabla(amplia, 'procesos', !detalle), 'p')
       if (v === 'maquina') {
-        if (detalle) return [<Box key="maq-cols" flexDirection="row" flexWrap="wrap">{[maquina]}</Box>, ...tablaNodos(filasTabla(amplia, 'maquina'), 'm')]
+        // La tabla cambia solo en la Vista Máquina: la General a pantalla completa la enseña como las demás.
+        const propia = vista === 'maquina'
+        if (detalle) return [<Box key="maq-cols" flexDirection="row" flexWrap="wrap">{[maquina]}</Box>, ...tablaNodos(filasTabla(amplia, 'maquina', false, propia), 'm', propia)]
         const piezas = piezasQueCaben(piezasMaquina(), ancho - 2 - anchoTexto(T.maquina))
         if (piezas.length === 0) return []
         return [(
