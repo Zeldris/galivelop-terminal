@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.3.0` (desde `origin/main` más `version/1.2.5`); los trozos, en `agent/T58-…` y `agent/T80-…` |
-| **Fase / tarea** | 1.3.0: T58 (ficha en `docs/tasks/T58.md`, trozos A y C=T80 repartidos (worktrees `agent/T58-lectura-maquina` y `agent/T80-leves-reviewed-pr`, sin subir); B después de A. Presupuesto de compactaciones: 1. `v1.2.5` publicada (Q-215) |
+| **Fase / tarea** | 1.3.0: T58 trozo A (lectura y Vista Máquina) y T80 revisados y fusionados (`8658aa8`); falta el trozo B (puntos 4 y 5 de `docs/tasks/T58.md`). Presupuesto de compactaciones: 1. `v1.2.5` publicada (Q-215) |
 | **Último punto estable** | 1.2.5 en `main` (PR #53, `e100a05`, CI en verde y confirmación de la persona) |
-| **Siguiente paso** | Revisar y fusionar las ramas de A y C (un `gw-reviewer` por rama); luego, repartir B. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
-| **Check** | 1.2.5: CI en verde en el PR #53 |
+| **Siguiente paso** | Repartir el trozo B (General en una fila y mini; hoy la General del Panel dice solo «MÁQUINA» si hay datos nuevos sin temperaturas ni modelos) y revisarlo. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Check** | 1.3.0: check completo en verde sobre `8658aa8` en local; el CI no se puede leer desde aquí (sin `gh` ni token) |
 
 ## Para la próxima publicación
 
