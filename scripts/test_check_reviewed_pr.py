@@ -207,14 +207,14 @@ class Test(unittest.TestCase):
         self.assert_passes("no cambia código")
 
     def test_conflict_resolved_with_one_side_is_own_code(self):
-        self.merge_main("de main", {"app.py": "main\n"})
-        self.commit("la rama", {"app.py": "rama\n"})
-        self.git("merge", "main", check=False)
-        self.commit("merge resuelto", {"app.py": "main\n"})
         self.git("checkout", "-q", BASE)
-        self.commit("la base", {"app.py": "rama\n"})
+        self.commit("la base", {"app.py": "de la base\n"})
         self.publish(BASE)
-        self.git("checkout", "-q", "agent/T1-x")
+        self.merge_main("de main", {"app.py": "main\n"})
+        self.git("checkout", "-q", "-B", "agent/T1-x", BASE)
+        self.git("merge", "main", check=False)
+        self.commit("merge quedandose con main", {"app.py": "main\n"})
+        self.github_merge()  # como en el CI: sin commits propios, HEAD se tomaría por el merge de GitHub
         self.assert_fails("app.py")
 
     def test_github_merge_still_requires_findings_for_the_pr_code(self):
