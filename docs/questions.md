@@ -1976,21 +1976,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-220
 - Refs: T59
-- Status: open
+- Status: answered
 - Asked: 2026-12-14
 - Question: T59 (G1): ¿la tabla de modelos de la Vista Máquina usa estas columnas?
 - Recommendation: Sí: en la Vista Máquina la tabla de modelos cambia tres cabeceras: Tokens → Memoria («VRAM 4,8 GiB · RAM 1,2 GiB», solo las partes que no son 0), Tiempo → Cargado (hh:mm), Coste → Descarga («en 4 min» bajo 1 h, hh:mm si no, «nunca» con keep_alive -1); el tiempo desde la última acción pasa a la descripción («di hola · 2 min»)
+- Answer: ok
+- Answered: 2026-12-14
 
 ## Q-221
 - Refs: T59
-- Status: open
+- Status: answered
 - Asked: 2026-12-14
 - Question: T59 (G1): ¿un modelo cargado en parte en RAM (size_vram < size) lleva Estado?
 - Recommendation: No: sin Estado; la columna Memoria ya enseña la RAM y en la Deck Ollama puede ir entero en RAM (estaría siempre en ámbar); el aviso «sin turno» de grun sigue como está
+- Answer: ok
+- Answered: 2026-12-14
 
 ## Q-222
 - Refs: T59
-- Status: open
+- Status: answered
 - Asked: 2026-12-14
 - Question: T59: ¿la General y la mini se quedan como están?
 - Recommendation: Sí: la pieza «IA local: n» de la General se queda como está y la mini no cambia (Q-191)
+- Answer: ok
+- Answered: 2026-12-14

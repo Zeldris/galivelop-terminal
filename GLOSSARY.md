@@ -105,7 +105,9 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
   _Evitar_: agente (es el tipo de su etiqueta de herramienta), tarea.
 - **Modelo de IA local**: un modelo cargado en un servidor de IA de la máquina (Ollama, llama.cpp, LM Studio). Sale en la
   Tabla de trabajo en segundo plano, con lo que le pidió la sesión si lo usó, pero no es Trabajo en segundo plano (no lo
-  lanzó la sesión): no cuenta como activo ni como Espera. Está **trabajando** mientras la sesión lo usa o **en reposo**.
+  lanzó la sesión): no cuenta como activo ni como Espera, ni como Agente. Está **trabajando** mientras la sesión lo usa o
+  **en reposo**. Su **Memoria** (Memory) es la que ocupa en VRAM y en RAM; **Cargado** (Loaded), la hora en que el Mod lo
+  vio aparecer; **Descarga** (Unloads), cuándo lo descargará su servidor si no se usa.
   _Evitar_: IA local a secas, LLM.
 - **Fila de grun**: quién tiene la GPU, la CPU u otro recurso de la máquina (**trabaja**) y quién espera por él
   (**en espera**), según `grun status` de galivelop-runtime. Sale en la Tabla de trabajo en segundo plano, pero no es
