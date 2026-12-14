@@ -8,7 +8,8 @@
   la sesión lo elige la persona; los subagentes, el más barato que haga bien el trabajo.
 - **Compactación:** `.claude/settings.json` fija la ventana de compactación automática. Tras una compactación o un
   `/clear`, el gancho de inicio corre `python3 .claude/gw/scripts/recover.py --state`, que devuelve el estado de
-  la bitácora y los últimos commits; un detalle perdido se busca con
+  la bitácora y los últimos commits. Eso ya cumple los pasos 1 y 2 de «Al empezar cualquier sesión»: de la
+  bitácora se lee solo la sección que falte. Un detalle perdido se busca con
   `python3 .claude/gw/scripts/recover.py --search "<texto>"`. Lo que tenga que sobrevivir va a `docs/handoff.md`.
 - **El modo automático** puede pedir permiso para editar `.claude/settings.json`, `.claude/gw/scripts/` y `.githooks/`:
   pide permiso a la persona antes de tocarlos, o que la propia persona haga el cambio.

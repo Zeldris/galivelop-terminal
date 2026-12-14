@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.2.5`, abierta desde `origin/main` (`4611e6f`, 2026-12-13) |
-| **Fase / tarea** | T79 hecho en `version/1.2.5` (`plugin.rs`: `mirar_a_tiempo` con etiqueta explícita, `nombra` quita todos los «PATH: », `mod_instalado` mira `enabled`); falta el PR a `main` (tres fases). Sin publicar: tag `v1.2.4` y release |
-| **Último punto estable** | 1.2.4 en `main` (PR #52, `4611e6f`, CI en verde y confirmación de la persona) |
-| **Siguiente paso** | Revisión de código de la 1.2.5 hecha (sin graves, 2 leves arreglados); fases 2 y 3 hechas (retro aprobada); PR de `version/1.2.5` a `main` creado: falta CI en verde y confirmación de la persona para fusionar; decidir si se publica la release 1.2.4. Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
-| **Check** | 1.2.4: CI en verde en el PR #52 |
+| **Rama** | `version/1.3.0` (desde `origin/main` más `version/1.2.5`) |
+| **Fase / tarea** | 1.3.0: T58, T80 y T59 cerradas (T59: trozos A `880db17` y B `8c587ba`, revisados y arreglados; G1-G3 quedan `[-]` hasta verlos en la Deck). No queda ninguna fila de la 1.3.0; falta la revisión previa a `main`. Q-223 a Q-225 contestadas. Presupuesto de compactaciones: 1 (van 1). `v1.2.5` publicada (Q-215) |
+| **Último punto estable** | 1.2.5 en `main` (PR #53, `e100a05`, CI en verde y confirmación de la persona) |
+| **Siguiente paso** | Fase 1 de la 1.3.0 hecha (sin código desde la última revisión de bloque, `a37deb1`). Retro aplicada (`docs/records/retro-2026-12-14-version-1.3.0.md`; T81 en la 1.3.1). Falta `reviewed.sh` y el PR. A `main` solo con confirmación de la persona. Pendiente de la persona: ver en la Deck G1-G3 (T59: tabla de modelos, fila «IA local» e `IA n`). Pendiente de la persona: ver G8 en la Deck (T58: Vista Máquina, fila de la General y mini). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Check** | 1.3.0: check completo en verde en local sobre el merge del trozo B de T59 (`8c587ba`) |
 
 ## Para la próxima publicación
 

@@ -36,11 +36,16 @@ const TXT = {
     proyecto: 'Proyecto', rama: 'Rama', tarea: 'Tarea', repo: 'Repo', modelo: 'Modelo',
     contexto: 'Contexto', tokens: 'Tokens', coste: 'Coste', cache: 'Caché', fria: '◌ fría',
     modeloT: 'Modelo · esfuerzo', tiempo: 'Tiempo', sinDatos: 'tras la 1.ª respuesta',
+    memoria: 'Memoria', cargado: 'Cargado', descarga: 'Descarga', nunca: 'nunca',
+    mIA: 'IA local', nCargados: (n: number) => `${n} ${n === 1 ? 'cargado' : 'cargados'}`,
+    nTrabajan: (m: number) => `${m} ${m === 1 ? 'trabaja' : 'trabajan'}`, lineaIA: (n: number) => `IA ${n}`,
     agentes: 'Agentes', enMarcha: (n: number) => `● ${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
     tGrun: 'grun', sinTurno: '⚠ sin turno de GPU',
+    mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
+    libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ PREGUNTA PARA TI' : `◌ ${n} PREGUNTAS PARA TI`,
     avisoContexto: (pct: number, tope: string) =>
@@ -104,11 +109,16 @@ const TXT = {
     proyecto: 'Project', rama: 'Branch', tarea: 'Task', repo: 'Repo', modelo: 'Model',
     contexto: 'Context', tokens: 'Tokens', coste: 'Cost', cache: 'Cache', fria: '◌ cold',
     modeloT: 'Model · effort', tiempo: 'Time', sinDatos: 'after the 1st reply',
+    memoria: 'Memory', cargado: 'Loaded', descarga: 'Unloads', nunca: 'never',
+    mIA: 'Local AI', nCargados: (n: number) => `${n} loaded`,
+    nTrabajan: (m: number) => `${m} working`, lineaIA: (n: number) => `AI ${n}`,
     agentes: 'Agents', enMarcha: (n: number) => `● ${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
     tGrun: 'grun', sinTurno: '⚠ no GPU turn',
+    mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
+    libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ A QUESTION FOR YOU' : `◌ ${n} QUESTIONS FOR YOU`,
     avisoContexto: (pct: number, tope: string) =>
@@ -250,6 +260,11 @@ function miles(n: number): string {
 export const PORCIENTO_AMBAR = 60
 export const TEMP_AMBAR = 70
 export const UMBRAL_MAGENTA = 85
+// T58: umbrales de la Máquina (ámbar, magenta); `peorEstado` y el color de cada fila usan los mismos.
+const RAM_PCT = [85, 95] as const
+const DISCO_PCT = [90, 97] as const
+const DISCO_LIBRE = [2 * 1024 ** 3, 512 * 1024 ** 2] as const // libre por debajo de
+const BATERIA_PCT = [20, 10] as const // sin cargar, en o por debajo de
 
 function colorPorciento(p: number): string {
   return p < PORCIENTO_AMBAR ? C.verde : p < UMBRAL_MAGENTA ? C.ambar : C.magenta
@@ -317,6 +332,7 @@ type Foto = {
   sinRemota: boolean
   tope: number | null
   temp: { cpu: number | null; gpu: number | null }
+  maquina: Maquina
   ci: { estado: EstadoCI; actual: boolean; sha?: string } | null
   // T12: lo leído de los archivos del flujo; null si el repo no usa Galivelop-workflow.
   flujo: LecturaFlujo | null
@@ -324,10 +340,23 @@ type Foto = {
 
 type EstadoCI = 'ok' | 'fallo' | 'marcha' | 'cola'
 
+// T58: lo leído de la Máquina en este ciclo (solo Linux). Lo que no se pudo leer es null y no sale. Tamaños en bytes.
+type Disco = { libre: number; pct: number }
+type Maquina = {
+  ram: { usada: number; total: number } | null
+  swap: { usada: number; total: number } | null
+  home: Disco | null
+  tmp: Disco | null
+  bateria: { pct: number; carga: boolean } | null
+  red: { sin: true } | { sin: false; bajada: number; subida: number } | null
+  gpu: { uso: number | null; vramUsada: number | null; vramTotal: number } | null
+}
+const SIN_MAQUINA: Maquina = { ram: null, swap: null, home: null, tmp: null, bateria: null, red: null, gpu: null }
+
 const foto: Foto = {
   proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, atrasado: null, sinRemota: false, tope: null,
-  temp: { cpu: null, gpu: null }, ci: null, flujo: null,
+  temp: { cpu: null, gpu: null }, maquina: SIN_MAQUINA, ci: null, flujo: null,
 }
 let firma = ''
 let ultimoTope = 0
@@ -482,6 +511,167 @@ async function refrescarTemp($: EngineInterface) {
     if (cpu !== undefined) foto.temp.cpu = cpu
     if (gpu !== undefined) foto.temp.gpu = gpu
   } catch { /* sin sensores */ }
+}
+
+// T58: un solo proceso para todo lo demás de la Máquina. Fuera de Linux no dice nada. Cada línea lleva delante su dato.
+// Batería: la del equipo (`scope` = Device es la de un ratón o un mando). Red: solo interfaces con `device` (ni `lo` ni
+// virtuales) y activas; `red` marca que se pudo mirar, para distinguir «sin red» de «no se sabe».
+const LEER_MAQUINA = '[ "$(uname -s)" = Linux ] || exit 0; ' +
+  'while read -r k v _; do case "$k" in MemTotal:|MemAvailable:|SwapTotal:|SwapFree:) echo "mem ${k%:} $v";; esac; done < /proc/meminfo; ' +
+  '[ -n "$HOME" ] && timeout 1 df -Pk "$HOME" 2>/dev/null | { read -r _; read -r l && echo "home $l"; }; ' +
+  'timeout 1 df -Pk /tmp 2>/dev/null | { read -r _; read -r l && echo "tmp $l"; }; ' +
+  'for p in /sys/class/power_supply/*; do [ "$(cat "$p/type" 2>/dev/null)" = Battery ] || continue; ' +
+  '[ "$(cat "$p/scope" 2>/dev/null)" = Device ] && continue; v=$(cat "$p/capacity" 2>/dev/null) || continue; ' +
+  'echo "bat $v $(cat "$p/status" 2>/dev/null)"; done; ' +
+  'for d in /sys/class/drm/card*/device; do v=$(cat "$d/mem_info_vram_total" 2>/dev/null) || continue; ' +
+  'u=$(cat "$d/mem_info_vram_used" 2>/dev/null) || u=-; b=$(cat "$d/gpu_busy_percent" 2>/dev/null) || b=-; echo "gpu $v $u $b"; done; ' +
+  'if [ -r /proc/net/dev ] && [ -e /sys/class/net/lo ]; then echo red; for i in /sys/class/net/*; do [ -e "$i/device" ] || continue; ' +
+  's=$(cat "$i/operstate" 2>/dev/null); [ "$s" = up ] || { [ "$s" = unknown ] && [ "$(cat "$i/carrier" 2>/dev/null)" = 1 ]; } || continue; ' +
+  'echo "iface ${i##*/}"; done; while read -r l; do case "$l" in *:*) echo "dev $l";; esac; done < /proc/net/dev; fi'
+
+// La lectura anterior de los contadores de red: la bajada y la subida salen de dos.
+let redAntes: { t: number; bytes: Map<string, [number, number]> } | null = null
+
+async function refrescarMaquina($: EngineInterface) {
+  try {
+    const r = await $.process.run(['sh', '-c', LEER_MAQUINA], { timeoutMs: 3000 })
+    if (r.exitCode !== 0) {
+      foto.maquina = SIN_MAQUINA
+      return
+    }
+    const ahora = await $.clock.now()
+    const mem: Record<string, number> = {}
+    const m: Maquina = { ...SIN_MAQUINA }
+    let hayRed = false
+    const activas: string[] = []
+    const bytes = new Map<string, [number, number]>()
+    for (const linea of r.stdout.split('\n')) {
+      const [clave, ...resto] = linea.trim().split(/\s+/)
+      if (clave === 'mem') mem[resto[0] ?? ''] = Number(resto[1]) * 1024
+      if (clave === 'home' || clave === 'tmp') {
+        const d = /\s\d+\s+\d+\s+(-?\d+)\s+(\d+)%\s/.exec(linea)
+        if (d) m[clave] = { libre: Math.max(0, Number(d[1])) * 1024, pct: Number(d[2]) }
+      }
+      if (clave === 'bat' && /^\d+$/.test(resto[0] ?? '')) {
+        const b = { pct: Number(resto[0]), carga: resto.slice(1).join(' ') === 'Charging' }
+        // Con varias, la de menos carga.
+        if (!m.bateria || b.pct < m.bateria.pct) m.bateria = b
+      }
+      if (clave === 'gpu') {
+        const [total, usada, uso] = resto.map(x => /^\d+$/.test(x) ? Number(x) : null)
+        // Con varias, la de más VRAM.
+        if (total && total > (m.gpu?.vramTotal ?? 0)) m.gpu = { vramTotal: total, vramUsada: usada ?? null, uso: uso ?? null }
+      }
+      if (clave === 'red') hayRed = true
+      if (clave === 'iface' && resto[0]) activas.push(resto[0])
+      if (clave === 'dev') {
+        const d = /^dev\s+([^:\s]+):\s*(.*)$/.exec(linea.trim())
+        const n = d?.[2]?.split(/\s+/).map(Number) ?? []
+        const [rx, tx] = [n[0] ?? NaN, n[8] ?? NaN]
+        if (d?.[1] && Number.isFinite(rx) && Number.isFinite(tx)) bytes.set(d[1], [rx, tx])
+      }
+    }
+    const usado = (total: number | undefined, libre: number | undefined) =>
+      total && libre !== undefined && Number.isFinite(total) && Number.isFinite(libre) ? { usada: Math.max(0, total - libre), total } : null
+    m.ram = usado(mem.MemTotal, mem.MemAvailable)
+    m.swap = usado(mem.SwapTotal, mem.SwapFree)
+    if (!hayRed) redAntes = null
+    else if (activas.length === 0) {
+      redAntes = null
+      m.red = { sin: true }
+    } else if (redAntes && ahora - redAntes.t < 1000) {
+      // Dos lecturas casi seguidas no dan una tasa fiable: se queda la anterior.
+      m.red = foto.maquina.red?.sin === false ? foto.maquina.red : null
+    } else {
+      let bajada = 0, subida = 0, comunes = 0
+      for (const i of activas) {
+        const a = redAntes?.bytes.get(i), b = bytes.get(i)
+        if (!a || !b || b[0] < a[0] || b[1] < a[1]) continue
+        comunes++
+        bajada += b[0] - a[0]
+        subida += b[1] - a[1]
+      }
+      if (redAntes && comunes > 0) {
+        const s = (ahora - redAntes.t) / 1000
+        m.red = { sin: false, bajada: bajada / s, subida: subida / s }
+      }
+      redAntes = { t: ahora, bytes }
+    }
+    foto.maquina = m
+  } catch {
+    foto.maquina = SIN_MAQUINA
+  }
+}
+
+const gib = (b: number) => (b / 1024 ** 3).toFixed(1)
+const tamano = (b: number) => b >= 1024 ** 3 ? gib(b) + ' GiB' : b >= 1024 ** 2 ? Math.round(b / 1024 ** 2) + ' MiB' : Math.round(b / 1024) + ' KiB'
+
+// T58: una fila por dato leído, con su Estado. La Vista, su altura, `peorEstado` y la firma de redibujo salen de aquí.
+// `pieza`: cómo va en la fila compacta de la General y en el mini, donde sale si lleva Estado (`siempre`: en la General, también sin él).
+type FilaMaquina = { etiqueta: string; texto: string; estado: PeorEstado; color: string; pieza: string; siempre: boolean }
+function filasMaquina(): FilaMaquina[] {
+  const T = t()
+  const { ram, swap, home, tmp, bateria, red, gpu } = foto.maquina
+  const filas: FilaMaquina[] = []
+  // `bien`: el color sin Estado; verde en los datos que tienen umbral, tinta en los que no.
+  const fila = (etiqueta: string, texto: string, estado: PeorEstado = null, bien: string = C.tinta, corto = texto, siempre = false) => {
+    const marca = estado === 'fallo' ? '✗ ' : estado === 'atencion' ? '◌ ' : ''
+    filas.push({
+      etiqueta, estado, siempre,
+      texto: marca + texto,
+      pieza: `${etiqueta} ${marca}${corto}`,
+      color: estado === 'fallo' ? C.magenta : estado === 'atencion' ? C.ambar : bien,
+    })
+  }
+  const nivel = (magenta: boolean, ambar: boolean): PeorEstado => magenta ? 'fallo' : ambar ? 'atencion' : null
+  if (ram) {
+    const pct = (ram.usada / ram.total) * 100
+    fila(T.mRam, `${Math.floor(pct)}% · ${gib(ram.usada)}/${gib(ram.total)} GiB`, nivel(pct >= RAM_PCT[1], pct >= RAM_PCT[0]), C.verde, `${Math.floor(pct)}%`, true)
+  }
+  if (swap) fila(T.mSwap, `${gib(swap.usada)}/${gib(swap.total)} GiB`)
+  for (const [etiqueta, d] of [[T.mHome, home], [T.mTmp, tmp]] as const) {
+    if (d) fila(etiqueta, `${d.pct}% · ${tamano(d.libre)} ${T.libres}`,
+      nivel(d.pct >= DISCO_PCT[1] || d.libre < DISCO_LIBRE[1], d.pct >= DISCO_PCT[0] || d.libre < DISCO_LIBRE[0]), C.verde)
+  }
+  if (bateria) {
+    const baja = (tope: number) => !bateria.carga && bateria.pct <= tope
+    fila(T.mBateria, `${bateria.pct}% ${bateria.carga ? T.cargando : T.sinCargar}`, nivel(baja(BATERIA_PCT[1]), baja(BATERIA_PCT[0])), C.verde, `${bateria.pct}%`)
+  }
+  if (red) {
+    if (red.sin) fila(T.mRed, T.sinRed, 'atencion')
+    else fila(T.mRed, `↓ ${tamano(red.bajada)}/s ↑ ${tamano(red.subida)}/s`)
+  }
+  if (gpu) {
+    if (gpu.uso !== null) fila(T.mGpuUso, `${gpu.uso}%`)
+    if (gpu.vramUsada !== null) fila(T.mVram, `${gib(gpu.vramUsada)}/${gib(gpu.vramTotal)} GiB`)
+  }
+  return filas
+}
+
+// La fila compacta de la General: temperaturas, RAM, lo que lleve Estado y los Modelos de IA local.
+function piezasMaquina(): { texto: string; color: string; aviso: boolean }[] {
+  const { cpu, gpu } = foto.temp
+  return [
+    ...(cpu !== null ? [{ texto: `CPU ${Math.round(cpu)} °C`, color: colorTemp(cpu), aviso: colorTemp(cpu) !== C.verde }] : []),
+    ...(gpu !== null ? [{ texto: `GPU ${Math.round(gpu)} °C`, color: colorTemp(gpu), aviso: colorTemp(gpu) !== C.verde }] : []),
+    ...filasMaquina().filter(f => f.siempre || f.estado).map(f => ({ texto: f.pieza, color: f.color, aviso: f.estado !== null })),
+    ...(foto.ia.length > 0 ? [{ texto: t().iaLocal(foto.ia.length), color: C.tinta, aviso: false }] : []),
+  ]
+}
+
+// Las piezas que caben en `ancho` columnas (cada una con dos de separación): salen antes las que no avisan, desde el
+// final; si ni así caben, también los avisos, y una «…» lo dice.
+function piezasQueCaben(piezas: ReturnType<typeof piezasMaquina>, ancho: number) {
+  const quedan = [...piezas]
+  const mide = () => quedan.reduce((n, p) => n + 2 + anchoTexto(p.texto), 0)
+  while (mide() > ancho) {
+    const i = quedan.map(p => p.aviso).lastIndexOf(false)
+    if (i < 0) break
+    quedan.splice(i, 1)
+  }
+  if (mide() <= ancho) return quedan
+  while (quedan.length > 0 && mide() + 3 > ancho) quedan.pop()
+  return [...quedan, { texto: '…', color: C.alga, aviso: true }]
 }
 
 const ACTIVOS = ['pending', 'running', 'waiting']
@@ -757,6 +947,8 @@ async function limpiarRegistro($: EngineInterface, ahora: number): Promise<{ tab
 type Fila = {
   id: string; desc: string; tipo: string; modelo: string; tokens: string; estado: { icono: string; texto: string; color: string }
   tiempo: string; coste: string
+  // T59: `cola` va al final de la descripción y no se corta antes que ella; `corta`, la celda de tokens con poco ancho.
+  cola?: string; corta?: string
 }
 
 function estadoTrabajo(x: Trabajo): { icono: string; texto: string; color: string } {
@@ -792,7 +984,14 @@ const TIPO_TRABAJO = (x: Trabajo) => {
 // ── Modelos de IA locales (T23, parte 1) ────────────────────────────────────────────────
 
 export type ServidorIA = 'ollama' | 'llama.cpp' | 'lm studio'
-export type ModeloIA = { servidor: ServidorIA; modelo: string }
+// Lo que un servidor dice de un modelo cargado: bytes en total y en VRAM y cuándo lo descarga (ms); null si no lo dice.
+export type ModeloLeido = { modelo: string; size: number | null; sizeVram: number | null; expira: number | null }
+// `cargado`: cuándo lo vio aparecer el mod (ms); null si ya estaba la primera vez que su servidor contestó.
+export type ModeloIA = { servidor: ServidorIA; modelo: string; cargado?: number | null } & Partial<Omit<ModeloLeido, 'modelo'>>
+// Puertos y endpoints de cada servidor, según su documentación, mirada el 2026-12-14:
+// Ollama, 11434 y /api/ps: https://github.com/ollama/ollama/blob/main/docs/api.md
+// llama.cpp (llama-server), 8080 y /v1/models: https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
+// LM Studio, 1234 y /api/v0/models: https://lmstudio.ai/docs/developer/rest/endpoints
 const ORDEN_IA: readonly ServidorIA[] = ['llama.cpp', 'lm studio', 'ollama']
 // Un servidor que no contesta se vuelve a mirar a los 60 s (el reloj del Panel es de 10 s).
 const REINTENTO_IA = 60_000
@@ -816,30 +1015,44 @@ export function hostOllama(valor: string | undefined): string {
 }
 
 // Los modelos cargados que dice la respuesta de un servidor; null si no se entiende (JSON roto o de otra forma).
-export function modelosDe(servidor: ServidorIA, salida: string): string[] | null {
+export function modelosDe(servidor: ServidorIA, salida: string): ModeloLeido[] | null {
   let j: any
   try { j = JSON.parse(salida) } catch { return null }
   if (!j || typeof j !== 'object' || Array.isArray(j)) return null
   const lista = (x: unknown): any[] | null => Array.isArray(x) ? x : null
-  const cadenas = (xs: any[], campo: string) => xs.map(m => m?.[campo]).filter((n): n is string => typeof n === 'string' && n !== '')
-  if (servidor === 'ollama') { const l = lista(j.models); return l && cadenas(l, 'name') }
+  const bytes = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null
+  const fecha = (x: unknown) => {
+    const ms = typeof x === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x) ? Date.parse(x) : NaN
+    return Number.isFinite(ms) ? ms : null
+  }
+  // Memoria y descarga solo las da Ollama.
+  const leidos = (xs: any[], campo: string) => xs.flatMap((m): ModeloLeido[] => {
+    const modelo = m?.[campo]
+    if (typeof modelo !== 'string' || modelo === '') return []
+    return [servidor === 'ollama'
+      ? { modelo, size: bytes(m.size), sizeVram: bytes(m.size_vram), expira: fecha(m.expires_at) }
+      : { modelo, size: null, sizeVram: null, expira: null }]
+  })
+  if (servidor === 'ollama') { const l = lista(j.models); return l && leidos(l, 'name') }
   const l = lista(j.data)
   if (!l) return null
-  if (servidor === 'llama.cpp') return cadenas(l.slice(0, 1), 'id')
-  return cadenas(l.filter(m => m?.state === 'loaded'), 'id')
+  if (servidor === 'llama.cpp') return leidos(l.slice(0, 1), 'id')
+  return leidos(l.filter(m => m?.state === 'loaded'), 'id')
 }
 
 const ultimoIA = new Map<ServidorIA, ModeloIA[]>()
 const proximoIA = new Map<ServidorIA, number>()
 // Sondeos fallidos seguidos: uno solo (un servidor ocupado que tarda más de 1 s) conserva las filas.
 const fallosIA = new Map<ServidorIA, number>()
+// Los servidores que ya contestaron alguna vez desde que se cargó el mod: hasta entonces no se sabe cuándo se cargó nada.
+const contestoIA = new Set<ServidorIA>()
 
 async function sondearIA($: EngineInterface, servidor: ServidorIA, ahora: number): Promise<void> {
   if (ahora < (proximoIA.get(servidor) ?? 0)) return
   // El turno se reserva antes del curl: refrescos a la vez no lanzan otro, ni una respuesta vieja pisa una nueva.
   // Con margen de 1 s por si el refresco anterior leyó el reloj más tarde que este.
   proximoIA.set(servidor, ahora + PERIODO_IA - MARGEN_IA)
-  let modelos: string[] | null = null
+  let modelos: ModeloLeido[] | null = null
   try {
     let url: string
     if (servidor === 'ollama') {
@@ -858,7 +1071,13 @@ async function sondearIA($: EngineInterface, servidor: ServidorIA, ahora: number
     fallosIA.set(servidor, fallos)
     if (fallos < 2) return
   } else fallosIA.delete(servidor)
-  ultimoIA.set(servidor, (modelos ?? []).map(modelo => ({ servidor, modelo })))
+  const antes = ultimoIA.get(servidor)
+  const primera = !contestoIA.has(servidor)
+  if (modelos !== null) contestoIA.add(servidor)
+  ultimoIA.set(servidor, (modelos ?? []).map(m => {
+    const previo = antes?.find(x => x.modelo === m.modelo)
+    return { servidor, ...m, cargado: previo ? previo.cargado : primera ? null : ahora }
+  }))
 }
 
 // El sondeo no frena a `refrescar` (un puerto que no contesta tarda hasta 1 s): corre aparte y, si cambia lo que hay,
@@ -1288,6 +1507,45 @@ async function leerAcciones($: EngineInterface, ahora: number) {
   try { foto.acciones = await update($, accionesIA, l => cerrarHuerfanas(l, vivasIA, ahora)) } catch { /* sin estado */ }
 }
 
+const hora = (ms: number) => {
+  const f = new Date(ms)
+  return `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`
+}
+// La hora, con el día de la semana delante si faltan más de 24 h.
+const horaConDia = (ms: number, ahora: number) => (ms - ahora > 86_400_000 ? `${t().dias[new Date(ms).getDay()]} ` : '') + hora(ms)
+
+// T59: las columnas de un modelo en la Vista Máquina. La RAM es lo que no está en la VRAM; una parte a 0 no sale.
+function memoriaIA(m: ModeloIA): string {
+  const vram = m.sizeVram ?? null
+  if (vram === null) return ''
+  const ram = m.size == null ? 0 : m.size - vram
+  return [vram > 0 ? 'VRAM ' + tamano(vram) : '', ram > 0 ? 'RAM ' + tamano(ram) : ''].filter(Boolean).join(' · ')
+}
+
+// La Memoria con poco ancho: «4.8+1.2 GiB»; con una sola parte, como la larga.
+function memoriaCorta(m: ModeloIA): string {
+  const partes = memoriaIA(m).split(' · ')
+  if (partes.length < 2) return partes[0] ?? ''
+  const [vram, ram] = partes.map(x => x.replace(/^V?RAM /, ''))
+  const unidad = ram!.slice(ram!.indexOf(' '))
+  return (vram!.endsWith(unidad) ? vram!.slice(0, -unidad.length) : vram) + '+' + ram
+}
+
+// «en 4 min» con menos de 1 h, la hora con más y «nunca» a más de un año (`keep_alive -1`).
+function descargaIA(expira: number | null | undefined, ahora: number): string {
+  if (expira == null || expira <= ahora) return ''
+  if (expira - ahora > 365 * 86_400_000) return t().nunca
+  const min = Math.ceil((expira - ahora) / 60_000)
+  return min < 60 ? t().dentroDe(`${min} min`) : horaConDia(expira, ahora)
+}
+
+// La acción de la sesión sobre un modelo y si sigue: en segundo plano, mientras su fila del registro esté en marcha.
+const accionDe = (m: ModeloIA, acciones: AccionIA[] | undefined) => {
+  const clave = claveIA(m.servidor, m.modelo)
+  return acciones?.find(x => claveIA(x.servidor, x.modelo) === clave)
+}
+const accionTrabaja = (a: AccionIA) => a.tarea ? foto.trabajos.some(x => x.id === a.tarea && x.estado === 'running') : a.fin === null
+
 // Las filas de la tabla de los modelos: por servidor y modelo, en reposo y con lo demás vacío; con una acción de la
 // sesión sobre el modelo, su descripción («↳ » si fue de un subagente), el tiempo desde ella y, mientras dure, «trabajando».
 export function filasIA(
@@ -1303,27 +1561,40 @@ export function filasIA(
     // T41: los modelos de Ollama sin turno de GPU y lo que dice su fila si no tiene acción.
     sinGpu?: string[]
     aviso?: string
+    // T59: solo en la Vista Máquina. Da Memoria, Cargado y Descarga en las columnas de tokens, tiempo y coste, y el
+    // tiempo desde la acción pasa a la descripción.
+    columnas?: (m: ModeloIA) => { memoria: string; corta?: string; cargado: string; descarga: string }
   },
 ): Fila[] {
   const orden = (a: ModeloIA, b: ModeloIA) =>
     ORDEN_IA.indexOf(a.servidor) - ORDEN_IA.indexOf(b.servidor) || (a.modelo < b.modelo ? -1 : a.modelo > b.modelo ? 1 : 0)
   return [...modelos].sort(orden).map((m): Fila => {
-    const clave = claveIA(m.servidor, m.modelo)
-    const a = ctx.acciones?.find(x => claveIA(x.servidor, x.modelo) === clave)
+    const a = accionDe(m, ctx.acciones)
+    const c = ctx.columnas?.(m)
     const fila: Fila = {
-      id: 'ia' + m.servidor + '/' + m.modelo, desc: '', tipo: ctx.tipo(m.servidor), modelo: m.modelo, tokens: '',
-      estado: ctx.reposo, tiempo: '', coste: '',
+      id: 'ia' + m.servidor + '/' + m.modelo, desc: '', tipo: ctx.tipo(m.servidor), modelo: m.modelo, tokens: c?.memoria ?? '',
+      estado: ctx.reposo, tiempo: c?.cargado ?? '', coste: c?.descarga ?? '', corta: c?.corta,
     }
     if (!a) {
       if (m.servidor === 'ollama' && ctx.sinGpu?.includes(m.modelo)) fila.desc = ctx.aviso ?? ''
       return fila
     }
     fila.desc = (a.agente ? '↳ ' : '') + a.desc
-    if (ctx.ahora !== undefined && ctx.duracion) fila.tiempo = ctx.duracion(ctx.ahora - a.inicio)
+    if (ctx.ahora !== undefined && ctx.duracion) {
+      const hace = ctx.duracion(ctx.ahora - a.inicio)
+      if (c) fila.cola = ' · ' + hace
+      else fila.tiempo = hace
+    }
     if (ctx.trabaja?.(a) && ctx.trabajando) fila.estado = ctx.trabajando
     return fila
   })
 }
+
+// T59: cuántos modelos cargados trabajan ahora, con el mismo criterio que su fila de la tabla.
+const modelosTrabajando = () => foto.ia.filter(m => {
+  const a = accionDe(m, foto.acciones)
+  return a !== undefined && accionTrabaja(a)
+}).length
 
 const vivaAg = (id: string) => foto.agentes.some(a => a.id === id && ACTIVOS.includes(estadoAgente(a)))
 const vivaTr = (id: string) => foto.trabajos.some(x => x.id === id && (x.estado === 'running' || x.estado === 'scheduled') && !x.oculto)
@@ -1335,7 +1606,8 @@ const TIPO_IA = (s: ServidorIA) => {
 
 // `activas`: en Procesos, solo lo que está en marcha, en espera o programado (el bloque de la General en el Panel); si no hay
 // nada así, lo terminado que aún se ve (30 s), para que un fallo no desaparezca de la General.
-function filasTabla(amplia: boolean, v: Vista = 'general', activas = false): Fila[] {
+// `propia`: en la Vista Máquina, donde los modelos llevan Memoria, Cargado y Descarga.
+function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, propia = false): Fila[] {
   if (activas && v === 'procesos') {
     const vivas = filasTabla(amplia, v).filter(f => f.id.startsWith('ag') ? vivaAg(f.id.slice(2)) : vivaTr(f.id.slice(2)))
     return vivas.length > 0 ? vivas : filasTabla(amplia, v)
@@ -1350,8 +1622,13 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false): Fil
     modelo: '', tokens: '', tiempo: tiempoTrabajo(x), coste: '',
   }))
   const ia = filasIA(foto.ia, {
-    tipo: TIPO_IA, reposo: estado('idle'), acciones: foto.acciones, trabajando: estado('running'), ahora: foto.ahora, duracion,
-    trabaja: a => a.tarea ? foto.trabajos.some(x => x.id === a.tarea && x.estado === 'running') : a.fin === null,
+    tipo: TIPO_IA, reposo: estado('idle'), acciones: foto.acciones, trabajando: estado('running'), ahora: foto.ahora,
+    // En la descripción, «2 min»; bajo el minuto, segundos (`falta` diría «0 min» o «ya»).
+    duracion: propia ? ms => ms < 60_000 ? duracion(ms) : falta(ms) : duracion,
+    columnas: propia ? m => ({
+      memoria: memoriaIA(m), corta: memoriaCorta(m), cargado: m.cargado == null ? '' : hora(m.cargado), descarga: descargaIA(m.expira, foto.ahora),
+    }) : undefined,
+    trabaja: accionTrabaja,
     sinGpu: foto.grun.sinGpu, aviso: t().sinTurno,
   })
   const grun = foto.grun.filas.map((g, i): Fila => ({
@@ -1396,7 +1673,7 @@ async function refrescar($: EngineInterface) {
     foto.agentes = v.tabla
     recien = v.recien
   } catch { /* sin agentes */ }
-  await refrescarTemp($)
+  await Promise.all([refrescarTemp($), refrescarMaquina($)])
   foto.ahora = await $.clock.now()
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla
@@ -1425,7 +1702,7 @@ async function refrescar($: EngineInterface) {
   const nueva = JSON.stringify([
     idioma,
     foto.proyecto, foto.rama, foto.modelo, foto.tarea, foto.sinCommit, foto.sinSubir, foto.atrasado, foto.sinRemota, foto.tope,
-    Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0),
+    Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0), filasMaquina().map(f => f.texto),
     u?.context.percent, u?.context.tokens, u?.cost?.usd.toFixed(2),
     u?.rateLimits.map(r => [r.kind, r.percentUsed, r.resetsAt]),
     u?.promptCache?.expiresAt ? Math.round((u.promptCache.expiresAt - foto.ahora) / 60000) : null,
@@ -1433,7 +1710,7 @@ async function refrescar($: EngineInterface) {
       Math.floor((foto.ahora - a.startTime) / 10_000)]),
     foto.trabajos.map(x => [x.id, x.estado, x.desc, x.fin, x.repite, x.salta && Math.floor(Math.max(0, x.salta - foto.ahora) / 60000),
       Math.floor((foto.ahora - x.inicio) / 10_000)]),
-    foto.ia.map(m => [m.servidor, m.modelo]),
+    foto.ia,
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
     foto.grun,
     foto.ia.length > 0 || foto.grun.filas.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
@@ -1476,13 +1753,11 @@ export function espera(d: DatosEspera, ahora: number): EsperaElegida {
   if (topados.length > 0) {
     const l = topados[0]
     const ms = l.resetsAt ? Date.parse(l.resetsAt) : NaN
-    let hora = ''
+    let cuando = ''
     if (Number.isFinite(ms)) {
-      const f = new Date(ms)
-      hora = `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`
-      if (ms - ahora > 86_400_000) hora = `${T.dias[f.getDay()]} ${hora}`
+      cuando = horaConDia(ms, ahora)
     }
-    return { texto: T.esperaLimiteDe(ventana(l.kind)) + (hora ? ` · ${hora}` : ''), color: C.ambar }
+    return { texto: T.esperaLimiteDe(ventana(l.kind)) + (cuando ? ` · ${cuando}` : ''), color: C.ambar }
   }
   if (d.marcaLimite) return { texto: T.esperaLimite, color: C.ambar }
   if (d.trabajando) return { texto: T.trabajando + (d.segundoPlano > 0 ? ` +${d.segundoPlano}` : ''), color: C.celeste }
@@ -1615,14 +1890,16 @@ export const DESC_MIN = 12
 // Anchos de cada columna para un Panel de `ancho` columnas. Cada columna mide su texto más largo entre la
 // cabecera y las filas; una sin texto (el Tipo con poco ancho) mide 0 y no sale, ni su hueco. La descripción
 // se queda con el resto (mínimo DESC_MIN); si no cabe, se acorta el Modelo (con menos de 4, se oculta) y luego la descripción. Columnas más huecos ≤ ancho − 2.
-export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number): AnchosTabla {
+// `fijoModelo` (la tabla de modelos): al revés, la descripción baja hasta 0 antes de tocar el Modelo.
+export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number, fijoModelo = false): AnchosTabla {
   const dentro = Math.max(0, ancho - 2)
   const w = { desc: 0 } as AnchosTabla
   for (const k of COLUMNAS) w[k] = Math.max(...[cab, ...filas].map(f => anchoTexto(f[k] ?? '')))
   const resto = () => COLUMNAS.filter(k => k !== 'desc').reduce((n, k) => n + (w[k] > 0 ? w[k] + HUECO : 0), 0)
   w.desc = dentro - resto()
-  if (w.desc < DESC_MIN) {
-    w.modelo = Math.max(0, w.modelo - (DESC_MIN - w.desc))
+  const minimo = fijoModelo ? 0 : DESC_MIN
+  if (w.desc < minimo) {
+    w.modelo = Math.max(0, w.modelo - (minimo - w.desc))
     // Un Modelo de menos de 4 celdas no dice nada: se oculta, con su hueco.
     if (w.modelo < 4) w.modelo = 0
     w.desc = dentro - resto()
@@ -1925,7 +2202,8 @@ const altoSesion = () => 6
 const hayFaltan = () => faltanParaCompactar(foto.usage?.context.tokens, foto.tope) !== null
 const altoUso = () => 5 + (hayFaltan() ? 1 : 0)
 const altoLimites = () => 1 + Math.max(1, cifras().limites.reduce((n, l) => n + 1 + (l.ritmo ? 1 : 0), 0))
-const altoMaquina = () => 4
+// título, CPU, GPU, los datos leídos, Agentes y, con modelos, IA local
+const altoMaquina = () => 4 + filasMaquina().length + (foto.ia.length > 0 ? 1 : 0)
 function altoColumnas(altos: number[], porLinea: number): number {
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
@@ -1960,7 +2238,7 @@ export function filasPanel(v: Vista = vista): number {
 
 // T57: los bloques de la General, en su orden (Sesión, Procesos, Máquina, Ecosistema), con lo que ocupan en el Panel
 // (`compacto`) y a pantalla completa (`detalle`). El bloque sin nada que decir no sale: Procesos sin filas activas, Máquina
-// sin sensores ni modelos y Ecosistema sin filas de grun.
+// sin datos ni modelos y Ecosistema sin filas de grun.
 export type BloqueGeneral = { vista: Vista; compacto: number; detalle: number }
 export function bloquesGeneral(ancho: number): BloqueGeneral[] {
   const bloques: BloqueGeneral[] = []
@@ -1970,7 +2248,8 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
   if (activas > 0) bloques.push({ vista: 'procesos', compacto: altoTabla(activas), detalle: altoTabla(filasTabla(true, 'procesos').length) })
   if (hayMaquina()) {
     const ia = filasTabla(true, 'maquina').length
-    bloques.push({ vista: 'maquina', compacto: 1, detalle: altoMaquina() + (ia > 0 ? altoTabla(ia) : 0) })
+    // Sin nada que enseñar en una fila (solo swap, GPU, o disco, batería y red sin Estado), en el Panel no ocupa.
+    bloques.push({ vista: 'maquina', compacto: piezasMaquina().length > 0 ? 1 : 0, detalle: altoMaquina() + (ia > 0 ? altoTabla(ia) : 0) })
   }
   const grun = filasTabla(true, 'ecosistema').length
   if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: 1, detalle: altoTabla(grun) })
@@ -2003,8 +2282,8 @@ export function repartoGeneral(bloques: BloqueGeneral[], disponibles: number, ll
   return { caben, fuera }
 }
 
-// Máquina sin nada que decir: ni temperaturas ni modelos de IA local.
-const hayMaquina = () => foto.temp.cpu !== null || foto.temp.gpu !== null || foto.ia.length > 0
+// Máquina sin nada que decir: ni temperaturas, ni datos de la Máquina, ni modelos de IA local.
+const hayMaquina = () => foto.temp.cpu !== null || foto.temp.gpu !== null || foto.ia.length > 0 || filasMaquina().length > 0
 
 // El peor Estado de una Vista, para su botón: `fallo` (✗ magenta), `atencion` (◌ ámbar) o null. La General, el peor de las demás.
 export type PeorEstado = 'fallo' | 'atencion' | null
@@ -2019,7 +2298,8 @@ export function peorEstado(v: Vista): PeorEstado {
   }
   if (v === 'maquina') {
     const c = [foto.temp.cpu, foto.temp.gpu].filter((x): x is number => x !== null)
-    return c.some(x => x >= UMBRAL_MAGENTA) ? 'fallo' : c.some(x => x >= TEMP_AMBAR) || foto.grun.sinGpu.length > 0 ? 'atencion' : null
+    const temp: PeorEstado = c.some(x => x >= UMBRAL_MAGENTA) ? 'fallo' : c.some(x => x >= TEMP_AMBAR) || foto.grun.sinGpu.length > 0 ? 'atencion' : null
+    return peor(temp, ...filasMaquina().map(f => f.estado))
   }
   if (v === 'procesos') {
     const malo = ['failed', 'killed'], espera = ['waiting', 'pending']
@@ -2068,7 +2348,8 @@ export function trozosMiniDatos(limites: { nombre: string; pct: number }[], rama
   return trozos
 }
 
-// Los trozos del mini, en su orden: espera, segundo plano por tipo, contexto y coste. El que no tiene datos no sale.
+// Los trozos del mini, en su orden: espera, segundo plano por tipo, contexto, coste, límites, rama y lo de la Máquina con
+// Estado. El que no tiene datos no sale; al faltar sitio se quitan desde el final, así que la Máquina cae la primera.
 function trozosMini(trabajando: boolean): Parte[][] {
   const T = t()
   const { u, ctxPct, limites } = cifras()
@@ -2079,6 +2360,7 @@ function trozosMini(trabajando: boolean): Parte[][] {
   if (ctxPct !== undefined) trozos.push([{ texto: `ctx ${barra(ctxPct, 6)} ${Math.round(ctxPct)}%`, color: colorPorciento(ctxPct) }])
   if (u?.cost) trozos.push([{ texto: `$${u.cost.usd.toFixed(2)}${u.cost.hasUnknownPrice ? '+' : ''}`, color: C.tinta }])
   trozos.push(...trozosMiniDatos(limites, foto.rama).map(tr => tr.map(p => ({ texto: p.texto, color: p.tono === 'rama' ? C.tinta : C[p.tono] }))))
+  trozos.push(...filasMaquina().filter(f => f.estado).map(f => [{ texto: f.pieza, color: f.color }]))
   return trozos
 }
 
@@ -2345,6 +2627,10 @@ export const register: Register = on => {
     const temp: TrozoLinea[] = []
     if (foto.temp.cpu !== null) temp.push({ texto: `CPU ${Math.round(foto.temp.cpu)}°`, color: colorTemp(foto.temp.cpu), quita: 1 })
     if (foto.temp.gpu !== null) temp.push({ texto: `GPU ${Math.round(foto.temp.gpu)}°`, color: colorTemp(foto.temp.gpu), pega: ' ', quita: 1 })
+    if (foto.ia.length > 0) {
+      const trabaja = modelosTrabajando() > 0
+      temp.push({ texto: (trabaja ? '● ' : '') + t().lineaIA(foto.ia.length), color: trabaja ? C.celeste : C.alga, pega: ' ', quita: 1 })
+    }
     if (foto.sinSubir) temp.push({ texto: t().sinSubir(foto.sinSubir), color: C.ambar, pega: '  ', quita: 2 })
     temp.push({ texto: '/gvterm', color: C.alga, pega: '   ', quita: 1 })
     const grupos: TrozoLinea[][] = [
@@ -2366,7 +2652,7 @@ export const register: Register = on => {
     return <Box flexDirection="row" height={1} overflow="hidden">{dibujo}</Box>
   })
 
-  // /gvterm mini: una fila sobre el prompt con la espera, el segundo plano por tipo, el contexto y el coste.
+  // /gvterm mini: una fila sobre el prompt con la espera, el segundo plano, el contexto, el coste y la Máquina con Estado.
   // Se quitan trozos desde el final si no caben; la Línea de estado sigue debajo del prompt.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (!miniPuesto || e.plugin !== 'gvterm' || e.props.hasSurvey) return next(e)
@@ -2401,8 +2687,8 @@ export const register: Register = on => {
         <Box flexShrink={1}>{valor}</Box>
       </Box>
     )
-    const columna = (titulo: string, filas: RenderChildren[]) => (
-      <Box key={'c' + titulo} flexDirection="column" width={anchoCol} flexShrink={0} paddingRight={1}>
+    const columna = (titulo: string, filas: RenderChildren[], w = anchoCol) => (
+      <Box key={'c' + titulo} flexDirection="column" width={w} flexShrink={0} paddingRight={1}>
         <Text bold color={C.acento}>{titulo}</Text>
         {filas}
       </Box>
@@ -2465,13 +2751,19 @@ export const register: Register = on => {
       )), ...(l.ritmo ? [fila('', <Text color={C.alga} wrap="truncate-end">{l.ritmo}</Text>, l.nombre + 'r')] : [])]))
 
     const n = activos().length
+    const m = modelosTrabajando()
     const maquina = columna(T.maquina, [
       fila('CPU', foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>{Math.round(foto.temp.cpu)} °C</Text> : nada),
       fila('GPU', foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}>{Math.round(foto.temp.gpu)} °C</Text> : nada),
+      ...filasMaquina().map(f => fila(f.etiqueta, <Text color={f.color} wrap="truncate-end">{f.texto}</Text>)),
       fila(T.agentes, n > 0
         ? <Text color={C.celeste}>{T.enMarcha(n)}</Text>
         : <Text color={C.alga}>{T.ninguno}</Text>),
-    ])
+      // T59: los modelos no son Agentes: van en su fila, solo si hay alguno cargado.
+      ...(foto.ia.length > 0 ? [fila(T.mIA, <Text color={m > 0 ? C.celeste : C.alga} wrap="truncate-end">
+        {(m > 0 ? '● ' : '') + T.nCargados(foto.ia.length) + (m > 0 ? ' · ' + T.nTrabajan(m) : '')}
+      </Text>)] : []),
+    ], ancho - 2) // va sola en su línea: a todo el ancho, para que sus datos no se corten
 
     // T57: la fila de botones de Vista, siempre los cinco. Cada uno lleva el peor Estado de su Vista (✗ o ◌); el de la Vista
     // activa, su Acento; y «…» si en la General su bloque no cupo. Por debajo de 62 columnas, solo la inicial (menos la
@@ -2504,19 +2796,24 @@ export const register: Register = on => {
     // Variante A (T21): 2 espacios entre columnas, cada una mide su texto más largo, la descripción se queda con el
     // resto y Coste acaba en el borde. Con poco ancho, sin tipo y con el estado reducido a su icono. `p` separa las
     // claves cuando la General lleva más de una tabla.
-    function tablaNodos(tabla: Fila[], p: string): RenderChildren[] {
+    function tablaNodos(tabla: Fila[], p: string, deModelos = false): RenderChildren[] {
       if (tabla.length === 0) return []
       const dentro = ancho - 2
       const amplia = ancho >= 96
       const cab: Celdas = {
-        desc: T.subagentesT, tipo: amplia ? T.tipo : '', modelo: amplia ? T.modeloT : T.modelo, tokens: T.tokens,
-        estado: amplia ? T.estado : '', tiempo: T.tiempo, coste: T.coste,
+        desc: T.subagentesT, tipo: amplia ? T.tipo : '', modelo: amplia ? T.modeloT : T.modelo, tokens: deModelos ? T.memoria : T.tokens,
+        estado: amplia ? T.estado : '', tiempo: deModelos ? T.cargado : T.tiempo, coste: deModelos ? T.descarga : T.coste,
       }
       const celdas = (f: Fila): Celdas => ({
         desc: f.desc, tipo: amplia ? f.tipo : '', modelo: f.modelo, tokens: f.tokens,
         estado: amplia ? `${f.estado.icono} ${f.estado.texto}` : f.estado.icono, tiempo: f.tiempo, coste: f.coste,
       })
-      const w = anchosTabla(cab, tabla.map(celdas), ancho)
+      let w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
+      // T59: si a la descripción no le quedan ni 6 columnas, o no le cabe el tiempo, la Memoria va corta.
+      if (deModelos && w.desc < Math.max(6, ...tabla.map(f => anchoTexto(f.cola ?? '')))) {
+        tabla = tabla.map(f => ({ ...f, tokens: f.corta ?? f.tokens }))
+        w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
+      }
       const cols = COLUMNAS.filter(k => w[k] > 0)
       const celda = (k: Columna, texto: string, color: string, bold = false, dim = false) => (
         <Box key={k} width={w[k]} flexShrink={0} marginLeft={k === cols[0] ? 0 : HUECO}
@@ -2539,6 +2836,7 @@ export const register: Register = on => {
       ]
       for (const f of tabla) {
         const c = celdas(f)
+        if (f.cola) c.desc = cortar(f.desc, w.desc - anchoTexto(f.cola)) + cortar(f.cola, w.desc)
         const color: Record<Columna, string> = {
           desc: C.tinta, tipo: C.alga, modelo: C.acento, tokens: C.tinta, estado: f.estado.color, tiempo: C.tinta, coste: C.tinta,
         }
@@ -2559,13 +2857,15 @@ export const register: Register = on => {
       if (v === 'sesion') return sesionNodos()
       if (v === 'procesos') return tablaNodos(filasTabla(amplia, 'procesos', !detalle), 'p')
       if (v === 'maquina') {
-        if (detalle) return [<Box key="maq-cols" flexDirection="row" flexWrap="wrap">{[maquina]}</Box>, ...tablaNodos(filasTabla(amplia, 'maquina'), 'm')]
+        // La tabla cambia solo en la Vista Máquina: la General a pantalla completa la enseña como las demás.
+        const propia = vista === 'maquina'
+        if (detalle) return [<Box key="maq-cols" flexDirection="row" flexWrap="wrap">{[maquina]}</Box>, ...tablaNodos(filasTabla(amplia, 'maquina', false, propia), 'm', propia)]
+        const piezas = piezasQueCaben(piezasMaquina(), ancho - 2 - anchoTexto(T.maquina))
+        if (piezas.length === 0) return []
         return [(
           <Box key="maq-1" flexDirection="row" height={1} overflow="hidden">
             <Text bold color={C.acento}>{T.maquina}</Text>
-            {foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>  CPU {Math.round(foto.temp.cpu)} °C</Text> : null}
-            {foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}>  GPU {Math.round(foto.temp.gpu)} °C</Text> : null}
-            {foto.ia.length > 0 ? <Text color={C.tinta}>  {T.iaLocal(foto.ia.length)}</Text> : null}
+            {piezas.map((p, i) => <Text key={'mq' + i} color={p.color}>  {p.texto}</Text>)}
           </Box>
         )]
       }

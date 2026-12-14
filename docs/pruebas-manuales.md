@@ -13,7 +13,7 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 - **Matar procesos:** nunca `pkill -f` ni `pgrep -f` con un patrón que aparezca en el propio comando (mata el comando). Usar `pkill -x`, o recorrer `/proc/<pid>/cmdline`.
 - **Instalador:** `bash installer/cargo.sh run -p gvterm` (dentro de `gvterm-dev`; el binario pide glibc 2.44 y no corre en la Deck). Captura con `spectacle -b -n -f -o <ruta>.png` y se lee con Read. El contenedor tiene `git` instalado a mano con `pacman`.
 - **Instalador como lo abre la persona:** el escritorio no lleva `~/.local/bin` en el `PATH` (H14). Se lanza con su entorno: `env PATH="$(tr '\0' '\n' < /proc/$(pgrep -x plasmashell)/environ | sed -n 's/^PATH=//p')" <AppImage>`.
-- **Modelos locales:** hay un servidor real en `11434` sin modelos. Para probar con falsos, `OLLAMA_HOST=127.0.0.1:11435` y servidores en 11435 (Ollama, `/api/ps`), 8080 (llama.cpp, `/v1/models`) y 1234 (LM Studio, `/api/v0/models`, con `state: loaded`).
+- **Modelos locales:** hay un servidor real en `11434` sin modelos. Para probar con falsos, `OLLAMA_HOST=127.0.0.1:11435` y servidores en 11435 (Ollama, `/api/ps`, con `size`, `size_vram` y `expires_at` en cada modelo), 8080 (llama.cpp, `/v1/models`) y 1234 (LM Studio, `/api/v0/models`, con `state: loaded`).
 - **Reabrir la sesión probada:** `claude --continue` abre la conversación más reciente de la carpeta, que puede ser la del agente que prueba: usar `claude --resume <id>` o, si pasó a segundo plano, `claude attach <id>` (el id sale en `ps`, `--session-id`).
 - **La sesión probada sigue el flujo:** su gancho `Stop` le pide la bitácora y el push, y puede hacer commits con los cambios que haya sin subir. Subir lo propio antes de mandarle prompts, y acabar cada prompt con «ni commits, ni bitácora».
 - **Ventana del Instalador:** se cierra con un script de KWin (`closeWindow` sobre `workspace.windowList()`); para pulsar o redimensionar, AppImage por X11 (`env -u WAYLAND_DISPLAY`) y `xdotool … --window`. GNOME Terminal se prueba con `dbus-run-session` y `HOME`/`XDG_RUNTIME_DIR` temporales; al acabar, matar los portales que arranque ese bus.
@@ -152,14 +152,14 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 Cosas que el Panel o la Línea de estado podrían mostrar y hoy no. Cada una es una pregunta para la persona, no un fallo. Decidido el 2026-12-06: lo que falte va a la `1.1.0`, como T28 del roadmap.
 
-- [ ] G1 Modelos locales: no se ve memoria usada (VRAM/RAM), tokens por segundo ni desde cuándo está cargado; las columnas Tokens, Tiempo y Coste salen vacías.
-- [ ] G2 «Agentes ninguno» con cuatro modelos locales en la tabla: ¿los locales cuentan como agentes?
-- [ ] G3 Línea de estado: no muestra los modelos locales ni los trabajos en segundo plano (solo `trabajando +1` cuando los hay).
+- [-] G1 Modelos locales: no se ve memoria usada (VRAM/RAM), tokens por segundo ni desde cuándo está cargado; las columnas Tokens, Tiempo y Coste salen vacías. T59 (1.3.0): en la Vista Máquina son Memoria, Cargado y Descarga; los tokens por segundo quedan fuera (Q-216). Falta mirarlo en pantalla en la Deck. Persona
+- [-] G2 «Agentes ninguno» con cuatro modelos locales en la tabla: ¿los locales cuentan como agentes? T59 (1.3.0): no cuentan; la columna Máquina los lleva en su fila «IA local» (Q-218). Falta mirarlo en pantalla en la Deck. Persona
+- [-] G3 Línea de estado: no muestra los modelos locales ni los trabajos en segundo plano (solo `trabajando +1` cuando los hay). T59 (1.3.0): `IA n` (o `● IA n`) tras GPU; el segundo plano sigue en la Espera (Q-219). Falta mirarlo en pantalla en la Deck. Persona
 - [ ] G4 Repo: «✚1 sin commit» no dice adelantado o atrasado respecto a `origin` ni si hay rama remota.
 - [ ] G5 Pull request y CI: «T13 CI ✓» no dice de qué commit ni enlaza al PR.
 - [ ] G6 Límites: la hora de reinicio solo está en el Panel (`↻1h42`); falta el ritmo (¿llegas al límite a este paso?).
 - [ ] G7 Contexto: no dice cuánto falta para la compactación en tokens, solo el porcentaje.
-- [ ] G8 Máquina: batería y carga (la Deck), RAM, disco y red no salen; solo CPU y GPU.
+- [ ] G8 Máquina (T58, 1.3.0; lo mira la persona en la Deck). Con `/gvterm maquina` y unos 10 s de espera salen, bajo CPU y GPU: RAM y Swap como `free -h`; Disco ~ y /tmp como `df -h "$HOME" /tmp`; Batería con su porcentaje y «cargando» al enchufar, sin la de ratones ni mandos; Red con ↓ y ↑ que suben al descargar algo, y «◌ sin red» con la wifi apagada; Uso GPU y VRAM. `/gvterm full` en la General enseña las mismas filas. `/gvterm` en la General (sin `full`) enseña una fila MÁQUINA con CPU, GPU, RAM % y modelos; con la wifi apagada se le suma «Red ◌ sin red», y `/gvterm mini` lleva ese trozo al final de la fila. `/gvterm-lang en` las traduce.
 - [ ] G9 Tareas programadas: cuándo es la próxima ejecución.
 - [ ] G10 Preguntas abiertas: solo la cuenta, no cuál es la más antigua.
 - [ ] G11 Instalador: no dice si el Mod instalado es el de la sesión (`--plugin-dir`) ni dónde está.

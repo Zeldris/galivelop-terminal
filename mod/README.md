@@ -12,6 +12,20 @@ Under that, a table with the background work (subagents, shells, monitors, workf
 loaded in Ollama, llama.cpp or LM Studio and, with the `grun` of galivelop-runtime, who holds or waits for the GPU and
 the CPU.
 
+On Linux, the Machine view also has one row per value: RAM and swap used, free space in `$HOME` and `/tmp`, the
+computer's battery (mouse and gamepad ones are left out), download and upload speed of the active network interfaces,
+and GPU use and VRAM (`amdgpu`; with several GPUs, the one with most VRAM). A value that cannot be read is not shown,
+and speeds appear from the second reading on. `◌` (attention) and `✗` (failure): RAM from 85 % and 95 % used; disk
+from 90 % and 97 % used, or under 2 GiB and 512 MiB free; battery not charging at 20 % and 10 % or less; no network is
+`◌`. Swap, GPU use and VRAM carry no status. The disk value is that of the file system, not your quota in `/tmp`.
+In the panel, the Overview's machine row shows CPU and GPU temperature, RAM in use and the local models, plus disk,
+battery and network only when they carry a status. `/gvterm mini` adds one piece for each of RAM, disk, battery and
+network that carries a status, at the end of the row, so they are the first to go when it gets narrow.
+In the Machine view the table of local models shows each one's memory (VRAM and RAM), when it was loaded and when its
+server will unload it (memory and unload time only with Ollama). Local models are not agents: the machine column counts
+them in their own «Local AI» row, with how many are working, and the status line adds `AI n` next to the temperatures
+(`● AI n` while one works); it is among the first pieces to go when the line gets narrow.
+
 The panel has five views, with one button each on its top row: `1 Overview`, `2 Session`, `3 Machine`, `4 Processes` and
 `5 Ecosystem`. Click a button or press its number key (`1` to `5`) with the panel focused (ctrl+x tab, or a click).
 Overview is the default: one block per view (session, active background work, machine in one row, ecosystem); a block
@@ -26,7 +40,7 @@ columns it shrinks to its number and initial (`1 O`), except the active one, whi
   `processes` or `ecosystem`) and opens the panel if it was closed, without taking the keyboard from the prompt.
 - `/gvterm full` opens it using the whole window (Esc puts it back).
 - `/gvterm mini` shows and hides a one-row summary above the prompt: what is being waited for, background work by type,
-  context and cost. The mini row and the panel are never shown together.
+  context, cost and machine values with a status. The mini row and the panel are never shown together.
 - `/gvterm-full` and `/gvterm-mini` do the same and show up in autocomplete. The whole window needs Claude Code's
   full-screen mode; without it, the panel opens wherever it fits.
 - It follows the system `LANG`; change it with `/gvterm-lang es` or `/gvterm-lang en`.
@@ -36,7 +50,8 @@ columns it shrinks to its number and initial (`1 O`), except the active one, whi
 - Claude Code with mod support, in the terminal.
 - `git` on the PATH.
 - Optional: `gh` signed in (CI status), `curl` (local AI models) and `grun` (GPU and CPU turns).
-- Temperatures: only on Linux, for an AMD or Intel CPU and an AMD GPU.
+- Temperatures and machine data: only on Linux; temperatures for an AMD or Intel CPU and an AMD GPU, GPU use and VRAM
+  for an AMD GPU.
 
 A mod runs code inside your Claude Code session: read `hooks/register.tsx` before installing it.
 
@@ -55,6 +70,21 @@ estado. Debajo, una tabla con el trabajo en segundo plano (subagentes, shells, m
 programadas), los modelos cargados en Ollama, llama.cpp o LM Studio y, con el `grun` de galivelop-runtime, quién tiene
 o espera la GPU y la CPU.
 
+En Linux, la vista Máquina lleva además una fila por dato: RAM y swap usadas, disco libre de `$HOME` y de `/tmp`, la
+batería del equipo (las de ratones y mandos quedan fuera), bajada y subida por segundo de las interfaces de red
+activas, y uso de GPU y VRAM (`amdgpu`; con varias GPU, la de más VRAM). El dato que no se puede leer no sale, y las
+tasas salen desde la segunda lectura. `◌` (atención) y `✗` (fallo): RAM desde el 85 % y el 95 % usada; disco desde el
+90 % y el 97 % usado, o con menos de 2 GiB y 512 MiB libres; batería sin cargar al 20 % y al 10 % o menos; sin red es
+`◌`. La swap, el uso de GPU y la VRAM no llevan estado. El dato de disco es el del sistema de archivos, no tu cuota en
+`/tmp`.
+En el panel, la fila de máquina de la General lleva la temperatura de CPU y GPU, la RAM usada y los modelos locales, y
+el disco, la batería y la red solo cuando llevan estado. `/gvterm mini` suma un trozo por cada dato de RAM, disco,
+batería y red que lleve estado, al final de la fila: son los primeros que se quitan cuando falta ancho.
+En la vista Máquina, la tabla de modelos locales dice de cada uno su memoria (VRAM y RAM), cuándo se cargó y cuándo lo
+descargará su servidor (memoria y descarga, solo con Ollama). Los modelos locales no son agentes: la columna de máquina
+los cuenta en su propia fila «IA local», con cuántos trabajan, y la línea de estado suma `IA n` junto a las temperaturas
+(`● IA n` mientras alguno trabaja); es de los primeros trozos que se quitan cuando falta ancho.
+
 El panel tiene cinco vistas, con un botón cada una en su fila de arriba: `1 General`, `2 Sesión`, `3 Máquina`,
 `4 Procesos` y `5 Ecosistema`. Se cambia con un clic en el botón o con su tecla (`1` a `5`) con el panel enfocado
 (ctrl+x tab, o un clic). La General es la de por defecto: un bloque por vista (sesión, trabajo en segundo plano
@@ -69,8 +99,8 @@ vista activa, que guarda su nombre.
 - `/gvterm` abre el panel en la última vista usada; `/gvterm <vista>` cambia a ella (`general`, `sesion`, `maquina`,
   `procesos` o `ecosistema`) y abre el panel si estaba cerrado, sin quitar el teclado al prompt.
 - `/gvterm full` lo abre a ventana entera (Esc lo devuelve a su sitio).
-- `/gvterm mini` pone y quita una fila sobre el prompt: espera, segundo plano por tipo, contexto y coste. El mini y el
-  panel nunca están a la vez.
+- `/gvterm mini` pone y quita una fila sobre el prompt: espera, segundo plano por tipo, contexto, coste y los datos de
+  la máquina con estado. El mini y el panel nunca están a la vez.
 - `/gvterm-full` y `/gvterm-mini` hacen lo mismo y salen al autocompletar. La ventana entera pide la pantalla completa
   de Claude Code; sin ella, el panel se abre donde quepa.
 - Sigue el `LANG` del sistema; se cambia con `/gvterm-lang es` o `/gvterm-lang en`.
@@ -80,7 +110,8 @@ vista activa, que guarda su nombre.
 - Claude Code con soporte de mods, en la terminal.
 - `git` en el PATH.
 - Opcional: `gh` con sesión iniciada (estado del CI), `curl` (modelos de IA locales) y `grun` (turnos de GPU y CPU).
-- Temperaturas: solo en Linux, de CPU AMD o Intel y de GPU AMD.
+- Temperaturas y datos de la máquina: solo en Linux; temperaturas de CPU AMD o Intel y de GPU AMD, y uso de GPU y
+  VRAM de una GPU AMD.
 
 Un mod ejecuta código dentro de tu sesión de Claude Code: lee `hooks/register.tsx` antes de instalarlo.
 

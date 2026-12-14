@@ -2,6 +2,17 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.3.0 — The machine
+
+- T58: on Linux, the Machine view also shows RAM and swap, free disk space, battery, network speed and GPU use and
+  VRAM, with attention and failure marks for RAM, disk, battery and no network; the Overview's machine row shows RAM and
+  whatever carries a status, and `/gvterm mini` adds one piece for each of those with a status.
+- T59: the Machine view shows each local AI model's memory (VRAM and RAM), when it was loaded and when it unloads; the
+  machine column counts models in a «Local AI» row (not as agents) and the status line adds `AI n`, with `●` while one
+  works.
+- The `Findings:` check on pull requests to `version/*` no longer fails a docs-only pull request over code that the
+  base branch and `main` both changed, and it only acts on the `pull_request` event (T80).
+
 ## 1.2.5 — Plugin sweep
 
 - The version goes up to 1.2.5.
