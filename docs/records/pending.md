@@ -139,3 +139,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T58 (revisión, observación): `LEER_MAQUINA` lanza 19 `execve` cada 10 s por sesión, casi todos `cat`; con `read -r v < archivo` quedarían unos 3.
 - T58: en un contenedor con solo interfaces virtuales la Máquina dice «◌ sin red» con la red funcionando (cumple la ficha, «sin virtuales»). Con varias baterías de equipo se enseña la de menos carga.
 - T58 (visto una vez, 2026-12-14): un test de `claude plugin test mod` falló en la primera pasada del trozo A, sin identificar, y no volvió.
+- T58 (revisión del trozo B, leve): el bloque Máquina de 0 filas entra en `fuera` si un bloque anterior no cupo, y su botón lleva «…» sin tener nada que enseñar en el Panel (`repartoGeneral`, `mod/hooks/register.tsx`); un bloque con `compacto === 0` no debería contar.
+- T58 (revisión del trozo B, leve): a pantalla completa, si el detalle de la Máquina de 0 filas no cabe, desaparece sin «…» (`bloqueNodos`, `mod/hooks/register.tsx`). El caso de 0 filas no tiene test de reparto.

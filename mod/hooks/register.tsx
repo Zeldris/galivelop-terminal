@@ -643,14 +643,29 @@ function filasMaquina(): FilaMaquina[] {
 }
 
 // La fila compacta de la General: temperaturas, RAM, lo que lleve Estado y los Modelos de IA local.
-function piezasMaquina(): { texto: string; color: string }[] {
+function piezasMaquina(): { texto: string; color: string; aviso: boolean }[] {
   const { cpu, gpu } = foto.temp
   return [
-    ...(cpu !== null ? [{ texto: `CPU ${Math.round(cpu)} °C`, color: colorTemp(cpu) }] : []),
-    ...(gpu !== null ? [{ texto: `GPU ${Math.round(gpu)} °C`, color: colorTemp(gpu) }] : []),
-    ...filasMaquina().filter(f => f.siempre || f.estado).map(f => ({ texto: f.pieza, color: f.color })),
-    ...(foto.ia.length > 0 ? [{ texto: t().iaLocal(foto.ia.length), color: C.tinta }] : []),
+    ...(cpu !== null ? [{ texto: `CPU ${Math.round(cpu)} °C`, color: colorTemp(cpu), aviso: colorTemp(cpu) !== C.verde }] : []),
+    ...(gpu !== null ? [{ texto: `GPU ${Math.round(gpu)} °C`, color: colorTemp(gpu), aviso: colorTemp(gpu) !== C.verde }] : []),
+    ...filasMaquina().filter(f => f.siempre || f.estado).map(f => ({ texto: f.pieza, color: f.color, aviso: f.estado !== null })),
+    ...(foto.ia.length > 0 ? [{ texto: t().iaLocal(foto.ia.length), color: C.tinta, aviso: false }] : []),
   ]
+}
+
+// Las piezas que caben en `ancho` columnas (cada una con dos de separación): salen antes las que no avisan, desde el
+// final; si ni así caben, también los avisos, y una «…» lo dice.
+function piezasQueCaben(piezas: ReturnType<typeof piezasMaquina>, ancho: number) {
+  const quedan = [...piezas]
+  const mide = () => quedan.reduce((n, p) => n + 2 + anchoTexto(p.texto), 0)
+  while (mide() > ancho) {
+    const i = quedan.map(p => p.aviso).lastIndexOf(false)
+    if (i < 0) break
+    quedan.splice(i, 1)
+  }
+  if (mide() <= ancho) return quedan
+  while (quedan.length > 0 && mide() + 3 > ancho) quedan.pop()
+  return [...quedan, { texto: '…', color: C.alga, aviso: true }]
 }
 
 const ACTIVOS = ['pending', 'running', 'waiting']
@@ -2734,7 +2749,7 @@ export const register: Register = on => {
       if (v === 'procesos') return tablaNodos(filasTabla(amplia, 'procesos', !detalle), 'p')
       if (v === 'maquina') {
         if (detalle) return [<Box key="maq-cols" flexDirection="row" flexWrap="wrap">{[maquina]}</Box>, ...tablaNodos(filasTabla(amplia, 'maquina'), 'm')]
-        const piezas = piezasMaquina()
+        const piezas = piezasQueCaben(piezasMaquina(), ancho - 2 - anchoTexto(T.maquina))
         if (piezas.length === 0) return []
         return [(
           <Box key="maq-1" flexDirection="row" height={1} overflow="hidden">

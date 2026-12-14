@@ -80,11 +80,11 @@ function montar($: any, on: any) {
     return todos.map(x => ({ texto: x.text as string, color: x.props?.color as string | undefined }))
   }
   // La fila MÁQUINA de la General en el Panel: sus textos, del título a lo que venga después.
-  const compacta = async (lectura: Lectura) => {
+  const compacta = async (lectura: Lectura, cols = 200) => {
     estado.lectura = lectura
     await turno()
     await orden('general')
-    const v = await $.ui.mount(pane(200, 'inline'))
+    const v = await $.ui.mount(pane(cols, 'inline'))
     const todos = ((await v.findAll({ type: 'Text' })) as any[]).map(x => ({ texto: x.text as string, color: x.props?.color as string | undefined }))
     await v.unmount()
     const i = todos.findIndex(x => x.texto === 'MÁQUINA')
@@ -304,6 +304,13 @@ test('T58: la General en el Panel enseña CPU, GPU y RAM; disco, batería y red 
   const l = await m.compacta(ALERTAS)
   expect(dice(l)).toEqual(['CPU 55 °C', 'GPU 50 °C', ...PIEZAS])
   expect(l.slice(2).map(x => x.color)).toEqual([AMBAR, MAGENTA, AMBAR, AMBAR])
+})
+
+test('T58: en un Panel estrecho la fila compacta quita piezas enteras, antes las que no avisan', async ($, on) => {
+  const m = montar($, on)
+  m.estado.temp = 'k10temp 55000\namdgpu 50000\n'
+  expect(dice(await m.compacta(ALERTAS, 90))).toEqual(PIEZAS)
+  expect(dice(await m.compacta(ALERTAS, 80))).toEqual([...PIEZAS.slice(0, 3), '…'])
 })
 
 test('T58: la fila compacta de la General sin temperaturas ni modelos no se queda en el título', async ($, on) => {
