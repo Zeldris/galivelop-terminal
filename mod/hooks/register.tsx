@@ -943,6 +943,8 @@ async function limpiarRegistro($: EngineInterface, ahora: number): Promise<{ tab
 type Fila = {
   id: string; desc: string; tipo: string; modelo: string; tokens: string; estado: { icono: string; texto: string; color: string }
   tiempo: string; coste: string
+  // T59: `cola` va al final de la descripción y no se corta antes que ella; `corta`, la celda de tokens con poco ancho.
+  cola?: string; corta?: string
 }
 
 function estadoTrabajo(x: Trabajo): { icono: string; texto: string; color: string } {
@@ -1516,6 +1518,15 @@ function memoriaIA(m: ModeloIA): string {
   return [vram > 0 ? 'VRAM ' + tamano(vram) : '', ram > 0 ? 'RAM ' + tamano(ram) : ''].filter(Boolean).join(' · ')
 }
 
+// La Memoria con poco ancho: «4.8+1.2 GiB»; con una sola parte, como la larga.
+function memoriaCorta(m: ModeloIA): string {
+  const partes = memoriaIA(m).split(' · ')
+  if (partes.length < 2) return partes[0] ?? ''
+  const [vram, ram] = partes.map(x => x.replace(/^V?RAM /, ''))
+  const unidad = ram!.slice(ram!.indexOf(' '))
+  return (vram!.endsWith(unidad) ? vram!.slice(0, -unidad.length) : vram) + '+' + ram
+}
+
 // «en 4 min» con menos de 1 h, la hora con más y «nunca» a más de un año (`keep_alive -1`).
 function descargaIA(expira: number | null | undefined, ahora: number): string {
   if (expira == null || expira <= ahora) return ''
@@ -1541,7 +1552,7 @@ export function filasIA(
     aviso?: string
     // T59: solo en la Vista Máquina. Da Memoria, Cargado y Descarga en las columnas de tokens, tiempo y coste, y el
     // tiempo desde la acción pasa a la descripción.
-    columnas?: (m: ModeloIA) => { memoria: string; cargado: string; descarga: string }
+    columnas?: (m: ModeloIA) => { memoria: string; corta?: string; cargado: string; descarga: string }
   },
 ): Fila[] {
   const orden = (a: ModeloIA, b: ModeloIA) =>
@@ -1552,7 +1563,7 @@ export function filasIA(
     const c = ctx.columnas?.(m)
     const fila: Fila = {
       id: 'ia' + m.servidor + '/' + m.modelo, desc: '', tipo: ctx.tipo(m.servidor), modelo: m.modelo, tokens: c?.memoria ?? '',
-      estado: ctx.reposo, tiempo: c?.cargado ?? '', coste: c?.descarga ?? '',
+      estado: ctx.reposo, tiempo: c?.cargado ?? '', coste: c?.descarga ?? '', corta: c?.corta,
     }
     if (!a) {
       if (m.servidor === 'ollama' && ctx.sinGpu?.includes(m.modelo)) fila.desc = ctx.aviso ?? ''
@@ -1561,7 +1572,7 @@ export function filasIA(
     fila.desc = (a.agente ? '↳ ' : '') + a.desc
     if (ctx.ahora !== undefined && ctx.duracion) {
       const hace = ctx.duracion(ctx.ahora - a.inicio)
-      if (c) fila.desc += ' · ' + hace
+      if (c) fila.cola = ' · ' + hace
       else fila.tiempo = hace
     }
     if (ctx.trabaja?.(a) && ctx.trabajando) fila.estado = ctx.trabajando
@@ -1599,7 +1610,7 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
     // En la descripción, «2 min»; bajo el minuto, segundos (`falta` diría «0 min» o «ya»).
     duracion: propia ? ms => ms < 60_000 ? duracion(ms) : falta(ms) : duracion,
     columnas: propia ? m => ({
-      memoria: memoriaIA(m), cargado: m.cargado == null ? '' : hora(m.cargado), descarga: descargaIA(m.expira, foto.ahora),
+      memoria: memoriaIA(m), corta: memoriaCorta(m), cargado: m.cargado == null ? '' : hora(m.cargado), descarga: descargaIA(m.expira, foto.ahora),
     }) : undefined,
     trabaja: a => a.tarea ? foto.trabajos.some(x => x.id === a.tarea && x.estado === 'running') : a.fin === null,
     sinGpu: foto.grun.sinGpu, aviso: t().sinTurno,
@@ -1863,14 +1874,16 @@ export const DESC_MIN = 12
 // Anchos de cada columna para un Panel de `ancho` columnas. Cada columna mide su texto más largo entre la
 // cabecera y las filas; una sin texto (el Tipo con poco ancho) mide 0 y no sale, ni su hueco. La descripción
 // se queda con el resto (mínimo DESC_MIN); si no cabe, se acorta el Modelo (con menos de 4, se oculta) y luego la descripción. Columnas más huecos ≤ ancho − 2.
-export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number): AnchosTabla {
+// `fijoModelo` (la tabla de modelos): al revés, la descripción baja hasta 0 antes de tocar el Modelo.
+export function anchosTabla(cab: Celdas, filas: Celdas[], ancho: number, fijoModelo = false): AnchosTabla {
   const dentro = Math.max(0, ancho - 2)
   const w = { desc: 0 } as AnchosTabla
   for (const k of COLUMNAS) w[k] = Math.max(...[cab, ...filas].map(f => anchoTexto(f[k] ?? '')))
   const resto = () => COLUMNAS.filter(k => k !== 'desc').reduce((n, k) => n + (w[k] > 0 ? w[k] + HUECO : 0), 0)
   w.desc = dentro - resto()
-  if (w.desc < DESC_MIN) {
-    w.modelo = Math.max(0, w.modelo - (DESC_MIN - w.desc))
+  const minimo = fijoModelo ? 0 : DESC_MIN
+  if (w.desc < minimo) {
+    w.modelo = Math.max(0, w.modelo - (minimo - w.desc))
     // Un Modelo de menos de 4 celdas no dice nada: se oculta, con su hueco.
     if (w.modelo < 4) w.modelo = 0
     w.desc = dentro - resto()
@@ -2769,7 +2782,12 @@ export const register: Register = on => {
         desc: f.desc, tipo: amplia ? f.tipo : '', modelo: f.modelo, tokens: f.tokens,
         estado: amplia ? `${f.estado.icono} ${f.estado.texto}` : f.estado.icono, tiempo: f.tiempo, coste: f.coste,
       })
-      const w = anchosTabla(cab, tabla.map(celdas), ancho)
+      let w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
+      // T59: si a la descripción no le quedan ni 6 columnas, o no le cabe el tiempo, la Memoria va corta.
+      if (deModelos && w.desc < Math.max(6, ...tabla.map(f => anchoTexto(f.cola ?? '')))) {
+        tabla = tabla.map(f => ({ ...f, tokens: f.corta ?? f.tokens }))
+        w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
+      }
       const cols = COLUMNAS.filter(k => w[k] > 0)
       const celda = (k: Columna, texto: string, color: string, bold = false, dim = false) => (
         <Box key={k} width={w[k]} flexShrink={0} marginLeft={k === cols[0] ? 0 : HUECO}
@@ -2792,6 +2810,7 @@ export const register: Register = on => {
       ]
       for (const f of tabla) {
         const c = celdas(f)
+        if (f.cola) c.desc = cortar(f.desc, w.desc - anchoTexto(f.cola)) + cortar(f.cola, w.desc)
         const color: Record<Columna, string> = {
           desc: C.tinta, tipo: C.alga, modelo: C.acento, tokens: C.tinta, estado: f.estado.color, tiempo: C.tinta, coste: C.tinta,
         }

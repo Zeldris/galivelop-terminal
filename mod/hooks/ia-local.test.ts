@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { cerrarHuerfanas, filasIA, hostOllama, modelosDe, palabrasDe, usoIA } from './register'
+import { anchoTexto, cerrarHuerfanas, filasIA, hostOllama, modelosDe, palabrasDe, usoIA } from './register'
 
 // T23 parte 1: los Modelos de IA locales (Ollama, llama.cpp, LM Studio) en la Tabla de trabajo en segundo plano.
 
@@ -593,9 +593,9 @@ test('T59 modelosDe: memoria y descarga de Ollama, con y sin cada campo y con va
 })
 
 // Los textos de la tabla en la Vista que se diga, con los modelos de un Ollama.
-async function tabla($: any, m: any, vista = 'maquina') {
+async function tabla($: any, m: any, vista = 'maquina', cols = 160) {
   await $.command.run({ command: 'gvterm', args: vista } as any)
-  const v = await $.ui.mount(pane())
+  const v = await $.ui.mount(pane(cols))
   const l = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
   await v.unmount()
   return l
@@ -681,3 +681,36 @@ test('T59 el tiempo desde la acción va en la descripción en la Vista Máquina;
   for (const x of ['Memoria', 'Cargado', 'Descarga', 'VRAM 2.0 GiB']) expect(general).not.toContain(x)
   await $.command.run({ command: 'gvterm', args: 'general' } as any)
 })
+
+test('T59 con un prompt largo a 80 columnas, la descripción se corta y el tiempo queda a la vista', async ($, on) => {
+  const m = montar($, on, { ':11434/api/ps': ps({ name: 'llama3:8b', size: 6 * GIB, size_vram: 4.8 * GIB }) })
+  await m.turno()
+  const largo = 'resume este informe largo y saca las tres ideas principales que tenga, por favor'
+  await llamar($, `ollama run llama3:8b "${largo}"`)
+  await m.reloj.advance(125_000)
+  await m.turno()
+  const desc = (await tabla($, m, 'maquina', 80)).find(x => x.startsWith('resu'))!
+  expect(desc).toMatch(/… · 2 min$/)
+  expect(anchoTexto(desc)).toBeLessThanOrEqual(30)
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+})
+
+// El ancho de la celda que pinta ese texto.
+async function anchoCelda($: any, texto: string, cols: number) {
+  const v = await $.ui.mount(pane(cols))
+  const cajas = (await v.findAll({ type: 'Box' })) as any[]
+  await v.unmount()
+  return cajas.find(c => c.text === texto && typeof c.props?.width === 'number')?.props.width ?? 0
+}
+
+for (const [cols, memoria] of [[60, '4.8+1.2 GiB'], [70, 'VRAM 4.8 GiB · RAM 1.2 GiB']] as const) {
+  test(`T59 a ${cols} columnas el Modelo sale entero`, async ($, on) => {
+    const m = montar($, on, { ':11434/api/ps': ps({ name: 'llama3:8b', size: 6 * GIB, size_vram: 4.8 * GIB },
+      { name: 'qwen2.5:7b', size: 2 * GIB, size_vram: 2 * GIB }) })
+    await m.turno()
+    const l = await tabla($, m, 'maquina', cols)
+    expect(l).toContain(memoria)
+    for (const n of ['llama3:8b', 'qwen2.5:7b']) expect(await anchoCelda($, n, cols)).toBeGreaterThanOrEqual(n.length)
+    await $.command.run({ command: 'gvterm', args: 'general' } as any)
+  })
+}
