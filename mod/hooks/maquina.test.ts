@@ -1,4 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
+import { anchoTexto } from './register'
 
 // T58: la Máquina (RAM, swap, disco, batería, red y GPU). El doble responde lo que diría el script de lectura en Linux;
 // las líneas son las de una Deck (/proc/meminfo, df -Pk, /sys/class/power_supply, /sys/class/drm, /proc/net/dev).
@@ -42,12 +43,12 @@ const TODO: Lectura = {
   bat: ['76 Not charging'], gpu: ['1073741824 85184512 7'], red: true, iface: ['wlan0'], dev: [['lo', 9, 9], ['wlan0', 0, 0]],
 }
 
-const pane = (cols = 160) => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
-  props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as any
+const pane = (cols = 160, placement = 'full') => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
+  props: { title: 'x', isFocused: false, bodyColumns: cols, placement, scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as any
 
 function montar($: any, on: any) {
   const reloj = mock.clock(on, { now: 1_000_000 })
-  const estado = { lectura: {} as Lectura, codigo: 0 }
+  const estado = { lectura: {} as Lectura, codigo: 0, temp: '' }
   const abiertos: any[] = []
   let abierto = false
   on('command.register', () => ({ value: { command: 'gvterm' } }))
@@ -61,8 +62,10 @@ function montar($: any, on: any) {
   on('agent.list', () => ({ value: [] }) as any)
   on('process.run', (_: any, ev: any) => {
     const maquina = ev.argv[0] === 'sh' && ev.argv[2].includes('/proc/meminfo')
-    return { value: { exitCode: maquina ? estado.codigo : 0, stdout: maquina ? salida(estado.lectura) : '', stderr: '' } } as any
+    const sensores = ev.argv[0] === 'sh' && ev.argv[2].includes('hwmon')
+    return { value: { exitCode: maquina ? estado.codigo : 0, stdout: maquina ? salida(estado.lectura) : sensores ? estado.temp : '', stderr: '' } } as any
   })
+  on('session.usage', () => ({ value: { context: { percent: 54, tokens: 86_000, window: 160_000 }, cost: { usd: 3.21 }, rateLimits: [] } }) as any)
   on('turn.complete', () => ({ text: '' }) as any)
   const turno = () => $.turn.complete({ answer: '' } as any)
   const orden = (a: string) => $.command.run({ command: 'gvterm', args: a } as any)
@@ -76,7 +79,28 @@ function montar($: any, on: any) {
     await v.unmount()
     return todos.map(x => ({ texto: x.text as string, color: x.props?.color as string | undefined }))
   }
-  return { reloj, estado, abiertos, turno, orden, ver }
+  // La fila MÁQUINA de la General en el Panel: sus textos, del título a lo que venga después.
+  const compacta = async (lectura: Lectura) => {
+    estado.lectura = lectura
+    await turno()
+    await orden('general')
+    const v = await $.ui.mount(pane(200, 'inline'))
+    const todos = ((await v.findAll({ type: 'Text' })) as any[]).map(x => ({ texto: x.text as string, color: x.props?.color as string | undefined }))
+    await v.unmount()
+    const i = todos.findIndex(x => x.texto === 'MÁQUINA')
+    return i < 0 ? [] : todos.slice(i + 1).map(x => ({ ...x, texto: x.texto.trim() }))
+  }
+  // El mini puesto (`/gvterm mini`), dibujado con `cols` columnas.
+  const mini = async (lectura: Lectura, cols = 200) => {
+    estado.lectura = lectura
+    await turno()
+    const v = await $.ui.mount({ plugin: 'gvterm', component: 'AbovePrompt', surface: 'terminal',
+      props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 5, bodyColumns: cols, scroll: { offset: 0, bodyRows: 5 }, view: {} } } as any)
+    const todos = ((await v.findAll({ type: 'Text' })) as any[]).map(x => ({ texto: x.text as string, color: x.props?.color as string | undefined }))
+    await v.unmount()
+    return todos
+  }
+  return { reloj, estado, abiertos, turno, orden, ver, compacta, mini }
 }
 
 type Textos = { texto: string; color: string | undefined }[]
@@ -264,4 +288,65 @@ test('T58: en inglés', async ($, on) => {
   expect(valor(await m.ver({ bat: ['50 Charging'] }), 'Battery')?.texto).toBe('50% charging')
   await $.command.run({ command: 'gvterm-lang', args: 'es' } as any)
   await m.orden('general')
+})
+
+// Todo con Estado: RAM ◌, disco de $HOME ✗, batería ◌ y sin red.
+const ALERTAS: Lectura = {
+  ram: [1_000_000, 140_000], swap: [8 * GIB_KIB, 0], home: [GIB_KIB / 4, 98], tmp: [6 * GIB_KIB, 13],
+  bat: ['15 Discharging'], gpu: ['1073741824 1073741824 100'], red: true,
+}
+const PIEZAS = ['RAM ◌ 86%', 'Disco ~ ✗ 98% · 256 MiB libres', 'Batería ◌ 15%', 'Red ◌ sin red']
+
+test('T58: la General en el Panel enseña CPU, GPU y RAM; disco, batería y red solo con Estado', async ($, on) => {
+  const m = montar($, on)
+  m.estado.temp = 'k10temp 55000\namdgpu 50000\n'
+  expect(dice(await m.compacta(TODO))).toEqual(['CPU 55 °C', 'GPU 50 °C', 'RAM 25%'])
+  const l = await m.compacta(ALERTAS)
+  expect(dice(l)).toEqual(['CPU 55 °C', 'GPU 50 °C', ...PIEZAS])
+  expect(l.slice(2).map(x => x.color)).toEqual([AMBAR, MAGENTA, AMBAR, AMBAR])
+})
+
+test('T58: la fila compacta de la General sin temperaturas ni modelos no se queda en el título', async ($, on) => {
+  const m = montar($, on)
+  expect(dice(await m.compacta({ ram: [16 * GIB_KIB, 12 * GIB_KIB] }))).toEqual(['RAM 25%'])
+  expect(dice(await m.compacta({ bat: ['15 Discharging'] }))).toEqual(['Batería ◌ 15%'])
+  // Nada que decir en una fila: en el Panel no sale el bloque; a pantalla completa, sus filas sí.
+  const poco: Lectura = { swap: [8 * GIB_KIB, 6 * GIB_KIB], bat: ['76 Charging'] }
+  expect(await m.compacta(poco)).toEqual([])
+  expect(dice(await m.ver(poco, 'general'))).toContain('Swap')
+  await m.orden('general')
+})
+
+test('T58: el mini suma un trozo por cada dato de Máquina con Estado', async ($, on) => {
+  const m = montar($, on)
+  await m.turno()
+  await m.orden('mini')
+  const maquina = async (lectura: Lectura) => (await m.mini(lectura)).filter(x => /^(RAM|Swap|Disco|\/tmp|Batería|Red|Uso GPU|VRAM) /.test(x.texto))
+  expect(await maquina(TODO)).toEqual([])
+  const l = await maquina(ALERTAS)
+  expect(dice(l)).toEqual(PIEZAS)
+  expect(l.map(x => x.color)).toEqual([AMBAR, MAGENTA, AMBAR, AMBAR])
+  const solos: [Lectura, string][] = [
+    [{ ram: ALERTAS.ram }, PIEZAS[0]], [{ home: ALERTAS.home }, PIEZAS[1]], [{ tmp: [10 * GIB_KIB, 90] }, '/tmp ◌ 90% · 10.0 GiB libres'],
+    [{ bat: ALERTAS.bat }, PIEZAS[2]], [{ red: true }, PIEZAS[3]],
+  ]
+  for (const [lectura, pieza] of solos) expect(dice(await maquina(lectura))).toEqual([pieza])
+  await m.orden('mini')
+})
+
+test('T58: con poco ancho el mini quita primero lo de la Máquina, desde el final, y la espera sigue la primera', async ($, on) => {
+  const m = montar($, on)
+  await m.turno()
+  await m.orden('mini')
+  const todo = dice(await m.mini(ALERTAS)).join('')
+  expect(todo.split(' │ ').slice(1)).toEqual(['ctx ▰▰▰▱▱▱ 54%', '$3.21', ...PIEZAS])
+  const espera = todo.split(' │ ')[0]
+  expect(espera).toContain('lista')
+  let resto = todo.split(' │ ')
+  while (resto.length > 1) {
+    const cols = anchoTexto(resto.join(' │ ')) - 1
+    resto = resto.slice(0, -1)
+    expect([cols, dice(await m.mini(ALERTAS, cols)).join('')]).toEqual([cols, resto.join(' │ ')])
+  }
+  await m.orden('mini')
 })
