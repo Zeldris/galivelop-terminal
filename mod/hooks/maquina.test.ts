@@ -202,6 +202,7 @@ test('T58: la swap, el uso de GPU y la VRAM no llevan Estado', async ($, on) => 
   const lleno: Lectura = { swap: [8 * GIB_KIB, 0], gpu: ['1073741824 1073741824 100'] }
   const l = await m.ver(lleno)
   for (const e of ['Swap', 'Uso GPU', 'VRAM']) {
+    expect([e, valor(l, e)?.texto !== undefined]).toEqual([e, true])
     expect(valor(l, e)?.texto).not.toMatch(/^[✗◌]/)
     expect([MAGENTA, AMBAR]).not.toContain(valor(l, e)?.color)
   }
