@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.3.1` (desde `origin/main` más el cierre de `version/1.3.0`) |
-| **Fase / tarea** | T81 (1.3.1) cerrada y revisada (`eb423f3...8381d7d`, sin fallos de código). Falta llevar la 1.3.1 a `main`. Pendiente de la persona: decidir el tag y la release v1.3.0. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | 1.3.1, fase 2: retro (`docs/records/retro-2026-12-14-version-1.3.1.md`) presentada, por decidir. v1.3.0 ya tiene tag y release. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.3.0 en `main` (PR #54, `eb423f3`, CI en verde y confirmación de la persona) |
-| **Siguiente paso** | Tras `/clear`: fase 2 de la 1.3.1 (`gw-opt-tokens` y `retro`, presentadas a la persona), cierre (`reviewed.sh`) y PR a `main` con su confirmación. Pendiente de la persona: ver en la Deck G1-G3 (T59: tabla de modelos, fila «IA local» e `IA n`). Pendiente de la persona: ver G8 en la Deck (T58: Vista Máquina, fila de la General y mini). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Siguiente paso** | Con la decisión de la retro: aplicarla, `reviewed.sh` y PR de la 1.3.1 a `main` (se fusiona con su confirmación). Pendiente de la persona: ver en la Deck G1-G3 (T59: tabla de modelos, fila «IA local» e `IA n`). Pendiente de la persona: ver G8 en la Deck (T58: Vista Máquina, fila de la General y mini). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
 | **Check** | T81: `check.sh` en verde. 1.3.0: CI en verde en el PR #54, Windows incluido |
 
 ## Para la próxima publicación
