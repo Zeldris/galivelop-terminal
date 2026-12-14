@@ -228,7 +228,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | Id | Tarea | Estado |
 |---|---|---|
 | T58 | RAM y swap, disco libre de `/home` y `/tmp` con aviso bajo un umbral (la cuota de `/tmp` tiró el `pre-push` cuatro veces), batería y carga, red (G8), uso de GPU y VRAM además de las temperaturas (en la Deck, `gpu_busy_percent` y `mem_info_vram_*` de `amdgpu`). Windows, pendiente para la persona | hecho (2026-12-14) |
-| T59 | Modelos locales con su RAM y VRAM (`/api/ps`), desde cuándo están cargados y cuándo se descargan (G1); si cuentan como Agentes (G2); modelos y segundo plano en la Línea de estado (G3) | pendiente |
+| T59 | Modelos locales con su RAM y VRAM (`/api/ps`), desde cuándo están cargados y cuándo se descargan (G1); si cuentan como Agentes (G2); modelos y segundo plano en la Línea de estado (G3) | hecho (2026-12-14) |
 | T80 | Leves de T20 en `scripts/check_reviewed_pr.py`: rojo falso si un PR solo de documentación fusionó `main`; test de `origin/<protectedBranch>` ausente y comparar el evento con `== "pull_request"`. Va en la rama del siguiente cambio de producto | hecho (2026-12-14) |
 
 ## `1.4` — Procesos en segundo plano
