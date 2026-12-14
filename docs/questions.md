@@ -1937,3 +1937,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: publicar solo v1.2.5, que ya incluye la 1.2.4
 - Answer: a
 - Answered: 2026-12-14
+
+## Q-216
+- Refs: T59
+- Status: open
+- Asked: 2026-12-14
+- Question: T59 (G1): ¿qué datos de cada Modelo de IA local se leen y de dónde?
+- Recommendation: Sí: de la misma petición de cada 10 s, sin procesos nuevos. Ollama: RAM y VRAM (size y size_vram) y cuándo se descarga (expires_at); llama.cpp y LM Studio no lo dan: celdas vacías. Tokens por segundo, fuera
+
+## Q-217
+- Refs: T59
+- Status: open
+- Asked: 2026-12-14
+- Question: T59 (G1): «desde cuándo está cargado» no lo da ningún servidor: a) hora en que el Mod lo vio aparecer, vacía si ya estaba; b) primera vez que lo vio, aunque ya estuviera; c) fuera
+- Recommendation: a) la hora en que el Mod lo vio aparecer (±10 s); vacía si ya estaba cargado en el primer sondeo o tras recargar el Mod
+
+## Q-218
+- Refs: T59
+- Status: open
+- Asked: 2026-12-14
+- Question: T59 (G2): ¿los Modelos de IA locales cuentan como Agentes?
+- Recommendation: No cuentan: «Agentes» sigue contando solo subagentes; la columna Máquina gana una fila «IA local» con «n cargados» y, si alguno trabaja, «m trabaja»
+
+## Q-219
+- Refs: T59
+- Status: open
+- Asked: 2026-12-14
+- Question: T59 (G3): ¿qué gana la Línea de estado con los modelos locales y el segundo plano?
+- Recommendation: Sí: un trozo «IA n» en el grupo de las temperaturas (celeste con ● si alguno trabaja; alga en reposo), de los primeros en quitarse (quita 1); el segundo plano sigue en la Espera (trabajando +n, espera: 2.º plano (n)) sin trozo propio

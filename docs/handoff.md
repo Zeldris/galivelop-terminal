@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.3.0` (desde `origin/main` más `version/1.2.5`); los trozos, en `agent/T58-…` y `agent/T80-…` |
-| **Fase / tarea** | 1.3.0: T58 cerrada (trozos A y B revisados, con su arreglo) y T80 fusionada. Queda T59. Presupuesto de compactaciones: 1. `v1.2.5` publicada (Q-215) |
+| **Fase / tarea** | 1.3.0: T58 cerrada (trozos A y B revisados, con su arreglo) y T80 fusionada. T59 en diseño (Opus, grilling): ronda 1, Q-216 a Q-219, sin contestar. Presupuesto de compactaciones: 1. `v1.2.5` publicada (Q-215) |
 | **Último punto estable** | 1.2.5 en `main` (PR #53, `e100a05`, CI en verde y confirmación de la persona) |
-| **Siguiente paso** | Tras un `/clear`, empezar T59. Pendiente de la persona: ver G8 en la Deck (T58: Vista Máquina, fila de la General y mini). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Siguiente paso** | T59: recoger las respuestas a Q-216..Q-219 (`questions.py answer`) y seguir con la ronda 2 (columnas de la tabla de modelos en la Vista Máquina y si un modelo en parte en RAM lleva Estado); luego la ficha `docs/tasks/T59.md`. Pendiente de la persona: ver G8 en la Deck (T58: Vista Máquina, fila de la General y mini). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
 | **Check** | 1.3.0: check completo en verde en local sobre el commit que cierra T58 |
 
 ## Para la próxima publicación
