@@ -152,9 +152,9 @@ Sirve para sacar fallos y arreglarlos todos juntos (T27 y lo que salga).
 
 Cosas que el Panel o la Línea de estado podrían mostrar y hoy no. Cada una es una pregunta para la persona, no un fallo. Decidido el 2026-12-06: lo que falte va a la `1.1.0`, como T28 del roadmap.
 
-- [x] G1 Modelos locales: no se ve memoria usada (VRAM/RAM), tokens por segundo ni desde cuándo está cargado; las columnas Tokens, Tiempo y Coste salen vacías. T59 (1.3.0): en la Vista Máquina son Memoria, Cargado y Descarga; los tokens por segundo quedan fuera (Q-216). Falta mirarlo en pantalla en la Deck. Persona
-- [x] G2 «Agentes ninguno» con cuatro modelos locales en la tabla: ¿los locales cuentan como agentes? T59 (1.3.0): no cuentan; la columna Máquina los lleva en su fila «IA local» (Q-218). Falta mirarlo en pantalla en la Deck. Persona
-- [x] G3 Línea de estado: no muestra los modelos locales ni los trabajos en segundo plano (solo `trabajando +1` cuando los hay). T59 (1.3.0): `IA n` (o `● IA n`) tras GPU; el segundo plano sigue en la Espera (Q-219). Falta mirarlo en pantalla en la Deck. Persona
+- [-] G1 Modelos locales: no se ve memoria usada (VRAM/RAM), tokens por segundo ni desde cuándo está cargado; las columnas Tokens, Tiempo y Coste salen vacías. T59 (1.3.0): en la Vista Máquina son Memoria, Cargado y Descarga; los tokens por segundo quedan fuera (Q-216). Falta mirarlo en pantalla en la Deck. Persona
+- [-] G2 «Agentes ninguno» con cuatro modelos locales en la tabla: ¿los locales cuentan como agentes? T59 (1.3.0): no cuentan; la columna Máquina los lleva en su fila «IA local» (Q-218). Falta mirarlo en pantalla en la Deck. Persona
+- [-] G3 Línea de estado: no muestra los modelos locales ni los trabajos en segundo plano (solo `trabajando +1` cuando los hay). T59 (1.3.0): `IA n` (o `● IA n`) tras GPU; el segundo plano sigue en la Espera (Q-219). Falta mirarlo en pantalla en la Deck. Persona
 - [ ] G4 Repo: «✚1 sin commit» no dice adelantado o atrasado respecto a `origin` ni si hay rama remota.
 - [ ] G5 Pull request y CI: «T13 CI ✓» no dice de qué commit ni enlaza al PR.
 - [ ] G6 Límites: la hora de reinicio solo está en el Panel (`↻1h42`); falta el ritmo (¿llegas al límite a este paso?).
