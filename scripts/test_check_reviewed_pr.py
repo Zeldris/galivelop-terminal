@@ -12,6 +12,8 @@ Casos límite:
 - con el commit de merge de GitHub en HEAD (primer padre en la base) se miran los commits de HEAD^2: un archivo que
   cambiaron la base y lo fusionado de `main` no es del PR, aunque la base haya avanzado después; el código del PR, sus
   merges resueltos y su `Findings:` siguen contando;
+- lo mismo con la rama sacada de la punta de la base ya cambiada, que luego fusiona `main`;
+- un conflicto resuelto quedándose con un lado entero también es código propio;
 - un merge de la base hecho en la propia rama (primer padre fuera de la base) sigue contando su resolución;
 - solo el evento `pull_request` exige: `pull_request_target` o `pull_request_review` no.
 """
@@ -194,6 +196,26 @@ class Test(unittest.TestCase):
         self.publish(BASE)
         self.git("checkout", "-q", merge)
         self.assert_passes("no cambia código")
+
+    def test_merge_of_main_in_a_branch_from_the_base_is_not_own_code(self):
+        self.diverge()
+        self.git("checkout", "-q", "-B", "agent/T1-x", BASE)
+        self.commit("docs", {"docs/a.md": "a\n"})
+        self.git("merge", "-q", "--no-ff", "-m", "merge main", "main")
+        self.assert_passes("no cambia código")
+        self.github_merge()
+        self.assert_passes("no cambia código")
+
+    def test_conflict_resolved_with_one_side_is_own_code(self):
+        self.merge_main("de main", {"app.py": "main\n"})
+        self.commit("la rama", {"app.py": "rama\n"})
+        self.git("merge", "main", check=False)
+        self.commit("merge resuelto", {"app.py": "main\n"})
+        self.git("checkout", "-q", BASE)
+        self.commit("la base", {"app.py": "rama\n"})
+        self.publish(BASE)
+        self.git("checkout", "-q", "agent/T1-x")
+        self.assert_fails("app.py")
 
     def test_github_merge_still_requires_findings_for_the_pr_code(self):
         self.commit("codigo", {"app.py": "nuevo\n"})

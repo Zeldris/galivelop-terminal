@@ -62,8 +62,8 @@ def check(root):
         excluded.append(f"^{ref}")
     log = ["git", "-C", root, "-c", "core.quotePath=false", "log", pr_head(root, f"refs/remotes/origin/{base}"), *excluded]
     hint = "no se pueden leer los commits del PR; con un clon parcial: git fetch --unshallow origin"
-    # De un merge solo salen los archivos que difieren de todos sus padres: los conflictos resueltos.
-    changed = output([*log, "--format=", "--name-only", "--no-renames", "--diff-merges=dense-combined"], hint)
+    # De un merge solo sale lo que difiere del merge automático de sus padres: los conflictos resueltos (git >= 2.36).
+    changed = output([*log, "--format=", "--name-only", "--no-renames", "--diff-merges=remerge"], hint)
     files = sorted({line for line in changed.splitlines() if line})
     code = []
     if files:
