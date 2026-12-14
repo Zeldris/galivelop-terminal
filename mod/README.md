@@ -12,6 +12,13 @@ Under that, a table with the background work (subagents, shells, monitors, workf
 loaded in Ollama, llama.cpp or LM Studio and, with the `grun` of galivelop-runtime, who holds or waits for the GPU and
 the CPU.
 
+On Linux, the Machine view also has one row per value: RAM and swap used, free space in `$HOME` and `/tmp`, the
+computer's battery (mouse and gamepad ones are left out), download and upload speed of the active network interfaces,
+and GPU use and VRAM (`amdgpu`; with several GPUs, the one with most VRAM). A value that cannot be read is not shown,
+and speeds appear from the second reading on. `◌` (attention) and `✗` (failure): RAM from 85 % and 95 % used; disk
+from 90 % and 97 % used, or under 2 GiB and 512 MiB free; battery not charging at 20 % and 10 % or less; no network is
+`◌`. Swap, GPU use and VRAM carry no status. The disk value is that of the file system, not your quota in `/tmp`.
+
 The panel has five views, with one button each on its top row: `1 Overview`, `2 Session`, `3 Machine`, `4 Processes` and
 `5 Ecosystem`. Click a button or press its number key (`1` to `5`) with the panel focused (ctrl+x tab, or a click).
 Overview is the default: one block per view (session, active background work, machine in one row, ecosystem); a block
@@ -36,7 +43,8 @@ columns it shrinks to its number and initial (`1 O`), except the active one, whi
 - Claude Code with mod support, in the terminal.
 - `git` on the PATH.
 - Optional: `gh` signed in (CI status), `curl` (local AI models) and `grun` (GPU and CPU turns).
-- Temperatures: only on Linux, for an AMD or Intel CPU and an AMD GPU.
+- Temperatures and machine data: only on Linux; temperatures for an AMD or Intel CPU and an AMD GPU, GPU use and VRAM
+  for an AMD GPU.
 
 A mod runs code inside your Claude Code session: read `hooks/register.tsx` before installing it.
 
@@ -54,6 +62,14 @@ El panel muestra la sesión, el uso, los límites y la máquina; en repositorios
 estado. Debajo, una tabla con el trabajo en segundo plano (subagentes, shells, monitores, workflows y tareas
 programadas), los modelos cargados en Ollama, llama.cpp o LM Studio y, con el `grun` de galivelop-runtime, quién tiene
 o espera la GPU y la CPU.
+
+En Linux, la vista Máquina lleva además una fila por dato: RAM y swap usadas, disco libre de `$HOME` y de `/tmp`, la
+batería del equipo (las de ratones y mandos quedan fuera), bajada y subida por segundo de las interfaces de red
+activas, y uso de GPU y VRAM (`amdgpu`; con varias GPU, la de más VRAM). El dato que no se puede leer no sale, y las
+tasas salen desde la segunda lectura. `◌` (atención) y `✗` (fallo): RAM desde el 85 % y el 95 % usada; disco desde el
+90 % y el 97 % usado, o con menos de 2 GiB y 512 MiB libres; batería sin cargar al 20 % y al 10 % o menos; sin red es
+`◌`. La swap, el uso de GPU y la VRAM no llevan estado. El dato de disco es el del sistema de archivos, no tu cuota en
+`/tmp`.
 
 El panel tiene cinco vistas, con un botón cada una en su fila de arriba: `1 General`, `2 Sesión`, `3 Máquina`,
 `4 Procesos` y `5 Ecosistema`. Se cambia con un clic en el botón o con su tecla (`1` a `5`) con el panel enfocado
@@ -80,7 +96,8 @@ vista activa, que guarda su nombre.
 - Claude Code con soporte de mods, en la terminal.
 - `git` en el PATH.
 - Opcional: `gh` con sesión iniciada (estado del CI), `curl` (modelos de IA locales) y `grun` (turnos de GPU y CPU).
-- Temperaturas: solo en Linux, de CPU AMD o Intel y de GPU AMD.
+- Temperaturas y datos de la máquina: solo en Linux; temperaturas de CPU AMD o Intel y de GPU AMD, y uso de GPU y
+  VRAM de una GPU AMD.
 
 Un mod ejecuta código dentro de tu sesión de Claude Code: lee `hooks/register.tsx` antes de instalarlo.
 

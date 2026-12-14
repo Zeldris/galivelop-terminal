@@ -124,7 +124,8 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Sin commit**: cambios del árbol de trabajo que aún no están en un commit.
 - **Estado del CI**: el resultado de la integración continua del último commit de la rama que la tenga; **de otro
   commit** si no es el que hay en local.
-- **Máquina** (machine): el equipo en que corre la sesión, con la temperatura de la CPU y la GPU.
+- **Máquina** (machine): el equipo en que corre la sesión y lo que se lee de él: temperatura de la CPU y la GPU, RAM,
+  swap, disco libre, batería, red y uso de GPU y VRAM. La RAM, el disco, la batería y la red pueden llevar Estado.
   _Evitar_: equipo.
 
 ### Colores
