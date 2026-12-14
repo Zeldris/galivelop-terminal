@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.3.0` (desde `origin/main` más `version/1.2.5`) |
-| **Fase / tarea** | 1.3.0: T58, T80 y T59 cerradas (T59: trozos A `880db17` y B `8c587ba`, revisados y arreglados; G1-G3 quedan `[-]` hasta verlos en la Deck). No queda ninguna fila de la 1.3.0; falta la revisión previa a `main`. Q-223 a Q-225 contestadas. Presupuesto de compactaciones: 1 (van 1). `v1.2.5` publicada (Q-215) |
-| **Último punto estable** | 1.2.5 en `main` (PR #53, `e100a05`, CI en verde y confirmación de la persona) |
-| **Siguiente paso** | Fase 1 de la 1.3.0 hecha (sin código desde la última revisión de bloque, `a37deb1`). Retro aplicada (`docs/records/retro-2026-12-14-version-1.3.0.md`; T81 en la 1.3.1). Falta `reviewed.sh` y el PR. A `main` solo con confirmación de la persona. Pendiente de la persona: ver en la Deck G1-G3 (T59: tabla de modelos, fila «IA local» e `IA n`). Pendiente de la persona: ver G8 en la Deck (T58: Vista Máquina, fila de la General y mini). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
-| **Check** | 1.3.0: check completo en verde en local sobre el merge del trozo B de T59 (`8c587ba`) |
+| **Fase / tarea** | 1.3.0 en `main` (PR #54, `eb423f3`). Sigue la 1.3.1: T81 (barrido de los leves de `register.tsx`), sin empezar. Pendiente de la persona: decidir el tag y la release v1.3.0 |
+| **Último punto estable** | 1.3.0 en `main` (PR #54, `eb423f3`, CI en verde y confirmación de la persona) |
+| **Siguiente paso** | Tras `/clear`, T81 en una rama `version/1.3.1` desde `origin/main` más este commit de cierre. Pendiente de la persona: ver en la Deck G1-G3 (T59: tabla de modelos, fila «IA local» e `IA n`). Pendiente de la persona: ver G8 en la Deck (T58: Vista Máquina, fila de la General y mini). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Check** | 1.3.0: CI en verde en el PR #54, Windows incluido |
 
 ## Para la próxima publicación
 
@@ -26,11 +26,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-13 — 1.2.3 en main (PR #51, c8fd430), tag v1.2.3 y release: T77 (leves de panel.test.ts) y retro aplicada (T78 en la 1.2.4)
-2. 2026-12-13 — 1.2.1 en main (PR #49, 704b555), tag v1.2.1: T75 (barrido de register.tsx) y retro aplicada (T76 en la 1.2.2)
-3. 2026-12-11 — 1.1.0 en main (PR #45, b3dfd4c), tag v1.1.0 y release: T44 (vista Ayuda), T41 (grun status) y retro aplicada (T54 en la 1.1.1)
-4. 2026-12-10 — 1.0.12 en main (PR #44, 8a9b6ec), tag v1.0.12 y release: T53 (carpetas sin respuesta a la vista y traducidas) y retro aplicada (P1)
-5. 2026-12-10 — 1.0.11 en main (PR #43, 986f61b), tag v1.0.11 y release: T52 (errores del Mod) y retro aplicada (T53 en la 1.0.12)
+1. 2026-12-14 — 1.3.0 en main (PR #54, eb423f3): T58 (Máquina), T59 (Modelos de IA locales), T80 (check_reviewed_pr) y retro aplicada (T81 en la 1.3.1)
+2. 2026-12-13 — 1.2.3 en main (PR #51, c8fd430), tag v1.2.3 y release: T77 (leves de panel.test.ts) y retro aplicada (T78 en la 1.2.4)
+3. 2026-12-13 — 1.2.1 en main (PR #49, 704b555), tag v1.2.1: T75 (barrido de register.tsx) y retro aplicada (T76 en la 1.2.2)
+4. 2026-12-11 — 1.1.0 en main (PR #45, b3dfd4c), tag v1.1.0 y release: T44 (vista Ayuda), T41 (grun status) y retro aplicada (T54 en la 1.1.1)
+5. 2026-12-10 — 1.0.12 en main (PR #44, 8a9b6ec), tag v1.0.12 y release: T53 (carpetas sin respuesta a la vista y traducidas) y retro aplicada (P1)
 
 ## Pendiente
 
