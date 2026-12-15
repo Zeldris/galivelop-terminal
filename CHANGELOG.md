@@ -2,6 +2,10 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.4.0 — Background processes
+
+- In progress: T60 (process tree of the session) and T61 (peak memory and duration of background tasks). Nothing released yet.
+
 ## 1.3.1 — Machine and local models cleanup
 
 - T81: a local AI model that unloads in under an hour always says «in n min» (59 at most), never a clock time.
