@@ -1,0 +1,150 @@
+import { expect, test, mock } from 'claude-code/testing'
+import { parsearProcesos, elegirProcesos } from './register'
+
+// T60: los procesos del sistema en la Vista Procesos. El doble responde lo que diría el script de lectura en Linux.
+
+// Una línea de /proc/<pid>/stat: pid (comm) estado ppid ... utime(14) stime(15) ... starttime(22) vsize rss(24).
+const stat = (pid: number, comm: string, ppid: number, ticks: number, inicio: number, rssPaginas: number) => {
+  const campos = ['S', ppid, 0, 0, 0, 0, 0, 0, 0, 0, 0, ticks, 0, 0, 0, 0, 0, 0, 0, inicio, 0, rssPaginas]
+  return `${pid} (${comm}) ${campos.join(' ')}`
+}
+const MIB_PAGINAS = 256 // 1 MiB en páginas de 4 KiB
+
+const proc = (pid: number, comm: string, ppid: number, ticks: number, inicio: number, mib: number, args = '') =>
+  `ps ${pid} ${stat(pid, comm, ppid, ticks, inicio, mib * MIB_PAGINAS)}\ncmd ${pid} ${args}`
+
+const SALIDA = [
+  'up 1000.50', 'root 10 self 99',
+  proc(10, 'claude', 1, 5000, 100, 300, 'claude'),
+  proc(11, 'cargo', 10, 600, 50000, 80, 'cargo test'),
+  proc(12, 'rustc', 11, 300, 60000, 400, 'rustc'),
+  proc(99, 'sh', 10, 0, 99000, 1, 'sh -c'),
+  proc(200, 'ollama', 1, 100, 1000, 2000, 'ollama serve'),
+  proc(201, 'python3', 1, 100, 1000, 50, 'python3 grun'),
+  proc(300, 'firefox', 1, 100, 1000, 900, 'firefox'),
+  proc(400, 'a b', 12, 0, 90000, 5, 'sleep'),
+].join('\n') + '\n'
+
+test('T60: el parseo lee comm con espacios, RSS en bytes y los pid de la lectura', () => {
+  const l = parsearProcesos(SALIDA)
+  expect(l.up).toBe(1000.5)
+  expect(l.root).toBe(10)
+  expect(l.self).toBe(99)
+  const p = l.procs.find(x => x.pid === 400)!
+  expect(p.nombre).toBe('a b')
+  expect(p.ppid).toBe(12)
+  expect(l.procs.find(x => x.pid === 12)!.rss).toBe(400 * 1024 * 1024)
+})
+
+test('T60: un stat roto se salta sin tirar la lectura', () => {
+  const l = parsearProcesos('up 5\nroot 1 self 2\nps 7 basura\nps 8 8 (x) S 1\n' + proc(9, 'ok', 1, 1, 1, 1))
+  expect(l.procs.map(x => x.pid)).toEqual([9])
+})
+
+test('T60: salen los descendientes de Claude Code y los servicios conocidos, sin este sh ni lo demás', () => {
+  const r = elegirProcesos(parsearProcesos(SALIDA), 0, null)
+  expect(r.map(x => x.pid).sort()).toEqual([11, 12, 200, 201, 400].sort())
+  expect(r.find(x => x.pid === 200)!.servicio).toBe(true)
+  expect(r.find(x => x.pid === 12)!.servicio).toBe(false)
+  // De más RAM a menos.
+  expect(r[0]!.pid).toBe(200)
+})
+
+test('T60: la CPU sale de dos lecturas y sin la anterior es null; el tiempo, desde que arrancó', () => {
+  const l = parsearProcesos(SALIDA)
+  expect(elegirProcesos(l, 0, null).find(x => x.pid === 12)!.cpu).toBeNull()
+  const antes = { t: 0, ticks: new Map([[12, 100]]) }
+  const p = elegirProcesos(l, 4000, antes).find(x => x.pid === 12)!
+  expect(Math.round(p.cpu!)).toBe(50) // 200 ticks en 4 s = 2 s de CPU en 4 s
+  expect(Math.round(p.tiempo)).toBe(400_500)
+  // Dos lecturas a menos de 1 s: sin tasa.
+  expect(elegirProcesos(l, 500, antes).find(x => x.pid === 12)!.cpu).toBeNull()
+})
+
+test('T60: sin uptime o sin raíz no hay procesos', () => {
+  expect(elegirProcesos(parsearProcesos('root 1 self 2\n' + proc(3, 'x', 1, 1, 1, 1)), 0, null)).toEqual([])
+  expect(elegirProcesos(parsearProcesos(''), 0, null)).toEqual([])
+})
+
+const pane = () => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
+  props: { title: 'x', isFocused: false, bodyColumns: 140, placement: 'full', scroll: { offset: 0, bodyRows: 80 }, view: {} } }) as any
+
+function montar($: any, on: any, estado: { salida: string; codigo: number; lanzados: string[][] }, idioma = 'es') {
+  mock.clock(on, { now: 1_000_000 })
+  let abierto = false
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: idioma }) as any)
+  on('store.set', () => ({ value: undefined }) as any)
+  on('ui.open', () => { abierto = true; return { value: { isPlaced: true } } })
+  on('ui.panes', () => ({ value: abierto ? [{ id: 'gvterm' }] : [] }) as any)
+  on('ui.close', () => { abierto = false; return { value: undefined } as any })
+  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.toast', () => ({ value: undefined }) as any)
+  on('agent.list', () => ({ value: [] }) as any)
+  on('process.run', (_: any, ev: any) => {
+    estado.lanzados.push(ev.argv)
+    const mio = ev.argv[0] === 'sh' && ev.argv[2].includes('/proc/uptime')
+    return { value: { exitCode: mio ? estado.codigo : 0, stdout: mio ? estado.salida : '', stderr: '' } } as any
+  })
+  on('session.usage', () => ({ value: { context: { percent: 1, tokens: 1, window: 100 }, cost: { usd: 0 }, rateLimits: [] } }) as any)
+  on('turn.complete', () => ({ text: '' }) as any)
+  return async () => {
+    await $.turn.complete({ answer: '' } as any)
+    await $.command.run({ command: 'gvterm', args: 'procesos' } as any)
+    const v = await $.ui.mount(pane())
+    const t = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
+    await v.unmount()
+    return t
+  }
+}
+
+test('T60: la Vista Procesos enseña la sección con RAM, CPU y tiempo, y marca los servicios', async ($, on) => {
+  const e = { salida: SALIDA, codigo: 0, lanzados: [] as string[][] }
+  const ver = montar($, on, e)
+  const t = await ver()
+  expect(t).toContain('Procesos de la sesión y servicios')
+  expect(t).toContain('rustc (12)')
+  expect(t).toContain('◇ ollama (200)')
+  expect(t.some(x => x.includes('400 MiB'))).toBe(true)
+  expect(t.some(x => x.includes('2.0 GiB'))).toBe(true)
+  expect(t.join('|')).not.toContain('firefox')
+})
+
+test('T60: en inglés', async ($, on) => {
+  const ver = montar($, on, { salida: SALIDA, codigo: 0, lanzados: [] })
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  const t = await ver()
+  expect(t).toContain('Session processes and services')
+  expect(t).toContain('Process')
+  await $.command.run({ command: 'gvterm-lang', args: 'es' } as any)
+})
+
+test('T60: con más de 12 procesos salen 12 y «+N más»', async ($, on) => {
+  const muchos = ['up 1000', 'root 10 self 99', proc(10, 'claude', 1, 1, 1, 1)]
+  for (let i = 0; i < 20; i++) muchos.push(proc(100 + i, 'w' + i, 10, 1, 1, 1 + i))
+  const ver = montar($, on, { salida: muchos.join('\n') + '\n', codigo: 0, lanzados: [] })
+  const t = await ver()
+  expect(t.filter(x => /^w\d+ \(\d+\)$/.test(x)).length).toBe(12)
+  expect(t).toContain('+8 más')
+})
+
+const sinSeccion = (salida: string, codigo: number) => async ($: any, on: any) => {
+  const t = await montar($, on, { salida, codigo, lanzados: [] })()
+  expect(t).not.toContain('Procesos de la sesión y servicios')
+  expect(t.join(' ')).toContain('Nada en segundo plano')
+}
+test('T60: una lectura que sale con error no rompe la vista ni deja la sección', sinSeccion('', 1))
+test('T60: una lectura con basura no rompe la vista ni deja la sección', sinSeccion('basura\n\0\nps x y\n', 0))
+
+test('T60: la lectura lanza un solo proceso por ciclo y no para ninguno', async ($, on) => {
+  const e = { salida: SALIDA, codigo: 0, lanzados: [] as string[][] }
+  const ver = montar($, on, e)
+  await ver()
+  const mios = e.lanzados.filter(a => a[2]?.includes('/proc/uptime'))
+  expect(mios.length).toBe(1)
+  expect(mios[0]![0]).toBe('sh')
+  // Solo lee: ni kill, ni pkill, ni señales.
+  expect(mios[0]![2]).not.toMatch(/\bkill|pkill|\bcat\b|(^|[;|&]\s*)ps\b/)
+  // El script sin pipes ni subprocesos por pid: nada de $(...) dentro del bucle.
+  expect(mios[0]![2].split('for d in')[1]).not.toMatch(/\$\(|[^|]\|[^|]/)
+})

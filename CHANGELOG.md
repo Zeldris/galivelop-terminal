@@ -4,7 +4,10 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 
 ## 1.4.0 — Background processes
 
-- In progress: T60 (process tree of the session) and T61 (peak memory and duration of background tasks). Nothing released yet.
+- T60: on Linux, the Processes view also lists the processes under Claude Code (background shells, the check's `cargo`,
+  servers) and the known services (Ollama, `llama-server`, `grun`, `gimg`, `gvoice`) with RAM, CPU and time; at most 12
+  rows, display only. Windows still to be done.
+- In progress: T61 (peak memory and duration of background tasks). Nothing released yet.
 
 ## 1.3.1 — Machine and local models cleanup
 
