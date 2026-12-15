@@ -11,7 +11,7 @@
 | **Rama** | `version/1.3.1` (desde `origin/main` más el cierre de `version/1.3.0`) |
 | **Fase / tarea** | 1.3.1, fase 2: retro (`docs/records/retro-2026-12-14-version-1.3.1.md`) decidida y aplicada (P1-P3 aceptadas). v1.3.0 ya tiene tag y release. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.3.0 en `main` (PR #54, `eb423f3`, CI en verde y confirmación de la persona) |
-| **Siguiente paso** | `reviewed.sh` y PR de la 1.3.1 a `main` (se fusiona con su confirmación). Pendiente de la persona: ver en la Deck G1-G3 (T59: tabla de modelos, fila «IA local» e `IA n`). Pendiente de la persona: ver G8 en la Deck (T58: Vista Máquina, fila de la General y mini). Pendiente de la persona: ver T28 en pantalla, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, las filas de grun de T41, la vista «Ayuda» de T44 y los botones de Sesión y Máquina de T75 |
+| **Siguiente paso** | 1.3.1 en `main` con tag y release `v1.3.1`. G8 (Vista Máquina y `full`) comprobado por captura en la Deck el 2026-12-15, no visto por la persona. Pendiente de la persona: ver G1-G3 con un modelo local cargado; de G8, la fila MÁQUINA de la General, el mini y «sin red»; T28, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
 | **Check** | T81: `check.sh` en verde. 1.3.0: CI en verde en el PR #54, Windows incluido |
 
 ## Para la próxima publicación
