@@ -241,7 +241,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T60 | Árbol de procesos de la sesión: RAM (RSS), CPU y tiempo de cada proceso que cuelga de Claude Code (tareas en segundo plano, el `cargo` del check, servidores) y de los servicios conocidos aunque no cuelguen de ella (Ollama, `llama-server`, worker de `grun`, `gimg`, `gvoice`). Solo se muestran, no se paran (Q-183) | pendiente |
+| T60 | Árbol de procesos de la sesión: RAM (RSS), CPU y tiempo de cada proceso que cuelga de Claude Code (tareas en segundo plano, el `cargo` del check, servidores) y de los servicios conocidos aunque no cuelguen de ella (Ollama, `llama-server`, worker de `grun`, `gimg`, `gvoice`). Solo se muestran, no se paran (Q-183) | hecho (2026-12-15) |
 | T61 | Pico de memoria y duración de cada tarea en segundo plano al terminar; el check en curso: qué paso corre, cuánto lleva y cuánto ocupa su carpeta | pendiente |
 
 ## `1.5` — Ecosistema Galivelop

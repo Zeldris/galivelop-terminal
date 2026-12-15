@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.4.0` (desde `origin/main` más los commits de documentación de cierre de la 1.3.1) |
-| **Fase / tarea** | 1.4 «Procesos en segundo plano», recién abierta: T60 y T61 sin empezar. La 1.3.1 está cerrada (tag y release `v1.3.1`). Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | 1.4 «Procesos en segundo plano»: T60 hecha y fusionada en `version/1.4.0` (`7972988`), revisión del diff en curso; T61 sin empezar. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | 1.3.1 en `main` con tag y release `v1.3.1` |
-| **Siguiente paso** | Empezar T60 (árbol de procesos de la sesión) en una rama `agent/T60-…` que entra por PR en `version/1.4.0`. Aún sin ver por la persona: G8 (Vista Máquina y `full`) comprobado por captura en la Deck el 2026-12-15, no visto por la persona. Pendiente de la persona: ver G1-G3 con un modelo local cargado; de G8, la fila MÁQUINA de la General, el mini y «sin red»; T28, AppImage en WSL (T46), D4-D5, C32 y ver en pantalla T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
+| **Siguiente paso** | Arreglar los hallazgos graves o medios de la revisión de T60 (los leves, a `pending.md`); después T61 (pico de memoria y duración de cada tarea en segundo plano) en una rama `agent/T61-…`. Pendiente de la persona: ver en pantalla la sección «Procesos de la sesión y servicios» de la Vista Procesos (anchos, colores y que el `$PPID` sea Claude Code); decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8 (fila MÁQUINA, mini, «sin red»), T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
 | **Check** | T81: `check.sh` en verde. 1.3.0: CI en verde en el PR #54, Windows incluido |
 
 ## Para la próxima publicación
