@@ -1,6 +1,6 @@
 # Retro de la 1.3.1 (T81, leves de la Máquina y los Modelos locales)
 
-**Estado:** pendiente.
+**Estado:** decidida. La persona aceptó P1, P2 y P3 (2026-12-15); la nota para Galivelop-workflow queda anotada.
 
 ## Qué pasó
 
