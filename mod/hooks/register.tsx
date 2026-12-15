@@ -624,12 +624,15 @@ const SERVICIOS_SIS = ['ollama', 'llama-server', 'grun', 'gimg', 'gvoice']
 const TOPE_PROCESOS = 12
 const TICKS = 100 // CLK_TCK en Linux
 
-// T60: un solo proceso. Por cada pid, su /proc/<pid>/stat y los dos primeros argumentos, con `read` (sin `cat` ni `ps`).
+// T60: un solo proceso. Por cada pid, su /proc/<pid>/stat y su cmdline, con `read` (sin `cat`, `ps` ni `-d`, que dash no tiene).
+// `IFS= read -r` sin `-d`: bash descarta los NUL y dash también (o corta en el primero), así que llega o bien los argumentos
+// pegados sin separador ("python3/x/grun") o bien con NUL entre ellos. Limitación: pegados no se puede saber dónde acaba un
+// argumento; el TS (`argsDe`) parte por NUL o espacios y, si queda un solo trozo, el basename del último "/" es el script.
 // `root` es el padre de este `sh`: el proceso que lo lanzó, Claude Code. Fuera de Linux no dice nada.
-const LEER_PROCESOS = '[ "$(uname -s)" = Linux ] || exit 0; ' +
+export const LEER_PROCESOS = '[ "$(uname -s)" = Linux ] || exit 0; ' +
   'u=; read -r u _ 2>/dev/null < /proc/uptime; echo "up $u"; echo "root $PPID self $$"; ' +
   'for d in /proc/[0-9]*; do p=${d#/proc/}; s=; read -r s 2>/dev/null < "$d/stat" || [ -n "$s" ] || continue; ' +
-  'a=; b=; { read -r -d "" a; read -r -d "" b; } 2>/dev/null < "$d/cmdline"; echo "ps $p $s"; echo "cmd $p ${a##*/} ${b##*/}"; done'
+  'a=; IFS= read -r a 2>/dev/null < "$d/cmdline"; echo "ps $p $s"; echo "cmd $p $a"; done'
 
 export type LecturaProc = { pid: number; ppid: number; nombre: string; args: string; rss: number; ticks: number; inicio: number }
 
@@ -663,7 +666,20 @@ export function parsearProcesos(salida: string): { up: number; root: number | nu
   return { up, root, self, procs }
 }
 
-const esServicio = (p: LecturaProc) => p.args.split(/\s+/).concat(p.nombre).some(x => SERVICIOS_SIS.includes(x))
+const INTERPRETES = /^(python[0-9.]*|node|bash|sh|dash)$/
+const base = (x: string) => x.slice(x.lastIndexOf('/') + 1)
+// El script de un intérprete: el basename del segundo argumento; con los argumentos pegados (un solo trozo), lo que sigue al último "/".
+const scriptDe = (p: LecturaProc): string => {
+  const t = p.args.split(/[\0\s]+/).filter(Boolean)
+  return t.length > 1 ? base(t[1]) : t.length === 1 && t[0].includes('/') ? base(t[0]) : ''
+}
+const esServicio = (p: LecturaProc) => {
+  const t = p.args.split(/[\0\s]+/).filter(Boolean)
+  if (SERVICIOS_SIS.includes(p.nombre) || (t.length > 0 && SERVICIOS_SIS.includes(base(t[0])))) return true
+  if (!INTERPRETES.test(p.nombre) && !(t.length > 0 && INTERPRETES.test(base(t[0])))) return false
+  const sc = scriptDe(p).replace(/\.(js|mjs|cjs|py|sh)$/, '')
+  return SERVICIOS_SIS.includes(sc)
+}
 
 // Los descendientes de `root` (menos este mismo `sh`) y los servicios conocidos, con la CPU contra la lectura anterior
 // (`antes`: pid -> ticks y momento). Ordenados por RAM, sin tope: lo recorta quien lo pinta.
@@ -685,7 +701,7 @@ export function elegirProcesos(
   return l.procs.filter(p => p.pid !== l.self && (cuelgan.has(p.pid) || esServicio(p))).map((p): ProcesoSis => {
     const a = antes?.ticks.get(p.pid)
     return {
-      pid: p.pid, nombre: p.args.split(/\s+/).find(x => x && !/^(sh|bash|node|python3?)$/.test(x)) ?? p.nombre, ram: p.rss,
+      pid: p.pid, nombre: p.args.split(/[\0\s]+/).find(x => x && !INTERPRETES.test(base(x))) || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre, ram: p.rss,
       cpu: a !== undefined && dt >= 1 && p.ticks >= a ? (p.ticks - a) / TICKS / dt * 100 : null,
       tiempo: Math.max(0, l.up - p.inicio / TICKS) * 1000, servicio: !cuelgan.has(p.pid),
     }
@@ -2988,7 +3004,7 @@ export const register: Register = on => {
       ]
     }
 
-    const vacio = (texto: string) => <Text key="vacio\" color={C.alga} wrap="wrap">{texto}</Text>
+    const vacio = (texto: string) => <Text key="vacio" color={C.alga} wrap="wrap">{texto}</Text>
     const sinMaquina = !hayMaquina()
     const amplia = ancho >= 96
     // Un bloque de la General: la fila compacta (Panel) o su detalle (pantalla completa, mientras quepa).

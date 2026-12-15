@@ -148,3 +148,11 @@ test('T60: la lectura lanza un solo proceso por ciclo y no para ninguno', async 
   // El script sin pipes ni subprocesos por pid: nada de $(...) dentro del bucle.
   expect(mios[0]![2].split('for d in')[1]).not.toMatch(/\$\(|[^|]\|[^|]/)
 })
+
+// T60: reconocer servicios por el programa (o el script de un intérprete), no por cualquier palabra de la línea.
+test('T60: esServicio no confunde un editor o un grep con un servicio', () => {
+  const sal = (comm: string, args: string) => elegirProcesos(parsearProcesos(`up 1000\nroot 1 self 2\n${proc(5, comm, 3, 0, 0, 1, args)}\n`), 0, null)
+  for (const [c, a] of [['vim', 'vim grun'], ['less', 'less gimg'], ['grep', 'grep gvoice'], ['pgrep', 'pgrep ollama']]) expect(sal(c, a)).toHaveLength(0)
+  // Con espacios, con NUL (dash) y pegados sin separador (bash descarta los NUL).
+  for (const [c, a] of [['python3', 'python3 /x/grun'], ['node', 'node /x/gvoice.js'], ['ollama', 'ollama serve'], ['python3', 'python3\0/x/grun\0'], ['python3', 'python3/x/grun']]) expect(sal(c, a)).toHaveLength(1)
+})
