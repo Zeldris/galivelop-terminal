@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { anchoTexto } from './register'
+import { anchoTexto, repartoGeneral, type BloqueGeneral } from './register'
 
 // T58: la Máquina (RAM, swap, disco, batería, red y GPU). El doble responde lo que diría el script de lectura en Linux;
 // las líneas son las de una Deck (/proc/meminfo, df -Pk, /sys/class/power_supply, /sys/class/drm, /proc/net/dev).
@@ -356,4 +356,42 @@ test('T58: con poco ancho el mini quita primero lo de la Máquina, desde el fina
     expect([cols, dice(await m.mini(ALERTAS, cols)).join('')]).toEqual([cols, resto.join(' │ ')])
   }
   await m.orden('mini')
+})
+
+test('T81: la lectura de la Máquina no lanza `cat` y vacía cada variable antes de leerla', async ($, on) => {
+  const guiones: string[] = []
+  on('process.run', (_: any, ev: any) => {
+    if (ev.argv[0] === 'sh') guiones.push(ev.argv[2])
+    return { value: { exitCode: 0, stdout: '', stderr: '' } } as any
+  })
+  on('store.get', () => ({ value: 'es' }) as any)
+  on('turn.complete', () => ({ text: '' }) as any)
+  await $.turn.complete({ answer: '' } as any)
+  const guion = guiones.find(g => g.includes('/proc/meminfo')) ?? ''
+  expect(guion).not.toMatch(/\bcat\b/)
+  // Tipo, ámbito (dos sitios), capacidad, estado, VRAM total y usada, uso, operstate y carrier.
+  const lecturas = [...guion.matchAll(/(\w)=(?:;| &&) (?:\{ )?read -r (\w) 2>\/dev\/null < "\$\w\//g)]
+  expect(lecturas.length).toBe(9)
+  expect(guion.match(/read -r \w 2>/g)?.length).toBe(9)
+  for (const l of lecturas) expect(l[1]).toBe(l[2])
+})
+
+// Un Bloque Máquina de 0 filas: nada que enseñar en el Panel, con su detalle a pantalla completa.
+const bloques = (maquina: number): BloqueGeneral[] => [
+  { vista: 'sesion', compacto: 6, detalle: 6 }, { vista: 'procesos', compacto: 4, detalle: 8 },
+  { vista: 'maquina', compacto: 0, detalle: maquina },
+]
+
+test('T81: en el Panel el bloque de 0 filas nunca va a `fuera`, aunque uno anterior no quepa', () => {
+  expect(repartoGeneral(bloques(5), 8, false).fuera).toEqual(['procesos'])
+  expect(repartoGeneral(bloques(5), 4, false).fuera).toEqual(['procesos'])
+  expect(repartoGeneral(bloques(5), 10, false).fuera).toEqual([])
+})
+
+test('T81: a pantalla completa el bloque de 0 filas sin sitio para su detalle va a `fuera`', () => {
+  expect(repartoGeneral(bloques(5), 14, true)).toEqual({ caben: [{ vista: 'sesion', detalle: true }, { vista: 'procesos', detalle: true }], fuera: ['maquina'] })
+  expect(repartoGeneral(bloques(5), 19, true)).toEqual({ caben: [
+    { vista: 'sesion', detalle: true }, { vista: 'procesos', detalle: true }, { vista: 'maquina', detalle: true }], fuera: [] })
+  // Sin sitio para el bloque anterior, el de 0 filas tampoco se enseña: también lleva «…».
+  expect(repartoGeneral(bloques(5), 8, true).fuera).toEqual(['procesos', 'maquina'])
 })

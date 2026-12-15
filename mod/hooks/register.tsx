@@ -516,17 +516,21 @@ async function refrescarTemp($: EngineInterface) {
 // T58: un solo proceso para todo lo demás de la Máquina. Fuera de Linux no dice nada. Cada línea lleva delante su dato.
 // Batería: la del equipo (`scope` = Device es la de un ratón o un mando). Red: solo interfaces con `device` (ni `lo` ni
 // virtuales) y activas; `red` marca que se pudo mirar, para distinguir «sin red» de «no se sabe».
+// Se lee con `read` y no con `cat`, para no lanzar un proceso por archivo. Cada variable se vacía antes: si el archivo
+// falta, `read` no la toca y quedaría la anterior. `[ -n ]` salva el archivo sin salto final, que `read` da por fallido.
 const LEER_MAQUINA = '[ "$(uname -s)" = Linux ] || exit 0; ' +
   'while read -r k v _; do case "$k" in MemTotal:|MemAvailable:|SwapTotal:|SwapFree:) echo "mem ${k%:} $v";; esac; done < /proc/meminfo; ' +
   '[ -n "$HOME" ] && timeout 1 df -Pk "$HOME" 2>/dev/null | { read -r _; read -r l && echo "home $l"; }; ' +
   'timeout 1 df -Pk /tmp 2>/dev/null | { read -r _; read -r l && echo "tmp $l"; }; ' +
-  'for p in /sys/class/power_supply/*; do [ "$(cat "$p/type" 2>/dev/null)" = Battery ] || continue; ' +
-  '[ "$(cat "$p/scope" 2>/dev/null)" = Device ] && continue; v=$(cat "$p/capacity" 2>/dev/null) || continue; ' +
-  'echo "bat $v $(cat "$p/status" 2>/dev/null)"; done; ' +
-  'for d in /sys/class/drm/card*/device; do v=$(cat "$d/mem_info_vram_total" 2>/dev/null) || continue; ' +
-  'u=$(cat "$d/mem_info_vram_used" 2>/dev/null) || u=-; b=$(cat "$d/gpu_busy_percent" 2>/dev/null) || b=-; echo "gpu $v $u $b"; done; ' +
+  'for p in /sys/class/power_supply/*; do t=; read -r t 2>/dev/null < "$p/type"; [ "$t" = Battery ] || continue; ' +
+  's=; read -r s 2>/dev/null < "$p/scope"; [ "$s" = Device ] && continue; ' +
+  'v=; read -r v 2>/dev/null < "$p/capacity" || [ -n "$v" ] || continue; ' +
+  's=; read -r s 2>/dev/null < "$p/status"; echo "bat $v $s"; done; ' +
+  'for d in /sys/class/drm/card*/device; do v=; read -r v 2>/dev/null < "$d/mem_info_vram_total" || [ -n "$v" ] || continue; ' +
+  'u=; read -r u 2>/dev/null < "$d/mem_info_vram_used" || [ -n "$u" ] || u=-; ' +
+  'b=; read -r b 2>/dev/null < "$d/gpu_busy_percent" || [ -n "$b" ] || b=-; echo "gpu $v $u $b"; done; ' +
   'if [ -r /proc/net/dev ] && [ -e /sys/class/net/lo ]; then echo red; for i in /sys/class/net/*; do [ -e "$i/device" ] || continue; ' +
-  's=$(cat "$i/operstate" 2>/dev/null); [ "$s" = up ] || { [ "$s" = unknown ] && [ "$(cat "$i/carrier" 2>/dev/null)" = 1 ]; } || continue; ' +
+  's=; read -r s 2>/dev/null < "$i/operstate"; [ "$s" = up ] || { [ "$s" = unknown ] && c= && { read -r c 2>/dev/null < "$i/carrier"; [ "$c" = 1 ]; }; } || continue; ' +
   'echo "iface ${i##*/}"; done; while read -r l; do case "$l" in *:*) echo "dev $l";; esac; done < /proc/net/dev; fi'
 
 // La lectura anterior de los contadores de red: la bajada y la subida salen de dos.
@@ -1532,11 +1536,11 @@ function memoriaCorta(m: ModeloIA): string {
 }
 
 // «en 4 min» con menos de 1 h, la hora con más y «nunca» a más de un año (`keep_alive -1`).
-function descargaIA(expira: number | null | undefined, ahora: number): string {
+export function descargaIA(expira: number | null | undefined, ahora: number): string {
   if (expira == null || expira <= ahora) return ''
   if (expira - ahora > 365 * 86_400_000) return t().nunca
-  const min = Math.ceil((expira - ahora) / 60_000)
-  return min < 60 ? t().dentroDe(`${min} min`) : horaConDia(expira, ahora)
+  if (expira - ahora >= 3_600_000) return horaConDia(expira, ahora)
+  return t().dentroDe(`${Math.min(59, Math.ceil((expira - ahora) / 60_000))} min`)
 }
 
 // La acción de la sesión sobre un modelo y si sigue: en segundo plano, mientras su fila del registro esté en marcha.
@@ -2258,6 +2262,8 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
 
 // Qué bloques caben en `disponibles` filas: en su orden, quitando bloques enteros desde el final (el primero siempre se
 // queda). A pantalla completa (`lleno`), los que caben suben a su detalle, por orden, mientras quede sitio.
+// El bloque de 0 filas (`compacto === 0`) no tiene nada que enseñar en el Panel: allí nunca entra en `fuera`; a pantalla
+// completa sí, si su detalle no cabe.
 export function repartoGeneral(bloques: BloqueGeneral[], disponibles: number, lleno: boolean): { caben: { vista: Vista; detalle: boolean }[]; fuera: Vista[] } {
   const caben: { vista: Vista; detalle: boolean }[] = []
   const fuera: Vista[] = []
@@ -2266,7 +2272,7 @@ export function repartoGeneral(bloques: BloqueGeneral[], disponibles: number, ll
     if (fuera.length === 0 && (i === 0 || usado + b.compacto <= disponibles)) {
       usado += b.compacto
       caben.push({ vista: b.vista, detalle: false })
-    } else {
+    } else if (lleno || b.compacto > 0) {
       fuera.push(b.vista)
     }
   })
@@ -2276,10 +2282,12 @@ export function repartoGeneral(bloques: BloqueGeneral[], disponibles: number, ll
       if (usado + b.detalle - b.compacto <= disponibles) {
         usado += b.detalle - b.compacto
         c.detalle = true
+      } else if (b.compacto === 0) {
+        fuera.push(c.vista)
       }
     }
   }
-  return { caben, fuera }
+  return { caben: caben.filter(c => !fuera.includes(c.vista)), fuera }
 }
 
 // Máquina sin nada que decir: ni temperaturas, ni datos de la Máquina, ni modelos de IA local.

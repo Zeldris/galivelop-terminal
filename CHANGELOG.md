@@ -2,6 +2,15 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.3.1 — Machine and local models cleanup
+
+- T81: a local AI model that unloads in under an hour always says «in n min» (59 at most), never a clock time.
+- T81: a Machine block with nothing to show in the Panel no longer puts «…» on its button; at full screen it does when
+  its detail does not fit.
+- T81: the Linux machine read no longer runs `cat` per file (6 processes instead of 21 on a Steam Deck), and an empty
+  or missing sensor file no longer shifts the GPU figures.
+- T81: tests for the above, a smoke test of that read, for the «Local AI» row without models and for «n working» in English.
+
 ## 1.3.0 — The machine
 
 - T58: on Linux, the Machine view also shows RAM and swap, free disk space, battery, network speed and GPU use and

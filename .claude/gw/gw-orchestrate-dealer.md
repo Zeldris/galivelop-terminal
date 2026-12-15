@@ -23,5 +23,7 @@
   llegó a 154k, a 6k del corte).
 - **El encargo de un worker que cierra una tarea pide su línea en `CHANGELOG.md`** bajo `## X.Y.Z`: el `pre-push` la
   exige (retro de la 1.2.2, P1: el worker de T76 rehízo su commit con `--amend` por ella).
+- **Un test que lanza un proceso** (`sh`, un binario real) va en `scripts/`, porque los del mod no pueden lanzarlo: el
+  encargo incluye esa ruta (retro de la 1.3.1, P1).
 - **Un encargo que pinta en pantalla** pide un test con poco ancho y sin filas, y dice que las pruebas manuales quedan
   `[-]` hasta que la persona las vea (retro de la 1.3.0, P2: `1c09df7`, `7cf633f`, `a37deb1`).

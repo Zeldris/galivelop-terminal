@@ -235,7 +235,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T81 | Barrido de los leves que T58 y T59 dejaron en `mod/hooks/register.tsx` y sus tests: Descarga entre 59 min y 1 h; el test «sin modelos no hay fila»; la Máquina de 0 filas en la General y a pantalla completa; prueba de humo de `LEER_MAQUINA` y sus 19 `execve` | pendiente |
+| T81 | Barrido de los leves que T58 y T59 dejaron en `mod/hooks/register.tsx` y sus tests: Descarga entre 59 min y 1 h; el test «sin modelos no hay fila»; la Máquina de 0 filas en la General y a pantalla completa; prueba de humo de `LEER_MAQUINA` y sus 19 `execve` | hecho (2026-12-14) |
 
 ## `1.4` — Procesos en segundo plano
 

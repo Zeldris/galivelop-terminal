@@ -151,6 +151,7 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 - **Vocabulario:** [`GLOSSARY.md`](GLOSSARY.md); los textos de pantalla y el código usan sus términos.
 - **Qué toca y en qué versión:** [`docs/roadmap.md`](docs/roadmap.md); una fila se ve o se marca con
   `python3 .claude/gw/scripts/roadmap.py show|done T<n>`, sin leer el roadmap entero.
+- **Al publicar un tag o una release**, la bitácora quita ese pendiente en el mismo paso (retro de la 1.3.1, P2).
 - **Un barrido que solo toca tests no abre versión propia:** va en la rama del siguiente cambio de producto.
 - **Decisiones difíciles de deshacer:** [`docs/adr/`](docs/adr/) (partir el repo, el Instalador en Freya, registro de segundo plano,
   versiones desde `0.0.0`).
