@@ -69,6 +69,9 @@ const TXT = {
     vistaNombre: { general: 'General', sesion: 'Sesión', maquina: 'Máquina', procesos: 'Procesos', ecosistema: 'Ecosistema' } as Record<string, string>,
     vacioMaquina: 'Sin datos de la máquina: hacen falta sensores de temperatura (k10temp, coretemp, amdgpu) o un servidor de IA local (Ollama, llama.cpp, LM Studio) en marcha.',
     vacioProcesos: 'Nada en segundo plano: lanza un subagente, un shell o un monitor en segundo plano y saldrá aquí.',
+    sistema: 'Procesos de la sesión y servicios',
+    sistemaCols: ['Proceso', 'RAM', 'CPU', 'Tiempo'],
+    sistemaMas: (n: number) => `+${n} más`,
     vacioEcosistema: 'Sin filas de grun: instala `grun` y lanza un trabajo con él, y saldrá aquí.',
     miniSubagentes: (n: number) => `${n} subagente${n === 1 ? '' : 's'}`,
     miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
@@ -142,6 +145,9 @@ const TXT = {
     vistaNombre: { general: 'Overview', sesion: 'Session', maquina: 'Machine', procesos: 'Processes', ecosistema: 'Ecosystem' } as Record<string, string>,
     vacioMaquina: 'No machine data: needs temperature sensors (k10temp, coretemp, amdgpu) or a local AI server (Ollama, llama.cpp, LM Studio) running.',
     vacioProcesos: 'Nothing in the background: start a subagent, a shell or a monitor in the background and it will show here.',
+    sistema: 'Session processes and services',
+    sistemaCols: ['Process', 'RAM', 'CPU', 'Time'],
+    sistemaMas: (n: number) => `+${n} more`,
     vacioEcosistema: 'No grun rows: install `grun` and start a job with it, and it will show here.',
     miniSubagentes: (n: number) => `${n} subagent${n === 1 ? '' : 's'}`,
     miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
@@ -333,6 +339,8 @@ type Foto = {
   tope: number | null
   temp: { cpu: number | null; gpu: number | null }
   maquina: Maquina
+  // T60: procesos de la Sesión y servicios conocidos (solo Linux); vacío si no se pudo leer.
+  procesos: ProcesoSis[]
   ci: { estado: EstadoCI; actual: boolean; sha?: string } | null
   // T12: lo leído de los archivos del flujo; null si el repo no usa Galivelop-workflow.
   flujo: LecturaFlujo | null
@@ -356,7 +364,7 @@ const SIN_MAQUINA: Maquina = { ram: null, swap: null, home: null, tmp: null, bat
 const foto: Foto = {
   proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, atrasado: null, sinRemota: false, tope: null,
-  temp: { cpu: null, gpu: null }, maquina: SIN_MAQUINA, ci: null, flujo: null,
+  temp: { cpu: null, gpu: null }, maquina: SIN_MAQUINA, procesos: [], ci: null, flujo: null,
 }
 let firma = ''
 let ultimoTope = 0
@@ -604,6 +612,102 @@ async function refrescarMaquina($: EngineInterface) {
     foto.maquina = m
   } catch {
     foto.maquina = SIN_MAQUINA
+  }
+}
+
+// T60: un Proceso del sistema: de la Sesión (cuelga de Claude Code) o un servicio conocido que no cuelga de ella.
+// `ram` en bytes, `cpu` en % de un núcleo (null sin dos lecturas), `tiempo` en ms desde que arrancó.
+type ProcesoSis = { pid: number; nombre: string; ram: number; cpu: number | null; tiempo: number; servicio: boolean }
+
+// Los servicios conocidos aunque no cuelguen de la Sesión: se reconocen por el nombre del programa o de su primer argumento.
+const SERVICIOS_SIS = ['ollama', 'llama-server', 'grun', 'gimg', 'gvoice']
+const TOPE_PROCESOS = 12
+const TICKS = 100 // CLK_TCK en Linux
+
+// T60: un solo proceso. Por cada pid, su /proc/<pid>/stat y los dos primeros argumentos, con `read` (sin `cat` ni `ps`).
+// `root` es el padre de este `sh`: el proceso que lo lanzó, Claude Code. Fuera de Linux no dice nada.
+const LEER_PROCESOS = '[ "$(uname -s)" = Linux ] || exit 0; ' +
+  'u=; read -r u _ 2>/dev/null < /proc/uptime; echo "up $u"; echo "root $PPID self $$"; ' +
+  'for d in /proc/[0-9]*; do p=${d#/proc/}; s=; read -r s 2>/dev/null < "$d/stat" || [ -n "$s" ] || continue; ' +
+  'a=; b=; { read -r -d "" a; read -r -d "" b; } 2>/dev/null < "$d/cmdline"; echo "ps $p $s"; echo "cmd $p ${a##*/} ${b##*/}"; done'
+
+export type LecturaProc = { pid: number; ppid: number; nombre: string; args: string; rss: number; ticks: number; inicio: number }
+
+// Parte la salida de LEER_PROCESOS. Un stat ilegible o raro se salta; `comm` va entre paréntesis y puede llevar espacios.
+export function parsearProcesos(salida: string): { up: number; root: number | null; self: number | null; procs: LecturaProc[] } {
+  let up = NaN, root: number | null = null, self: number | null = null
+  const cmds = new Map<number, string>()
+  const stats: [number, string][] = []
+  for (const l of salida.split('\n')) {
+    if (l.startsWith('up ')) up = Number(l.slice(3))
+    else if (l.startsWith('root ')) {
+      const m = /^root (\d+) self (\d+)/.exec(l)
+      if (m) { root = Number(m[1]); self = Number(m[2]) }
+    } else if (l.startsWith('cmd ')) {
+      const i = l.indexOf(' ', 4)
+      if (i > 0) cmds.set(Number(l.slice(4, i)), l.slice(i + 1).trim())
+    } else if (l.startsWith('ps ')) {
+      const i = l.indexOf(' ', 3)
+      if (i > 0) stats.push([Number(l.slice(3, i)), l.slice(i + 1)])
+    }
+  }
+  const procs: LecturaProc[] = []
+  for (const [pid, st] of stats) {
+    const a = st.indexOf('('), z = st.lastIndexOf(')')
+    if (a < 0 || z < a) continue
+    const f = st.slice(z + 2).split(' ') // desde el campo 3 (estado)
+    const ppid = Number(f[1]), ticks = Number(f[11]) + Number(f[12]), inicio = Number(f[19]), rss = Number(f[21])
+    if (![ppid, ticks, inicio, rss].every(Number.isFinite) || !Number.isFinite(pid)) continue
+    procs.push({ pid, ppid, nombre: st.slice(a + 1, z), args: cmds.get(pid) ?? '', rss: rss * 4096, ticks, inicio })
+  }
+  return { up, root, self, procs }
+}
+
+const esServicio = (p: LecturaProc) => p.args.split(/\s+/).concat(p.nombre).some(x => SERVICIOS_SIS.includes(x))
+
+// Los descendientes de `root` (menos este mismo `sh`) y los servicios conocidos, con la CPU contra la lectura anterior
+// (`antes`: pid -> ticks y momento). Ordenados por RAM, sin tope: lo recorta quien lo pinta.
+export function elegirProcesos(
+  l: ReturnType<typeof parsearProcesos>, ahora: number, antes: { t: number; ticks: Map<number, number> } | null,
+): ProcesoSis[] {
+  if (!Number.isFinite(l.up) || l.root === null) return []
+  const hijos = new Map<number, number[]>()
+  for (const p of l.procs) hijos.set(p.ppid, [...(hijos.get(p.ppid) ?? []), p.pid])
+  const cuelgan = new Set<number>()
+  const pila = [...(hijos.get(l.root) ?? [])]
+  while (pila.length > 0) {
+    const x = pila.pop()!
+    if (cuelgan.has(x) || x === l.self) continue
+    cuelgan.add(x)
+    pila.push(...(hijos.get(x) ?? []))
+  }
+  const dt = antes ? (ahora - antes.t) / 1000 : 0
+  return l.procs.filter(p => p.pid !== l.self && (cuelgan.has(p.pid) || esServicio(p))).map((p): ProcesoSis => {
+    const a = antes?.ticks.get(p.pid)
+    return {
+      pid: p.pid, nombre: p.args.split(/\s+/).find(x => x && !/^(sh|bash|node|python3?)$/.test(x)) ?? p.nombre, ram: p.rss,
+      cpu: a !== undefined && dt >= 1 && p.ticks >= a ? (p.ticks - a) / TICKS / dt * 100 : null,
+      tiempo: Math.max(0, l.up - p.inicio / TICKS) * 1000, servicio: !cuelgan.has(p.pid),
+    }
+  }).sort((a, b) => b.ram - a.ram)
+}
+
+let procAntes: { t: number; ticks: Map<number, number> } | null = null
+
+async function refrescarProcesos($: EngineInterface) {
+  try {
+    const r = await $.process.run(['sh', '-c', LEER_PROCESOS], { timeoutMs: 3000 })
+    if (r.exitCode !== 0) {
+      foto.procesos = []
+      return
+    }
+    const ahora = await $.clock.now()
+    const l = parsearProcesos(r.stdout)
+    foto.procesos = elegirProcesos(l, ahora, procAntes)
+    // Con dos lecturas casi seguidas no hay tasa fiable: se queda la anterior como base.
+    if (!procAntes || ahora - procAntes.t >= 1000) procAntes = { t: ahora, ticks: new Map(l.procs.map(p => [p.pid, p.ticks])) }
+  } catch {
+    foto.procesos = []
   }
 }
 
@@ -1677,7 +1781,7 @@ async function refrescar($: EngineInterface) {
     foto.agentes = v.tabla
     recien = v.recien
   } catch { /* sin agentes */ }
-  await Promise.all([refrescarTemp($), refrescarMaquina($)])
+  await Promise.all([refrescarTemp($), refrescarMaquina($), refrescarProcesos($)])
   foto.ahora = await $.clock.now()
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla
@@ -1707,6 +1811,7 @@ async function refrescar($: EngineInterface) {
     idioma,
     foto.proyecto, foto.rama, foto.modelo, foto.tarea, foto.sinCommit, foto.sinSubir, foto.atrasado, foto.sinRemota, foto.tope,
     Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0), filasMaquina().map(f => f.texto),
+    foto.procesos.slice(0, TOPE_PROCESOS).map(p => [p.pid, Math.round(p.ram / 1048576), Math.round(p.cpu ?? -1), Math.floor(p.tiempo / 60_000)]), foto.procesos.length,
     u?.context.percent, u?.context.tokens, u?.cost?.usd.toFixed(2),
     u?.rateLimits.map(r => [r.kind, r.percentUsed, r.resetsAt]),
     u?.promptCache?.expiresAt ? Math.round((u.promptCache.expiresAt - foto.ahora) / 60000) : null,
@@ -2214,6 +2319,9 @@ function altoColumnas(altos: number[], porLinea: number): number {
   return filas
 }
 
+// T60: la sección de procesos del sistema de la Vista Procesos: separador, cabecera y las filas (con tope) y «+N más».
+const altoSistema = () => foto.procesos.length === 0 ? 0 : 2 + Math.min(TOPE_PROCESOS, foto.procesos.length) + (foto.procesos.length > TOPE_PROCESOS ? 1 : 0)
+
 // Filas de la tabla de una Vista (separador, cabecera y una por fila); sin filas, la de su aviso de «vacía».
 const altoTabla = (n: number) => n > 0 ? 2 + n : 1
 
@@ -2236,6 +2344,7 @@ export function filasPanel(v: Vista = vista): number {
     filas += hayMaquina() ? altoMaquina() + (n('maquina') > 0 ? altoTabla(n('maquina')) : 0) : altoVacio(t().vacioMaquina, ancho)
   } else {
     filas += n(v) > 0 ? altoTabla(n(v)) : altoVacio(v === 'procesos' ? t().vacioProcesos : t().vacioEcosistema, ancho)
+    if (v === 'procesos') filas += altoSistema()
   }
   return Math.min(255, Math.max(6, filas))
 }
@@ -2857,7 +2966,29 @@ export const register: Register = on => {
       return nodos
     }
 
-    const vacio = (texto: string) => <Text key="vacio" color={C.alga} wrap="wrap">{texto}</Text>
+    // T60: Procesos del sistema (solo se muestran): nombre, RAM, CPU y tiempo, los de más RAM primero.
+    const sistemaNodos = (): RenderChildren[] => {
+      if (foto.procesos.length === 0) return []
+      const cols = T.sistemaCols
+      const w = [8, 8, 6]
+      const celda = (x: string, i: number) => x.padStart(w[i] ?? 0)
+      const filaSis = (clave: string, nombre: string, resto: string[], color: string) => (
+        <Box key={clave} flexDirection="row">
+          <Box flexGrow={1} flexShrink={1}><Text color={color} wrap="truncate-end">{nombre}</Text></Box>
+          <Text color={color}>{resto.map((x, i) => '  ' + celda(x, i)).join('')}</Text>
+        </Box>
+      )
+      const mostrados = foto.procesos.slice(0, TOPE_PROCESOS)
+      return [
+        <Text key="sis-t" bold color={C.acento}>{T.sistema}</Text>,
+        filaSis('sis-h', cols[0]!, cols.slice(1), C.alga),
+        ...mostrados.map(p => filaSis('sis' + p.pid, `${p.servicio ? '◇ ' : ''}${p.nombre} (${p.pid})`,
+          [tamano(p.ram), p.cpu === null ? '—' : Math.round(p.cpu) + ' %', duracion(p.tiempo)], p.servicio ? C.celeste : C.tinta)),
+        ...(foto.procesos.length > TOPE_PROCESOS ? [<Text key="sis-m" color={C.alga}>{T.sistemaMas(foto.procesos.length - TOPE_PROCESOS)}</Text>] : []),
+      ]
+    }
+
+    const vacio = (texto: string) => <Text key="vacio\" color={C.alga} wrap="wrap">{texto}</Text>
     const sinMaquina = !hayMaquina()
     const amplia = ancho >= 96
     // Un bloque de la General: la fila compacta (Panel) o su detalle (pantalla completa, mientras quepa).
@@ -2904,6 +3035,7 @@ export const register: Register = on => {
     } else {
       const filas = filasTabla(amplia, vista)
       cuerpo.push(...(filas.length > 0 ? tablaNodos(filas, 't') : [vacio(vista === 'procesos' ? T.vacioProcesos : T.vacioEcosistema)]))
+      if (vista === 'procesos') cuerpo.push(...sistemaNodos())
     }
 
     const botones = (
