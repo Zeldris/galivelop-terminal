@@ -1,6 +1,6 @@
 # Retro de la 1.4.1 (flujo v0.11.0 y T82)
 
-**Estado:** pendiente de que la persona decida P1 a P4.
+**Estado:** decidida. La persona aceptó P1 a P4 (2026-12-16): P1 y P4 aplicadas; P2 y P3 van en T83, para la 1.4.2.
 
 ## Qué pasó
 

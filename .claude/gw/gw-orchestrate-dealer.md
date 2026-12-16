@@ -29,3 +29,6 @@
   `[-]` hasta que la persona las vea (retro de la 1.3.0, P2: `1c09df7`, `7cf633f`, `a37deb1`).
 - **Un encargo sobre `mod/hooks/register.tsx`** pide un `grep -n` de los símbolos y una sola lectura con todos los
   rangos (retro de la 1.4.0, P3: el worker del trozo C de T61 lo leyó 15 veces, 340k arrastrados).
+- **El arreglo que sugiere un apunte de `pending.md` es una hipótesis:** la ficha nombra el fallo, y el encargo pide las formas
+  reales de entrada y un test con cada una antes de estrechar un filtro (retro de la 1.4.1, P1: `dockerexecmictrsh` dejaba de
+  reconocerse).
