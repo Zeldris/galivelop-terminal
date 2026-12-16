@@ -9,7 +9,7 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.4.1`, sale de `origin/main` más el commit de cierre de la 1.4.0 |
-| **Fase / tarea** | Flujo en la v0.11.0 y versión 1.4.1 puesta (hecho). T82 (`docs/tasks/T82.md`): trozo A en marcha en `agent/T82-check` (worktree local, un worker); falta el trozo B. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | Flujo en la v0.11.0 y versión 1.4.1 puesta (hecho). T82 (`docs/tasks/T82.md`): trozo A hecho (`fa012f9` en `agent/T82-check`, solo en local), revisión en marcha de `60b26a5...agent/T82-check`; falta el trozo B. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.4.0 en `main` (PR #56, `48404e1`) con tag y release `v1.4.0` |
 | **Siguiente paso** | revisar y fusionar `agent/T82-check`, repartir el trozo B de T82 y las tres fases antes de `main`. Sin ver en pantalla: el aviso de fin con el pico y `cargo` en distrobox (B49), y el tope de una medida de carpeta por minuto (B50). Pendiente de la persona: decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 y T61 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8, T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
 | **Check** | 1.4.1: `81c5b99` sin check entero en verde: T57 de `grun.test.ts` pasó de 5 s con la máquina a carga 30; los tests del mod, sueltos, 325 de 325 dos veces. 1.4.0: CI en verde en el PR #56 |
