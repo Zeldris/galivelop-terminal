@@ -719,7 +719,7 @@ const nombreDe = (p: LecturaProc): string => {
   return x || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre
 }
 // Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` hijo de Claude Code con su misma guarda.
-const esLectura = (p: LecturaProc) => /^sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \]/.test(p.args)
+const esLectura = (p: LecturaProc) => /^(?:[^\0 ]*\/)?(?:ba)?sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \]/.test(p.args)
 const esServicio = (p: LecturaProc) => {
   const t = partesArgs(p.args)
   if (SERVICIOS_SIS.includes(p.nombre) || (t.length > 0 && SERVICIOS_SIS.includes(base(t[0])))) return true
@@ -769,7 +769,7 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
 const esExec = (p: LecturaProc) => {
   const t = partesArgs(p.args)
   if (t.length > 1 && /^(podman|docker)$/.test(base(t[0]!)) && t.includes('exec')) return true
-  return /^(podman|docker)$/.test(p.nombre) && /^(\S*\/)?(podman|docker)exec/.test(p.args) // pegados (bash)
+  return /^(podman|docker)$/.test(p.nombre) && /^(\S*\/)?(podman|docker)exec([-/]|$)/.test(p.args) // pegados (bash); `podmanexecutor` no
 }
 export function medirTareas(l: ReturnType<typeof parsearProcesos>): Map<string, { ram: number; pico: number }> {
   const hijos = new Map<number, number[]>()
@@ -815,6 +815,9 @@ let procAntes: ProcAntes | null = null
 const picos = new Map<string, number>()
 let ramTareas = new Map<string, number>()
 let lecturaOk = false
+// T82: si ya se intentó alguna lectura. Un shell que acaba antes de la primera provoca una sola de sondeo (`lecturaOk` dice si es Linux
+// y se lee: `—`; fuera de Linux o con la lectura fallida, la celda sigue vacía).
+let hubolectura = false
 
 // Solo se lee con la Vista Procesos o con un shell en marcha (T61: lo pedirá su RAM); si no, ni se lee ni se guarda base.
 const hayShellEnMarcha = () => foto.trabajos.some(x => x.tipo === 'shell' && x.estado === 'running' && !x.oculto)
@@ -825,7 +828,8 @@ function refrescarProcesos($: EngineInterface): Promise<void> {
   return leyendoProcesos
 }
 async function leerProcesos($: EngineInterface) {
-  if (vista !== 'procesos' && !hayShellEnMarcha()) {
+  const sonda = vista !== 'procesos' && !hayShellEnMarcha() && !hubolectura && foto.trabajos.some(x => x.tipo === 'shell' && !x.oculto)
+  if (vista !== 'procesos' && !hayShellEnMarcha() && !sonda) {
     foto.procesos = []
     procAntes = null
     ramTareas = new Map() // `lecturaOk` se queda: el pico de lo ya leído se sigue enseñando al terminar
@@ -835,6 +839,7 @@ async function leerProcesos($: EngineInterface) {
     // El momento de la lectura es el de antes de lanzarla: lo que tarda `process.run` no cuenta como tiempo entre muestras.
     const ahora = await $.clock.now()
     if (procAntes && ahora - procAntes.t < 1000) return // dos refrescos casi seguidos: sin tasa fiable, se queda la lectura anterior
+    hubolectura = true
     const r = await $.process.run(['sh', '-c', LEER_PROCESOS], { timeoutMs: 3000 })
     if (r.exitCode !== 0) {
       foto.procesos = []
@@ -844,6 +849,7 @@ async function leerProcesos($: EngineInterface) {
       return
     }
     const l = parsearProcesos(r.stdout)
+    if (sonda) { lecturaOk = Number.isFinite(l.up) && l.root !== null; return } // solo para saber si se lee
     foto.procesos = elegirProcesos(l, ahora, procAntes)
     lecturaOk = Number.isFinite(l.up) && l.root !== null
     ramTareas = new Map()

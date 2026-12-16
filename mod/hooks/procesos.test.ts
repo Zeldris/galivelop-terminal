@@ -72,8 +72,8 @@ test('T60: sin uptime o sin raíz no hay procesos', () => {
   expect(elegirProcesos(parsearProcesos(''), 0, null)).toEqual([])
 })
 
-const pane = () => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
-  props: { title: 'x', isFocused: false, bodyColumns: 140, placement: 'full', scroll: { offset: 0, bodyRows: 80 }, view: {} } }) as any
+const pane = (cols = 140) => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
+  props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'full', scroll: { offset: 0, bodyRows: 80 }, view: {} } }) as any
 
 function montar($: any, on: any, estado: { salida: string; codigo: number; lanzados: string[][]; falla?: boolean; antes?: number[] }, idioma = 'es') {
   const reloj = mock.clock(on, { now: 1_000_000 })
@@ -127,6 +127,30 @@ test('T61: con 56 columnas las cifras de un proceso no encogen ni pasan a otra l
   const fijas = ((await v.findAll({ type: 'Box' })) as any[]).filter(x => x.props?.flexShrink === 0).map(x => x.text as string)
   await v.unmount()
   expect(fijas.some(x => x.includes('400 MiB'))).toBe(true)
+})
+
+// T82 punto 13: el texto de las cifras queda entero en una sola línea (RAM, CPU y tiempo), no solo sin encoger.
+test('T82: con 56 columnas el texto de las cifras queda entero en una línea', async ($, on) => {
+  const ver = montar($, on, { salida: SALIDA, codigo: 0, lanzados: [] })
+  await ver()
+  const v = await $.ui.mount(pane(56))
+  const cifras = ((await v.findAll({ type: 'Box' })) as any[]).filter(x => x.props?.flexShrink === 0).map(x => x.text as string)
+  await v.unmount()
+  const fila = cifras.find(x => x.includes('400 MiB'))!
+  expect(fila.trim()).toMatch(/^400 MiB +— +6m40$/) // sin «…» ni salto de línea
+})
+
+// T82 punto 13: con la Vista sin filas hay un mínimo de filas; se comprueba el texto pintado, no la altura.
+test('T82: la Vista Procesos sin filas pinta su aviso y ninguna sección, también con 56 columnas', async ($, on) => {
+  const ver = montar($, on, { salida: 'up 1000\nroot 10 self 99\n' + proc(10, 'claude', 1, 0, 100, 1) + '\n', codigo: 0, lanzados: [] })
+  const t = await ver()
+  expect(t.join(' ')).toContain('Nada en segundo plano')
+  expect(t).not.toContain('Procesos de la sesión y servicios')
+  const v = await $.ui.mount(pane(56))
+  const t56 = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
+  await v.unmount()
+  expect(t56.join(' ')).toContain('Nada en segundo plano')
+  expect(t56.join(' ')).not.toContain('…')
 })
 
 test('T60: en inglés', async ($, on) => {
@@ -227,7 +251,7 @@ test('T61: un intérprete con una opción pegada sale con su nombre de proceso',
 
 test('T61: otra lectura del Mod en marcha no sale, ni sus hijos; un sh de la Sesión sí', () => {
   const guarda = '[ "$(uname -s)" = Linux ] || exit 0; x'
-  for (const args of [`sh-c${guarda}`, `sh\0-c\0${guarda}\0`]) {
+  for (const args of [`sh-c${guarda}`, `sh\0-c\0${guarda}\0`, `/bin/sh -c ${guarda}`, `bash\0-c\0${guarda}\0`, `/usr/bin/bash\0-c\0${guarda}`, `/usr/bin/bash-c${guarda}`]) {
     expect(sesion(proc(11, 'sh', 10, 0, 0, 1, args), proc(12, 'sed', 11, 0, 0, 1, 'sed x'), proc(13, 'sh', 10, 0, 0, 1, 'sh-cecho hola')).map(p => p.pid)).toEqual([13])
   }
 })
@@ -352,4 +376,14 @@ test('T61: un proceso de contenedor va a la tarea con podman exec de arranque an
     proc(41, 'perl', 1, 0, 301, 7)], ['ctr 41'])).get('b1')!.ram).toBe(9 * MIB)
   // Sin ningún exec en las tareas, el de contenedor no se asigna.
   expect(medirTareas(tareas([proc(11, 'bash', 10, 0, 200, 1), 'task 11 b1', proc(41, 'cargo', 1, 0, 301, 7)], ['ctr 41'])).get('b1')!.ram).toBe(MIB)
+})
+
+// T82 punto 12: la rama pegada de `esExec` exige «-», «/» o el final tras `exec`.
+test('T82: podmanexecutor no es un exec de contenedor; podmanexec-, podmanexec/ y podmanexec sí', () => {
+  const mem = (args: string) => medirTareas(tareas([proc(11, 'bash', 10, 0, 200, 1), 'task 11 b1', proc(12, 'podman', 11, 0, 210, 1, args),
+    proc(41, 'perl', 1, 0, 301, 7)], ['ctr 41'])).get('b1')!.ram
+  const MIB = 1048576
+  expect(mem('podmanexecutor')).toBe(2 * MIB) // no es un exec: el proceso del contenedor no se asigna
+  for (const args of ['podmanexec--interactive', '/usr/bin/podmanexec/x', 'podmanexec', 'dockerexec-i'])
+    expect(mem(args)).toBe(9 * MIB)
 })

@@ -1210,3 +1210,45 @@ test('T82: cambiar de Vista no espera más de 1 s a la lectura del check', async
     await c
   } finally { soltar() }
 })
+
+// T82 punto 9: el pico («pico 1.2 GiB», 12 celdas) no deja a la descripción con menos de 6 columnas: antes pasa a la forma corta.
+const pico12 = (idioma: 'es' | 'en', pico: RegExp, limite: number) => async ($: any, on: any) => {
+  {
+    const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+    try {
+      if (idioma === 'en') await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+      await $.tool.call({ tool: 'Bash', command: 'sleep 99', description: 'Largo' } as any)
+      m.lectura.salida = leer(40, 1229)
+      await m.turno()
+      await m.turno()
+      await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+      await m.turno()
+      expect(await m.texto(limite, pico)).toBeTruthy() // descripción de 6: cabe entera
+      expect(await m.texto(limite - 1, pico)).toBeFalsy() // con una columna menos, la descripción quedaría en 5
+      expect(await m.texto(limite - 1, /^1\.2 GiB$/)).toBeTruthy()
+      expect(await m.texto(160, pico)).toBeTruthy()
+    } finally {
+      await $.command.run({ command: 'gvterm-lang', args: 'es' } as any)
+    }
+  }
+}
+test('T82: con poco ancho el pico pasa a su forma corta justo antes de que la descripción baje de 6 columnas', pico12('es', /^pico 1\.2 GiB$/, 40))
+test('T82: lo mismo en inglés («peak»)', pico12('en', /^peak 1\.2 GiB$/, 37))
+
+// T82 punto 10: un shell que acaba antes de la primera lectura enseña «—» en Linux; fuera de Linux (lectura vacía) la celda sigue vacía.
+const sinLeer = (salida: string, hay: boolean) => async ($: any, on: any) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  m.lectura.salida = salida // fuera de Linux el script no imprime nada
+  await $.tool.call({ tool: 'Bash', command: 'sleep 99', description: 'Largo' } as any)
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+  await m.turno()
+  await m.turno()
+  expect(m.llamadas.procesos).toBe(1) // una sola lectura, la de sondeo
+  expect(await m.texto(160, /^Largo$/)).toBeTruthy()
+  const v = await $.ui.mount(pane(160))
+  const n = ((await v.findAll({ type: 'Text', text: /^—$/ })) as any[]).length
+  await v.unmount()
+  expect(n).toBe(hay ? 7 : 6) // los «—» de siempre (tiempos y demás) y, en Linux, el de la celda
+}
+test('T82: un shell que acaba antes de la primera lectura enseña «—» en Linux', sinLeer(leer(80, null, 'otra'), true))
+test('T82: ese mismo shell fuera de Linux (lectura vacía) deja la celda vacía', sinLeer('', false))
