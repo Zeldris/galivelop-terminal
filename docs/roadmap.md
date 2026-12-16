@@ -248,7 +248,13 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T82 | Barrido de los 13 apuntes leves de T61 (trozos B y C y arreglos de B49-B50) en `mod/hooks/register.tsx` y sus tests, los de `pending.md`: entre ellos, el `du` doble de la misma carpeta y los pasos del check del proyecto anterior | pendiente |
+| T82 | Barrido de los 13 apuntes leves de T61 (trozos B y C y arreglos de B49-B50) en `mod/hooks/register.tsx` y sus tests, los de `pending.md`: entre ellos, el `du` doble de la misma carpeta y los pasos del check del proyecto anterior | hecho (2026-12-16) |
+
+## `1.4.2` — Barrido de los apuntes del Mod
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T83 | Barrido de apuntes de `pending.md` sobre `mod/hooks/register.tsx` y sus tests: `/gvterm sesión` y `/gvterm máquina` con tilde (T57); test de los filtros de red de `LEER_MAQUINA` (T58); `duEnCurso` por generación y test de que el tope mata el `du` (T82); y que el test T57 de `grun.test.ts` no dependa de la carga (partirlo o subir solo su tope) | pendiente |
 
 ## `1.5` — Ecosistema Galivelop
 

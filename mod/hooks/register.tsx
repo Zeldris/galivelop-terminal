@@ -719,7 +719,7 @@ const nombreDe = (p: LecturaProc): string => {
   return x || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre
 }
 // Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` hijo de Claude Code con su misma guarda.
-const esLectura = (p: LecturaProc) => /^sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \]/.test(p.args)
+const esLectura = (p: LecturaProc) => /^(?:[^\0 ]*\/)?(?:ba)?sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \]/.test(p.args)
 const esServicio = (p: LecturaProc) => {
   const t = partesArgs(p.args)
   if (SERVICIOS_SIS.includes(p.nombre) || (t.length > 0 && SERVICIOS_SIS.includes(base(t[0])))) return true
@@ -769,7 +769,7 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
 const esExec = (p: LecturaProc) => {
   const t = partesArgs(p.args)
   if (t.length > 1 && /^(podman|docker)$/.test(base(t[0]!)) && t.includes('exec')) return true
-  return /^(podman|docker)$/.test(p.nombre) && /^(\S*\/)?(podman|docker)exec/.test(p.args) // pegados (bash)
+  return /^(podman|docker)$/.test(p.nombre) && /^(\S*\/)?(podman|docker)exec/.test(p.args) // pegados (bash): `docker exec c sh` llega como `dockerexeccsh`
 }
 export function medirTareas(l: ReturnType<typeof parsearProcesos>): Map<string, { ram: number; pico: number }> {
   const hijos = new Map<number, number[]>()
@@ -815,6 +815,9 @@ let procAntes: ProcAntes | null = null
 const picos = new Map<string, number>()
 let ramTareas = new Map<string, number>()
 let lecturaOk = false
+// T82: si ya se intentó alguna lectura. Un shell que acaba antes de la primera provoca una sola de sondeo (`lecturaOk` dice si es Linux
+// y se lee: `—`; fuera de Linux o con la lectura fallida, la celda sigue vacía).
+let hubolectura = false
 
 // Solo se lee con la Vista Procesos o con un shell en marcha (T61: lo pedirá su RAM); si no, ni se lee ni se guarda base.
 const hayShellEnMarcha = () => foto.trabajos.some(x => x.tipo === 'shell' && x.estado === 'running' && !x.oculto)
@@ -825,7 +828,8 @@ function refrescarProcesos($: EngineInterface): Promise<void> {
   return leyendoProcesos
 }
 async function leerProcesos($: EngineInterface) {
-  if (vista !== 'procesos' && !hayShellEnMarcha()) {
+  const sonda = vista !== 'procesos' && !hayShellEnMarcha() && !hubolectura && foto.trabajos.some(x => x.tipo === 'shell' && !x.oculto)
+  if (vista !== 'procesos' && !hayShellEnMarcha() && !sonda) {
     foto.procesos = []
     procAntes = null
     ramTareas = new Map() // `lecturaOk` se queda: el pico de lo ya leído se sigue enseñando al terminar
@@ -835,6 +839,7 @@ async function leerProcesos($: EngineInterface) {
     // El momento de la lectura es el de antes de lanzarla: lo que tarda `process.run` no cuenta como tiempo entre muestras.
     const ahora = await $.clock.now()
     if (procAntes && ahora - procAntes.t < 1000) return // dos refrescos casi seguidos: sin tasa fiable, se queda la lectura anterior
+    hubolectura = true
     const r = await $.process.run(['sh', '-c', LEER_PROCESOS], { timeoutMs: 3000 })
     if (r.exitCode !== 0) {
       foto.procesos = []
@@ -844,6 +849,7 @@ async function leerProcesos($: EngineInterface) {
       return
     }
     const l = parsearProcesos(r.stdout)
+    if (sonda) { lecturaOk = Number.isFinite(l.up) && l.root !== null; return } // solo para saber si se lee
     foto.procesos = elegirProcesos(l, ahora, procAntes)
     lecturaOk = Number.isFinite(l.up) && l.root !== null
     ramTareas = new Map()
@@ -869,14 +875,14 @@ export const LEER_CHECK = '[ "$(uname -s)" = Linux ] || exit 0; ' +
   'c=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0; ' +
   'l=$(readlink "$c/gw/check.lock" 2>/dev/null) || exit 0; p=${l%%|*}; case "$p" in ""|*[!0-9]*) exit 0;; esac; ' +
   's=$(LC_ALL=C ps -o lstart= -p "$p" 2>/dev/null | sed "s/^ *//; s/ *$//; s/  */ /g"); [ -n "$s" ] || exit 0; ' +
-  'printf "lock %s\\n" "$l"; printf "start %s\\n" "$s"; printf "et %s\\n" "$(ps -o etimes= -p "$p" 2>/dev/null | tr -d " ")"; ' +
+  'printf "lock %s\\n" "$(printf %s "$l" | tr "\\n" " ")"; printf "start %s\\n" "$s"; printf "et %s\\n" "$(ps -o etimes= -p "$p" 2>/dev/null | tr -d " ")"; ' +
   'for h in $(ps -o pid= --ppid "$p" 2>/dev/null); do ' +
   'printf "child %s %s\\n" "$h" "$(ps -o etimes= -p "$h" 2>/dev/null | tr -d " ")"; ' +
   'printf "cwd %s %s\\n" "$h" "$(readlink "/proc/$h/cwd" 2>/dev/null | tr "\\n" " ")"; ' +
   'printf "cmd %s %s\\n" "$h" "$(tr "\\0\\n" "  " < "/proc/$h/cmdline" 2>/dev/null)"; done'
 
-// El tamaño de la carpeta del paso: la raíz de git de `$1` y su `du -sk`.
-export const LEER_CARPETA = 'd=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) && [ -n "$d" ] && du -sk "$d"'
+// El tamaño de la carpeta del paso: la raíz de git de `$1` y su `du -sk`; con `exec`, el tope de tiempo mata al `du`, no solo al `sh`.
+export const LEER_CARPETA = 'd=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) && [ -n "$d" ] && exec du -sk "$d"'
 
 export type HijoCheck = { pid: number; seg: number | null; cwd: string; cmd: string }
 export type LecturaCheck = { pid: number; arranque: string; seg: number | null; hijos: HijoCheck[] }
@@ -941,10 +947,34 @@ export function textoCheck(c: FilaCheck, corta: boolean, dice: { de: string } = 
 }
 
 let pasosCheck: string[] = []
+let checkNumerado = true // con `branchCheck: related` no corren todos los pasos: `n/N` no vale
 let pasoCheck: { clave: string; i: number; cwd: string } | null = null
+let claveCheck = ''
+let generacionCheck = 0 // sube al vaciar los mapas: un `du` en marcha de la clave anterior no los vuelve a llenar
 const kbCarpeta = new Map<string, number>()
 const duIntento = new Map<string, number>()
+const raicesCheck = new Map<string, string>() // cwd del hijo -> raíz de git ('' si no hay): un `git` por cwd nuevo, no uno por tic
 let duEnCurso = false
+
+function vaciarCheck(clave: string) {
+  claveCheck = clave
+  generacionCheck++
+  kbCarpeta.clear()
+  duIntento.clear()
+  raicesCheck.clear()
+}
+
+async function raizDe($: EngineInterface, cwd: string): Promise<string> {
+  const conocida = raicesCheck.get(cwd)
+  if (conocida !== undefined) return conocida
+  try {
+    const r = await $.process.run(['git', '-C', cwd, 'rev-parse', '--show-toplevel'], { timeoutMs: 3000 })
+    // Solo se guarda lo cierto: la raíz (0) o «no es un repo» (128). Un tope vencido u otro fallo se reintenta en el tic siguiente.
+    if (r.exitCode === 0) { const raiz = r.stdout.trim(); raicesCheck.set(cwd, raiz); return raiz }
+    if (r.exitCode === 128) raicesCheck.set(cwd, '')
+  } catch { /* sin git o tope vencido: sin carpeta por ahora */ }
+  return ''
+}
 
 async function refrescarCheck($: EngineInterface) {
   if (vista !== 'procesos' && vista !== 'general') { foto.check = null; return }
@@ -952,24 +982,30 @@ async function refrescarCheck($: EngineInterface) {
     const ahora = await $.clock.now()
     const r = await $.process.run(['sh', '-c', LEER_CHECK], { timeoutMs: 3000 })
     const l = r.exitCode === 0 ? parsearCheck(r.stdout) : null
-    if (!l) { foto.check = null; pasoCheck = null; return }
+    if (!l) { foto.check = null; pasoCheck = null; vaciarCheck(''); return }
     const clave = `${l.pid}|${l.arranque}`
+    if (clave !== claveCheck) vaciarCheck(clave)
     if (pasoCheck && pasoCheck.clave !== clave) pasoCheck = null
-    const p = pasoDe(l.hijos, pasosCheck) // entre pasos no hay hijo claro: se conserva el último
+    if (pasoCheck && pasoCheck.i >= pasosCheck.length) pasoCheck = null // la lista de pasos cambió (otro `gw.json`)
+    const p = pasoDe(l.hijos, pasosCheck)
     if (p) pasoCheck = { clave, i: p.i, cwd: p.hijo.cwd }
-    const dir = pasoCheck?.cwd ?? ''
+    else if (l.hijos.length > 0) pasoCheck = null // un paso que no casa con ninguna orden no hereda el del anterior; sin hijos (entre pasos) se conserva
+    const gen = generacionCheck
+    // La carpeta es la raíz de git del cwd del hijo: pasos en la raíz y en una subcarpeta comparten `du` y celda.
+    const dir = pasoCheck?.cwd ? await raizDe($, pasoCheck.cwd) : ''
+    if (gen !== generacionCheck) return // otra lectura cambió de cerrojo mientras esperaba
     // El `du` va aparte, sin esperarlo: tope de 5 s, una vez por minuto y carpeta como mucho; si falla se queda el valor anterior.
     if (dir && !duEnCurso && ahora - (duIntento.get(dir) ?? -Infinity) >= 60_000) {
       duEnCurso = true
       duIntento.set(dir, ahora)
       void Promise.resolve().then(() => $.process.run(['sh', '-c', LEER_CARPETA, 'sh', dir], { timeoutMs: 5000 })).then(d => {
         const kb = d.exitCode === 0 ? /^(\d+)\s/m.exec(d.stdout)?.[1] : undefined
-        if (kb) kbCarpeta.set(dir, Number(kb))
+        if (kb && gen === generacionCheck) kbCarpeta.set(dir, Number(kb))
       }).catch(() => {}).finally(() => { duEnCurso = false })
     }
     const kb = dir ? kbCarpeta.get(dir) : undefined
     foto.check = {
-      n: pasoCheck ? pasoCheck.i + 1 : null, de: pasosCheck.length, nombre: pasoCheck ? nombrePaso(pasosCheck[pasoCheck.i]!) : null,
+      n: pasoCheck && checkNumerado ? pasoCheck.i + 1 : null, de: pasosCheck.length, nombre: pasoCheck ? nombrePaso(pasosCheck[pasoCheck.i]!) : null,
       paso: p && p.hijo.seg !== null ? p.hijo.seg * 1000 : null, tiempo: l.seg !== null ? l.seg * 1000 : null,
       bytes: kb === undefined ? null : kb * 1024,
     }
@@ -2498,9 +2534,11 @@ async function git($: EngineInterface, args: string[]): Promise<string> {
 async function refrescarFlujo($: EngineInterface, raiz: string) {
   try {
     const bruto = raiz ? await leerTexto($, `${raiz}/.claude/gw.json`) : ''
-    if (!bruto) { foto.flujo = null; return }
-    const gw = JSON.parse(bruto)
+    if (!bruto) { foto.flujo = null; pasosCheck = []; checkNumerado = true; return }
+    let gw: any
+    try { gw = JSON.parse(bruto) } catch { foto.flujo = null; pasosCheck = []; checkNumerado = true; return }
     pasosCheck = Array.isArray(gw.check) ? gw.check.filter((x: unknown): x is string => typeof x === 'string') : []
+    checkNumerado = gw.branchCheck !== 'related'
     const ruta = (r: unknown, defecto: string) => `${raiz}/${typeof r === 'string' && r ? r : defecto}`
     const bitacora = await leerTexto($, ruta(gw.log, 'docs/handoff.md'))
     const bloque = Number(gw.changeSize?.block)
@@ -2535,7 +2573,7 @@ async function refrescarFlujo($: EngineInterface, raiz: string) {
       modos: modosFlujo(gw, idioma),
     }
   } catch {
-    foto.flujo = null
+    foto.flujo = null // un fallo de git no borra los pasos del check: el `gw.json` se leyó bien
   }
 }
 
@@ -2821,7 +2859,11 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
 // Elige la Vista, abre el Panel (o lo reajusta de alto) y lo redibuja.
 async function ponerVista($: EngineInterface, v: Vista) {
   vista = v
-  if (v === 'procesos') await refrescarProcesos($).catch(() => {}) // sin esperar al reloj de 10 s para tener los procesos
+  // Sin esperar al reloj de 10 s para tener los procesos y la fila del check.
+  // La del check, con plazo de 1 s en el reloj del motor: si tarda más, la Vista se abre y la fila llega después.
+  const plazo = new Promise<void>(res => { $.clock.after(1000, () => res()) })
+  const check = v === 'procesos' || v === 'general' ? Promise.race([refrescarCheck($).catch(() => {}), plazo]) : null
+  await Promise.all([v === 'procesos' ? refrescarProcesos($).catch(() => {}) : null, check])
   const r = await abrirPanel($)
   $.ui.invalidate('ui.render')
   return r

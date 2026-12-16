@@ -28,7 +28,7 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   on('ui.invalidate', () => { llamadas.invalidar++; return { value: undefined } as any })
   on('ui.toast', (_: any, e: any) => { toasts.push(e); return { value: undefined } as any })
   const llamadas = { agentes: 0, procesos: 0, invalidar: 0 }
-  const lectura = { salida: '', check: '', du: '', duFalla: false, duLlamadas: 0, gw: false, idioma: 'es' }
+  const lectura = { salida: '', check: '', du: '', duFalla: false, duLlamadas: 0, raices: {} as Record<string, string>, raizLlamadas: 0, raizCodigo: null as number | 'lanza' | null, checkEspera: null as Promise<void> | null, base: '', diffLanza: false, duEspera: null as Promise<void> | null, gwTexto: null as string | null, gw: false, idioma: 'es' }
   const lista = { falla: false }
   on('agent.list', () => {
     llamadas.agentes++
@@ -37,16 +37,29 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   })
   on('process.run', (_: any, e: any) => {
     const mio = e.argv[0] === 'sh' && String(e.argv[2]).includes('/proc/uptime') // la lectura de procesos
+    if (e.argv[0] === 'sh' && String(e.argv[2]).includes('check.lock') && lectura.checkEspera) return lectura.checkEspera.then(() => ({ value: { exitCode: 0, stdout: lectura.check, stderr: '' } }) as any)
     if (e.argv[0] === 'sh' && String(e.argv[2]).includes('check.lock')) return { value: { exitCode: 0, stdout: lectura.check, stderr: '' } } as any
     if (e.argv[0] === 'sh' && String(e.argv[2]).includes('du -sk')) {
       lectura.duLlamadas++
+      const salida = lectura.du // lo que decía al lanzarse
+      if (lectura.duEspera) return lectura.duEspera.then(() => ({ value: { exitCode: 0, stdout: salida, stderr: '' } }) as any)
       return { value: { exitCode: lectura.duFalla ? 1 : 0, stdout: lectura.duFalla ? '' : lectura.du, stderr: '' } } as any
     }
+    if (e.argv[0] === 'git' && e.argv[1] === '-C') { // la raíz de git del cwd de un hijo del check
+      lectura.raizLlamadas++
+      if (lectura.raizCodigo === 'lanza') { lectura.raizCodigo = null; throw new Error('tope vencido') }
+      if (lectura.raizCodigo !== null) { const c = lectura.raizCodigo; lectura.raizCodigo = null; return { value: { exitCode: c, stdout: '', stderr: '' } } as any }
+      const raiz = lectura.raices[e.argv[2]] ?? '/r'
+      return { value: { exitCode: raiz ? 0 : 128, stdout: raiz ? raiz + '\n' : '', stderr: '' } } as any
+    }
+    if (lectura.base && e.argv[0] === 'git' && e.argv[1] === 'log' && String(e.argv[3]).includes('%H')) return { value: { exitCode: 0, stdout: lectura.base + '\n', stderr: '' } } as any
+    if (lectura.diffLanza && e.argv[0] === 'git' && e.argv[1] === 'diff') throw new Error('numstat pasado de tiempo')
     if (e.argv[0] === 'git' && e.argv[1] === 'rev-parse' && e.argv[2] === '--show-toplevel') return { value: { exitCode: 0, stdout: '/r\n', stderr: '' } } as any
     if (mio) llamadas.procesos++
     return { value: { exitCode: 0, stdout: mio ? lectura.salida : '', stderr: '' } } as any
   })
   on('fs.read', (_: any, e: any) => {
+    if (lectura.gwTexto !== null && e.path === '/r/.claude/gw.json') return { value: lectura.gwTexto } as any
     if (lectura.gw && e.path === '/r/.claude/gw.json') return { value: JSON.stringify({ check: PASOS }) } as any
     throw new Error('sin archivo')
   })
@@ -972,7 +985,7 @@ test('T61: si el du falla se queda el valor anterior de esa carpeta, y no se rep
   await m.turno()
   await m.turno()
   expect(m.lectura.duLlamadas).toBe(1)
-  expect(await m.texto(160, /3 · 1\.0 GiB$|1\.0 GiB$/)).toBeTruthy()
+  expect(await m.texto(160, /1\.0 GiB$/)).toBeTruthy()
   m.lectura.duFalla = true
   await m.reloj.advance(10_000)
   await m.turno()
@@ -993,17 +1006,249 @@ test('T61: con poco ancho la fila del check pierde nombre y carpeta', async ($, 
   expect(await m.texto(50, /^Check 4\/4 · 40s de 2m10$/)).toBeTruthy()
 })
 
-test('T61: en inglés el check dice «of»; sin él, la Vista no gana filas', async ($, on) => {
-  const m = montar($, on, {})
+test('T61: en inglés el check dice «of»; sin él, la Vista gana una fila', async ($, on) => {
+  const salidas: Record<string, any> = { Bash: { backgroundTaskId: 'b1' } }
+  const m = montar($, on, salidas)
   m.lectura.gw = true
-  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
-  await $.command.run({ command: 'gvterm', args: 'procesos' } as any)
+  for (const id of ['b1', 'b2', 'b3', 'b4']) { // la Vista con filas de sobra (el mínimo de 6 no tapa lo que crece)
+    salidas.Bash = { backgroundTaskId: id }
+    await $.tool.call({ tool: 'Bash', command: 'sleep 9', description: 'Tarea ' + id } as any)
+  }
+  try {
+    await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+    await $.command.run({ command: 'gvterm', args: 'procesos' } as any)
+    await m.turno()
+    const filasSin = m.asked[m.asked.length - 1]
+    m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+    await m.turno()
+    await m.turno()
+    expect(await m.texto(160, /40s of 2m10/)).toBeTruthy()
+    expect(m.asked[m.asked.length - 1]).toBe(filasSin! + 1)
+  } finally {
+    await $.command.run({ command: 'gvterm-lang', args: 'es' } as any) // el idioma es del módulo: los demás tests, en castellano
+  }
+})
+
+test('T82: el du va aparte: un du pendiente no frena la lectura, y la guarda no lanza otro', async ($, on) => {
+  const m = await conCheck($, on)
+  let soltar = () => {}
+  m.lectura.duEspera = new Promise<void>(r => { soltar = r })
+  m.lectura.du = '1048576\t/r\n'
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  await m.turno() // si esperara al du, este turno no acabaría
+  expect(await m.texto(160, /^Check 4\/4 · cargo clippy · 40s de 2m10$/)).toBeTruthy() // sin carpeta todavía
+  await m.reloj.advance(61_000)
   await m.turno()
-  const filasSin = m.asked[m.asked.length - 1]
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(1) // duEnCurso: ni pasado el minuto se lanza otro mientras el primero sigue
+  soltar()
+  await m.turno()
+  await m.turno()
+  expect(await m.texto(160, /1\.0 GiB$/)).toBeTruthy()
+})
+
+test('T82: un du que vence no pone carpeta y se reintenta pasado un minuto', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.duFalla = true
   m.lectura.check = cerrojo([hijo(501, CLIPPY)])
   await m.turno()
   await m.turno()
-  expect(await m.texto(160, /40s of 2m10/)).toBeTruthy()
-  await $.command.run({ command: 'gvterm-lang', args: 'es' } as any) // el idioma es del módulo: los demás tests, en castellano
-  expect(m.asked[m.asked.length - 1]).toBeGreaterThanOrEqual(filasSin!)
+  expect(await m.texto(160, /GiB/)).toBeFalsy()
+  expect(m.lectura.duLlamadas).toBe(1)
+  m.lectura.duFalla = false
+  m.lectura.du = '1048576\t/r\n'
+  await m.reloj.advance(61_000)
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(2)
+  expect(await m.texto(160, /1\.0 GiB$/)).toBeTruthy()
 })
+
+test('T82: un paso en la raíz y otro en una subcarpeta comparten du y celda; fuera de un repo no hay du', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.raices['/r/installer'] = '/r'
+  m.lectura.du = '1048576\t/r\n'
+  m.lectura.check = cerrojo([hijo(501, CLIPPY, 40, '/r')])
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(1)
+  m.lectura.check = cerrojo([hijo(502, 'claude plugin test mod', 5, '/r/installer')])
+  await m.reloj.advance(10_000)
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(1) // misma raíz: el du de hace 10 s vale
+  expect(await m.texto(160, /^Check 2\/4 · claude plugin test mod · 5s de 2m10 · 1\.0 GiB$/)).toBeTruthy()
+  expect(m.lectura.raizLlamadas).toBe(2) // una por cwd distinto, no una por tic
+  // Un cwd fuera de un repo: sin du y sin carpeta.
+  m.lectura.raices['/tmp/x'] = ''
+  m.lectura.check = cerrojo([hijo(503, 'claude plugin validate .', 5, '/tmp/x')])
+  await m.reloj.advance(70_000)
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(1)
+  expect(await m.texto(160, /GiB/)).toBeFalsy()
+})
+
+test('T82: al cambiar de cerrojo se vacían los mapas y un du en marcha de la clave vieja no los vuelve a llenar', async ($, on) => {
+  const m = await conCheck($, on)
+  let soltar = () => {}
+  m.lectura.duEspera = new Promise<void>(r => { soltar = r })
+  m.lectura.du = '1048576\t/r\n'
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(1)
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)], 130, 'Thu Dec 17 09:00:00 2026', 'Thu Dec 17 09:00:00 2026') // otro check
+  await m.turno()
+  m.lectura.du = '2097152\t/r\n' // lo que dirá el du de la clave nueva
+  soltar() // acaba el du de la clave vieja, que decía 1.0 GiB
+  await m.turno()
+  expect(await m.texto(160, /1\.0 GiB/)).toBeFalsy()
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(2) // el intento viejo se borró con la clave: el du nuevo no espera un minuto
+  expect(await m.texto(160, /1\.0 GiB/)).toBeFalsy()
+  expect(await m.texto(160, /2\.0 GiB$/)).toBeTruthy()
+})
+
+test('T82: un paso que no casa no hereda el del anterior; con branchCheck related no hay n/N', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, 'claude plugin test mod')])
+  await m.turno()
+  expect(await m.texto(160, /^Check 2\/4 · claude plugin test mod/)).toBeTruthy()
+  m.lectura.check = cerrojo([hijo(502, 'bash /x/otra-cosa.sh uno')])
+  await m.turno()
+  expect(await m.texto(160, /claude plugin test mod/)).toBeFalsy()
+  expect(await m.texto(160, /^Check · 2m10$/)).toBeTruthy()
+  // related: el nombre sí, pero no el n/N.
+  m.lectura.gwTexto = JSON.stringify({ check: PASOS, branchCheck: 'related' })
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+  await m.reloj.advance(70_000)
+  await m.turno()
+  m.lectura.check = cerrojo([hijo(501, 'claude plugin test mod')])
+  await m.turno()
+  expect(await m.texto(160, /^Check 2\/4/)).toBeFalsy()
+  expect(await m.texto(160, /^Check · claude plugin test mod · 40s de 2m10$/)).toBeTruthy()
+})
+
+test('T82: sin gw.json o con uno roto, los pasos del proyecto anterior no quedan', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.gwTexto = '{roto'
+  await m.reloj.advance(70_000)
+  await m.turno()
+  m.lectura.check = cerrojo([hijo(501, 'claude plugin test mod')])
+  await m.turno()
+  expect(await m.texto(160, /^Check 2\/4/)).toBeFalsy()
+  expect(await m.texto(160, /^Check · 2m10$/)).toBeTruthy()
+})
+
+test('T82: cambiar de Vista espera a la lectura del check', async ($, on) => {
+  const m = await conCheck($, on, 'general')
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  await $.command.run({ command: 'gvterm', args: 'procesos' } as any) // sin turno ni reloj: la fila ya está
+  expect(await m.texto(160, /^Check 4\/4 · cargo clippy/)).toBeTruthy()
+})
+
+test('T82: un git de la raíz que vence o falla no se guarda; solo «no es un repo» (128) y la raíz', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.du = '1048576\t/r\n'
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  m.lectura.raizCodigo = 'lanza' // el tope vence en la primera lectura
+  await m.turno()
+  await m.turno() // reintenta en el tic siguiente y ya hay raíz
+  await m.turno()
+  expect(m.lectura.raizLlamadas).toBe(2)
+  expect(m.lectura.duLlamadas).toBe(1)
+  expect(await m.texto(160, /1\.0 GiB$/)).toBeTruthy()
+  // Otro código (no 128) tampoco se guarda; el 128 sí.
+  m.lectura.check = cerrojo([hijo(502, 'claude plugin test mod', 5, '/otro')])
+  m.lectura.raizCodigo = 124
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.raizLlamadas).toBe(4)
+  m.lectura.raices['/fuera'] = ''
+  m.lectura.check = cerrojo([hijo(503, 'claude plugin validate .', 5, '/fuera')])
+  await m.turno()
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.raizLlamadas).toBe(5) // 128: guardado como «sin repo»
+})
+
+test('T82: un fallo de git en refrescarFlujo no vacía los pasos del check; sin gw.json legible, sí', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, 'claude plugin test mod')])
+  m.lectura.base = 'abc123'
+  m.lectura.diffLanza = true // el numstat se pasa de tiempo con el gw.json bien leído
+  await m.reloj.advance(31_000)
+  await m.turno()
+  expect(await m.texto(160, /^Check 2\/4 · claude plugin test mod/)).toBeTruthy()
+})
+
+test('T82: si la lista de pasos se acorta con el check entre pasos, la fila no desaparece', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  await m.turno()
+  expect(await m.texto(160, /^Check 4\/4/)).toBeTruthy()
+  m.lectura.gwTexto = JSON.stringify({ check: PASOS.slice(0, 2) })
+  await m.reloj.advance(31_000)
+  m.lectura.check = cerrojo([]) // entre pasos
+  await m.turno()
+  expect(await m.texto(160, /^Check · 2m10$/)).toBeTruthy()
+})
+
+test('T82: cambiar de Vista no espera más de 1 s a la lectura del check', async ($, on) => {
+  const m = await conCheck($, on, 'general')
+  let soltar = () => {}
+  m.lectura.checkEspera = new Promise<void>(r => { soltar = r })
+  try {
+    let abierto = false
+    const c = $.command.run({ command: 'gvterm', args: 'procesos' } as any).then(() => { abierto = true })
+    await m.reloj.advance(1000)
+    await m.reloj.advance(0)
+    expect(abierto).toBe(true) // se abrió con la lectura aún pendiente
+    soltar()
+    await c
+  } finally { soltar() }
+})
+
+// T82 punto 9: el pico («pico 1.2 GiB», 12 celdas) no deja a la descripción con menos de 6 columnas: antes pasa a la forma corta.
+const pico12 = (idioma: 'es' | 'en', pico: RegExp, limite: number) => async ($: any, on: any) => {
+  {
+    const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+    try {
+      if (idioma === 'en') await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+      await $.tool.call({ tool: 'Bash', command: 'sleep 99', description: 'Largo' } as any)
+      m.lectura.salida = leer(40, 1229)
+      await m.turno()
+      await m.turno()
+      await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+      await m.turno()
+      expect(await m.texto(limite, pico)).toBeTruthy() // descripción de 6: cabe entera
+      expect(await m.texto(limite - 1, pico)).toBeFalsy() // con una columna menos, la descripción quedaría en 5
+      expect(await m.texto(limite - 1, /^1\.2 GiB$/)).toBeTruthy()
+      expect(await m.texto(160, pico)).toBeTruthy()
+    } finally {
+      await $.command.run({ command: 'gvterm-lang', args: 'es' } as any)
+    }
+  }
+}
+test('T82: con poco ancho el pico pasa a su forma corta justo antes de que la descripción baje de 6 columnas', pico12('es', /^pico 1\.2 GiB$/, 40))
+test('T82: lo mismo en inglés («peak»)', pico12('en', /^peak 1\.2 GiB$/, 37))
+
+// T82 punto 10: un shell que acaba antes de la primera lectura enseña «—» en Linux; fuera de Linux (lectura vacía) la celda sigue vacía.
+const sinLeer = (salida: string, hay: boolean) => async ($: any, on: any) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  m.lectura.salida = salida // fuera de Linux el script no imprime nada
+  await $.tool.call({ tool: 'Bash', command: 'sleep 99', description: 'Largo' } as any)
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+  await m.turno()
+  await m.turno()
+  expect(m.llamadas.procesos).toBe(1) // una sola lectura, la de sondeo
+  expect(await m.texto(160, /^Largo$/)).toBeTruthy()
+  const v = await $.ui.mount(pane(160))
+  const n = ((await v.findAll({ type: 'Text', text: /^—$/ })) as any[]).length
+  await v.unmount()
+  expect(n).toBe(hay ? 7 : 6) // los «—» de siempre (tiempos y demás) y, en Linux, el de la celda
+}
+test('T82: un shell que acaba antes de la primera lectura enseña «—» en Linux', sinLeer(leer(80, null, 'otra'), true))
+test('T82: ese mismo shell fuera de Linux (lectura vacía) deja la celda vacía', sinLeer('', false))
