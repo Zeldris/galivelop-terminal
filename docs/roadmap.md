@@ -244,6 +244,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T60 | Árbol de procesos de la sesión: RAM (RSS), CPU y tiempo de cada proceso que cuelga de Claude Code (tareas en segundo plano, el `cargo` del check, servidores) y de los servicios conocidos aunque no cuelguen de ella (Ollama, `llama-server`, worker de `grun`, `gimg`, `gvoice`). Solo se muestran, no se paran (Q-183) | hecho (2026-12-15) |
 | T61 | Pico de memoria y duración de cada tarea en segundo plano al terminar; el check en curso: qué paso corre, cuánto lleva y cuánto ocupa su carpeta | hecho (2026-12-16) |
 
+## `1.4.1` — Barrido de los procesos en segundo plano
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T82 | Barrido de los 10 apuntes leves de T61 (trozos B y C) en `mod/hooks/register.tsx` y sus tests, los de `pending.md`: entre ellos, el `du` doble de la misma carpeta y los pasos del check del proyecto anterior | pendiente |
+
 ## `1.5` — Ecosistema Galivelop
 
 | Id | Tarea | Estado |

@@ -1,6 +1,7 @@
 # Retro de la 1.4.0 (T60 y T61, procesos en segundo plano)
 
-**Estado:** pendiente de la persona.
+**Estado:** decidida. La persona aceptó P1 a P6 (2026-12-16): P1, P2, P3 y P6 aplicadas; P4 y P5 (T82) quedan para después
+de publicar la 1.4.0.
 
 ## Qué pasó
 
@@ -42,4 +43,7 @@
 
 ## For Galivelop-workflow
 
-- Nada nuevo: lo del ledger está resuelto en la v0.11.0.
+- El commit del ledger antes de fusionar ya está resuelto en la v0.11.0 (E172).
+- `metrics.py record` contó dos veces la sesión `26e53d36` después de un `git stash` del ledger: al faltar sus líneas,
+  volvió a apuntar el gasto entero (`gw-worker`: 4,50 M apuntados, 2,47 M medidos). El gasto de T61 en
+  `metrics.py quality` sale inflado. Las 4 líneas del stash eran esas mismas y no se recuperan (`73b8d1ad2dc8`).
