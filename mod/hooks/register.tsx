@@ -706,12 +706,15 @@ const scriptDe = (p: LecturaProc): string => {
   const t = partesArgs(p.args)
   return t.length > 1 ? base(t[1]) : t.length === 1 && t[0].includes('/') ? base(t[0]) : ''
 }
-// El nombre a la vista: el primer argumento que no es un intérprete, o su script. Un intérprete con una opción pegada
-// (`python3-cimport…`, bash sin los NUL) no dice nada útil: queda el nombre del proceso.
-const PEGADO = /^(python[0-9.]*|node|bash|sh|dash)-/
+// El nombre a la vista: el primer argumento que no es un intérprete, o su script. Con los argumentos pegados (sin NUL),
+// uno que empieza por el nombre del proceso (`python3-cimport…`, `podmanexec--…`) lleva detrás los demás: queda el nombre.
+// `comm` se corta a 15 caracteres: con 15 puede ser un nombre largo y no argumentos pegados.
 const nombreDe = (p: LecturaProc): string => {
   const x = partesArgs(p.args).find(y => !INTERPRETES.test(base(y)))
-  if (x && PEGADO.test(base(x))) return p.nombre
+  if (x && !p.args.includes('\0') && p.nombre.length < 15) {
+    const i = x.indexOf(p.nombre), sigue = x[i + p.nombre.length]
+    if ((i === 0 || x[i - 1] === '/') && sigue !== undefined && sigue !== '/') return p.nombre
+  }
   return x || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre
 }
 // Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` hijo de Claude Code con su misma guarda.
@@ -764,7 +767,8 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
 // contenedor (`podman exec`, `docker exec` en el árbol) va a la tarea de arranque anterior más cercano a él, con sus descendientes.
 const esExec = (p: LecturaProc) => {
   const t = partesArgs(p.args)
-  return t.length > 1 && /^(podman|docker)$/.test(base(t[0]!)) && t.includes('exec')
+  if (t.length > 1 && /^(podman|docker)$/.test(base(t[0]!)) && t.includes('exec')) return true
+  return /^(podman|docker)$/.test(p.nombre) && /^(\S*\/)?(podman|docker)exec/.test(p.args) // pegados (bash)
 }
 export function medirTareas(l: ReturnType<typeof parsearProcesos>): Map<string, { ram: number; pico: number }> {
   const hijos = new Map<number, number[]>()

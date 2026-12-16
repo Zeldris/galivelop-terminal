@@ -216,6 +216,9 @@ test('T61: un intérprete con una opción pegada sale con su nombre de proceso',
   expect(n('bash', '/bin/bash-csource /home/x/snap.sh')).toEqual(['bash'])
   expect(n('python3', 'python3/opt/x/grun')).toEqual(['python3/opt/x/grun'])
   expect(n('cargo', 'cargo test')).toEqual(['cargo'])
+  expect(n('podman', 'podmanexec--interactive--workdir=/home/x/y')).toEqual(['podman'])
+  expect(n('conmon', '/usr/bin/conmon--api-version1-b/run/x')).toEqual(['conmon'])
+  expect(n('galivelop-termi', 'galivelop-terminal')).toEqual(['galivelop-terminal'])
 })
 
 test('T61: otra lectura del Mod en marcha no sale, ni sus hijos; un sh de la Sesión sí', () => {
@@ -340,6 +343,9 @@ test('T61: un proceso de contenedor va a la tarea con podman exec de arranque an
   const MIB = 1048576
   expect(m.get('b1')!.ram).toBe((1 + 1 + 7 + 9) * MIB)
   expect(m.get('b2')!.ram).toBe((1 + 1 + 3) * MIB)
+  // Con los argumentos pegados (bash), como sale en la Deck.
+  expect(medirTareas(tareas([proc(11, 'bash', 10, 0, 200, 1), 'task 11 b1', proc(12, 'podman', 11, 0, 210, 1, '/usr/bin/podmanexec--interactive--user=deck'),
+    proc(41, 'perl', 1, 0, 301, 7)], ['ctr 41'])).get('b1')!.ram).toBe(9 * MIB)
   // Sin ningún exec en las tareas, el de contenedor no se asigna.
   expect(medirTareas(tareas([proc(11, 'bash', 10, 0, 200, 1), 'task 11 b1', proc(41, 'cargo', 1, 0, 301, 7)], ['ctr 41'])).get('b1')!.ram).toBe(MIB)
 })
