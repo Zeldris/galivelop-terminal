@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.4.0` (desde `origin/main` más los commits de documentación de cierre de la 1.3.1) |
-| **Fase / tarea** | 1.4 «Procesos en segundo plano»: T60 hecha, revisada y con sus 4 arreglos fusionados en `version/1.4.0` (`db3a9e8`, `Findings: 4`); 7 leves en `pending.md`. T61 trozos A y B fusionados (B: `91fa44a`, `Findings: 1`; 2 leves en `pending.md`); trozo C implementado en `agent/T61-c` (check en curso, carpeta, docs), falta su revisión y fusionarlo. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | 1.4 «Procesos en segundo plano»: T60 hecha, revisada y con sus 4 arreglos fusionados en `version/1.4.0` (`db3a9e8`, `Findings: 4`); 7 leves en `pending.md`. T61 hecha (trozos A, B y C fusionados; C: `c049901`, `Findings: 0`, 8 leves en `pending.md`; B: `91fa44a`, `Findings: 1`, 2 leves). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.3.1 en `main` con tag y release `v1.3.1` |
-| **Siguiente paso** | T61 trozo C hecho en `agent/T61-c` (copiado a `~/.claude/mods/gvterm`); falta su revisión (fase 1) y fusionarlo en `version/1.4.0`; ficha [`docs/tasks/T61.md`](tasks/T61.md). Pruebas manuales B34-B35 en `[-]`. Pendiente de la persona: ver en pantalla la sección «Procesos de la sesión y servicios» de la Vista Procesos (anchos, colores y que el `$PPID` sea Claude Code); decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8 (fila MÁQUINA, mini, «sin red»), T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
+| **Siguiente paso** | T61 cerrada en `version/1.4.0` (CI de `6f9f554` en verde); queda lo de la 1.4.0: revisión del bloque entero, `gw-opt-tokens`, `retro` y la publicación. Pruebas manuales B34-B35 en `[-]`. Pendiente de la persona: ver en pantalla la Vista Procesos (sección de la Sesión, fila del check con paso, tiempo y carpeta) y el pico de un shell; decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 y T61 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8, T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
 | **Check** | T81: `check.sh` en verde. 1.3.0: CI en verde en el PR #54, Windows incluido |
 
 ## Para la próxima publicación
