@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.4.1`, sale de `origin/main` más el commit de cierre de la 1.4.0 |
-| **Fase / tarea** | Flujo en la v0.11.0 y versión 1.4.1 puesta (hecho). T82 (`docs/tasks/T82.md`): trozo A fusionado y revisado; trozo B en marcha en `agent/T82-procesos` (worktree local, un worker). Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | Flujo en la v0.11.0 y versión 1.4.1 puesta (hecho). T82 (`docs/tasks/T82.md`): hecha, los dos trozos revisados y fusionados. Faltan las tres fases antes de `main`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.4.0 en `main` (PR #56, `48404e1`) con tag y release `v1.4.0` |
-| **Siguiente paso** | revisar y fusionar `agent/T82-procesos` (trozo B de T82) y las tres fases antes de `main`. Sin ver en pantalla: el aviso de fin con el pico y `cargo` en distrobox (B49), y el tope de una medida de carpeta por minuto (B50). Pendiente de la persona: decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 y T61 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8, T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
-| **Check** | 1.4.1: check y CI en verde en `356bab4`, Windows incluido (T57 de `grun.test.ts` falló una vez con la máquina a carga 30). 1.4.0: CI en verde en el PR #56 |
+| **Siguiente paso** | fase 1 (revisar contra `origin/main` lo que no se haya revisado), fase 2 (`gw-opt-tokens` y `retro`, presentada a la persona) y fase 3. Sin ver en pantalla: el aviso de fin con el pico y `cargo` en distrobox (B49), y el tope de una medida de carpeta por minuto (B50). Pendiente de la persona: decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 y T61 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8, T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
+| **Check** | 1.4.1: check en verde en `6e39e14` (los dos trozos) y CI en verde en `36be3fa`, Windows incluido (T57 de `grun.test.ts` falló una vez con la máquina a carga 30). 1.4.0: CI en verde en el PR #56 |
 
 ## Para la próxima publicación
 
