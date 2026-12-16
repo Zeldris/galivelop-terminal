@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.2 -->
+<!-- galivelop-workflow v0.11.0 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.4.0`, ya fusionada; la siguiente, `version/1.4.1`, sale de `origin/main` más el commit de cierre de esta |
-| **Fase / tarea** | 1.4.0 publicada (T60, T61); nada en curso |
+| **Rama** | `version/1.4.1`, sale de `origin/main` más el commit de cierre de la 1.4.0 |
+| **Fase / tarea** | Flujo en la v0.11.0 (hecho); T82 en curso. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.4.0 en `main` (PR #56, `48404e1`) con tag y release `v1.4.0` |
-| **Siguiente paso** | `/gw-update` a la v0.11.0 (P4 de la retro de la 1.4.0) y T82 en la 1.4.1. Sin ver en pantalla: el aviso de fin con el pico y `cargo` en distrobox (B49), y el tope de una medida de carpeta por minuto (B50). Pendiente de la persona: decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 y T61 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8, T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
+| **Siguiente paso** | T82 (rama `agent/T82`, la lleva un worker) y las tres fases antes de `main`. Sin ver en pantalla: el aviso de fin con el pico y `cargo` en distrobox (B49), y el tope de una medida de carpeta por minuto (B50). Pendiente de la persona: decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 y T61 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8, T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
 | **Check** | 1.4.0: CI en verde en el PR #56 (`423e585`), Windows incluido |
 
 ## Para la próxima publicación
