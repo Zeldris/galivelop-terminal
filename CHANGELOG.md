@@ -7,7 +7,10 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 - T60: on Linux, the Processes view also lists the processes under Claude Code (background shells, the check's `cargo`,
   servers) and the known services (Ollama, `llama-server`, `grun`, `gimg`, `gvoice`) with RAM, CPU and time; at most 12
   rows, display only. Windows still to be done.
-- In progress: T61 (peak memory and duration of background tasks). Nothing released yet.
+- T61: on Linux, a background shell shows the RAM it uses (also the one of its container processes) and, when it ends,
+  its peak (`peak 1.2 GiB`, also in the end notice).
+- T61: while a check runs (`check.sh` or `pre-push`), the Processes view and Overview show its step, its time and the size
+  of its folder (`Check 9/11 · cargo clippy · 40s of 2m10 · 3.6 GiB`).
 
 ## 1.3.1 — Machine and local models cleanup
 

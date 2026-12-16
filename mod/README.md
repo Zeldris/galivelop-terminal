@@ -34,6 +34,12 @@ that view shows «…». With `/gvterm full` each block gives more detail while 
 machine column, the `grun` rows). A button shows the worst status of its view (`✗` a failure, `◌` attention); under 62
 columns it shrinks to its number and initial (`1 O`), except the active one, which keeps its name.
 
+On Linux, a background shell shows the RAM it uses (its process tree) in the Tokens cell, and its peak when it ends
+(`peak 1.2 GiB`, also in the end notice). While a `check.sh` or `pre-push` check runs in this repo, the Processes view
+and Overview add a row: `Check 9/11 · cargo clippy · 40s of 2m10 · 3.6 GiB` (step, time of the step and of the whole
+check, size of the step's folder, measured with `du` at most once a minute). What is not known is left out: with no clear
+step, only `Check · 2m10`; under 60 columns, without name or folder. No lock, or a dead process, means no row.
+
 ### Usage
 
 - `/gvterm` opens the panel on the last view used; `/gvterm <view>` switches to it (`overview`, `session`, `machine`,
@@ -93,6 +99,13 @@ enteros desde el final y el botón de esa vista lleva «…». Con `/gvterm full
 quepa (todas las filas de segundo plano, la columna de máquina, las filas de `grun`). Cada botón lleva el peor estado de
 su vista (`✗` un fallo, `◌` atención); por debajo de 62 columnas se queda en número e inicial (`1 G`), salvo el de la
 vista activa, que guarda su nombre.
+
+En Linux, un shell en segundo plano enseña la RAM que usa (su árbol de procesos) en la celda Tokens y, al terminar, su pico
+(`pico 1.2 GiB`, también en el aviso de fin). Mientras corre un check de `check.sh` o del `pre-push` en este repo, la Vista
+Procesos y la General añaden una fila: `Check 9/11 · cargo clippy · 40s de 2m10 · 3.6 GiB` (paso, tiempo del paso y del
+check entero, tamaño de la carpeta del paso, medido con `du` como mucho una vez por minuto). Lo que no se sabe no sale: sin
+un paso claro, solo `Check · 2m10`; con menos de 60 columnas, sin nombre ni carpeta. Sin cerrojo, o con su proceso muerto, no
+hay fila.
 
 ### Uso
 

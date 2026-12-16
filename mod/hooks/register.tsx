@@ -43,7 +43,7 @@ const TXT = {
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', sinTurno: '⚠ sin turno de GPU', pico: 'pico',
+    tGrun: 'grun', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
@@ -119,7 +119,7 @@ const TXT = {
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', sinTurno: '⚠ no GPU turn', pico: 'peak',
+    tGrun: 'grun', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
@@ -341,6 +341,7 @@ type Foto = {
   maquina: Maquina
   // T60: procesos de la Sesión y servicios conocidos (solo Linux); vacío si no se pudo leer.
   procesos: ProcesoSis[]
+  check: FilaCheck | null
   ci: { estado: EstadoCI; actual: boolean; sha?: string } | null
   // T12: lo leído de los archivos del flujo; null si el repo no usa Galivelop-workflow.
   flujo: LecturaFlujo | null
@@ -364,7 +365,7 @@ const SIN_MAQUINA: Maquina = { ram: null, swap: null, home: null, tmp: null, bat
 const foto: Foto = {
   proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, atrasado: null, sinRemota: false, tope: null,
-  temp: { cpu: null, gpu: null }, maquina: SIN_MAQUINA, procesos: [], ci: null, flujo: null,
+  temp: { cpu: null, gpu: null }, maquina: SIN_MAQUINA, procesos: [], check: null, ci: null, flujo: null,
 }
 let firma = ''
 let ultimoTope = 0
@@ -840,6 +841,125 @@ async function leerProcesos($: EngineInterface) {
     procAntes = null
     ramTareas = new Map()
     lecturaOk = false
+  }
+}
+
+// T61: el check en curso. `check.sh` y el `pre-push` toman `<git common dir>/gw/check.lock`, un enlace simbólico cuyo destino es
+// `<pid>|<arranque>|<sha>|<registro>`; el arranque es el `proc_start` de check-green.sh (`ps -o lstart=` normalizado). Sin enlace,
+// con su pid muerto o con otro arranque (pid reutilizado), no sale nada. De los hijos directos de ese pid se dice su tiempo
+// (`etimes`), su directorio y su línea de órdenes con `tr` (nunca /proc/<pid>/environ): sin NUL ni saltos de línea, que no
+// pueden colar líneas falsas. Fuera de Linux no dice nada.
+export const LEER_CHECK = '[ "$(uname -s)" = Linux ] || exit 0; ' +
+  'c=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0; ' +
+  'l=$(readlink "$c/gw/check.lock" 2>/dev/null) || exit 0; p=${l%%|*}; case "$p" in ""|*[!0-9]*) exit 0;; esac; ' +
+  's=$(LC_ALL=C ps -o lstart= -p "$p" 2>/dev/null | sed "s/^ *//; s/ *$//; s/  */ /g"); [ -n "$s" ] || exit 0; ' +
+  'printf "lock %s\\n" "$l"; printf "start %s\\n" "$s"; printf "et %s\\n" "$(ps -o etimes= -p "$p" 2>/dev/null | tr -d " ")"; ' +
+  'for h in $(ps -o pid= --ppid "$p" 2>/dev/null); do ' +
+  'printf "child %s %s\\n" "$h" "$(ps -o etimes= -p "$h" 2>/dev/null | tr -d " ")"; ' +
+  'printf "cwd %s %s\\n" "$h" "$(readlink "/proc/$h/cwd" 2>/dev/null | tr "\\n" " ")"; ' +
+  'printf "cmd %s %s\\n" "$h" "$(tr "\\0\\n" "  " < "/proc/$h/cmdline" 2>/dev/null)"; done'
+
+// El tamaño de la carpeta del paso: la raíz de git de `$1` y su `du -sk`.
+export const LEER_CARPETA = 'd=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) && [ -n "$d" ] && du -sk "$d"'
+
+export type HijoCheck = { pid: number; seg: number | null; cwd: string; cmd: string }
+export type LecturaCheck = { pid: number; arranque: string; seg: number | null; hijos: HijoCheck[] }
+
+// Parte la salida de LEER_CHECK; null si no hay cerrojo, o el arranque que dice no es el del proceso vivo.
+export function parsearCheck(salida: string): LecturaCheck | null {
+  const l = salida.split('\n')
+  const m = /^lock (\d+)\|([^|]*)(?:\||$)/.exec(l[0] ?? '')
+  if (!m || l[1] !== `start ${m[2]}`) return null
+  const num = (x: string | undefined) => x ? Number(x) : null
+  const seg = /^et (\d*)$/.exec(l[2] ?? '')
+  const hijos = new Map<number, HijoCheck>()
+  for (const x of l.slice(3)) {
+    let r: RegExpExecArray | null
+    if ((r = /^child (\d+) (\d*)$/.exec(x))) hijos.set(Number(r[1]), { pid: Number(r[1]), seg: num(r[2]), cwd: '', cmd: '' })
+    else if ((r = /^cwd (\d+) (.*)$/.exec(x))) { const h = hijos.get(Number(r[1])); if (h) h.cwd = r[2]!.trim() }
+    else if ((r = /^cmd (\d+) (.*)$/.exec(x))) { const h = hijos.get(Number(r[1])); if (h) h.cmd = r[2]!.trim() }
+  }
+  return { pid: Number(m[1]), arranque: m[2]!, seg: num(seg?.[1]), hijos: [...hijos.values()] }
+}
+
+const palabrasCmd = (c: string) => c.trim().split(/\s+/).filter(Boolean)
+// Palabras finales que comparten dos líneas de órdenes.
+function sufijoComun(a: string[], b: string[]): number {
+  let n = 0
+  while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n++
+  return n
+}
+
+// El paso en curso: el hijo cuya línea comparte más palabras finales (dos como mínimo) con una orden de `check`. Empate o ninguna: null.
+export function pasoDe(hijos: HijoCheck[], pasos: string[]): { i: number; hijo: HijoCheck } | null {
+  const lista: { i: number; hijo: HijoCheck; n: number }[] = []
+  for (const hijo of hijos) {
+    const w = palabrasCmd(hijo.cmd)
+    pasos.forEach((p, i) => lista.push({ i, hijo, n: sufijoComun(w, palabrasCmd(p)) }))
+  }
+  const max = Math.max(0, ...lista.map(x => x.n))
+  if (max < 2) return null
+  const mejores = lista.filter(x => x.n === max)
+  return mejores.length === 1 ? mejores[0]! : null
+}
+
+// El nombre corto de un paso: `bash installer/cargo.sh clippy -q …` es «cargo clippy»; sin intérprete y con el script sin ruta.
+export function nombrePaso(orden: string): string {
+  let w = palabrasCmd(orden)
+  if (w[0] === 'bash' || w[0] === 'sh' || w[0] === 'python3') w = w.slice(1)
+  if (w[0] === '-m') w = w.slice(1)
+  const base = (w[0] ?? '').split('/').pop() ?? ''
+  if (base === 'cargo.sh') return ['cargo', w[1]].filter(Boolean).join(' ')
+  return [base, ...w.slice(1, 4)].filter(Boolean).join(' ')
+}
+
+export type FilaCheck = { n: number | null; de: number; nombre: string | null; paso: number | null; tiempo: number | null; bytes: number | null }
+
+// «Check 9/11 · cargo clippy · 40s de 2m10 · 3.6 GiB»; lo que no se sabe no sale. `corta` (poco ancho): sin nombre ni carpeta.
+export function textoCheck(c: FilaCheck, corta: boolean, dice: { de: string } = t()): string {
+  const partes = [c.n !== null ? `Check ${c.n}/${c.de}` : 'Check']
+  if (!corta && c.nombre) partes.push(c.nombre)
+  if (c.tiempo !== null) partes.push(c.paso !== null ? `${duracion(c.paso)} ${dice.de} ${duracion(c.tiempo)}` : duracion(c.tiempo))
+  if (!corta && c.bytes !== null) partes.push(tamano(c.bytes))
+  return partes.join(' · ')
+}
+
+let pasosCheck: string[] = []
+let pasoCheck: { clave: string; i: number; cwd: string } | null = null
+const kbCarpeta = new Map<string, number>()
+const duIntento = new Map<string, number>()
+let duEnCurso = false
+
+async function refrescarCheck($: EngineInterface) {
+  if (vista !== 'procesos' && vista !== 'general') { foto.check = null; return }
+  try {
+    const ahora = await $.clock.now()
+    const r = await $.process.run(['sh', '-c', LEER_CHECK], { timeoutMs: 3000 })
+    const l = r.exitCode === 0 ? parsearCheck(r.stdout) : null
+    if (!l) { foto.check = null; pasoCheck = null; return }
+    const clave = `${l.pid}|${l.arranque}`
+    if (pasoCheck && pasoCheck.clave !== clave) pasoCheck = null
+    const p = pasoDe(l.hijos, pasosCheck) // entre pasos no hay hijo claro: se conserva el último
+    if (p) pasoCheck = { clave, i: p.i, cwd: p.hijo.cwd }
+    const dir = pasoCheck?.cwd ?? ''
+    // El `du` va aparte, sin esperarlo: tope de 5 s, una vez por minuto y carpeta como mucho; si falla se queda el valor anterior.
+    if (dir && !duEnCurso && ahora - (duIntento.get(dir) ?? -Infinity) >= 60_000) {
+      duEnCurso = true
+      duIntento.set(dir, ahora)
+      void Promise.resolve().then(() => $.process.run(['sh', '-c', LEER_CARPETA, 'sh', dir], { timeoutMs: 5000 })).then(d => {
+        const kb = d.exitCode === 0 ? /^(\d+)\s/m.exec(d.stdout)?.[1] : undefined
+        if (kb) kbCarpeta.set(dir, Number(kb))
+      }).catch(() => {}).finally(() => { duEnCurso = false })
+    }
+    const kb = dir ? kbCarpeta.get(dir) : undefined
+    foto.check = {
+      n: pasoCheck ? pasoCheck.i + 1 : null, de: pasosCheck.length, nombre: pasoCheck ? nombrePaso(pasosCheck[pasoCheck.i]!) : null,
+      paso: p && p.hijo.seg !== null ? p.hijo.seg * 1000 : null, tiempo: l.seg !== null ? l.seg * 1000 : null,
+      bytes: kb === undefined ? null : kb * 1024,
+    }
+  } catch {
+    foto.check = null
+    pasoCheck = null
   }
 }
 
@@ -1923,7 +2043,7 @@ async function refrescar($: EngineInterface) {
     foto.agentes = v.tabla
     recien = v.recien
   } catch { /* sin agentes */ }
-  await Promise.all([refrescarTemp($), refrescarMaquina($), refrescarProcesos($)])
+  await Promise.all([refrescarTemp($), refrescarMaquina($), refrescarProcesos($), refrescarCheck($)])
   foto.ahora = await $.clock.now()
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla
@@ -1963,6 +2083,7 @@ async function refrescar($: EngineInterface) {
       Math.floor((foto.ahora - a.startTime) / 10_000)]),
     foto.trabajos.map(x => [x.id, x.estado, x.desc, x.fin, x.repite, x.salta && Math.floor(Math.max(0, x.salta - foto.ahora) / 60000),
       Math.floor((foto.ahora - x.inicio) / 10_000), memoriaShell(x).tokens]),
+    foto.check && textoCheck(foto.check, false),
     foto.ia,
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
     foto.grun,
@@ -2363,6 +2484,7 @@ async function refrescarFlujo($: EngineInterface, raiz: string) {
     const bruto = raiz ? await leerTexto($, `${raiz}/.claude/gw.json`) : ''
     if (!bruto) { foto.flujo = null; return }
     const gw = JSON.parse(bruto)
+    pasosCheck = Array.isArray(gw.check) ? gw.check.filter((x: unknown): x is string => typeof x === 'string') : []
     const ruta = (r: unknown, defecto: string) => `${raiz}/${typeof r === 'string' && r ? r : defecto}`
     const bitacora = await leerTexto($, ruta(gw.log, 'docs/handoff.md'))
     const bloque = Number(gw.changeSize?.block)
@@ -2464,6 +2586,7 @@ function altoColumnas(altos: number[], porLinea: number): number {
 }
 
 // T60: la sección de procesos del sistema de la Vista Procesos: título, cabecera y las filas (con tope) y «+N más».
+const altoCheck = () => foto.check ? 1 : 0
 const altoSistema = () => foto.procesos.length === 0 ? 0 : 2 + Math.min(TOPE_PROCESOS, foto.procesos.length) + (foto.procesos.length > TOPE_PROCESOS ? 1 : 0)
 
 // Filas de la tabla de una Vista (separador, cabecera y una por fila); sin filas, la de su aviso de «vacía».
@@ -2488,7 +2611,7 @@ export function filasPanel(v: Vista = vista): number {
     filas += hayMaquina() ? altoMaquina() + (n('maquina') > 0 ? altoTabla(n('maquina')) : 0) : altoVacio(t().vacioMaquina, ancho)
   } else {
     filas += n(v) > 0 ? altoTabla(n(v)) : altoVacio(v === 'procesos' ? t().vacioProcesos : t().vacioEcosistema, ancho)
-    if (v === 'procesos') filas += altoSistema()
+    if (v === 'procesos') filas += altoSistema() + altoCheck()
   }
   return Math.min(255, Math.max(6, filas))
 }
@@ -2502,7 +2625,10 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
   const sesion = altoColumnas([altoSesion(), altoUso(), altoLimites()], porLineaDe(ancho)) + (flujoSale() ? 3 : 0)
   bloques.push({ vista: 'sesion', compacto: sesion, detalle: sesion })
   const activas = filasTabla(true, 'procesos', true).length
-  if (activas > 0) bloques.push({ vista: 'procesos', compacto: altoTabla(activas), detalle: altoTabla(filasTabla(true, 'procesos').length) })
+  if (activas > 0 || foto.check) {
+    const todas = filasTabla(true, 'procesos').length
+    bloques.push({ vista: 'procesos', compacto: (activas > 0 ? altoTabla(activas) : 0) + altoCheck(), detalle: (todas > 0 ? altoTabla(todas) : 0) + altoCheck() })
+  }
   if (hayMaquina()) {
     const ia = filasTabla(true, 'maquina').length
     // Sin nada que enseñar en una fila (solo swap, GPU, o disco, batería y red sin Estado), en el Panel no ocupa.
@@ -3133,13 +3259,21 @@ export const register: Register = on => {
       ]
     }
 
+    // T61: el check en curso, una fila (poco ancho: sin nombre ni carpeta).
+    const checkNodos = (): RenderChildren[] => foto.check
+      ? [<Text key="check" color={C.acento} wrap="truncate-end">{textoCheck(foto.check, ancho < 60)}</Text>]
+      : []
+
     const vacio = (texto: string) => <Text key="vacio" color={C.alga} wrap="wrap">{texto}</Text>
     const sinMaquina = !hayMaquina()
     const amplia = ancho >= 96
     // Un bloque de la General: la fila compacta (Panel) o su detalle (pantalla completa, mientras quepa).
     const bloqueNodos = (v: Vista, detalle: boolean): RenderChildren[] => {
       if (v === 'sesion') return sesionNodos()
-      if (v === 'procesos') return tablaNodos(filasTabla(amplia, 'procesos', !detalle), 'p')
+      if (v === 'procesos') {
+        const filas = filasTabla(amplia, 'procesos', !detalle)
+        return [...(filas.length > 0 ? tablaNodos(filas, 'p') : []), ...checkNodos()]
+      }
       if (v === 'maquina') {
         // La tabla cambia solo en la Vista Máquina: la General a pantalla completa la enseña como las demás.
         const propia = vista === 'maquina'
@@ -3180,7 +3314,7 @@ export const register: Register = on => {
     } else {
       const filas = filasTabla(amplia, vista)
       cuerpo.push(...(filas.length > 0 ? tablaNodos(filas, 't') : [vacio(vista === 'procesos' ? T.vacioProcesos : T.vacioEcosistema)]))
-      if (vista === 'procesos') cuerpo.push(...sistemaNodos())
+      if (vista === 'procesos') cuerpo.push(...sistemaNodos(), ...checkNodos())
     }
 
     const botones = (
