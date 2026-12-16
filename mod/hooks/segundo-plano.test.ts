@@ -5,6 +5,7 @@ import { expect, test, mock } from 'claude-code/testing'
 
 const T0 = 1_000_000
 const MIN = 60_000
+const PASOS = ['claude plugin validate .', 'claude plugin test mod', 'bash installer/cargo.sh fmt --all --check', 'bash installer/cargo.sh clippy -q --workspace --all-targets -- -D warnings']
 
 const pane = (cols = 160) => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
   props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as any
@@ -20,14 +21,14 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   const toasts: any[] = []
   let open = false
   on('command.register', () => ({ value: { command: 'gvterm' } }))
-  on('store.get', () => ({ value: 'es' }) as any)
+  on('store.get', () => ({ value: lectura.idioma }) as any)
   on('ui.open', (_: any, e: any) => { asked.push(e.rows); open = true; return { value: { isPlaced: true } } })
   on('ui.panes', () => ({ value: open ? [{ id: 'gvterm' }] : [] }) as any)
   on('ui.close', () => ({ value: undefined }) as any)
   on('ui.invalidate', () => { llamadas.invalidar++; return { value: undefined } as any })
   on('ui.toast', (_: any, e: any) => { toasts.push(e); return { value: undefined } as any })
   const llamadas = { agentes: 0, procesos: 0, invalidar: 0 }
-  const lectura = { salida: '' }
+  const lectura = { salida: '', check: '', du: '', duFalla: false, duLlamadas: 0, gw: false, idioma: 'es' }
   const lista = { falla: false }
   on('agent.list', () => {
     llamadas.agentes++
@@ -36,8 +37,18 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   })
   on('process.run', (_: any, e: any) => {
     const mio = e.argv[0] === 'sh' && String(e.argv[2]).includes('/proc/uptime') // la lectura de procesos
+    if (e.argv[0] === 'sh' && String(e.argv[2]).includes('check.lock')) return { value: { exitCode: 0, stdout: lectura.check, stderr: '' } } as any
+    if (e.argv[0] === 'sh' && String(e.argv[2]).includes('du -sk')) {
+      lectura.duLlamadas++
+      return { value: { exitCode: lectura.duFalla ? 1 : 0, stdout: lectura.duFalla ? '' : lectura.du, stderr: '' } } as any
+    }
+    if (e.argv[0] === 'git' && e.argv[1] === 'rev-parse' && e.argv[2] === '--show-toplevel') return { value: { exitCode: 0, stdout: '/r\n', stderr: '' } } as any
     if (mio) llamadas.procesos++
     return { value: { exitCode: 0, stdout: mio ? lectura.salida : '', stderr: '' } } as any
+  })
+  on('fs.read', (_: any, e: any) => {
+    if (lectura.gw && e.path === '/r/.claude/gw.json') return { value: JSON.stringify({ check: PASOS }) } as any
+    throw new Error('sin archivo')
   })
   on('turn.complete', () => ({ text: '' }) as any)
   on('tool.call', (_: any, e: any) => ({ result: salidas[e.tool] ?? {} }) as any)
@@ -896,4 +907,103 @@ test('T61: el pico de dos tareas a la vez va por id, y se borra al ocultarse su 
   await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
   await m.turno()
   expect(await m.texto(160, /pico 30 MiB/)).toBeFalsy()
+})
+
+// T61 trozo C: el check en curso, en la Vista Procesos y en la General.
+const CLAVE = 'Wed Dec 16 10:00:00 2026'
+const cerrojo = (hijos: string[], seg = 130, arranque = CLAVE, vivo = CLAVE) =>
+  [`lock 500|${arranque}|abc|/tmp/log`, `start ${vivo}`, `et ${seg}`, ...hijos].join('\n') + '\n'
+const hijo = (pid: number, cmd: string, seg = 40, cwd = '/r') => `child ${pid} ${seg}\ncwd ${pid} ${cwd}\ncmd ${pid} ${cmd}`
+const CLIPPY = '/bin/sh /usr/bin/distrobox enter x -- sh /r/installer clippy -q --workspace --all-targets -- -D warnings'
+
+async function conCheck($: any, on: any, vista = 'procesos') {
+  const m = montar($, on, {})
+  m.lectura.gw = true
+  await $.command.run({ command: 'gvterm', args: vista } as any)
+  await m.turno() // la primera lectura de git deja los pasos del check
+  return m
+}
+
+test('T61: el check en curso sale con paso, tiempos y carpeta; en la General también', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  m.lectura.du = '3774873\t/r\n'
+  await m.turno() // lanza el du sin esperarlo
+  await m.turno()
+  expect(await m.texto(160, /^Check 4\/4 · cargo clippy · 40s de 2m10 · 3\.6 GiB$/)).toBeTruthy()
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Check 4\/4 · cargo clippy/)).toBeTruthy()
+})
+
+test('T61: sin cerrojo, o con el pid reutilizado (otro arranque), no hay fila', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = ''
+  await m.turno()
+  expect(await m.texto(160, /^Check/)).toBeFalsy()
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)], 130, CLAVE, 'Thu Dec 17 09:00:00 2026')
+  await m.turno()
+  expect(await m.texto(160, /^Check/)).toBeFalsy()
+})
+
+test('T61: un paso desconocido o en empate sale sin número ni nombre; entre pasos se conserva el último', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, 'bash /x/otra-cosa.sh uno')])
+  await m.turno()
+  expect(await m.texto(160, /^Check · 2m10 · /)).toBeFalsy()
+  expect(await m.texto(160, /^Check · 2m10$/)).toBeTruthy()
+  // Empate: dos hijos que casan igual de bien con pasos distintos.
+  m.lectura.check = cerrojo([hijo(501, 'claude plugin validate .'), hijo(502, 'claude plugin test mod')])
+  await m.turno()
+  expect(await m.texto(160, /^Check · 2m10$/)).toBeTruthy()
+  m.lectura.check = cerrojo([hijo(501, 'claude plugin test mod')])
+  await m.turno()
+  expect(await m.texto(160, /^Check 2\/4 · claude plugin test mod · 40s de 2m10/)).toBeTruthy()
+  // Entre pasos, sin hijos: se queda el último, sin el tiempo del paso.
+  m.lectura.check = cerrojo([])
+  await m.turno()
+  expect(await m.texto(160, /^Check 2\/4 · claude plugin test mod · 2m10$/)).toBeTruthy()
+})
+
+test('T61: si el du falla se queda el valor anterior de esa carpeta, y no se repite antes de un minuto', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  m.lectura.du = '1048576\t/r\n'
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(1)
+  expect(await m.texto(160, /3 · 1\.0 GiB$|1\.0 GiB$/)).toBeTruthy()
+  m.lectura.duFalla = true
+  await m.reloj.advance(10_000)
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(1)
+  await m.reloj.advance(61_000)
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(2)
+  expect(await m.texto(160, /1\.0 GiB$/)).toBeTruthy()
+})
+
+test('T61: con poco ancho la fila del check pierde nombre y carpeta', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  m.lectura.du = '1048576\t/r\n'
+  await m.turno()
+  await m.turno()
+  expect(await m.texto(50, /^Check 4\/4 · 40s de 2m10$/)).toBeTruthy()
+})
+
+test('T61: en inglés el check dice «of»; sin él, la Vista no gana filas', async ($, on) => {
+  const m = montar($, on, {})
+  m.lectura.gw = true
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await $.command.run({ command: 'gvterm', args: 'procesos' } as any)
+  await m.turno()
+  const filasSin = m.asked[m.asked.length - 1]
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  await m.turno()
+  await m.turno()
+  expect(await m.texto(160, /40s of 2m10/)).toBeTruthy()
+  await $.command.run({ command: 'gvterm-lang', args: 'es' } as any) // el idioma es del módulo: los demás tests, en castellano
+  expect(m.asked[m.asked.length - 1]).toBeGreaterThanOrEqual(filasSin!)
 })
