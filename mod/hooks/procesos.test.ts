@@ -378,12 +378,12 @@ test('T61: un proceso de contenedor va a la tarea con podman exec de arranque an
   expect(medirTareas(tareas([proc(11, 'bash', 10, 0, 200, 1), 'task 11 b1', proc(41, 'cargo', 1, 0, 301, 7)], ['ctr 41'])).get('b1')!.ram).toBe(MIB)
 })
 
-// T82 punto 12: la rama pegada de `esExec` exige «-», «/» o el final tras `exec`.
-test('T82: podmanexecutor no es un exec de contenedor; podmanexec-, podmanexec/ y podmanexec sí', () => {
-  const mem = (args: string) => medirTareas(tareas([proc(11, 'bash', 10, 0, 200, 1), 'task 11 b1', proc(12, 'podman', 11, 0, 210, 1, args),
+// T82 punto 12: bash descarta los NUL, así que tras `exec` puede venir pegado el nombre del contenedor.
+test('T82: con los argumentos pegados, un exec sin opciones (dockerexecmictrsh) también es de contenedor', () => {
+  const mem = (args: string) => medirTareas(tareas([proc(11, 'bash', 10, 0, 200, 1), 'task 11 b1', proc(12, 'docker', 11, 0, 210, 1, args),
     proc(41, 'perl', 1, 0, 301, 7)], ['ctr 41'])).get('b1')!.ram
   const MIB = 1048576
-  expect(mem('podmanexecutor')).toBe(2 * MIB) // no es un exec: el proceso del contenedor no se asigna
-  for (const args of ['podmanexec--interactive', '/usr/bin/podmanexec/x', 'podmanexec', 'dockerexec-i'])
+  expect(mem('dockerps-a')).toBe(2 * MIB) // no es un exec: el proceso del contenedor no se asigna
+  for (const args of ['dockerexecmictrsh', '/usr/bin/podmanexecmictrsh', 'podmanexec--interactive', 'dockerexec-i'])
     expect(mem(args)).toBe(9 * MIB)
 })

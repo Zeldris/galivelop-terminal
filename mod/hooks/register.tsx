@@ -769,7 +769,7 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
 const esExec = (p: LecturaProc) => {
   const t = partesArgs(p.args)
   if (t.length > 1 && /^(podman|docker)$/.test(base(t[0]!)) && t.includes('exec')) return true
-  return /^(podman|docker)$/.test(p.nombre) && /^(\S*\/)?(podman|docker)exec([-/]|$)/.test(p.args) // pegados (bash); `podmanexecutor` no
+  return /^(podman|docker)$/.test(p.nombre) && /^(\S*\/)?(podman|docker)exec/.test(p.args) // pegados (bash): `docker exec c sh` llega como `dockerexeccsh`
 }
 export function medirTareas(l: ReturnType<typeof parsearProcesos>): Map<string, { ram: number; pico: number }> {
   const hijos = new Map<number, number[]>()
