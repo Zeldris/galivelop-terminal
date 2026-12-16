@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.4.0` (desde `origin/main` más los commits de documentación de cierre de la 1.3.1) |
-| **Fase / tarea** | 1.4 «Procesos en segundo plano»: T60 hecha, revisada y con sus 4 arreglos fusionados en `version/1.4.0` (`db3a9e8`, `Findings: 4`); 7 leves en `pending.md`. T61 en diseño. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | 1.4 «Procesos en segundo plano»: T60 hecha, revisada y con sus 4 arreglos fusionados en `version/1.4.0` (`db3a9e8`, `Findings: 4`); 7 leves en `pending.md`. T61 con la ficha cerrada, sin implementar. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.3.1 en `main` con tag y release `v1.3.1` |
-| **Siguiente paso** | T61 en diseño: Q-226 a Q-233 contestadas (todas según la recomendación); se cierra la ficha [`docs/tasks/T61.md`](tasks/T61.md) (ya lleva los datos comprobados) y se implementa en una rama `agent/T61-…`. Pendiente de la persona: ver en pantalla la sección «Procesos de la sesión y servicios» de la Vista Procesos (anchos, colores y que el `$PPID` sea Claude Code); decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8 (fila MÁQUINA, mini, «sin red»), T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
+| **Siguiente paso** | implementar T61, trozo A, con la ficha cerrada [`docs/tasks/T61.md`](tasks/T61.md) (Q-226 a Q-233); trozos A, B y C en serie, cada uno con su revisión, con `/clear` y Sonnet `medium` antes, en una rama `agent/T61-…`. Pendiente de la persona: ver en pantalla la sección «Procesos de la sesión y servicios» de la Vista Procesos (anchos, colores y que el `$PPID` sea Claude Code); decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8 (fila MÁQUINA, mini, «sin red»), T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
 | **Check** | T81: `check.sh` en verde. 1.3.0: CI en verde en el PR #54, Windows incluido |
 
 ## Para la próxima publicación
