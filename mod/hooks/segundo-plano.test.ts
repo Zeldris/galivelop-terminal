@@ -28,7 +28,7 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   on('ui.invalidate', () => { llamadas.invalidar++; return { value: undefined } as any })
   on('ui.toast', (_: any, e: any) => { toasts.push(e); return { value: undefined } as any })
   const llamadas = { agentes: 0, procesos: 0, invalidar: 0 }
-  const lectura = { salida: '', check: '', du: '', duFalla: false, duLlamadas: 0, raices: {} as Record<string, string>, raizLlamadas: 0, duEspera: null as Promise<void> | null, gwTexto: null as string | null, gw: false, idioma: 'es' }
+  const lectura = { salida: '', check: '', du: '', duFalla: false, duLlamadas: 0, raices: {} as Record<string, string>, raizLlamadas: 0, raizCodigo: null as number | 'lanza' | null, checkEspera: null as Promise<void> | null, base: '', diffLanza: false, duEspera: null as Promise<void> | null, gwTexto: null as string | null, gw: false, idioma: 'es' }
   const lista = { falla: false }
   on('agent.list', () => {
     llamadas.agentes++
@@ -37,6 +37,7 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   })
   on('process.run', (_: any, e: any) => {
     const mio = e.argv[0] === 'sh' && String(e.argv[2]).includes('/proc/uptime') // la lectura de procesos
+    if (e.argv[0] === 'sh' && String(e.argv[2]).includes('check.lock') && lectura.checkEspera) return lectura.checkEspera.then(() => ({ value: { exitCode: 0, stdout: lectura.check, stderr: '' } }) as any)
     if (e.argv[0] === 'sh' && String(e.argv[2]).includes('check.lock')) return { value: { exitCode: 0, stdout: lectura.check, stderr: '' } } as any
     if (e.argv[0] === 'sh' && String(e.argv[2]).includes('du -sk')) {
       lectura.duLlamadas++
@@ -46,9 +47,13 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
     }
     if (e.argv[0] === 'git' && e.argv[1] === '-C') { // la raíz de git del cwd de un hijo del check
       lectura.raizLlamadas++
+      if (lectura.raizCodigo === 'lanza') { lectura.raizCodigo = null; throw new Error('tope vencido') }
+      if (lectura.raizCodigo !== null) { const c = lectura.raizCodigo; lectura.raizCodigo = null; return { value: { exitCode: c, stdout: '', stderr: '' } } as any }
       const raiz = lectura.raices[e.argv[2]] ?? '/r'
       return { value: { exitCode: raiz ? 0 : 128, stdout: raiz ? raiz + '\n' : '', stderr: '' } } as any
     }
+    if (lectura.base && e.argv[0] === 'git' && e.argv[1] === 'log' && String(e.argv[3]).includes('%H')) return { value: { exitCode: 0, stdout: lectura.base + '\n', stderr: '' } } as any
+    if (lectura.diffLanza && e.argv[0] === 'git' && e.argv[1] === 'diff') throw new Error('numstat pasado de tiempo')
     if (e.argv[0] === 'git' && e.argv[1] === 'rev-parse' && e.argv[2] === '--show-toplevel') return { value: { exitCode: 0, stdout: '/r\n', stderr: '' } } as any
     if (mio) llamadas.procesos++
     return { value: { exitCode: 0, stdout: mio ? lectura.salida : '', stderr: '' } } as any
@@ -1142,4 +1147,66 @@ test('T82: cambiar de Vista espera a la lectura del check', async ($, on) => {
   m.lectura.check = cerrojo([hijo(501, CLIPPY)])
   await $.command.run({ command: 'gvterm', args: 'procesos' } as any) // sin turno ni reloj: la fila ya está
   expect(await m.texto(160, /^Check 4\/4 · cargo clippy/)).toBeTruthy()
+})
+
+test('T82: un git de la raíz que vence o falla no se guarda; solo «no es un repo» (128) y la raíz', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.du = '1048576\t/r\n'
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  m.lectura.raizCodigo = 'lanza' // el tope vence en la primera lectura
+  await m.turno()
+  await m.turno() // reintenta en el tic siguiente y ya hay raíz
+  await m.turno()
+  expect(m.lectura.raizLlamadas).toBe(2)
+  expect(m.lectura.duLlamadas).toBe(1)
+  expect(await m.texto(160, /1\.0 GiB$/)).toBeTruthy()
+  // Otro código (no 128) tampoco se guarda; el 128 sí.
+  m.lectura.check = cerrojo([hijo(502, 'claude plugin test mod', 5, '/otro')])
+  m.lectura.raizCodigo = 124
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.raizLlamadas).toBe(4)
+  m.lectura.raices['/fuera'] = ''
+  m.lectura.check = cerrojo([hijo(503, 'claude plugin validate .', 5, '/fuera')])
+  await m.turno()
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.raizLlamadas).toBe(5) // 128: guardado como «sin repo»
+})
+
+test('T82: un fallo de git en refrescarFlujo no vacía los pasos del check; sin gw.json legible, sí', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, 'claude plugin test mod')])
+  m.lectura.base = 'abc123'
+  m.lectura.diffLanza = true // el numstat se pasa de tiempo con el gw.json bien leído
+  await m.reloj.advance(31_000)
+  await m.turno()
+  expect(await m.texto(160, /^Check 2\/4 · claude plugin test mod/)).toBeTruthy()
+})
+
+test('T82: si la lista de pasos se acorta con el check entre pasos, la fila no desaparece', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  await m.turno()
+  expect(await m.texto(160, /^Check 4\/4/)).toBeTruthy()
+  m.lectura.gwTexto = JSON.stringify({ check: PASOS.slice(0, 2) })
+  await m.reloj.advance(31_000)
+  m.lectura.check = cerrojo([]) // entre pasos
+  await m.turno()
+  expect(await m.texto(160, /^Check · 2m10$/)).toBeTruthy()
+})
+
+test('T82: cambiar de Vista no espera más de 1 s a la lectura del check', async ($, on) => {
+  const m = await conCheck($, on, 'general')
+  let soltar = () => {}
+  m.lectura.checkEspera = new Promise<void>(r => { soltar = r })
+  try {
+    let abierto = false
+    const c = $.command.run({ command: 'gvterm', args: 'procesos' } as any).then(() => { abierto = true })
+    await m.reloj.advance(1000)
+    await m.reloj.advance(0)
+    expect(abierto).toBe(true) // se abrió con la lectura aún pendiente
+    soltar()
+    await c
+  } finally { soltar() }
 })

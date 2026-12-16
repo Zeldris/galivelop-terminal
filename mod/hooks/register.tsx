@@ -961,13 +961,13 @@ function vaciarCheck(clave: string) {
 async function raizDe($: EngineInterface, cwd: string): Promise<string> {
   const conocida = raicesCheck.get(cwd)
   if (conocida !== undefined) return conocida
-  let raiz = ''
   try {
     const r = await $.process.run(['git', '-C', cwd, 'rev-parse', '--show-toplevel'], { timeoutMs: 3000 })
-    raiz = r.exitCode === 0 ? r.stdout.trim() : ''
-  } catch { /* sin git: sin carpeta */ }
-  raicesCheck.set(cwd, raiz)
-  return raiz
+    // Solo se guarda lo cierto: la raíz (0) o «no es un repo» (128). Un tope vencido u otro fallo se reintenta en el tic siguiente.
+    if (r.exitCode === 0) { const raiz = r.stdout.trim(); raicesCheck.set(cwd, raiz); return raiz }
+    if (r.exitCode === 128) raicesCheck.set(cwd, '')
+  } catch { /* sin git o tope vencido: sin carpeta por ahora */ }
+  return ''
 }
 
 async function refrescarCheck($: EngineInterface) {
@@ -980,6 +980,7 @@ async function refrescarCheck($: EngineInterface) {
     const clave = `${l.pid}|${l.arranque}`
     if (clave !== claveCheck) vaciarCheck(clave)
     if (pasoCheck && pasoCheck.clave !== clave) pasoCheck = null
+    if (pasoCheck && pasoCheck.i >= pasosCheck.length) pasoCheck = null // la lista de pasos cambió (otro `gw.json`)
     const p = pasoDe(l.hijos, pasosCheck)
     if (p) pasoCheck = { clave, i: p.i, cwd: p.hijo.cwd }
     else if (l.hijos.length > 0) pasoCheck = null // un paso que no casa con ninguna orden no hereda el del anterior; sin hijos (entre pasos) se conserva
@@ -2528,7 +2529,8 @@ async function refrescarFlujo($: EngineInterface, raiz: string) {
   try {
     const bruto = raiz ? await leerTexto($, `${raiz}/.claude/gw.json`) : ''
     if (!bruto) { foto.flujo = null; pasosCheck = []; checkNumerado = true; return }
-    const gw = JSON.parse(bruto)
+    let gw: any
+    try { gw = JSON.parse(bruto) } catch { foto.flujo = null; pasosCheck = []; checkNumerado = true; return }
     pasosCheck = Array.isArray(gw.check) ? gw.check.filter((x: unknown): x is string => typeof x === 'string') : []
     checkNumerado = gw.branchCheck !== 'related'
     const ruta = (r: unknown, defecto: string) => `${raiz}/${typeof r === 'string' && r ? r : defecto}`
@@ -2565,9 +2567,7 @@ async function refrescarFlujo($: EngineInterface, raiz: string) {
       modos: modosFlujo(gw, idioma),
     }
   } catch {
-    foto.flujo = null
-    pasosCheck = []
-    checkNumerado = true
+    foto.flujo = null // un fallo de git no borra los pasos del check: el `gw.json` se leyó bien
   }
 }
 
@@ -2854,7 +2854,10 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
 async function ponerVista($: EngineInterface, v: Vista) {
   vista = v
   // Sin esperar al reloj de 10 s para tener los procesos y la fila del check.
-  await Promise.all([v === 'procesos' ? refrescarProcesos($).catch(() => {}) : null, v === 'procesos' || v === 'general' ? refrescarCheck($).catch(() => {}) : null])
+  // La del check, con plazo de 1 s en el reloj del motor: si tarda más, la Vista se abre y la fila llega después.
+  const plazo = new Promise<void>(res => { $.clock.after(1000, () => res()) })
+  const check = v === 'procesos' || v === 'general' ? Promise.race([refrescarCheck($).catch(() => {}), plazo]) : null
+  await Promise.all([v === 'procesos' ? refrescarProcesos($).catch(() => {}) : null, check])
   const r = await abrirPanel($)
   $.ui.invalidate('ui.render')
   return r
