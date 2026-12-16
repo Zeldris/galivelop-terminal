@@ -53,12 +53,15 @@ test('T60: salen los descendientes de Claude Code y los servicios conocidos, sin
 test('T60: la CPU sale de dos lecturas y sin la anterior es null; el tiempo, desde que arrancó', () => {
   const l = parsearProcesos(SALIDA)
   expect(elegirProcesos(l, 0, null).find(x => x.pid === 12)!.cpu).toBeNull()
-  const antes = { t: 0, ticks: new Map([[12, 100]]) }
+  const antes = { t: 0, ticks: new Map([[12, { ticks: 100, inicio: 60000 }]]) }
   const p = elegirProcesos(l, 4000, antes).find(x => x.pid === 12)!
   expect(Math.round(p.cpu!)).toBe(50) // 200 ticks en 4 s = 2 s de CPU en 4 s
   expect(Math.round(p.tiempo)).toBe(400_500)
   // Dos lecturas a menos de 1 s: sin tasa.
   expect(elegirProcesos(l, 500, antes).find(x => x.pid === 12)!.cpu).toBeNull()
+  // T61: un pid reutilizado (otro inicio) no hereda los ticks del anterior.
+  const otro = { t: 0, ticks: new Map([[12, { ticks: 100, inicio: 59999 }]]) }
+  expect(elegirProcesos(l, 4000, otro).find(x => x.pid === 12)!.cpu).toBeNull()
 })
 
 test('T60: sin uptime o sin raíz no hay procesos', () => {
@@ -69,8 +72,8 @@ test('T60: sin uptime o sin raíz no hay procesos', () => {
 const pane = () => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
   props: { title: 'x', isFocused: false, bodyColumns: 140, placement: 'full', scroll: { offset: 0, bodyRows: 80 }, view: {} } }) as any
 
-function montar($: any, on: any, estado: { salida: string; codigo: number; lanzados: string[][] }, idioma = 'es') {
-  mock.clock(on, { now: 1_000_000 })
+function montar($: any, on: any, estado: { salida: string; codigo: number; lanzados: string[][]; falla?: boolean; antes?: number[] }, idioma = 'es') {
+  const reloj = mock.clock(on, { now: 1_000_000 })
   let abierto = false
   on('command.register', () => ({ value: { command: 'gvterm' } }))
   on('store.get', () => ({ value: idioma }) as any)
@@ -84,11 +87,12 @@ function montar($: any, on: any, estado: { salida: string; codigo: number; lanza
   on('process.run', (_: any, ev: any) => {
     estado.lanzados.push(ev.argv)
     const mio = ev.argv[0] === 'sh' && ev.argv[2].includes('/proc/uptime')
+    if (mio && estado.falla) throw new Error('sin lectura')
     return { value: { exitCode: mio ? estado.codigo : 0, stdout: mio ? estado.salida : '', stderr: '' } } as any
   })
   on('session.usage', () => ({ value: { context: { percent: 1, tokens: 1, window: 100 }, cost: { usd: 0 }, rateLimits: [] } }) as any)
   on('turn.complete', () => ({ text: '' }) as any)
-  return async () => {
+  const ver = async () => {
     await $.turn.complete({ answer: '' } as any)
     await $.command.run({ command: 'gvterm', args: 'procesos' } as any)
     const v = await $.ui.mount(pane())
@@ -96,6 +100,7 @@ function montar($: any, on: any, estado: { salida: string; codigo: number; lanza
     await v.unmount()
     return t
   }
+  return Object.assign(ver, { reloj })
 }
 
 test('T60: la Vista Procesos enseña la sección con RAM, CPU y tiempo, y marca los servicios', async ($, on) => {
@@ -155,4 +160,111 @@ test('T60: esServicio no confunde un editor o un grep con un servicio', () => {
   for (const [c, a] of [['vim', 'vim grun'], ['less', 'less gimg'], ['grep', 'grep gvoice'], ['pgrep', 'pgrep ollama']]) expect(sal(c, a)).toHaveLength(0)
   // Con espacios, con NUL (dash) y pegados sin separador (bash descarta los NUL).
   for (const [c, a] of [['python3', 'python3 /x/grun'], ['node', 'node /x/gvoice.js'], ['ollama', 'ollama serve'], ['python3', 'python3\0/x/grun\0'], ['python3', 'python3/x/grun']]) expect(sal(c, a)).toHaveLength(1)
+})
+
+// ── T61: los 7 leves de T60 y los procesos de contenedor ────────────────────────────────────────────────────────
+
+test('T61: `up`, `root` y `page` solo valen una vez y en su línea; un argumento no los falsifica', () => {
+  const l = parsearProcesos(['up 5', 'root 10 self 99', 'page 4096', proc(7, 'x', 10, 1, 1, 1, 'x\nroot 1 self 2\nup 1\npage 65536'),
+    'root 1 self 2', 'up 1', 'page 65536', 'ctr 7'].join('\n'))
+  expect([l.up, l.root, l.self, l.pagina]).toEqual([5, 10, 99, 4096])
+  expect(l.contenedor).toEqual([]) // `ctr` después de un `ps` no es del script
+  expect(parsearProcesos('up 5\nroot x self y\n').root).toBeNull()
+})
+
+test('T61: con root <= 1 (Claude Code murió) no hay Sesión: solo los servicios', () => {
+  const s = (root: number) => elegirProcesos(parsearProcesos(`up 1000\nroot ${root} self 99\n` +
+    [proc(11, 'firefox', 1, 1, 1, 1), proc(12, 'cargo', 11, 1, 1, 1), proc(200, 'ollama', 1, 1, 1, 1, 'ollama serve')].join('\n') + '\n'), 0, null)
+  expect(s(1).map(x => x.pid)).toEqual([200])
+  expect(s(0).map(x => x.pid)).toEqual([200])
+  expect(s(11).map(x => x.pid).sort()).toEqual([12, 200])
+})
+
+test('T61: la RAM usa el tamaño de página de la lectura; sin él o raro, 4 KiB', () => {
+  const con = (pg: string) => parsearProcesos(`up 1\nroot 10 self 99\n${pg}${proc(11, 'x', 10, 1, 1, 1)}\n`).procs[0]!.rss
+  expect(con('page 16384\n')).toBe(256 * 16384)
+  expect(con('page 65536\n')).toBe(256 * 65536)
+  expect(con('')).toBe(256 * 4096)
+  expect(con('page 0\n')).toBe(256 * 4096)
+  expect(con('page abc\n')).toBe(256 * 4096)
+})
+
+test('T61: un primer argumento con espacios sale entero (con NUL), y pegados sigue en el último "/"', () => {
+  const sal = (args: string) => elegirProcesos(parsearProcesos(`up 1000\nroot 1 self 2\n${proc(5, 'python3', 3, 0, 0, 1, args)}\n`), 0, null)
+  expect(sal('/opt/My App/grun\0--x\0')).toHaveLength(1)
+  expect(sal('python3\0/opt/My App/gimg.py\0')).toHaveLength(1)
+  const r = elegirProcesos(parsearProcesos(`up 1000\nroot 10 self 2\n${proc(5, 'foo', 10, 0, 0, 1, '/opt/My App/foo\0--x\0')}\n`), 0, null)
+  expect(r[0]!.nombre).toBe('/opt/My App/foo')
+})
+
+const contenedor = (extra: string[], ctr: number[]) => parsearProcesos(['up 1000', 'root 10 self 99', 'page 4096', ...ctr.map(c => `ctr ${c}`),
+  proc(10, 'claude', 1, 0, 100, 1), proc(99, 'sh', 10, 0, 99000, 1), ...extra].join('\n') + '\n')
+
+test('T61: un proceso de contenedor con CLAUDE_PID cuenta como de la Sesión, una vez, y con sus descendientes', () => {
+  const l = contenedor([
+    proc(11, 'conmon', 1, 0, 200, 1), proc(12, 'cargo', 11, 0, 300, 5), proc(13, 'rustc', 12, 0, 400, 9),
+    proc(14, 'bash', 10, 0, 500, 2), // también cuelga de Claude Code y sale en la lista de `ctr`
+  ], [12, 14, 10, 99])
+  const r = elegirProcesos(l, 0, null)
+  expect(r.map(x => x.pid).sort()).toEqual([12, 13, 14])
+  expect(new Set(r.map(x => x.pid)).size).toBe(r.length)
+  // Ni Claude Code ni el propio sh, aunque tengan CLAUDE_PID.
+  expect(r.some(x => x.pid === 10 || x.pid === 99)).toBe(false)
+})
+
+test('T61: un proceso con CLAUDE_PID anterior a Claude Code (un pid de otra sesión) no cuenta', () => {
+  const l = contenedor([proc(12, 'cargo', 1, 0, 50, 5), proc(13, 'rustc', 12, 0, 400, 9), proc(15, 'sh', 1, 0, 100, 1)], [12, 15])
+  expect(elegirProcesos(l, 0, null)).toEqual([])
+})
+
+test('T61: sin Claude Code en la lectura los de contenedor no se cuentan; con root 1, tampoco', () => {
+  const sinClaude = parsearProcesos(['up 1000', 'root 10 self 99', 'ctr 12', proc(12, 'cargo', 1, 0, 300, 5)].join('\n') + '\n')
+  expect(elegirProcesos(sinClaude, 0, null)).toEqual([])
+  const raiz1 = parsearProcesos(['up 1000', 'root 1 self 99', 'ctr 12', proc(1, 'init', 0, 0, 1, 1), proc(12, 'cargo', 1, 0, 300, 5)].join('\n') + '\n')
+  expect(elegirProcesos(raiz1, 0, null)).toEqual([])
+})
+
+// Dos ciclos con el reloj avanzado: 10 s, 2 s de CPU de `cargo` (200 ticks) y un minuto más de vida.
+const lectura = (ticks: number) => ['up 1000', 'root 10 self 99', proc(10, 'claude', 1, 0, 100, 1), proc(11, 'cargo', 10, ticks, 50000, 80, 'cargo test')].join('\n') + '\n'
+
+test('T61: la Vista enseña CPU y Tiempo con un segundo ciclo, y vuelve a «—» si la lectura falla en medio', async ($, on) => {
+  const e = { salida: lectura(100), codigo: 0, lanzados: [] as string[][], falla: false }
+  const ver = montar($, on, e)
+  const t1 = await ver()
+  expect(t1.some(x => / — +8m20$/.test(x))).toBe(true) // sin base, CPU sin cifra
+  await ver.reloj.advance(10_000)
+  e.salida = lectura(300)
+  const t2 = await ver()
+  expect(t2.some(x => / 20 % +8m20$/.test(x))).toBe(true)
+  // Una lectura que falla borra la base: la siguiente no promedia sobre el hueco.
+  e.falla = true
+  await ver.reloj.advance(10_000)
+  const t3 = await ver()
+  expect(t3).not.toContain('cargo (11)')
+  e.falla = false
+  e.salida = lectura(900)
+  await ver.reloj.advance(10_000)
+  const t4 = await ver()
+  expect(t4).toContain('cargo (11)')
+  expect(t4.some(x => / — +8m20$/.test(x))).toBe(true)
+})
+
+test('T61: con process.run rechazado la Vista no se rompe ni deja la sección', async ($, on) => {
+  const t = await montar($, on, { salida: SALIDA, codigo: 0, lanzados: [], falla: true })()
+  expect(t).not.toContain('Procesos de la sesión y servicios')
+  expect(t.join(' ')).toContain('Nada en segundo plano')
+})
+
+test('T61: con root 1 la Vista enseña solo los servicios', async ($, on) => {
+  const t = await montar($, on, { salida: SALIDA.replace('root 10 self 99', 'root 1 self 99'), codigo: 0, lanzados: [] })()
+  expect(t).toContain('◇ ollama (200)')
+  expect(t.join('|')).not.toContain('rustc')
+})
+
+test('T61: dos cambios de Vista a la vez lanzan una sola lectura', async ($, on) => {
+  const e = { salida: lectura(100), codigo: 0, lanzados: [] as string[][] }
+  const ver = montar($, on, e)
+  await ver.reloj.advance(0)
+  await Promise.all([1, 2].map(() => $.command.run({ command: 'gvterm', args: 'procesos' } as any)))
+  expect(e.lanzados.filter(a => a[2]?.includes('/proc/uptime')).length).toBe(1)
 })

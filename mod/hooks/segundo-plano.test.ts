@@ -24,16 +24,21 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   on('ui.open', (_: any, e: any) => { asked.push(e.rows); open = true; return { value: { isPlaced: true } } })
   on('ui.panes', () => ({ value: open ? [{ id: 'gvterm' }] : [] }) as any)
   on('ui.close', () => ({ value: undefined }) as any)
-  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.invalidate', () => { llamadas.invalidar++; return { value: undefined } as any })
   on('ui.toast', (_: any, e: any) => { toasts.push(e); return { value: undefined } as any })
-  const llamadas = { agentes: 0, procesos: 0 }
+  const llamadas = { agentes: 0, procesos: 0, invalidar: 0 }
+  const lectura = { salida: '' }
   const lista = { falla: false }
   on('agent.list', () => {
     llamadas.agentes++
     if (lista.falla) throw new Error('sin lista')
     return { value: agentes } as any
   })
-  on('process.run', () => { llamadas.procesos++; return { value: { exitCode: 0, stdout: '', stderr: '' } } as any })
+  on('process.run', (_: any, e: any) => {
+    const mio = e.argv[0] === 'sh' && String(e.argv[2]).includes('/proc/uptime') // la lectura de procesos
+    if (mio) llamadas.procesos++
+    return { value: { exitCode: 0, stdout: mio ? lectura.salida : '', stderr: '' } } as any
+  })
   on('turn.complete', () => ({ text: '' }) as any)
   on('tool.call', (_: any, e: any) => ({ result: salidas[e.tool] ?? {} }) as any)
   on('prompt.submit', (_: any, e: any) => ({ text: e.text }) as any)
@@ -47,7 +52,7 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   }
   const abrir = () => $.command.run({ command: 'gvterm', args: '' } as any)
   const fin = (text: string) => $.prompt.submit({ text, origin: { kind: 'task-notification' } } as any)
-  return { reloj, asked, toasts, llamadas, lista, turno, texto, abrir, fin }
+  return { reloj, asked, toasts, llamadas, lectura, lista, turno, texto, abrir, fin }
 }
 
 test('un shell en segundo plano sale con su descripción, tipo, estado y celdas vacías', async ($, on) => {
@@ -787,4 +792,35 @@ test('T33: una tarea programada no avisa cuando llega su aviso de fin', async ($
   await m.fin(aviso('c1', 'completed', 'Scheduled task done'))
   await m.turno()
   expect(m.toasts.length).toBe(0)
+})
+
+// T61: los procesos solo se leen con la Vista Procesos o con un shell en marcha, y solo la Vista Procesos los pone en la firma.
+const lecturaCon = (mib: number) => ['up 1000', 'root 10 self 99',
+  `ps 10 10 (claude) S 1 ${'0 '.repeat(8)}0 5 0 0 0 0 0 0 0 100 0 256`,
+  `cmd 10 claude`,
+  `ps 11 11 (cargo) S 10 ${'0 '.repeat(8)}0 5 0 0 0 0 0 0 0 200 0 ${mib * 256}`,
+  `cmd 11 cargo test`].join('\n') + '\n'
+
+test('T61: sin Vista Procesos ni shell en marcha no se lee la lista de procesos', async ($, on) => {
+  const m = montar($, on, {})
+  await m.turno()
+  await m.turno()
+  expect(m.llamadas.procesos).toBe(0)
+})
+
+test('T61: con un shell en marcha se lee, y en otra Vista los procesos no mueven la firma', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  m.lectura.salida = lecturaCon(100)
+  await $.tool.call({ tool: 'Bash', command: 'sleep 9', description: 'Largo' } as any)
+  await m.turno() // la fila entra en foto.trabajos al final de este refresco
+  await m.turno()
+  expect(m.llamadas.procesos).toBeGreaterThan(0)
+  const lecturas = m.llamadas.procesos
+  m.lectura.salida = lecturaCon(300)
+  const invalidadas = m.llamadas.invalidar
+  await m.reloj.advance(1500) // lo justo para otra lectura sin cruzar el redondeo de 10 s del Tiempo
+  await m.turno()
+  expect(m.llamadas.procesos).toBeGreaterThan(lecturas)
+  // Cambió la RAM de un proceso, pero la Vista no es Procesos: ningún redibujo por eso (el reloj de 60 s no cae en estos 10 s).
+  expect(m.llamadas.invalidar).toBe(invalidadas)
 })
