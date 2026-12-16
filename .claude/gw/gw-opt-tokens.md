@@ -71,8 +71,8 @@ las crea una vez; desde entonces son del proyecto.
 ## Referencias medidas
 
 <!-- Solo las 3 últimas (las anteriores, en git): fecha, sesión, contexto medio, llamadas, total. -->
-- 2026-12-10, T51 y fase 1 de la 1.0.10: principal 37 llamadas (Sonnet), contexto medio 87k, 3,2 M; subagentes 6
-  (81 llamadas), 5,7 M, de ellos 1,14 M en dos revisiones anidadas.
 - 2026-12-11, fase 1 de la 1.2.0: principal 36 llamadas, contexto medio 66k, 2,36 M; subagentes 2 (30 llamadas, Sonnet), 1,06 M.
 - 2026-12-13, T77 de la 1.2.3: principal 14 llamadas, contexto medio 65k, 0,90 M; subagente 1 (9 llamadas, Sonnet),
   0,33 M; total 1,23 M de entrada.
+- 2026-12-16, T60 y T61 de la 1.4.0: principal 187 llamadas en cinco sesiones, contexto medio 70-119k, 17,0 M;
+  subagentes 9 (172 llamadas, Sonnet), 9,9 M; total 25,9 M.

@@ -27,3 +27,5 @@
   encargo incluye esa ruta (retro de la 1.3.1, P1).
 - **Un encargo que pinta en pantalla** pide un test con poco ancho y sin filas, y dice que las pruebas manuales quedan
   `[-]` hasta que la persona las vea (retro de la 1.3.0, P2: `1c09df7`, `7cf633f`, `a37deb1`).
+- **Un encargo sobre `mod/hooks/register.tsx`** pide un `grep -n` de los símbolos y una sola lectura con todos los
+  rangos (retro de la 1.4.0, P3: el worker del trozo C de T61 lo leyó 15 veces, 340k arrastrados).

@@ -5,6 +5,7 @@ import { expect, test, mock } from 'claude-code/testing'
 
 const T0 = 1_000_000
 const MIN = 60_000
+const PASOS = ['claude plugin validate .', 'claude plugin test mod', 'bash installer/cargo.sh fmt --all --check', 'bash installer/cargo.sh clippy -q --workspace --all-targets -- -D warnings']
 
 const pane = (cols = 160) => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
   props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as any
@@ -20,20 +21,35 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   const toasts: any[] = []
   let open = false
   on('command.register', () => ({ value: { command: 'gvterm' } }))
-  on('store.get', () => ({ value: 'es' }) as any)
+  on('store.get', () => ({ value: lectura.idioma }) as any)
   on('ui.open', (_: any, e: any) => { asked.push(e.rows); open = true; return { value: { isPlaced: true } } })
   on('ui.panes', () => ({ value: open ? [{ id: 'gvterm' }] : [] }) as any)
   on('ui.close', () => ({ value: undefined }) as any)
-  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.invalidate', () => { llamadas.invalidar++; return { value: undefined } as any })
   on('ui.toast', (_: any, e: any) => { toasts.push(e); return { value: undefined } as any })
-  const llamadas = { agentes: 0, procesos: 0 }
+  const llamadas = { agentes: 0, procesos: 0, invalidar: 0 }
+  const lectura = { salida: '', check: '', du: '', duFalla: false, duLlamadas: 0, gw: false, idioma: 'es' }
   const lista = { falla: false }
   on('agent.list', () => {
     llamadas.agentes++
     if (lista.falla) throw new Error('sin lista')
     return { value: agentes } as any
   })
-  on('process.run', () => { llamadas.procesos++; return { value: { exitCode: 0, stdout: '', stderr: '' } } as any })
+  on('process.run', (_: any, e: any) => {
+    const mio = e.argv[0] === 'sh' && String(e.argv[2]).includes('/proc/uptime') // la lectura de procesos
+    if (e.argv[0] === 'sh' && String(e.argv[2]).includes('check.lock')) return { value: { exitCode: 0, stdout: lectura.check, stderr: '' } } as any
+    if (e.argv[0] === 'sh' && String(e.argv[2]).includes('du -sk')) {
+      lectura.duLlamadas++
+      return { value: { exitCode: lectura.duFalla ? 1 : 0, stdout: lectura.duFalla ? '' : lectura.du, stderr: '' } } as any
+    }
+    if (e.argv[0] === 'git' && e.argv[1] === 'rev-parse' && e.argv[2] === '--show-toplevel') return { value: { exitCode: 0, stdout: '/r\n', stderr: '' } } as any
+    if (mio) llamadas.procesos++
+    return { value: { exitCode: 0, stdout: mio ? lectura.salida : '', stderr: '' } } as any
+  })
+  on('fs.read', (_: any, e: any) => {
+    if (lectura.gw && e.path === '/r/.claude/gw.json') return { value: JSON.stringify({ check: PASOS }) } as any
+    throw new Error('sin archivo')
+  })
   on('turn.complete', () => ({ text: '' }) as any)
   on('tool.call', (_: any, e: any) => ({ result: salidas[e.tool] ?? {} }) as any)
   on('prompt.submit', (_: any, e: any) => ({ text: e.text }) as any)
@@ -47,7 +63,7 @@ function montar($: any, on: any, salidas: Record<string, any> = {}, agentes: any
   }
   const abrir = () => $.command.run({ command: 'gvterm', args: '' } as any)
   const fin = (text: string) => $.prompt.submit({ text, origin: { kind: 'task-notification' } } as any)
-  return { reloj, asked, toasts, llamadas, lista, turno, texto, abrir, fin }
+  return { reloj, asked, toasts, llamadas, lectura, lista, turno, texto, abrir, fin }
 }
 
 test('un shell en segundo plano sale con su descripción, tipo, estado y celdas vacías', async ($, on) => {
@@ -787,4 +803,207 @@ test('T33: una tarea programada no avisa cuando llega su aviso de fin', async ($
   await m.fin(aviso('c1', 'completed', 'Scheduled task done'))
   await m.turno()
   expect(m.toasts.length).toBe(0)
+})
+
+// T61: los procesos solo se leen con la Vista Procesos o con un shell en marcha, y solo la Vista Procesos los pone en la firma.
+const lecturaCon = (mib: number) => ['up 1000', 'root 10 self 99',
+  `ps 10 10 (claude) S 1 ${'0 '.repeat(8)}0 5 0 0 0 0 0 0 0 100 0 256`,
+  `cmd 10 claude`,
+  `ps 11 11 (cargo) S 10 ${'0 '.repeat(8)}0 5 0 0 0 0 0 0 0 200 0 ${mib * 256}`,
+  `cmd 11 cargo test`].join('\n') + '\n'
+
+test('T61: sin Vista Procesos ni shell en marcha no se lee la lista de procesos', async ($, on) => {
+  const m = montar($, on, {})
+  await m.turno()
+  await m.turno()
+  expect(m.llamadas.procesos).toBe(0)
+})
+
+test('T61: con un shell en marcha se lee, y en otra Vista los procesos no mueven la firma', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  m.lectura.salida = lecturaCon(100)
+  await $.tool.call({ tool: 'Bash', command: 'sleep 9', description: 'Largo' } as any)
+  await m.turno() // la fila entra en foto.trabajos al final de este refresco
+  await m.turno()
+  expect(m.llamadas.procesos).toBeGreaterThan(0)
+  const lecturas = m.llamadas.procesos
+  m.lectura.salida = lecturaCon(300)
+  const invalidadas = m.llamadas.invalidar
+  await m.reloj.advance(1500) // lo justo para otra lectura sin cruzar el redondeo de 10 s del Tiempo
+  await m.turno()
+  expect(m.llamadas.procesos).toBeGreaterThan(lecturas)
+  // Cambió la RAM de un proceso, pero la Vista no es Procesos: ningún redibujo por eso (el reloj de 60 s no cae en estos 10 s).
+  expect(m.llamadas.invalidar).toBe(invalidadas)
+})
+
+// T61 trozo B: RAM y pico de un shell en segundo plano.
+const MIB = 256 // páginas de 4 KiB
+const statDe = (pid: number, comm: string, ppid: number, mib: number) =>
+  `ps ${pid} ${pid} (${comm}) ${['S', ppid, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 500, 0, mib * MIB].join(' ')}\ncmd ${pid} ${comm}`
+const leer = (mib: number, hwmMib: number | null = null, id = 'b1') => ['up 1000', 'root 10 self 99', 'page 4096',
+  ...(hwmMib === null ? [] : [`hwm 11 ${hwmMib * 1024}`]),
+  `ps 10 10 (claude) ${['S', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0, 256].join(' ')}\ncmd 10 claude`,
+  statDe(11, 'bash', 10, mib), `task 11 ${id}`].join('\n') + '\n'
+
+test('T61: un shell en marcha enseña su RAM; al terminar, «pico» con el mayor de las lecturas, y el aviso lo lleva', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'sleep 99', description: 'Largo' } as any)
+  m.lectura.salida = leer(80)
+  await m.turno() // la fila entra en foto.trabajos al final de este refresco
+  await m.turno()
+  expect(await m.texto(160, /^80 MiB$/)).toBeTruthy()
+  await m.reloj.advance(10_000)
+  m.lectura.salida = leer(40, 1536) // la RAM de ahora baja; el VmHWM de un proceso sube el pico
+  await m.turno()
+  expect(await m.texto(160, /^40 MiB$/)).toBeTruthy()
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+  await m.turno()
+  expect(await m.texto(160, /^pico 1\.5 GiB$/)).toBeTruthy()
+  expect(await m.texto(160, /^1\.5 GiB$/)).toBeFalsy()
+  expect(m.toasts.some(t => /\(10s · pico 1\.5 GiB\)/.test(t.text ?? JSON.stringify(t)))).toBe(true)
+  // Con poco ancho (la descripción sin sitio), solo el tamaño.
+  expect(await m.texto(34, /^1\.5 GiB$/)).toBeTruthy()
+})
+
+test('T61: sin ninguna lectura de la tarea, «—» (y el aviso sale como antes); sin lectura válida, celda vacía', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'sleep 99', description: 'Largo' } as any)
+  m.lectura.salida = leer(80, null, 'otra')
+  await m.turno()
+  await m.turno()
+  expect(await m.texto(160, /^—$/)).toBeTruthy()
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+  await m.turno()
+  expect(await m.texto(160, /pico/)).toBeFalsy()
+  expect(m.toasts.some(t => /\(0s\)|\(0m00\)|Largo.*\([^·]*\)$/.test(t.text ?? JSON.stringify(t)))).toBe(true)
+  expect(m.toasts.some(t => /pico/.test(t.text ?? JSON.stringify(t)))).toBe(false)
+})
+
+test('T61: el pico de dos tareas a la vez va por id, y se borra al ocultarse su fila sin heredarse', async ($, on) => {
+  const salidas: Record<string, any> = { Bash: { backgroundTaskId: 'b1' } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
+  salidas.Bash = { backgroundTaskId: 'b2' }
+  await $.tool.call({ tool: 'Bash', command: 'b', description: 'Dos' } as any)
+  m.lectura.salida = leer(30) + statDe(12, 'bash', 10, 50) + '\ntask 12 b2\n'
+  await m.turno()
+  await m.turno()
+  expect(await m.texto(160, /^30 MiB$/)).toBeTruthy()
+  expect(await m.texto(160, /^50 MiB$/)).toBeTruthy()
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+  await m.fin(aviso('b2', 'completed', 'Background command "b" completed (exit code 0)'))
+  await m.turno()
+  expect(await m.texto(160, /^pico 30 MiB$/)).toBeTruthy()
+  expect(await m.texto(160, /^pico 50 MiB$/)).toBeTruthy()
+  await m.reloj.advance(40_000) // pasa el resto que se ve de lo terminado
+  await m.turno()
+  expect(await m.texto(160, /^Uno$/)).toBeFalsy()
+  // Una tarea nueva con el mismo id, sin lecturas, no hereda el pico de la anterior.
+  salidas.Bash = { backgroundTaskId: 'b1' }
+  m.lectura.salida = leer(5, null, 'otra')
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Tres' } as any)
+  await m.turno()
+  await m.turno()
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+  await m.turno()
+  expect(await m.texto(160, /pico 30 MiB/)).toBeFalsy()
+})
+
+// T61 trozo C: el check en curso, en la Vista Procesos y en la General.
+const CLAVE = 'Wed Dec 16 10:00:00 2026'
+const cerrojo = (hijos: string[], seg = 130, arranque = CLAVE, vivo = CLAVE) =>
+  [`lock 500|${arranque}|abc|/tmp/log`, `start ${vivo}`, `et ${seg}`, ...hijos].join('\n') + '\n'
+const hijo = (pid: number, cmd: string, seg = 40, cwd = '/r') => `child ${pid} ${seg}\ncwd ${pid} ${cwd}\ncmd ${pid} ${cmd}`
+const CLIPPY = '/bin/sh /usr/bin/distrobox enter x -- sh /r/installer clippy -q --workspace --all-targets -- -D warnings'
+
+async function conCheck($: any, on: any, vista = 'procesos') {
+  const m = montar($, on, {})
+  m.lectura.gw = true
+  await $.command.run({ command: 'gvterm', args: vista } as any)
+  await m.turno() // la primera lectura de git deja los pasos del check
+  return m
+}
+
+test('T61: el check en curso sale con paso, tiempos y carpeta; en la General también', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  m.lectura.du = '3774873\t/r\n'
+  await m.turno() // lanza el du sin esperarlo
+  await m.turno()
+  expect(await m.texto(160, /^Check 4\/4 · cargo clippy · 40s de 2m10 · 3\.6 GiB$/)).toBeTruthy()
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Check 4\/4 · cargo clippy/)).toBeTruthy()
+})
+
+test('T61: sin cerrojo, o con el pid reutilizado (otro arranque), no hay fila', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = ''
+  await m.turno()
+  expect(await m.texto(160, /^Check/)).toBeFalsy()
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)], 130, CLAVE, 'Thu Dec 17 09:00:00 2026')
+  await m.turno()
+  expect(await m.texto(160, /^Check/)).toBeFalsy()
+})
+
+test('T61: un paso desconocido o en empate sale sin número ni nombre; entre pasos se conserva el último', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, 'bash /x/otra-cosa.sh uno')])
+  await m.turno()
+  expect(await m.texto(160, /^Check · 2m10 · /)).toBeFalsy()
+  expect(await m.texto(160, /^Check · 2m10$/)).toBeTruthy()
+  // Empate: dos hijos que casan igual de bien con pasos distintos.
+  m.lectura.check = cerrojo([hijo(501, 'claude plugin validate .'), hijo(502, 'claude plugin test mod')])
+  await m.turno()
+  expect(await m.texto(160, /^Check · 2m10$/)).toBeTruthy()
+  m.lectura.check = cerrojo([hijo(501, 'claude plugin test mod')])
+  await m.turno()
+  expect(await m.texto(160, /^Check 2\/4 · claude plugin test mod · 40s de 2m10/)).toBeTruthy()
+  // Entre pasos, sin hijos: se queda el último, sin el tiempo del paso.
+  m.lectura.check = cerrojo([])
+  await m.turno()
+  expect(await m.texto(160, /^Check 2\/4 · claude plugin test mod · 2m10$/)).toBeTruthy()
+})
+
+test('T61: si el du falla se queda el valor anterior de esa carpeta, y no se repite antes de un minuto', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  m.lectura.du = '1048576\t/r\n'
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(1)
+  expect(await m.texto(160, /3 · 1\.0 GiB$|1\.0 GiB$/)).toBeTruthy()
+  m.lectura.duFalla = true
+  await m.reloj.advance(10_000)
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(1)
+  await m.reloj.advance(61_000)
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(2)
+  expect(await m.texto(160, /1\.0 GiB$/)).toBeTruthy()
+})
+
+test('T61: con poco ancho la fila del check pierde nombre y carpeta', async ($, on) => {
+  const m = await conCheck($, on)
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  m.lectura.du = '1048576\t/r\n'
+  await m.turno()
+  await m.turno()
+  expect(await m.texto(50, /^Check 4\/4 · 40s de 2m10$/)).toBeTruthy()
+})
+
+test('T61: en inglés el check dice «of»; sin él, la Vista no gana filas', async ($, on) => {
+  const m = montar($, on, {})
+  m.lectura.gw = true
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await $.command.run({ command: 'gvterm', args: 'procesos' } as any)
+  await m.turno()
+  const filasSin = m.asked[m.asked.length - 1]
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  await m.turno()
+  await m.turno()
+  expect(await m.texto(160, /40s of 2m10/)).toBeTruthy()
+  await $.command.run({ command: 'gvterm-lang', args: 'es' } as any) // el idioma es del módulo: los demás tests, en castellano
+  expect(m.asked[m.asked.length - 1]).toBeGreaterThanOrEqual(filasSin!)
 })
