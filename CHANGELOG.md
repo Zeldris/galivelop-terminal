@@ -2,6 +2,10 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.4.1 — Background processes cleanup
+
+- Development workflow updated to Galivelop-workflow v0.11.0; no change in the Mod or the Installer.
+
 ## 1.4.0 — Background processes
 
 - T60: on Linux, the Processes view also lists the processes under Claude Code (background shells, the check's `cargo`,
