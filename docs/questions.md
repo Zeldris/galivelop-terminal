@@ -2027,3 +2027,59 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Dejar la fila entera en celeste
 - Answer: ok
 - Answered: 2026-12-14
+
+## Q-226
+- Refs: T61
+- Status: open
+- Asked: 2026-12-16
+- Question: T61: ¿cómo se calcula el pico de memoria de una tarea en segundo plano?
+- Recommendation: El mayor de dos valores: la suma de RAM del árbol en cada lectura (cada 10 s) y el pico propio (VmHWM) de su proceso más grande; una tarea que acaba antes de la primera lectura enseña —
+
+## Q-227
+- Refs: T61
+- Status: open
+- Asked: 2026-12-16
+- Question: T61: lo que corre en un contenedor (el cargo del check, vía distrobox) no cuelga de Claude Code y T60 no lo enseña: ¿se cuenta como de la sesión?
+- Recommendation: Sí: los procesos con CLAUDE_PID de esta sesión cuentan como suyos, también en la lista de T60; del entorno solo se lee si esa línea está, nunca su contenido
+
+## Q-228
+- Refs: T61
+- Status: open
+- Asked: 2026-12-16
+- Question: T61: ¿dónde salen la memoria y el pico de una tarea?
+- Recommendation: En la celda Tokens, vacía en esas filas: la RAM de ahora mientras corre y «pico 1.2 GiB» al terminar; y en el aviso de fin, «· 3m12 · pico 1.2 GiB»
+
+## Q-229
+- Refs: T61
+- Status: open
+- Asked: 2026-12-16
+- Question: T61: ¿se guarda el pico después de que la fila desaparezca?
+- Recommendation: No: se va con la fila a los 30 s; el historial es T67 (1.6)
+
+## Q-230
+- Refs: T61
+- Status: open
+- Asked: 2026-12-16
+- Question: T61: ¿qué check se enseña como «en curso»?
+- Recommendation: Cualquier check de este repo, lo lance quien lo lance (otra sesión, un terminal o el pre-push); en un repo sin Galivelop-workflow no sale nada
+
+## Q-231
+- Refs: T61
+- Status: open
+- Asked: 2026-12-16
+- Question: T61: ¿qué enseña el check en curso y en qué Vistas?
+- Recommendation: Una fila «Check 9/11 · cargo clippy · 40s de 2m10 · 3.6 GiB» en la Vista Procesos y en la General; en el mini, no
+
+## Q-232
+- Refs: T61
+- Status: open
+- Asked: 2026-12-16
+- Question: T61: ¿qué carpeta se mide y cada cuánto?
+- Recommendation: La carpeta entera donde corre el paso (raíz del repo o worktree temporal), con lo ignorado por git; se mide al cambiar de paso y como mucho una vez por minuto, con tope de 5 s
+
+## Q-233
+- Refs: T61
+- Status: open
+- Asked: 2026-12-16
+- Question: T61: ¿se barren aquí los 7 leves de T60 que están en pending.md?
+- Recommendation: Sí: T61 cambia esas mismas funciones; entran los 7 en su primer trozo
