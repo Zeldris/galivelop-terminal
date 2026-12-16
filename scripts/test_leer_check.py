@@ -18,8 +18,12 @@ SHELLS = [x for x in ("sh", "bash", "dash") if shutil.which(x)]
 
 def guion(nombre):
     fuente = REGISTER.read_text(encoding="utf-8")
-    bloque = fuente[fuente.index(f"export const {nombre} = "):]
-    bloque = bloque[:bloque.index("\n\n")]
+    inicio = fuente.find(f"export const {nombre} = ")
+    if inicio < 0:
+        raise AssertionError(f"no encuentro `export const {nombre} = ` en {REGISTER}: ¿se renombró o se movió el guion?")
+    bloque = fuente[inicio:]
+    fin = bloque.find("\n\n")
+    bloque = bloque if fin < 0 else bloque[:fin]
     return re.sub(r"\\(.)", r"\1", "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", bloque)))
 
 
@@ -106,6 +110,34 @@ class LeerCheck(unittest.TestCase):
                 self.assertTrue(m, r.stdout)
                 self.assertGreaterEqual(int(m.group(1)), 48)
                 self.assertEqual(Path(m.group(2)).resolve(), self.dir.resolve())
+
+    def test_guion_ausente_falla_con_mensaje_claro(self):
+        with self.assertRaisesRegex(AssertionError, r"no encuentro `export const NO_EXISTE = `"):
+            guion("NO_EXISTE")
+
+    def test_enlace_con_saltos_de_linea_no_cuela_lineas(self):
+        # El destino del enlace lleva líneas que imitan a las del guion: salen en la misma línea `lock`.
+        self.lock.symlink_to(f"{os.getpid()}|{proc_start(os.getpid())}|abc|/tmp/x\nchild 1 5\ncwd 1 /etc\ncmd 1 rm -rf")
+        for sh in SHELLS:
+            with self.subTest(sh=sh):
+                l = self.leer(sh).splitlines()
+                self.assertTrue(l[0].startswith("lock "), l[0])
+                self.assertTrue(l[1].startswith("start "), l[1])
+                self.assertEqual([x for x in l if re.match(r"(child|cwd|cmd) 1 ", x)], [])
+                self.assertIn("child 1 5 cwd 1 /etc cmd 1 rm -rf", l[0])
+
+    def test_carpeta_du_sustituye_al_sh(self):
+        # Con `exec`, el `du` es el propio proceso del `sh -c` (mismo pid): el tope de tiempo del anfitrión lo mata a él, no solo al `sh`.
+        falso = self.dir / "bin"
+        falso.mkdir()
+        (falso / "du").write_text("#!/bin/sh\necho $$\n")
+        (falso / "du").chmod(0o755)
+        for sh in SHELLS:
+            with self.subTest(sh=sh):
+                p = subprocess.Popen([sh, "-c", guion("LEER_CARPETA"), "sh", str(self.dir)], stdout=subprocess.PIPE, text=True,
+                                     env={**os.environ, "PATH": f"{falso}:{os.environ['PATH']}"})
+                out, _ = p.communicate(timeout=10)
+                self.assertEqual(out.strip(), str(p.pid))
 
     def test_carpeta_fuera_de_git_falla(self):
         with tempfile.TemporaryDirectory() as fuera:
