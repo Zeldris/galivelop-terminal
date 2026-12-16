@@ -65,6 +65,8 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
   WORKFLOW).
 - **Vista Máquina**: la Máquina y los Modelos de IA local que corren en ella.
 - **Vista Procesos**: la Tabla de trabajo en segundo plano y los Procesos de la máquina que importan a la Sesión.
+- **Pico** (peak): lo mayor que ha llegado a usar de RAM un shell en segundo plano: el mayor entre la suma de su árbol de procesos
+  en una lectura y el `VmHWM` de uno de ellos. Sale en su fila al terminar y en el aviso de fin.
 - **Vista Ecosistema**: lo que dicen de este repo y de la máquina las otras herramientas Galivelop (el Buzón de gvsd,
   grun, gimg, gvoice, galivelop-watch).
 - **Ritmo** (pace): bajo cada Límite con duración conocida (5 h, semana), si al uso actual y al tiempo ya pasado de la

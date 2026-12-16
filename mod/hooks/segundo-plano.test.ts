@@ -824,3 +824,60 @@ test('T61: con un shell en marcha se lee, y en otra Vista los procesos no mueven
   // Cambió la RAM de un proceso, pero la Vista no es Procesos: ningún redibujo por eso (el reloj de 60 s no cae en estos 10 s).
   expect(m.llamadas.invalidar).toBe(invalidadas)
 })
+
+// T61 trozo B: RAM y pico de un shell en segundo plano.
+const MIB = 256 // páginas de 4 KiB
+const statDe = (pid: number, comm: string, ppid: number, mib: number) =>
+  `ps ${pid} ${pid} (${comm}) ${['S', ppid, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 500, 0, mib * MIB].join(' ')}\ncmd ${pid} ${comm}`
+const leer = (mib: number, hwmMib: number | null = null, id = 'b1') => ['up 1000', 'root 10 self 99', 'page 4096',
+  ...(hwmMib === null ? [] : [`hwm 11 ${hwmMib * 1024}`]),
+  `ps 10 10 (claude) ${['S', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0, 256].join(' ')}\ncmd 10 claude`,
+  statDe(11, 'bash', 10, mib), `task 11 ${id}`].join('\n') + '\n'
+
+test('T61: un shell en marcha enseña su RAM; al terminar, «pico» con el mayor de las lecturas, y el aviso lo lleva', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'sleep 99', description: 'Largo' } as any)
+  m.lectura.salida = leer(80)
+  await m.turno() // la fila entra en foto.trabajos al final de este refresco
+  await m.turno()
+  expect(await m.texto(160, /^80 MiB$/)).toBeTruthy()
+  await m.reloj.advance(10_000)
+  m.lectura.salida = leer(40, 1536) // la RAM de ahora baja; el VmHWM de un proceso sube el pico
+  await m.turno()
+  expect(await m.texto(160, /^40 MiB$/)).toBeTruthy()
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+  await m.turno()
+  expect(await m.texto(160, /^pico 1\.5 GiB$/)).toBeTruthy()
+  expect(await m.texto(160, /^1\.5 GiB$/)).toBeFalsy()
+  expect(m.toasts.some(t => /\(10s · pico 1\.5 GiB\)/.test(t.text ?? JSON.stringify(t)))).toBe(true)
+  // Con poco ancho (la descripción sin sitio), solo el tamaño.
+  expect(await m.texto(34, /^1\.5 GiB$/)).toBeTruthy()
+})
+
+test('T61: sin ninguna lectura de la tarea, «—» (y el aviso sale como antes); sin lectura válida, celda vacía', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'sleep 99', description: 'Largo' } as any)
+  m.lectura.salida = leer(80, null, 'otra')
+  await m.turno()
+  await m.turno()
+  expect(await m.texto(160, /^—$/)).toBeTruthy()
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+  await m.turno()
+  expect(await m.texto(160, /pico/)).toBeFalsy()
+  expect(m.toasts.some(t => /\(0s\)|\(0m00\)|Largo.*\([^·]*\)$/.test(t.text ?? JSON.stringify(t)))).toBe(true)
+  expect(m.toasts.some(t => /pico/.test(t.text ?? JSON.stringify(t)))).toBe(false)
+})
+
+test('T61: el pico de dos tareas a la vez va por id, y se borra al ocultarse su fila', async ($, on) => {
+  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
+  m.lectura.salida = leer(30)
+  await m.turno()
+  await m.turno()
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+  await m.turno()
+  expect(await m.texto(160, /^pico 30 MiB$/)).toBeTruthy()
+  await m.reloj.advance(40_000) // pasa el resto que se ve de lo terminado
+  await m.turno()
+  expect(await m.texto(160, /^Uno$/)).toBeFalsy()
+})

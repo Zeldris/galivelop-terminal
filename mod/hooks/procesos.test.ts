@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { parsearProcesos, elegirProcesos } from './register'
+import { parsearProcesos, elegirProcesos, medirTareas } from './register'
 
 // T60: los procesos del sistema en la Vista Procesos. El doble responde lo que diría el script de lectura en Linux.
 
@@ -267,4 +267,51 @@ test('T61: dos cambios de Vista a la vez lanzan una sola lectura', async ($, on)
   await ver.reloj.advance(0)
   await Promise.all([1, 2].map(() => $.command.run({ command: 'gvterm', args: 'procesos' } as any)))
   expect(e.lanzados.filter(a => a[2]?.includes('/proc/uptime')).length).toBe(1)
+})
+
+// T61 trozo B: tarea → árbol, contenedores y pico.
+const tareas = (extra: string[], cab: string[] = []) => parsearProcesos(['up 1000', 'root 10 self 99', 'page 4096', ...cab,
+  proc(10, 'claude', 1, 0, 100, 1), proc(99, 'sh', 10, 0, 99000, 1), ...extra].join('\n') + '\n')
+
+test('T61: el parseo guarda task y hwm válidos, y descarta lo raro o repetido fuera de su sitio', () => {
+  const l = tareas([proc(11, 'bash', 10, 0, 200, 1), 'task 11 b1', 'task 12 ../x', 'task 13 a b'], ['hwm 11 2048', 'hwm x 1'])
+  expect([...l.tareas]).toEqual([[11, 'b1']])
+  expect([...l.hwm]).toEqual([[11, 2048 * 1024]])
+  // Un hwm después de los `ps` es contenido ajeno: no vale.
+  expect(tareas([proc(11, 'bash', 10, 0, 200, 1), 'hwm 11 5']).hwm.size).toBe(0)
+})
+
+test('T61: el pico es el mayor entre la suma del árbol y el mayor VmHWM; dos tareas a la vez no se mezclan', () => {
+  const l = tareas([
+    proc(11, 'bash', 10, 0, 200, 10), 'task 11 b1', proc(12, 'cargo', 11, 0, 300, 20), proc(13, 'rustc', 12, 0, 400, 30),
+    proc(21, 'bash', 10, 0, 500, 5), 'task 21 b2', proc(22, 'sleep', 21, 0, 600, 5),
+  ], ['hwm 13 ' + 100 * 1024, 'hwm 22 ' + 6 * 1024])
+  const m = medirTareas(l)
+  const MIB = 1048576
+  expect(m.get('b1')).toEqual({ ram: 60 * MIB, pico: 100 * MIB }) // VmHWM de un proceso mayor que la suma
+  expect(m.get('b2')).toEqual({ ram: 10 * MIB, pico: 10 * MIB }) // la suma mayor que el VmHWM
+  expect(m.size).toBe(2)
+})
+
+test('T61: sin lectura de VmHWM el pico es la suma, y una tarea cuyo hijo no cuelga de Claude Code no cuenta', () => {
+  const l = tareas([proc(11, 'bash', 10, 0, 200, 10), 'task 11 b1', proc(30, 'bash', 1, 0, 300, 50), 'task 30 b9'])
+  expect([...medirTareas(l).keys()]).toEqual(['b1'])
+  expect(medirTareas(l).get('b1')!.pico).toBe(10 * 1048576)
+  expect(medirTareas(parsearProcesos('up 1\nroot 1 self 2\n'))).toEqual(new Map())
+})
+
+test('T61: un proceso de contenedor va a la tarea con podman exec de arranque anterior más cercano', () => {
+  const l = tareas([
+    proc(11, 'bash', 10, 0, 200, 1), 'task 11 b1', proc(12, 'podman', 11, 0, 210, 1, 'podman\0exec\0-i\0c'),
+    proc(21, 'bash', 10, 0, 500, 1), 'task 21 b2', proc(22, 'docker', 21, 0, 510, 1, 'docker exec c'),
+    proc(40, 'conmon', 1, 0, 300, 1), proc(41, 'cargo', 40, 0, 301, 7), proc(42, 'rustc', 41, 0, 302, 9), // tras el exec de b1
+    proc(50, 'cargo', 1, 0, 600, 3), // tras el de b2
+    proc(60, 'cargo', 1, 0, 50, 99), // anterior a Claude Code: no cuenta
+  ], ['ctr 41', 'ctr 50', 'ctr 60'])
+  const m = medirTareas(l)
+  const MIB = 1048576
+  expect(m.get('b1')!.ram).toBe((1 + 1 + 7 + 9) * MIB)
+  expect(m.get('b2')!.ram).toBe((1 + 1 + 3) * MIB)
+  // Sin ningún exec en las tareas, el de contenedor no se asigna.
+  expect(medirTareas(tareas([proc(11, 'bash', 10, 0, 200, 1), 'task 11 b1', proc(41, 'cargo', 1, 0, 301, 7)], ['ctr 41'])).get('b1')!.ram).toBe(MIB)
 })
