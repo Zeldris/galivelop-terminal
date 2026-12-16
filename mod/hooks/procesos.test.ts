@@ -216,6 +216,7 @@ test('T61: un intérprete con una opción pegada sale con su nombre de proceso',
   expect(n('bash', '/bin/bash-csource /home/x/snap.sh')).toEqual(['bash'])
   expect(n('python3', 'python3/opt/x/grun')).toEqual(['python3/opt/x/grun'])
   expect(n('cargo', 'cargo test')).toEqual(['cargo'])
+  expect(n('node', 'node /home/u/node-app/run.js')).toEqual(['/home/u/node-app/run.js'])
   expect(n('podman', 'podmanexec--interactive--workdir=/home/x/y')).toEqual(['podman'])
   expect(n('conmon', '/usr/bin/conmon--api-version1-b/run/x')).toEqual(['conmon'])
   expect(n('galivelop-termi', 'galivelop-terminal')).toEqual(['galivelop-terminal'])

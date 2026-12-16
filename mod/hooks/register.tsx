@@ -710,8 +710,9 @@ const scriptDe = (p: LecturaProc): string => {
 // uno que empieza por el nombre del proceso (`python3-cimport…`, `podmanexec--…`) lleva detrás los demás: queda el nombre.
 // `comm` se corta a 15 caracteres: con 15 puede ser un nombre largo y no argumentos pegados.
 const nombreDe = (p: LecturaProc): string => {
-  const x = partesArgs(p.args).find(y => !INTERPRETES.test(base(y)))
-  if (x && !p.args.includes('\0') && p.nombre.length < 15) {
+  const partes = partesArgs(p.args)
+  const x = partes.find(y => !INTERPRETES.test(base(y)))
+  if (x && x === partes[0] && !p.args.includes('\0') && p.nombre.length < 15) {
     const i = x.indexOf(p.nombre), sigue = x[i + p.nombre.length]
     if ((i === 0 || x[i - 1] === '/') && sigue !== undefined && sigue !== '/') return p.nombre
   }
