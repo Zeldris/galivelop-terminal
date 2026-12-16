@@ -869,14 +869,14 @@ export const LEER_CHECK = '[ "$(uname -s)" = Linux ] || exit 0; ' +
   'c=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0; ' +
   'l=$(readlink "$c/gw/check.lock" 2>/dev/null) || exit 0; p=${l%%|*}; case "$p" in ""|*[!0-9]*) exit 0;; esac; ' +
   's=$(LC_ALL=C ps -o lstart= -p "$p" 2>/dev/null | sed "s/^ *//; s/ *$//; s/  */ /g"); [ -n "$s" ] || exit 0; ' +
-  'printf "lock %s\\n" "$l"; printf "start %s\\n" "$s"; printf "et %s\\n" "$(ps -o etimes= -p "$p" 2>/dev/null | tr -d " ")"; ' +
+  'printf "lock %s\\n" "$(printf %s "$l" | tr "\\n" " ")"; printf "start %s\\n" "$s"; printf "et %s\\n" "$(ps -o etimes= -p "$p" 2>/dev/null | tr -d " ")"; ' +
   'for h in $(ps -o pid= --ppid "$p" 2>/dev/null); do ' +
   'printf "child %s %s\\n" "$h" "$(ps -o etimes= -p "$h" 2>/dev/null | tr -d " ")"; ' +
   'printf "cwd %s %s\\n" "$h" "$(readlink "/proc/$h/cwd" 2>/dev/null | tr "\\n" " ")"; ' +
   'printf "cmd %s %s\\n" "$h" "$(tr "\\0\\n" "  " < "/proc/$h/cmdline" 2>/dev/null)"; done'
 
-// El tamaño de la carpeta del paso: la raíz de git de `$1` y su `du -sk`.
-export const LEER_CARPETA = 'd=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) && [ -n "$d" ] && du -sk "$d"'
+// El tamaño de la carpeta del paso: la raíz de git de `$1` y su `du -sk`; con `exec`, el tope de tiempo mata al `du`, no solo al `sh`.
+export const LEER_CARPETA = 'd=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) && [ -n "$d" ] && exec du -sk "$d"'
 
 export type HijoCheck = { pid: number; seg: number | null; cwd: string; cmd: string }
 export type LecturaCheck = { pid: number; arranque: string; seg: number | null; hijos: HijoCheck[] }
@@ -941,10 +941,34 @@ export function textoCheck(c: FilaCheck, corta: boolean, dice: { de: string } = 
 }
 
 let pasosCheck: string[] = []
+let checkNumerado = true // con `branchCheck: related` no corren todos los pasos: `n/N` no vale
 let pasoCheck: { clave: string; i: number; cwd: string } | null = null
+let claveCheck = ''
+let generacionCheck = 0 // sube al vaciar los mapas: un `du` en marcha de la clave anterior no los vuelve a llenar
 const kbCarpeta = new Map<string, number>()
 const duIntento = new Map<string, number>()
+const raicesCheck = new Map<string, string>() // cwd del hijo -> raíz de git ('' si no hay): un `git` por cwd nuevo, no uno por tic
 let duEnCurso = false
+
+function vaciarCheck(clave: string) {
+  claveCheck = clave
+  generacionCheck++
+  kbCarpeta.clear()
+  duIntento.clear()
+  raicesCheck.clear()
+}
+
+async function raizDe($: EngineInterface, cwd: string): Promise<string> {
+  const conocida = raicesCheck.get(cwd)
+  if (conocida !== undefined) return conocida
+  let raiz = ''
+  try {
+    const r = await $.process.run(['git', '-C', cwd, 'rev-parse', '--show-toplevel'], { timeoutMs: 3000 })
+    raiz = r.exitCode === 0 ? r.stdout.trim() : ''
+  } catch { /* sin git: sin carpeta */ }
+  raicesCheck.set(cwd, raiz)
+  return raiz
+}
 
 async function refrescarCheck($: EngineInterface) {
   if (vista !== 'procesos' && vista !== 'general') { foto.check = null; return }
@@ -952,24 +976,29 @@ async function refrescarCheck($: EngineInterface) {
     const ahora = await $.clock.now()
     const r = await $.process.run(['sh', '-c', LEER_CHECK], { timeoutMs: 3000 })
     const l = r.exitCode === 0 ? parsearCheck(r.stdout) : null
-    if (!l) { foto.check = null; pasoCheck = null; return }
+    if (!l) { foto.check = null; pasoCheck = null; vaciarCheck(''); return }
     const clave = `${l.pid}|${l.arranque}`
+    if (clave !== claveCheck) vaciarCheck(clave)
     if (pasoCheck && pasoCheck.clave !== clave) pasoCheck = null
-    const p = pasoDe(l.hijos, pasosCheck) // entre pasos no hay hijo claro: se conserva el último
+    const p = pasoDe(l.hijos, pasosCheck)
     if (p) pasoCheck = { clave, i: p.i, cwd: p.hijo.cwd }
-    const dir = pasoCheck?.cwd ?? ''
+    else if (l.hijos.length > 0) pasoCheck = null // un paso que no casa con ninguna orden no hereda el del anterior; sin hijos (entre pasos) se conserva
+    const gen = generacionCheck
+    // La carpeta es la raíz de git del cwd del hijo: pasos en la raíz y en una subcarpeta comparten `du` y celda.
+    const dir = pasoCheck?.cwd ? await raizDe($, pasoCheck.cwd) : ''
+    if (gen !== generacionCheck) return // otra lectura cambió de cerrojo mientras esperaba
     // El `du` va aparte, sin esperarlo: tope de 5 s, una vez por minuto y carpeta como mucho; si falla se queda el valor anterior.
     if (dir && !duEnCurso && ahora - (duIntento.get(dir) ?? -Infinity) >= 60_000) {
       duEnCurso = true
       duIntento.set(dir, ahora)
       void Promise.resolve().then(() => $.process.run(['sh', '-c', LEER_CARPETA, 'sh', dir], { timeoutMs: 5000 })).then(d => {
         const kb = d.exitCode === 0 ? /^(\d+)\s/m.exec(d.stdout)?.[1] : undefined
-        if (kb) kbCarpeta.set(dir, Number(kb))
+        if (kb && gen === generacionCheck) kbCarpeta.set(dir, Number(kb))
       }).catch(() => {}).finally(() => { duEnCurso = false })
     }
     const kb = dir ? kbCarpeta.get(dir) : undefined
     foto.check = {
-      n: pasoCheck ? pasoCheck.i + 1 : null, de: pasosCheck.length, nombre: pasoCheck ? nombrePaso(pasosCheck[pasoCheck.i]!) : null,
+      n: pasoCheck && checkNumerado ? pasoCheck.i + 1 : null, de: pasosCheck.length, nombre: pasoCheck ? nombrePaso(pasosCheck[pasoCheck.i]!) : null,
       paso: p && p.hijo.seg !== null ? p.hijo.seg * 1000 : null, tiempo: l.seg !== null ? l.seg * 1000 : null,
       bytes: kb === undefined ? null : kb * 1024,
     }
@@ -2498,9 +2527,10 @@ async function git($: EngineInterface, args: string[]): Promise<string> {
 async function refrescarFlujo($: EngineInterface, raiz: string) {
   try {
     const bruto = raiz ? await leerTexto($, `${raiz}/.claude/gw.json`) : ''
-    if (!bruto) { foto.flujo = null; return }
+    if (!bruto) { foto.flujo = null; pasosCheck = []; checkNumerado = true; return }
     const gw = JSON.parse(bruto)
     pasosCheck = Array.isArray(gw.check) ? gw.check.filter((x: unknown): x is string => typeof x === 'string') : []
+    checkNumerado = gw.branchCheck !== 'related'
     const ruta = (r: unknown, defecto: string) => `${raiz}/${typeof r === 'string' && r ? r : defecto}`
     const bitacora = await leerTexto($, ruta(gw.log, 'docs/handoff.md'))
     const bloque = Number(gw.changeSize?.block)
@@ -2536,6 +2566,8 @@ async function refrescarFlujo($: EngineInterface, raiz: string) {
     }
   } catch {
     foto.flujo = null
+    pasosCheck = []
+    checkNumerado = true
   }
 }
 
@@ -2821,7 +2853,8 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
 // Elige la Vista, abre el Panel (o lo reajusta de alto) y lo redibuja.
 async function ponerVista($: EngineInterface, v: Vista) {
   vista = v
-  if (v === 'procesos') await refrescarProcesos($).catch(() => {}) // sin esperar al reloj de 10 s para tener los procesos
+  // Sin esperar al reloj de 10 s para tener los procesos y la fila del check.
+  await Promise.all([v === 'procesos' ? refrescarProcesos($).catch(() => {}) : null, v === 'procesos' || v === 'general' ? refrescarCheck($).catch(() => {}) : null])
   const r = await abrirPanel($)
   $.ui.invalidate('ui.render')
   return r

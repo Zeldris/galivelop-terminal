@@ -62,6 +62,9 @@ test('T60: la CPU sale de dos lecturas y sin la anterior es null; el tiempo, des
   // T61: un pid reutilizado (otro inicio) no hereda los ticks del anterior.
   const otro = { t: 0, ticks: new Map([[12, { ticks: 100, inicio: 59999 }]]) }
   expect(elegirProcesos(l, 4000, otro).find(x => x.pid === 12)!.cpu).toBeNull()
+  // El mismo caso con el inicio de siempre sí da tasa: lo único que cambia es el inicio.
+  const mismo = { t: 0, ticks: new Map([[12, { ticks: 100, inicio: 60000 }]]) }
+  expect(Math.round(elegirProcesos(l, 4000, mismo).find(x => x.pid === 12)!.cpu!)).toBe(50)
 })
 
 test('T60: sin uptime o sin raíz no hay procesos', () => {
