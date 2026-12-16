@@ -868,16 +868,32 @@ test('T61: sin ninguna lectura de la tarea, «—» (y el aviso sale como antes)
   expect(m.toasts.some(t => /pico/.test(t.text ?? JSON.stringify(t)))).toBe(false)
 })
 
-test('T61: el pico de dos tareas a la vez va por id, y se borra al ocultarse su fila', async ($, on) => {
-  const m = montar($, on, { Bash: { backgroundTaskId: 'b1' } })
+test('T61: el pico de dos tareas a la vez va por id, y se borra al ocultarse su fila sin heredarse', async ($, on) => {
+  const salidas: Record<string, any> = { Bash: { backgroundTaskId: 'b1' } }
+  const m = montar($, on, salidas)
   await $.tool.call({ tool: 'Bash', command: 'a', description: 'Uno' } as any)
-  m.lectura.salida = leer(30)
+  salidas.Bash = { backgroundTaskId: 'b2' }
+  await $.tool.call({ tool: 'Bash', command: 'b', description: 'Dos' } as any)
+  m.lectura.salida = leer(30) + statDe(12, 'bash', 10, 50) + '\ntask 12 b2\n'
+  await m.turno()
+  await m.turno()
+  expect(await m.texto(160, /^30 MiB$/)).toBeTruthy()
+  expect(await m.texto(160, /^50 MiB$/)).toBeTruthy()
+  await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
+  await m.fin(aviso('b2', 'completed', 'Background command "b" completed (exit code 0)'))
+  await m.turno()
+  expect(await m.texto(160, /^pico 30 MiB$/)).toBeTruthy()
+  expect(await m.texto(160, /^pico 50 MiB$/)).toBeTruthy()
+  await m.reloj.advance(40_000) // pasa el resto que se ve de lo terminado
+  await m.turno()
+  expect(await m.texto(160, /^Uno$/)).toBeFalsy()
+  // Una tarea nueva con el mismo id, sin lecturas, no hereda el pico de la anterior.
+  salidas.Bash = { backgroundTaskId: 'b1' }
+  m.lectura.salida = leer(5, null, 'otra')
+  await $.tool.call({ tool: 'Bash', command: 'a', description: 'Tres' } as any)
   await m.turno()
   await m.turno()
   await m.fin(aviso('b1', 'completed', 'Background command "a" completed (exit code 0)'))
   await m.turno()
-  expect(await m.texto(160, /^pico 30 MiB$/)).toBeTruthy()
-  await m.reloj.advance(40_000) // pasa el resto que se ve de lo terminado
-  await m.turno()
-  expect(await m.texto(160, /^Uno$/)).toBeFalsy()
+  expect(await m.texto(160, /pico 30 MiB/)).toBeFalsy()
 })
