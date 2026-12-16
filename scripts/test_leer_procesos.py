@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+import uuid
 from pathlib import Path
 
 REGISTER = Path(__file__).resolve().parents[1] / "mod" / "hooks" / "register.tsx"
@@ -17,6 +18,9 @@ def guion():
     bloque = fuente[fuente.index("const LEER_PROCESOS = "):]
     bloque = bloque[:bloque.index("\n\n")]
     return "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", bloque))
+
+
+SHELLS = [x for x in ("sh", "bash", "dash") if shutil.which(x)]
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "LEER_PROCESOS solo lee en Linux")
@@ -40,14 +44,62 @@ class LeerProcesos(unittest.TestCase):
                     ps = {int(x.split()[1]) for x in lineas if x.startswith("ps ")}
                     self.assertIn(os.getpid(), ps)
                     self.assertIn(hijo.pid, ps)
-                    for x in lineas[2:]:
-                        self.assertRegex(x, r"^(ps \d+ \d+ \(.*\) \S .*|cmd \d+( .*)?)$")
+                    for x in lineas[3:]:
+                        self.assertRegex(x, r"^(page \d+|ctr \d+|ps \d+ \d+ \(.*\) \S .*|cmd \d+( .*)?)$")
                     cmd = next(x for x in lineas if x.startswith(f"cmd {hijo.pid} "))
                     # Pegados (bash) o con NUL (dash): el script sigue ahí.
                     self.assertIn("/x/grun", cmd)
         finally:
             hijo.terminate()
             hijo.wait()
+
+    def hijo(self, env=None, argumentos=()):
+        h = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", *argumentos],
+                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(lambda: (h.terminate(), h.wait()))
+        return h
+
+    def leer(self, sh):
+        r = subprocess.run([sh, "-c", guion()], capture_output=True, text=True, timeout=10)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def test_page_es_el_de_getconf(self):
+        import os
+        for sh in SHELLS:
+            with self.subTest(sh=sh):
+                salida = self.leer(sh)
+                self.assertEqual(salida.splitlines()[2], f"page {os.sysconf('SC_PAGE_SIZE')}")
+
+    def test_contenedor_da_la_ruta_y_ningun_otro_valor_del_entorno(self):
+        import os
+        for sh in SHELLS:
+            with self.subTest(sh=sh):
+                secreto = "valor-secreto-" + uuid.uuid4().hex
+                env = {**os.environ, "CLAUDE_PID": str(os.getpid()), "CLAUDE_CODE_MESSAGING_TOKEN": secreto}
+                otro = "otro-valor-" + uuid.uuid4().hex
+                ajeno = {**os.environ, "CLAUDE_PID": str(os.getpid() + 1), "OTRO_SECRETO": otro}
+                propio, ajeno_hijo = self.hijo(env), self.hijo(ajeno)
+                salida = self.leer(sh)
+                self.assertIn(f"ctr {propio.pid}", salida.splitlines())
+                self.assertNotIn(f"ctr {ajeno_hijo.pid}", salida.splitlines())
+                # Solo salen rutas: ningún valor del entorno llega a la salida (los nombres de variable sí pueden estar en la línea de
+                # órdenes de otro proceso, por eso no se miran).
+                for dato in (secreto, otro):
+                    self.assertNotIn(dato, salida)
+                self.assertTrue(all(re.fullmatch(r"ctr \d+", x) for x in salida.splitlines() if x.startswith("ctr")))
+
+    def test_un_argumento_con_saltos_de_linea_no_cuela_lineas(self):
+        for sh in SHELLS:
+            with self.subTest(sh=sh):
+                hijo = self.hijo(None, ("a\nroot 1 self 2\nup 1\npage 65536\nctr 1\nps 1 1 (x) S 0",))
+                salida = self.leer(sh)
+                lineas = salida.splitlines()
+                self.assertEqual(len([x for x in lineas if x.startswith("root ")]), 1)
+                self.assertEqual(len([x for x in lineas if x.startswith("up ")]), 1)
+                self.assertEqual(len([x for x in lineas if x.startswith("page ")]), 1)
+                self.assertNotIn("ctr 1", lineas)
+                self.assertEqual(len([x for x in lineas if x.startswith(f"ps {hijo.pid} ")]), 1)
 
 
 if __name__ == "__main__":

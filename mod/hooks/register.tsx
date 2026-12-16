@@ -629,24 +629,40 @@ const TICKS = 100 // CLK_TCK en Linux
 // pegados sin separador ("python3/x/grun") o bien con NUL entre ellos. Limitación: pegados no se puede saber dónde acaba un
 // argumento; el TS (`argsDe`) parte por NUL o espacios y, si queda un solo trozo, el basename del último "/" es el script.
 // `root` es el padre de este `sh`: el proceso que lo lanzó, Claude Code. Fuera de Linux no dice nada.
+// Cada línea de `read` acaba en el primer salto de línea: un argumento con `\n` no puede colar líneas falsas.
+// `page` es el tamaño de página (`getconf PAGESIZE`, una vez); `ctr <pid>` son los procesos de un contenedor que no cuelgan de
+// Claude Code pero conservan `CLAUDE_PID=<root>` en su entorno: `grep -l` solo imprime rutas, el entorno (con secretos) no sale.
 export const LEER_PROCESOS = '[ "$(uname -s)" = Linux ] || exit 0; ' +
   'u=; read -r u _ 2>/dev/null < /proc/uptime; echo "up $u"; echo "root $PPID self $$"; ' +
+  'g=$(getconf PAGESIZE 2>/dev/null); echo "page ${g:-4096}"; ' +
+  'grep -lzx "CLAUDE_PID=$PPID" /proc/[0-9]*/environ 2>/dev/null | sed "s|^/proc/|ctr |; s|/environ$||"; ' +
   'for d in /proc/[0-9]*; do p=${d#/proc/}; s=; read -r s 2>/dev/null < "$d/stat" || [ -n "$s" ] || continue; ' +
   'a=; IFS= read -r a 2>/dev/null < "$d/cmdline"; echo "ps $p $s"; echo "cmd $p $a"; done'
 
 export type LecturaProc = { pid: number; ppid: number; nombre: string; args: string; rss: number; ticks: number; inicio: number }
 
 // Parte la salida de LEER_PROCESOS. Un stat ilegible o raro se salta; `comm` va entre paréntesis y puede llevar espacios.
-export function parsearProcesos(salida: string): { up: number; root: number | null; self: number | null; procs: LecturaProc[] } {
-  let up = NaN, root: number | null = null, self: number | null = null
+// `up`, `root` y `page` solo valen una vez y en las primeras líneas, y `ctr` antes del primer `ps`: lo que venga después
+// de ahí es contenido de otro proceso, no del script.
+export function parsearProcesos(salida: string): { up: number; root: number | null; self: number | null; pagina: number; contenedor: number[]; procs: LecturaProc[] } {
+  let up = NaN, root: number | null = null, self: number | null = null, pagina = 4096
+  const contenedor: number[] = []
   const cmds = new Map<number, string>()
   const stats: [number, string][] = []
-  for (const l of salida.split('\n')) {
-    if (l.startsWith('up ')) up = Number(l.slice(3))
-    else if (l.startsWith('root ')) {
-      const m = /^root (\d+) self (\d+)/.exec(l)
+  const lineas = salida.split('\n')
+  let cabecera = true
+  for (let n = 0; n < lineas.length; n++) {
+    const l = lineas[n]!
+    if (l.startsWith('ps ')) cabecera = false
+    if (cabecera && n === 0 && l.startsWith('up ')) up = Number(l.slice(3))
+    else if (cabecera && n === 1 && l.startsWith('root ')) {
+      const m = /^root (\d+) self (\d+)$/.exec(l)
       if (m) { root = Number(m[1]); self = Number(m[2]) }
-    } else if (l.startsWith('cmd ')) {
+    } else if (cabecera && n === 2 && l.startsWith('page ')) {
+      const v = Number(l.slice(5))
+      if (Number.isInteger(v) && v >= 1024 && v <= 1 << 22) pagina = v
+    } else if (cabecera && n > 2 && /^ctr \d+$/.test(l)) contenedor.push(Number(l.slice(4)))
+    else if (l.startsWith('cmd ')) {
       const i = l.indexOf(' ', 4)
       if (i > 0) cmds.set(Number(l.slice(4, i)), l.slice(i + 1).trim())
     } else if (l.startsWith('ps ')) {
@@ -661,36 +677,45 @@ export function parsearProcesos(salida: string): { up: number; root: number | nu
     const f = st.slice(z + 2).split(' ') // desde el campo 3 (estado)
     const ppid = Number(f[1]), ticks = Number(f[11]) + Number(f[12]), inicio = Number(f[19]), rss = Number(f[21])
     if (![ppid, ticks, inicio, rss].every(Number.isFinite) || !Number.isFinite(pid)) continue
-    procs.push({ pid, ppid, nombre: st.slice(a + 1, z), args: cmds.get(pid) ?? '', rss: rss * 4096, ticks, inicio })
+    procs.push({ pid, ppid, nombre: st.slice(a + 1, z), args: cmds.get(pid) ?? '', rss: rss * pagina, ticks, inicio })
   }
-  return { up, root, self, procs }
+  return { up, root, self, pagina, contenedor, procs }
 }
 
+// Los argumentos: con NUL (dash o la lectura entera) se parte solo por NUL, así `/opt/My App/foo` queda entero; sin NUL (bash
+// los descarta y pega) no se puede saber dónde acaba cada uno y se parte por espacios.
+const partesArgs = (a: string) => (a.includes('\0') ? a.split('\0') : a.split(/\s+/)).filter(Boolean)
 const INTERPRETES = /^(python[0-9.]*|node|bash|sh|dash)$/
 const base = (x: string) => x.slice(x.lastIndexOf('/') + 1)
 // El script de un intérprete: el basename del segundo argumento; con los argumentos pegados (un solo trozo), lo que sigue al último "/".
 const scriptDe = (p: LecturaProc): string => {
-  const t = p.args.split(/[\0\s]+/).filter(Boolean)
+  const t = partesArgs(p.args)
   return t.length > 1 ? base(t[1]) : t.length === 1 && t[0].includes('/') ? base(t[0]) : ''
 }
 const esServicio = (p: LecturaProc) => {
-  const t = p.args.split(/[\0\s]+/).filter(Boolean)
+  const t = partesArgs(p.args)
   if (SERVICIOS_SIS.includes(p.nombre) || (t.length > 0 && SERVICIOS_SIS.includes(base(t[0])))) return true
   if (!INTERPRETES.test(p.nombre) && !(t.length > 0 && INTERPRETES.test(base(t[0])))) return false
   const sc = scriptDe(p).replace(/\.(js|mjs|cjs|py|sh)$/, '')
   return SERVICIOS_SIS.includes(sc)
 }
 
-// Los descendientes de `root` (menos este mismo `sh`) y los servicios conocidos, con la CPU contra la lectura anterior
-// (`antes`: pid -> ticks y momento). Ordenados por RAM, sin tope: lo recorta quien lo pinta.
-export function elegirProcesos(
-  l: ReturnType<typeof parsearProcesos>, ahora: number, antes: { t: number; ticks: Map<number, number> } | null,
-): ProcesoSis[] {
+// Los descendientes de `root` (menos este mismo `sh`), los procesos de contenedor con su `CLAUDE_PID` (y sus descendientes,
+// solo si arrancaron después que Claude Code) y los servicios conocidos, con la CPU contra la lectura anterior
+// (`antes`: pid -> ticks e inicio, y el momento; un pid con otro inicio es un pid reutilizado). Ordenados por RAM, sin tope.
+// Con `root` <= 1 (Claude Code murió y el `sh` pasó a init) no hay Sesión: solo los servicios.
+export type ProcAntes = { t: number; ticks: Map<number, { ticks: number; inicio: number }> }
+export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: number, antes: ProcAntes | null): ProcesoSis[] {
   if (!Number.isFinite(l.up) || l.root === null) return []
   const hijos = new Map<number, number[]>()
   for (const p of l.procs) hijos.set(p.ppid, [...(hijos.get(p.ppid) ?? []), p.pid])
   const cuelgan = new Set<number>()
-  const pila = [...(hijos.get(l.root) ?? [])]
+  const claude = l.procs.find(p => p.pid === l.root)
+  const salida = l.root <= 1 ? [] : [
+    ...(hijos.get(l.root) ?? []),
+    ...(claude ? l.contenedor.filter(c => l.procs.some(p => p.pid === c && p.inicio > claude.inicio)) : []),
+  ]
+  const pila = salida.filter(x => x !== l.root)
   while (pila.length > 0) {
     const x = pila.pop()!
     if (cuelgan.has(x) || x === l.self) continue
@@ -700,30 +725,41 @@ export function elegirProcesos(
   const dt = antes ? (ahora - antes.t) / 1000 : 0
   return l.procs.filter(p => p.pid !== l.self && (cuelgan.has(p.pid) || esServicio(p))).map((p): ProcesoSis => {
     const a = antes?.ticks.get(p.pid)
+    const mismo = a !== undefined && a.inicio === p.inicio
     return {
-      pid: p.pid, nombre: p.args.split(/[\0\s]+/).find(x => x && !INTERPRETES.test(base(x))) || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre, ram: p.rss,
-      cpu: a !== undefined && dt >= 1 && p.ticks >= a ? (p.ticks - a) / TICKS / dt * 100 : null,
+      pid: p.pid, nombre: partesArgs(p.args).find(x => !INTERPRETES.test(base(x))) || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre, ram: p.rss,
+      cpu: mismo && dt >= 1 && p.ticks >= a.ticks ? (p.ticks - a.ticks) / TICKS / dt * 100 : null,
       tiempo: Math.max(0, l.up - p.inicio / TICKS) * 1000, servicio: !cuelgan.has(p.pid),
     }
   }).sort((a, b) => b.ram - a.ram)
 }
 
-let procAntes: { t: number; ticks: Map<number, number> } | null = null
+let procAntes: ProcAntes | null = null
 
+// Solo se lee con la Vista Procesos o con un shell en marcha (T61: lo pedirá su RAM); si no, ni se lee ni se guarda base.
+const hayShellEnMarcha = () => foto.trabajos.some(x => x.tipo === 'shell' && x.estado === 'running' && !x.oculto)
 async function refrescarProcesos($: EngineInterface) {
+  if (vista !== 'procesos' && !hayShellEnMarcha()) {
+    foto.procesos = []
+    procAntes = null
+    return
+  }
   try {
+    // El momento de la lectura es el de antes de lanzarla: lo que tarda `process.run` no cuenta como tiempo entre muestras.
+    const ahora = await $.clock.now()
+    if (procAntes && ahora - procAntes.t < 1000) return // dos refrescos casi seguidos: sin tasa fiable, se queda la lectura anterior
     const r = await $.process.run(['sh', '-c', LEER_PROCESOS], { timeoutMs: 3000 })
     if (r.exitCode !== 0) {
       foto.procesos = []
+      procAntes = null
       return
     }
-    const ahora = await $.clock.now()
     const l = parsearProcesos(r.stdout)
     foto.procesos = elegirProcesos(l, ahora, procAntes)
-    // Con dos lecturas casi seguidas no hay tasa fiable: se queda la anterior como base.
-    if (!procAntes || ahora - procAntes.t >= 1000) procAntes = { t: ahora, ticks: new Map(l.procs.map(p => [p.pid, p.ticks])) }
+    procAntes = { t: ahora, ticks: new Map(l.procs.map(p => [p.pid, { ticks: p.ticks, inicio: p.inicio }])) }
   } catch {
     foto.procesos = []
+    procAntes = null
   }
 }
 
@@ -1827,7 +1863,7 @@ async function refrescar($: EngineInterface) {
     idioma,
     foto.proyecto, foto.rama, foto.modelo, foto.tarea, foto.sinCommit, foto.sinSubir, foto.atrasado, foto.sinRemota, foto.tope,
     Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0), filasMaquina().map(f => f.texto),
-    foto.procesos.slice(0, TOPE_PROCESOS).map(p => [p.pid, Math.round(p.ram / 1048576), Math.round(p.cpu ?? -1), Math.floor(p.tiempo / 60_000)]), foto.procesos.length,
+    vista === 'procesos' ? [foto.procesos.slice(0, TOPE_PROCESOS).map(p => [p.pid, Math.round(p.ram / 1048576), Math.round(p.cpu ?? -1), Math.floor(p.tiempo / 60_000)]), foto.procesos.length] : null,
     u?.context.percent, u?.context.tokens, u?.cost?.usd.toFixed(2),
     u?.rateLimits.map(r => [r.kind, r.percentUsed, r.resetsAt]),
     u?.promptCache?.expiresAt ? Math.round((u.promptCache.expiresAt - foto.ahora) / 60000) : null,
@@ -2335,7 +2371,7 @@ function altoColumnas(altos: number[], porLinea: number): number {
   return filas
 }
 
-// T60: la sección de procesos del sistema de la Vista Procesos: separador, cabecera y las filas (con tope) y «+N más».
+// T60: la sección de procesos del sistema de la Vista Procesos: título, cabecera y las filas (con tope) y «+N más».
 const altoSistema = () => foto.procesos.length === 0 ? 0 : 2 + Math.min(TOPE_PROCESOS, foto.procesos.length) + (foto.procesos.length > TOPE_PROCESOS ? 1 : 0)
 
 // Filas de la tabla de una Vista (separador, cabecera y una por fila); sin filas, la de su aviso de «vacía».
@@ -2551,6 +2587,7 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
 // Elige la Vista, abre el Panel (o lo reajusta de alto) y lo redibuja.
 async function ponerVista($: EngineInterface, v: Vista) {
   vista = v
+  if (v === 'procesos') await refrescar($).catch(() => {}) // sin esperar al reloj de 10 s para tener los procesos
   const r = await abrirPanel($)
   $.ui.invalidate('ui.render')
   return r
