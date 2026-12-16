@@ -152,3 +152,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T61 arreglos de B49-B50 (revisión, leve): `esLectura` no reconoce `/bin/sh -c` ni `bash -c`, solo `sh`, ni una lectura lanzada por un intermediario: esas saldrían como proceso (`register.tsx`).
 - T61 arreglos de B49-B50 (revisión, leve): la rama pegada de `esExec` casa con `podmanexecutor`; exigir `-`, `/` o fin tras `exec` (`register.tsx`).
 - T61 arreglos de B49-B50 (revisión, leve): el test de 56 columnas mira `flexShrink`, no que el texto quede en una línea (`procesos.test.ts`).
+- T57 (`mod/hooks/grun.test.ts`, «las filas de grun son de Ecosistema…») pasó de los 5 s de tope en el pre-push de 81c5b99 (2026-12-16) con la máquina a carga 30; suelto, 0,5-1,3 s y 325 de 325 dos veces. Si se repite, partir el test o subir su tope.
