@@ -291,6 +291,16 @@ test('la tabla: 2 espacios entre columnas, cifras a la derecha, Tipo atenuado, M
   }
 })
 
+test('T83: /gvterm acepta sesión y máquina con tilde y en mayúsculas; un argumento malo sigue dando argPanelMal con el texto original', async ($, on) => {
+  const m = montar($, on)
+  for (const [arg, nombre] of [['sesión', 'Sesión'], ['sesion', 'Sesión'], ['SESIÓN', 'Sesión'], ['máquina', 'Máquina'], ['Maquina', 'Máquina'], ['MÁQUINA', 'Máquina']]) {
+    expect((await m.orden(arg)).text).toBe(`Panel de GVTerm: vista ${nombre}.`)
+  }
+  expect((await m.orden('Sesíon  ')).text).toBe('Panel de GVTerm: vista Sesión.')
+  expect((await m.orden('Sesiones')).text).toContain('No conozco «Sesiones».')
+  expect((await m.orden('maquinas')).text).toContain('No conozco «maquinas».')
+})
+
 test('/gvterm full abre el Panel a ventana entera; /gvterm sin argumento lo deja como estaba', async ($, on) => {
   const m = montar($, on)
   expect((await m.orden('full')).text).toBe('Panel de GVTerm a ventana entera (Esc lo devuelve a su sitio).')

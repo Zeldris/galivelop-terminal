@@ -245,30 +245,49 @@ test('leerGrun: titular desconocido, sin app, `busy` null, otro recurso y campos
 })
 
 // T57: cada dato en su Vista. Las filas de grun ya no salen en Procesos ni los modelos de IA local fuera de Máquina.
-test('T57: las filas de grun son de Ecosistema, los modelos de IA local de Máquina y Procesos no lleva ninguna', async ($, on) => {
+const montarT57 = ($: any, on: any) => {
   const m = montar($, on, { grun: { stdout: informe() }, modelos: ['llama3:8b'] })
-  await m.turno()
   const ver = async (v: string) => { await $.command.run({ command: 'gvterm', args: v } as any); return m.textos() }
+  // La altura la pide cada Vista: botones + su contenido.
+  const filas = async (v: string) => { await ver(v); return m.asked.at(-1) }
+  return { m, ver, filas }
+}
+
+test('T57: las filas de grun son de Ecosistema, y no llevan modelos de IA local', async ($, on) => {
+  const { m, ver, filas } = montarT57($, on)
+  await m.turno()
   const ecosistema = await ver('ecosistema')
   for (const app of ['forge', 'image-gen', 'evaluator']) expect(ecosistema).toContain(app)
   expect(ecosistema).not.toContain('llama3:8b')
+  expect(await filas('ecosistema')).toBe(1 + 2 + 3)
+})
+
+test('T57: los modelos de IA local son de Máquina, sin filas de grun', async ($, on) => {
+  const { m, ver, filas } = montarT57($, on)
+  await m.turno()
   const maquina = await ver('maquina')
   expect(maquina).toContain('llama3:8b')
   expect(maquina).toContain('MÁQUINA')
   for (const app of ['forge', 'image-gen', 'evaluator']) expect(maquina).not.toContain(app)
+  expect(await filas('maquina')).toBe(1 + 5 + 2 + 1)
+})
+
+test('T57: Procesos no lleva filas de grun ni modelos', async ($, on) => {
+  const { m, ver } = montarT57($, on)
+  await m.turno()
   const procesos = await ver('procesos')
   for (const x of ['forge', 'image-gen', 'evaluator', 'llama3:8b']) expect(procesos).not.toContain(x)
   expect(procesos).toContain('Nada en segundo plano: lanza un subagente, un shell o un monitor en segundo plano y saldrá aquí.')
+})
+
+test('T57: Sesión no lleva grun ni Máquina; una espera de grun es Atención de Ecosistema y de General', async ($, on) => {
+  const { m, ver, filas } = montarT57($, on)
+  await m.turno()
   const sesion = await ver('sesion')
   expect(sesion).not.toContain('forge')
   expect(sesion).not.toContain('MÁQUINA')
-  // La altura la pide cada Vista: botones + su contenido.
-  const filas = async (v: string) => { await ver(v); return m.asked.at(-1) }
-  expect(await filas('ecosistema')).toBe(1 + 2 + 3)
-  expect(await filas('maquina')).toBe(1 + 5 + 2 + 1)
   expect(await filas('sesion')).toBe(1 + 6)
   expect(await filas('general')).toBe(1 + 6 + 1 + 1)
-  // Una espera de grun es Atención de Ecosistema y, por eso, de General.
   const l = await ver('sesion')
   expect(l.filter(x => x === ' ◌')).toHaveLength(2)
   await ver('general')

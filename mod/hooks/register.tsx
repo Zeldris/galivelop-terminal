@@ -954,7 +954,7 @@ let generacionCheck = 0 // sube al vaciar los mapas: un `du` en marcha de la cla
 const kbCarpeta = new Map<string, number>()
 const duIntento = new Map<string, number>()
 const raicesCheck = new Map<string, string>() // cwd del hijo -> raíz de git ('' si no hay): un `git` por cwd nuevo, no uno por tic
-let duEnCurso = false
+let duEnCurso: number | null = null // la generación del `du` en marcha: uno de un cerrojo anterior no bloquea al del nuevo
 
 function vaciarCheck(clave: string) {
   claveCheck = clave
@@ -995,13 +995,13 @@ async function refrescarCheck($: EngineInterface) {
     const dir = pasoCheck?.cwd ? await raizDe($, pasoCheck.cwd) : ''
     if (gen !== generacionCheck) return // otra lectura cambió de cerrojo mientras esperaba
     // El `du` va aparte, sin esperarlo: tope de 5 s, una vez por minuto y carpeta como mucho; si falla se queda el valor anterior.
-    if (dir && !duEnCurso && ahora - (duIntento.get(dir) ?? -Infinity) >= 60_000) {
-      duEnCurso = true
+    if (dir && duEnCurso !== gen && ahora - (duIntento.get(dir) ?? -Infinity) >= 60_000) {
+      duEnCurso = gen
       duIntento.set(dir, ahora)
       void Promise.resolve().then(() => $.process.run(['sh', '-c', LEER_CARPETA, 'sh', dir], { timeoutMs: 5000 })).then(d => {
         const kb = d.exitCode === 0 ? /^(\d+)\s/m.exec(d.stdout)?.[1] : undefined
         if (kb && gen === generacionCheck) kbCarpeta.set(dir, Number(kb))
-      }).catch(() => {}).finally(() => { duEnCurso = false })
+      }).catch(() => {}).finally(() => { if (duEnCurso === gen) duEnCurso = null })
     }
     const kb = dir ? kbCarpeta.get(dir) : undefined
     foto.check = {
@@ -2618,12 +2618,12 @@ const flujoSale = () => foto.flujo !== null
 // T57: las cinco Vistas del Panel, con el número de su botón. La última usada se guarda mientras dure la Sesión.
 export const VISTAS = ['general', 'sesion', 'maquina', 'procesos', 'ecosistema'] as const
 export type Vista = typeof VISTAS[number]
-// Los nombres que admite `/gvterm <vista>`: español sin tilde e inglés.
+// Los nombres que admite `/gvterm <vista>`: español (con o sin tilde) e inglés.
 const NOMBRES_VISTA: Record<string, Vista> = {
   general: 'general', overview: 'general', sesion: 'sesion', session: 'sesion', maquina: 'maquina', machine: 'maquina',
   procesos: 'procesos', processes: 'procesos', ecosistema: 'ecosistema', ecosystem: 'ecosistema',
 }
-export const leerVista = (a: string): Vista | null => NOMBRES_VISTA[a.trim().toLowerCase()] ?? null
+export const leerVista = (a: string): Vista | null => NOMBRES_VISTA[a.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] ?? null
 let vista: Vista = 'general'
 
 // Altos de las columnas de arriba (con su título): sesión, uso, límites (una fila por ventana) y máquina.

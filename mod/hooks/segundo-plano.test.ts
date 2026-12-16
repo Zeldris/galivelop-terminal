@@ -1047,6 +1047,23 @@ test('T82: el du va aparte: un du pendiente no frena la lectura, y la guarda no 
   expect(await m.texto(160, /1\.0 GiB$/)).toBeTruthy()
 })
 
+test('T83: al cambiar de cerrojo con un du en marcha, el check nuevo lanza el suyo sin esperar al viejo', async ($, on) => {
+  const m = await conCheck($, on)
+  let soltar = () => {}
+  m.lectura.duEspera = new Promise<void>(r => { soltar = r })
+  m.lectura.du = '1048576\t/r\n'
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)])
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(1) // el du viejo sigue pendiente
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)], 130, 'Thu Dec 17 09:00:00 2026', 'Thu Dec 17 09:00:00 2026') // otro check
+  await m.turno()
+  await m.turno()
+  expect(m.lectura.duLlamadas).toBe(2) // la guarda es por generación: el du viejo no bloquea al nuevo
+  soltar()
+  await m.turno()
+})
+
 test('T82: un du que vence no pone carpeta y se reintenta pasado un minuto', async ($, on) => {
   const m = await conCheck($, on)
   m.lectura.duFalla = true
@@ -1098,10 +1115,10 @@ test('T82: al cambiar de cerrojo se vacían los mapas y un du en marcha de la cl
   await m.turno()
   await m.turno()
   expect(m.lectura.duLlamadas).toBe(1)
-  m.lectura.check = cerrojo([hijo(501, CLIPPY)], 130, 'Thu Dec 17 09:00:00 2026', 'Thu Dec 17 09:00:00 2026') // otro check
-  await m.turno()
   m.lectura.du = '2097152\t/r\n' // lo que dirá el du de la clave nueva
-  soltar() // acaba el du de la clave vieja, que decía 1.0 GiB
+  m.lectura.check = cerrojo([hijo(501, CLIPPY)], 130, 'Thu Dec 17 09:00:00 2026', 'Thu Dec 17 09:00:00 2026') // otro check
+  await m.turno() // lanza el du nuevo aunque el viejo siga en marcha
+  soltar() // acaban los dos; el de la clave vieja decía 1.0 GiB
   await m.turno()
   expect(await m.texto(160, /1\.0 GiB/)).toBeFalsy()
   await m.turno()
