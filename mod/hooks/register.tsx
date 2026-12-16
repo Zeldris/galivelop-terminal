@@ -706,6 +706,16 @@ const scriptDe = (p: LecturaProc): string => {
   const t = partesArgs(p.args)
   return t.length > 1 ? base(t[1]) : t.length === 1 && t[0].includes('/') ? base(t[0]) : ''
 }
+// El nombre a la vista: el primer argumento que no es un intérprete, o su script. Un intérprete con una opción pegada
+// (`python3-cimport…`, bash sin los NUL) no dice nada útil: queda el nombre del proceso.
+const PEGADO = /^(python[0-9.]*|node|bash|sh|dash)-/
+const nombreDe = (p: LecturaProc): string => {
+  const x = partesArgs(p.args).find(y => !INTERPRETES.test(base(y)))
+  if (x && PEGADO.test(base(x))) return p.nombre
+  return x || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre
+}
+// Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` hijo de Claude Code con su misma guarda.
+const esLectura = (p: LecturaProc) => /^sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \]/.test(p.args)
 const esServicio = (p: LecturaProc) => {
   const t = partesArgs(p.args)
   if (SERVICIOS_SIS.includes(p.nombre) || (t.length > 0 && SERVICIOS_SIS.includes(base(t[0])))) return true
@@ -729,10 +739,11 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
     ...(hijos.get(l.root) ?? []),
     ...(claude ? l.contenedor.filter(c => l.procs.some(p => p.pid === c && p.inicio > claude.inicio)) : []),
   ]
+  const lecturas = new Set(l.procs.filter(p => p.ppid === l.root && esLectura(p)).map(p => p.pid))
   const pila = salida.filter(x => x !== l.root)
   while (pila.length > 0) {
     const x = pila.pop()!
-    if (cuelgan.has(x) || x === l.self) continue
+    if (cuelgan.has(x) || x === l.self || lecturas.has(x)) continue
     cuelgan.add(x)
     pila.push(...(hijos.get(x) ?? []))
   }
@@ -741,7 +752,7 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
     const a = antes?.ticks.get(p.pid)
     const mismo = a !== undefined && a.inicio === p.inicio
     return {
-      pid: p.pid, nombre: partesArgs(p.args).find(x => !INTERPRETES.test(base(x))) || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre, ram: p.rss,
+      pid: p.pid, nombre: nombreDe(p), ram: p.rss,
       cpu: mismo && dt >= 1 && p.ticks >= a.ticks ? (p.ticks - a.ticks) / TICKS / dt * 100 : null,
       tiempo: Math.max(0, l.up - p.inicio / TICKS) * 1000, servicio: !cuelgan.has(p.pid),
     }
@@ -3246,7 +3257,7 @@ export const register: Register = on => {
       const filaSis = (clave: string, nombre: string, resto: string[], color: string) => (
         <Box key={clave} flexDirection="row">
           <Box flexGrow={1} flexShrink={1}><Text color={color} wrap="truncate-end">{nombre}</Text></Box>
-          <Text color={color}>{resto.map((x, i) => '  ' + celda(x, i)).join('')}</Text>
+          <Box flexShrink={0}><Text color={color}>{resto.map((x, i) => '  ' + celda(x, i)).join('')}</Text></Box>
         </Box>
       )
       const mostrados = foto.procesos.slice(0, TOPE_PROCESOS)

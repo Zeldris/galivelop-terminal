@@ -115,6 +115,17 @@ test('T60: la Vista Procesos enseña la sección con RAM, CPU y tiempo, y marca 
   expect(t.join('|')).not.toContain('firefox')
 })
 
+test('T61: con 56 columnas las cifras de un proceso no encogen ni pasan a otra línea; cede el nombre', async ($, on) => {
+  const ver = montar($, on, { salida: SALIDA, codigo: 0, lanzados: [] })
+  await ver()
+  const p = pane()
+  p.props.bodyColumns = 56
+  const v = await $.ui.mount(p)
+  const fijas = ((await v.findAll({ type: 'Box' })) as any[]).filter(x => x.props?.flexShrink === 0).map(x => x.text as string)
+  await v.unmount()
+  expect(fijas.some(x => x.includes('400 MiB'))).toBe(true)
+})
+
 test('T60: en inglés', async ($, on) => {
   const ver = montar($, on, { salida: SALIDA, codigo: 0, lanzados: [] })
   await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
@@ -195,6 +206,23 @@ test('T61: un primer argumento con espacios sale entero (con NUL), y pegados sig
   expect(sal('python3\0/opt/My App/gimg.py\0')).toHaveLength(1)
   const r = elegirProcesos(parsearProcesos(`up 1000\nroot 10 self 2\n${proc(5, 'foo', 10, 0, 0, 1, '/opt/My App/foo\0--x\0')}\n`), 0, null)
   expect(r[0]!.nombre).toBe('/opt/My App/foo')
+})
+
+const sesion = (...extra: string[]) => elegirProcesos(parsearProcesos(`up 1000\nroot 10 self 99\n${proc(10, 'claude', 1, 0, 100, 1)}\n${extra.join('\n')}\n`), 0, null)
+
+test('T61: un intérprete con una opción pegada sale con su nombre de proceso', () => {
+  const n = (comm: string, args: string) => sesion(proc(11, comm, 10, 0, 0, 1, args)).map(p => p.nombre)
+  expect(n('python3', 'python3-cimport time; x=1')).toEqual(['python3'])
+  expect(n('bash', '/bin/bash-csource /home/x/snap.sh')).toEqual(['bash'])
+  expect(n('python3', 'python3/opt/x/grun')).toEqual(['python3/opt/x/grun'])
+  expect(n('cargo', 'cargo test')).toEqual(['cargo'])
+})
+
+test('T61: otra lectura del Mod en marcha no sale, ni sus hijos; un sh de la Sesión sí', () => {
+  const guarda = '[ "$(uname -s)" = Linux ] || exit 0; x'
+  for (const args of [`sh-c${guarda}`, `sh\0-c\0${guarda}\0`]) {
+    expect(sesion(proc(11, 'sh', 10, 0, 0, 1, args), proc(12, 'sed', 11, 0, 0, 1, 'sed x'), proc(13, 'sh', 10, 0, 0, 1, 'sh-cecho hola')).map(p => p.pid)).toEqual([13])
+  }
 })
 
 const contenedor = (extra: string[], ctr: number[]) => parsearProcesos(['up 1000', 'root 10 self 99', 'page 4096', ...ctr.map(c => `ctr ${c}`),
