@@ -629,15 +629,16 @@ const TICKS = 100 // CLK_TCK en Linux
 // pegados sin separador ("python3/x/grun") o bien con NUL entre ellos. Limitación: pegados no se puede saber dónde acaba un
 // argumento; el TS (`argsDe`) parte por NUL o espacios y, si queda un solo trozo, el basename del último "/" es el script.
 // `root` es el padre de este `sh`: el proceso que lo lanzó, Claude Code. Fuera de Linux no dice nada.
-// Cada línea de `read` acaba en el primer salto de línea: un argumento con `\n` no puede colar líneas falsas.
+// Cada línea de `read` acaba en el primer salto de línea y los datos de otro proceso salen con `printf "%s"`, nunca con `echo`
+// (dash interpreta un `\n` literal): un argumento no puede colar líneas falsas.
 // `page` es el tamaño de página (`getconf PAGESIZE`, una vez); `ctr <pid>` son los procesos de un contenedor que no cuelgan de
 // Claude Code pero conservan `CLAUDE_PID=<root>` en su entorno: `grep -l` solo imprime rutas, el entorno (con secretos) no sale.
 export const LEER_PROCESOS = '[ "$(uname -s)" = Linux ] || exit 0; ' +
-  'u=; read -r u _ 2>/dev/null < /proc/uptime; echo "up $u"; echo "root $PPID self $$"; ' +
-  'g=$(getconf PAGESIZE 2>/dev/null); echo "page ${g:-4096}"; ' +
+  'u=; read -r u _ 2>/dev/null < /proc/uptime; printf "up %s\\n" "$u"; printf "root %s self %s\\n" "$PPID" "$$"; ' +
+  'g=$(getconf PAGESIZE 2>/dev/null); printf "page %s\\n" "${g:-4096}"; ' +
   'grep -lzx "CLAUDE_PID=$PPID" /proc/[0-9]*/environ 2>/dev/null | sed "s|^/proc/|ctr |; s|/environ$||"; ' +
   'for d in /proc/[0-9]*; do p=${d#/proc/}; s=; read -r s 2>/dev/null < "$d/stat" || [ -n "$s" ] || continue; ' +
-  'a=; IFS= read -r a 2>/dev/null < "$d/cmdline"; echo "ps $p $s"; echo "cmd $p $a"; done'
+  'a=; IFS= read -r a 2>/dev/null < "$d/cmdline"; printf "ps %s %s\\n" "$p" "$s"; printf "cmd %s %s\\n" "$p" "$a"; done'
 
 export type LecturaProc = { pid: number; ppid: number; nombre: string; args: string; rss: number; ticks: number; inicio: number }
 
@@ -738,7 +739,13 @@ let procAntes: ProcAntes | null = null
 
 // Solo se lee con la Vista Procesos o con un shell en marcha (T61: lo pedirá su RAM); si no, ni se lee ni se guarda base.
 const hayShellEnMarcha = () => foto.trabajos.some(x => x.tipo === 'shell' && x.estado === 'running' && !x.oculto)
-async function refrescarProcesos($: EngineInterface) {
+// Una sola lectura a la vez: si el reloj y un cambio de Vista coinciden, el segundo espera la lectura en curso.
+let leyendoProcesos: Promise<void> | null = null
+function refrescarProcesos($: EngineInterface): Promise<void> {
+  if (!leyendoProcesos) leyendoProcesos = leerProcesos($).finally(() => { leyendoProcesos = null })
+  return leyendoProcesos
+}
+async function leerProcesos($: EngineInterface) {
   if (vista !== 'procesos' && !hayShellEnMarcha()) {
     foto.procesos = []
     procAntes = null
@@ -2587,7 +2594,7 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
 // Elige la Vista, abre el Panel (o lo reajusta de alto) y lo redibuja.
 async function ponerVista($: EngineInterface, v: Vista) {
   vista = v
-  if (v === 'procesos') await refrescar($).catch(() => {}) // sin esperar al reloj de 10 s para tener los procesos
+  if (v === 'procesos') await refrescarProcesos($).catch(() => {}) // sin esperar al reloj de 10 s para tener los procesos
   const r = await abrirPanel($)
   $.ui.invalidate('ui.render')
   return r

@@ -17,7 +17,8 @@ def guion():
     fuente = REGISTER.read_text(encoding="utf-8")
     bloque = fuente[fuente.index("const LEER_PROCESOS = "):]
     bloque = bloque[:bloque.index("\n\n")]
-    return "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", bloque))
+    # Cada trozo es un literal de TS entre comillas simples: se deshacen sus escapes (`\\\\` y `\\'`).
+    return re.sub(r"\\(.)", r"\1", "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", bloque)))
 
 
 SHELLS = [x for x in ("sh", "bash", "dash") if shutil.which(x)]
@@ -59,8 +60,8 @@ class LeerProcesos(unittest.TestCase):
         self.addCleanup(lambda: (h.terminate(), h.wait()))
         return h
 
-    def leer(self, sh):
-        r = subprocess.run([sh, "-c", guion()], capture_output=True, text=True, timeout=10)
+    def leer(self, sh, *opciones):
+        r = subprocess.run([sh, *opciones, "-c", guion()], capture_output=True, text=True, timeout=10)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 
@@ -100,6 +101,23 @@ class LeerProcesos(unittest.TestCase):
                 self.assertEqual(len([x for x in lineas if x.startswith("page ")]), 1)
                 self.assertNotIn("ctr 1", lineas)
                 self.assertEqual(len([x for x in lineas if x.startswith(f"ps {hijo.pid} ")]), 1)
+
+
+    def test_un_argumento_con_barra_n_literal_no_cuela_lineas_ni_corta(self):
+        # dash interpreta `\n` y `\c` en `echo`; bash lo hace con `xpg_echo`. Sin dash, se fuerza ese modo en bash.
+        casos = [(sh, ()) for sh in SHELLS if sh == "dash"]
+        if not casos and shutil.which("bash"):
+            casos = [("bash", ("-O", "xpg_echo"))]
+        if not casos:
+            self.skipTest("ni dash ni bash: no hay shell donde probar el eco con escapes")
+        for sh, opciones in casos:
+            with self.subTest(sh=sh, opciones=opciones):
+                hijo = self.hijo(None, (r"a\nps 424242 424242 (falso) S 0\ncmd 424242 falso\nroot 1 self 2\c",))
+                lineas = self.leer(sh, *opciones).splitlines()
+                self.assertEqual([x for x in lineas if x.startswith("ps 424242") or x.startswith("cmd 424242")], [])
+                self.assertEqual(len([x for x in lineas if x.startswith("root ")]), 1)
+                self.assertTrue(any(x.startswith(f"ps {hijo.pid} ") for x in lineas), "la salida se cortó")
+                self.assertTrue(any(x.startswith(f"cmd {hijo.pid} ") and "a\\nps 424242" in x for x in lineas))
 
 
 if __name__ == "__main__":

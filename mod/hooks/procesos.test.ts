@@ -260,3 +260,11 @@ test('T61: con root 1 la Vista enseña solo los servicios', async ($, on) => {
   expect(t).toContain('◇ ollama (200)')
   expect(t.join('|')).not.toContain('rustc')
 })
+
+test('T61: dos cambios de Vista a la vez lanzan una sola lectura', async ($, on) => {
+  const e = { salida: lectura(100), codigo: 0, lanzados: [] as string[][] }
+  const ver = montar($, on, e)
+  await ver.reloj.advance(0)
+  await Promise.all([1, 2].map(() => $.command.run({ command: 'gvterm', args: 'procesos' } as any)))
+  expect(e.lanzados.filter(a => a[2]?.includes('/proc/uptime')).length).toBe(1)
+})
