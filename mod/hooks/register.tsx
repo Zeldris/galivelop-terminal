@@ -43,7 +43,7 @@ const TXT = {
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', sinTurno: '⚠ sin turno de GPU',
+    tGrun: 'grun', sinTurno: '⚠ sin turno de GPU', pico: 'pico',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
@@ -119,7 +119,7 @@ const TXT = {
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', sinTurno: '⚠ no GPU turn',
+    tGrun: 'grun', sinTurno: '⚠ no GPU turn', pico: 'peak',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
@@ -633,10 +633,14 @@ const TICKS = 100 // CLK_TCK en Linux
 // (dash interpreta un `\n` literal): un argumento no puede colar líneas falsas.
 // `page` es el tamaño de página (`getconf PAGESIZE`, una vez); `ctr <pid>` son los procesos de un contenedor que no cuelgan de
 // Claude Code pero conservan `CLAUDE_PID=<root>` en su entorno: `grep -l` solo imprime rutas, el entorno (con secretos) no sale.
+// T61: `hwm <pid> <kB>` es el VmHWM de /proc/<pid>/status (solo esa línea, nunca environ) y `task <pid> <id>`, para cada proceso
+// cuyo fd/1 (el TS solo acepta hijos directos de Claude Code) es `…/tasks/<id>.output`, el id de la tarea, solo con caracteres seguros.
 export const LEER_PROCESOS = '[ "$(uname -s)" = Linux ] || exit 0; ' +
   'u=; read -r u _ 2>/dev/null < /proc/uptime; printf "up %s\\n" "$u"; printf "root %s self %s\\n" "$PPID" "$$"; ' +
   'g=$(getconf PAGESIZE 2>/dev/null); printf "page %s\\n" "${g:-4096}"; ' +
   'grep -lzx "CLAUDE_PID=$PPID" /proc/[0-9]*/environ 2>/dev/null | sed "s|^/proc/|ctr |; s|/environ$||"; ' +
+  'grep -H "^VmHWM:" /proc/[0-9]*/status 2>/dev/null | sed -n "s|^/proc/\\([0-9][0-9]*\\)/status:VmHWM:[[:space:]]*\\([0-9][0-9]*\\) kB.*|hwm \\1 \\2|p"; ' +
+  'ls -l /proc/[0-9]*/fd/1 2>/dev/null | sed -n "s|^.* /proc/\\([0-9][0-9]*\\)/fd/1 -> .*/tasks/\\([A-Za-z0-9_.-][A-Za-z0-9_.-]*\\)\\.output$|task \\1 \\2|p"; ' +
   'for d in /proc/[0-9]*; do p=${d#/proc/}; s=; read -r s 2>/dev/null < "$d/stat" || [ -n "$s" ] || continue; ' +
   'a=; IFS= read -r a 2>/dev/null < "$d/cmdline"; printf "ps %s %s\\n" "$p" "$s"; printf "cmd %s %s\\n" "$p" "$a"; done'
 
@@ -645,9 +649,11 @@ export type LecturaProc = { pid: number; ppid: number; nombre: string; args: str
 // Parte la salida de LEER_PROCESOS. Un stat ilegible o raro se salta; `comm` va entre paréntesis y puede llevar espacios.
 // `up`, `root` y `page` solo valen una vez y en las primeras líneas, y `ctr` antes del primer `ps`: lo que venga después
 // de ahí es contenido de otro proceso, no del script.
-export function parsearProcesos(salida: string): { up: number; root: number | null; self: number | null; pagina: number; contenedor: number[]; procs: LecturaProc[] } {
+export function parsearProcesos(salida: string): { up: number; root: number | null; self: number | null; pagina: number; contenedor: number[]; tareas: Map<number, string>; hwm: Map<number, number>; procs: LecturaProc[] } {
   let up = NaN, root: number | null = null, self: number | null = null, pagina = 4096
   const contenedor: number[] = []
+  const tareas = new Map<number, string>()
+  const hwm = new Map<number, number>()
   const cmds = new Map<number, string>()
   const stats: [number, string][] = []
   const lineas = salida.split('\n')
@@ -663,7 +669,13 @@ export function parsearProcesos(salida: string): { up: number; root: number | nu
       const v = Number(l.slice(5))
       if (Number.isInteger(v) && v >= 1024 && v <= 1 << 22) pagina = v
     } else if (cabecera && n > 2 && /^ctr \d+$/.test(l)) contenedor.push(Number(l.slice(4)))
-    else if (l.startsWith('cmd ')) {
+    else if (cabecera && l.startsWith('hwm ')) {
+      const m = /^hwm (\d+) (\d+)$/.exec(l)
+      if (m) hwm.set(Number(m[1]), Number(m[2]) * 1024)
+    } else if (l.startsWith('task ')) {
+      const m = /^task (\d+) ([A-Za-z0-9_.-]+)$/.exec(l)
+      if (m) tareas.set(Number(m[1]), m[2]!)
+    } else if (l.startsWith('cmd ')) {
       const i = l.indexOf(' ', 4)
       if (i > 0) cmds.set(Number(l.slice(4, i)), l.slice(i + 1).trim())
     } else if (l.startsWith('ps ')) {
@@ -680,7 +692,7 @@ export function parsearProcesos(salida: string): { up: number; root: number | nu
     if (![ppid, ticks, inicio, rss].every(Number.isFinite) || !Number.isFinite(pid)) continue
     procs.push({ pid, ppid, nombre: st.slice(a + 1, z), args: cmds.get(pid) ?? '', rss: rss * pagina, ticks, inicio })
   }
-  return { up, root, self, pagina, contenedor, procs }
+  return { up, root, self, pagina, contenedor, tareas, hwm, procs }
 }
 
 // Los argumentos: con NUL (dash o la lectura entera) se parte solo por NUL, así `/opt/My App/foo` queda entero; sin NUL (bash
@@ -735,7 +747,57 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
   }).sort((a, b) => b.ram - a.ram)
 }
 
+// T61: la memoria de cada tarea en segundo plano. `ram` es la suma de su árbol ahora; `pico`, el mayor entre esa suma y el mayor
+// VmHWM de un proceso suyo. El árbol de la tarea `<id>` cuelga del hijo directo de Claude Code cuyo fd/1 es `<id>.output`; un proceso de
+// contenedor (`podman exec`, `docker exec` en el árbol) va a la tarea de arranque anterior más cercano a él, con sus descendientes.
+const esExec = (p: LecturaProc) => {
+  const t = partesArgs(p.args)
+  return t.length > 1 && /^(podman|docker)$/.test(base(t[0]!)) && t.includes('exec')
+}
+export function medirTareas(l: ReturnType<typeof parsearProcesos>): Map<string, { ram: number; pico: number }> {
+  const hijos = new Map<number, number[]>()
+  const porPid = new Map<number, LecturaProc>()
+  for (const p of l.procs) { porPid.set(p.pid, p); hijos.set(p.ppid, [...(hijos.get(p.ppid) ?? []), p.pid]) }
+  const arbol = (raiz: number, dentro: Set<number>) => {
+    const pila = [raiz]
+    while (pila.length > 0) {
+      const x = pila.pop()!
+      if (dentro.has(x) || x === l.self || !porPid.has(x)) continue
+      dentro.add(x)
+      pila.push(...(hijos.get(x) ?? []))
+    }
+  }
+  const arboles = new Map<string, Set<number>>()
+  if (l.root !== null && l.root > 1) for (const [pid, id] of l.tareas) {
+    if (porPid.get(pid)?.ppid !== l.root) continue
+    if (!arboles.has(id)) arboles.set(id, new Set())
+    arbol(pid, arboles.get(id)!)
+  }
+  const claude = l.procs.find(p => p.pid === l.root)
+  if (claude) for (const c of l.contenedor) {
+    const pc = porPid.get(c)
+    if (!pc || pc.inicio <= claude.inicio) continue
+    let mejor: string | null = null, arranque = -1
+    for (const [id, pids] of arboles) for (const x of pids) {
+      const e = porPid.get(x)!
+      if (esExec(e) && e.inicio <= pc.inicio && e.inicio > arranque) { mejor = id; arranque = e.inicio }
+    }
+    if (mejor !== null) arbol(c, arboles.get(mejor)!)
+  }
+  const r = new Map<string, { ram: number; pico: number }>()
+  for (const [id, pids] of arboles) {
+    let ram = 0, hwm = 0
+    for (const x of pids) { ram += porPid.get(x)!.rss; hwm = Math.max(hwm, l.hwm.get(x) ?? 0) }
+    r.set(id, { ram, pico: Math.max(ram, hwm) })
+  }
+  return r
+}
+
 let procAntes: ProcAntes | null = null
+// T61: pico por id de tarea (en memoria; se borra al ocultarse su fila), RAM de ahora y si la última lectura fue válida (Linux).
+const picos = new Map<string, number>()
+let ramTareas = new Map<string, number>()
+let lecturaOk = false
 
 // Solo se lee con la Vista Procesos o con un shell en marcha (T61: lo pedirá su RAM); si no, ni se lee ni se guarda base.
 const hayShellEnMarcha = () => foto.trabajos.some(x => x.tipo === 'shell' && x.estado === 'running' && !x.oculto)
@@ -749,6 +811,7 @@ async function leerProcesos($: EngineInterface) {
   if (vista !== 'procesos' && !hayShellEnMarcha()) {
     foto.procesos = []
     procAntes = null
+    ramTareas = new Map() // `lecturaOk` se queda: el pico de lo ya leído se sigue enseñando al terminar
     return
   }
   try {
@@ -759,15 +822,35 @@ async function leerProcesos($: EngineInterface) {
     if (r.exitCode !== 0) {
       foto.procesos = []
       procAntes = null
+      ramTareas = new Map()
+      lecturaOk = false
       return
     }
     const l = parsearProcesos(r.stdout)
     foto.procesos = elegirProcesos(l, ahora, procAntes)
+    lecturaOk = Number.isFinite(l.up) && l.root !== null
+    ramTareas = new Map()
+    for (const [id, m] of medirTareas(l)) {
+      ramTareas.set(id, m.ram)
+      picos.set(id, Math.max(picos.get(id) ?? 0, m.pico))
+    }
     procAntes = { t: ahora, ticks: new Map(l.procs.map(p => [p.pid, { ticks: p.ticks, inicio: p.inicio }])) }
   } catch {
     foto.procesos = []
     procAntes = null
+    ramTareas = new Map()
+    lecturaOk = false
   }
+}
+
+// T61: la celda Tokens de un shell: la RAM de ahora, o al terminar su pico; `—` si se lee y no hay dato, vacía si no se lee (fuera de Linux).
+function memoriaShell(x: Trabajo): { tokens: string; corta: string } {
+  if (x.tipo !== 'shell' || !lecturaOk) return { tokens: '', corta: '' }
+  const marcha = x.fin === null && x.estado === 'running'
+  const v = marcha ? ramTareas.get(x.id) : picos.get(x.id)
+  if (v === undefined) return { tokens: '—', corta: '—' }
+  const g = tamano(v)
+  return { tokens: marcha ? g : `${t().pico} ${g}`, corta: g }
 }
 
 const gib = (b: number) => (b / 1024 ** 3).toFixed(1)
@@ -1786,7 +1869,7 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
   })
   const trabajos = foto.trabajos.map((x): Fila => ({
     id: 'tr' + x.id, desc: (x.agente ? '↳ ' : '') + x.desc, tipo: TIPO_TRABAJO(x), estado: estadoTrabajo(x),
-    modelo: '', tokens: '', tiempo: tiempoTrabajo(x), coste: '',
+    modelo: '', ...memoriaShell(x), tiempo: tiempoTrabajo(x), coste: '',
   }))
   const ia = filasIA(foto.ia, {
     tipo: TIPO_IA, reposo: estado('idle'), acciones: foto.acciones, trabajando: estado('running'), ahora: foto.ahora,
@@ -1844,6 +1927,7 @@ async function refrescar($: EngineInterface) {
   foto.ahora = await $.clock.now()
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla
+  for (const id of [...picos.keys()]) if (!foto.trabajos.some(x => x.id === id)) picos.delete(id)
   refrescarIA($, foto.ahora)
   refrescarGrun($, foto.ahora)
   await leerAcciones($, foto.ahora)
@@ -1852,7 +1936,8 @@ async function refrescar($: EngineInterface) {
     if (x.tipo === 'programada' || x.tipo === 'desconocido') continue
     const e = estadoTrabajo(x)
     try {
-      $.ui.toast(`${e.icono} ${x.desc} · ${e.texto} (${tiempoTrabajo(x)})`,
+      const pico = x.tipo === 'shell' ? picos.get(x.id) : undefined
+      $.ui.toast(`${e.icono} ${x.desc} · ${e.texto} (${tiempoTrabajo(x)}${pico === undefined ? '' : ` · ${t().pico} ${tamano(pico)}`})`,
         { timeoutMs: x.estado === 'completed' || x.estado === 'ended' ? AVISO_BIEN_MS : AVISO_MAL_MS })
     } catch { /* sin avisos */ }
   }
@@ -1877,7 +1962,7 @@ async function refrescar($: EngineInterface) {
     foto.agentes.map(a => [a.id, estadoAgente(a), a.model, a.effort, Math.round(a.tokenCount / 1000), a.cost?.usd.toFixed(2),
       Math.floor((foto.ahora - a.startTime) / 10_000)]),
     foto.trabajos.map(x => [x.id, x.estado, x.desc, x.fin, x.repite, x.salta && Math.floor(Math.max(0, x.salta - foto.ahora) / 60000),
-      Math.floor((foto.ahora - x.inicio) / 10_000)]),
+      Math.floor((foto.ahora - x.inicio) / 10_000), memoriaShell(x).tokens]),
     foto.ia,
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
     foto.grun,
@@ -2986,8 +3071,8 @@ export const register: Register = on => {
         estado: amplia ? `${f.estado.icono} ${f.estado.texto}` : f.estado.icono, tiempo: f.tiempo, coste: f.coste,
       })
       let w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
-      // T59: si a la descripción no le quedan ni 6 columnas, o no le cabe el tiempo, la Memoria va corta.
-      if (deModelos && w.desc < Math.max(6, ...tabla.map(f => anchoTexto(f.cola ?? '')))) {
+      // T59: si a la descripción no le quedan ni 6 columnas, o no le cabe el tiempo, la Memoria (o el pico de un shell) va corta.
+      if (w.desc < Math.max(6, ...tabla.map(f => anchoTexto(f.cola ?? '')))) {
         tabla = tabla.map(f => ({ ...f, tokens: f.corta ?? f.tokens }))
         w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
       }

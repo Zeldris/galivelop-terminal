@@ -46,7 +46,7 @@ class LeerProcesos(unittest.TestCase):
                     self.assertIn(os.getpid(), ps)
                     self.assertIn(hijo.pid, ps)
                     for x in lineas[3:]:
-                        self.assertRegex(x, r"^(page \d+|ctr \d+|ps \d+ \d+ \(.*\) \S .*|cmd \d+( .*)?)$")
+                        self.assertRegex(x, r"^(page \d+|ctr \d+|hwm \d+ \d+|task \d+ [\w.-]+|ps \d+ \d+ \(.*\) \S .*|cmd \d+( .*)?)$")
                     cmd = next(x for x in lineas if x.startswith(f"cmd {hijo.pid} "))
                     # Pegados (bash) o con NUL (dash): el script sigue ahí.
                     self.assertIn("/x/grun", cmd)
@@ -89,6 +89,31 @@ class LeerProcesos(unittest.TestCase):
                 for dato in (secreto, otro):
                     self.assertNotIn(dato, salida)
                 self.assertTrue(all(re.fullmatch(r"ctr \d+", x) for x in salida.splitlines() if x.startswith("ctr")))
+
+    def test_tarea_por_fd1_y_vmhwm_sin_valores_del_entorno(self):
+        import os, tempfile
+        for sh in SHELLS:
+            with self.subTest(sh=sh), tempfile.TemporaryDirectory() as d:
+                tareas = Path(d) / "tasks"
+                tareas.mkdir()
+                ident = "b" + uuid.uuid4().hex[:8]
+                secreto = "valor-secreto-" + uuid.uuid4().hex
+                env = {**os.environ, "CLAUDE_CODE_MESSAGING_TOKEN": secreto}
+                with open(tareas / f"{ident}.output", "w") as out, open(tareas / "ajeno.txt", "w") as otro:
+                    con = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], env=env, stdout=out)
+                    sin = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], env=env, stdout=otro)
+                self.addCleanup(lambda a=con, b=sin: (a.terminate(), a.wait(), b.terminate(), b.wait()))
+                # Un hijo con salida a un archivo `.output` fuera de `tasks/` tampoco cuenta.
+                salida = self.leer(sh)
+                lineas = salida.splitlines()
+                self.assertIn(f"task {con.pid} {ident}", lineas)
+                self.assertFalse([x for x in lineas if x.startswith(f"task {sin.pid} ")])
+                self.assertTrue(all(re.fullmatch(r"task \d+ [\w.-]+", x) for x in lineas if x.startswith("task ")))
+                # VmHWM de cada proceso, en kB, y nada del entorno.
+                hwm = [x for x in lineas if x.startswith(f"hwm {con.pid} ")]
+                self.assertEqual(len(hwm), 1, hwm)
+                self.assertTrue(all(re.fullmatch(r"hwm \d+ \d+", x) for x in lineas if x.startswith("hwm ")))
+                self.assertNotIn(secreto, salida)
 
     def test_un_argumento_con_saltos_de_linea_no_cuela_lineas(self):
         for sh in SHELLS:
