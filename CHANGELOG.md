@@ -4,7 +4,13 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 
 ## 1.4.1 — Background processes cleanup
 
-- Development workflow updated to Galivelop-workflow v0.11.0; no change in the Mod or the Installer.
+- T82: the running check is followed by the git root, so two steps run in different folders of the repository share one folder
+  size read per minute and the folder cell no longer empties when the step changes; a check that is not listed in `gw.json` no
+  longer shows a step name or `n/N` borrowed from the previous step.
+- T82: the folder-size read stops with its 5 s limit, and a view waits up to 1 s for the check read before drawing.
+- T82: a background shell that ends before its first read shows `—` in the memory cell on Linux (empty elsewhere).
+- T82: a read of the Mod started through `/bin/sh` or `bash` is also left out of the process list.
+- Development workflow updated to Galivelop-workflow v0.11.0.
 
 ## 1.4.0 — Background processes
 
