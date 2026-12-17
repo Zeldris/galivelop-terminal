@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.4.2` (sale de `version/1.4.1`, ya fusionada) |
-| **Fase / tarea** | T83 hecha en `version/1.4.2` (a950498 y subida de versión); revisión en marcha (`origin/main...b99b56a`, un `gw-reviewer` sonnet; si no llega su aviso, relanzarla); faltan la retro y el PR a `main`. Compaction budget: 1 |
+| **Fase / tarea** | T83 hecha en `version/1.4.2` (a950498 y subida de versión); revisión hecha (SHIP, 0 hallazgos; `origin/main...b99b56a`); retro escrita en `docs/records/retro-2026-12-17-version-1.4.2.md` con `**Estado:** pendiente` hasta que la persona decida P1-P4; faltan `reviewed.sh` y el PR a `main`. Compaction budget: 1 |
 | **Último punto estable** | T83 en `version/1.4.2`, check local en verde (mod 348, scripts 175); 1.4.1 en `main` (PR #57, `d69fbe6`) |
-| **Siguiente paso** | Revisar el diff de T83 contra `origin/main` (`review-scope.py --trivial`), `roadmap.py done T83`, `gw-opt-tokens` y `retro` (presentarla a la persona), `reviewed.sh` y el PR. Sin ver en pantalla: el aviso de fin con el pico y `cargo` en distrobox (B49), y el tope de una medida de carpeta por minuto (B50). Pendiente de la persona: decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 y T61 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8, T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
+| **Siguiente paso** | La persona decide la retro de la 1.4.2 (P1-P4); lo aprobado se aplica en la rama, el `**Estado:**` se escribe con su decisión, luego `reviewed.sh` y el PR. Sin ver en pantalla: el aviso de fin con el pico y `cargo` en distrobox (B49), y el tope de una medida de carpeta por minuto (B50). Pendiente de la persona: decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 y T61 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8, T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
 | **Check** | 1.4.1: CI en verde en el PR #57, Windows incluido, y paquetes de `v1.4.1` en verde |
 
 ## Para la próxima publicación
