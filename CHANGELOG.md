@@ -2,6 +2,12 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.4.2 — Mod notes cleanup
+
+- T83: `/gvterm sesión` and `/gvterm máquina` (with the accent, like the buttons) are accepted, in any case.
+- T83: the folder-size read is guarded per check, so a slow read left from the previous check no longer delays the folder cell of the new one.
+- T83: tests only: the network filters of the machine read, the folder-size read dying with its limit, and the grun view test split in four.
+
 ## 1.4.1 — Background processes cleanup
 
 - T82: the running check is followed by the git root, so two steps run in different folders of the repository share one folder

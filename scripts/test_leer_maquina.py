@@ -1,4 +1,5 @@
 """T81: `LEER_MAQUINA` de `mod/hooks/register.tsx`, ejecutado con `sh`. Solo en Linux."""
+import os
 import re
 import subprocess
 import sys
@@ -51,6 +52,34 @@ class LeerMaquina(unittest.TestCase):
 
     def gpu(self, n, **datos):
         return {f"drm/card{n}/device/{k}": v for k, v in datos.items()}
+
+    def test_red_solo_interfaces_reales_y_activas(self):
+        archivos = {"net/lo/operstate": "unknown\n"}
+        for n, datos in {
+            "eth_up": {"device/x": "", "operstate": "up\n"},
+            "eth_down": {"device/x": "", "operstate": "down\n"},
+            "unk_con": {"device/x": "", "operstate": "unknown\n", "carrier": "1\n"},
+            "unk_sin": {"device/x": "", "operstate": "unknown\n", "carrier": "0\n"},
+            "virtual": {"operstate": "up\n"},
+        }.items():
+            archivos.update({f"net/{n}/{k}": v for k, v in datos.items()})
+        with tempfile.TemporaryDirectory() as raiz:
+            for ruta, texto in archivos.items():
+                destino = Path(raiz, ruta)
+                destino.parent.mkdir(parents=True, exist_ok=True)
+                destino.write_text(texto)
+            salida = lineas(guion().replace("/sys/class", raiz))
+        self.assertEqual(sorted(x for x in salida if x.startswith("iface ")), ["iface eth_up", "iface unk_con"])
+        self.assertIn("red", salida)
+
+    def test_fuera_de_linux_no_escribe_nada(self):
+        with tempfile.TemporaryDirectory() as raiz:
+            falso = Path(raiz, "uname")
+            falso.write_text("#!/bin/sh\necho Darwin\n")
+            falso.chmod(0o755)
+            r = subprocess.run(["sh", "-c", guion()], capture_output=True, text=True, timeout=10,
+                               env={**os.environ, "PATH": f"{raiz}:{os.environ['PATH']}"})
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
 
     def test_archivo_que_falta_no_hereda_el_anterior(self):
         archivos = {

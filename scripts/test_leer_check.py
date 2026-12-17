@@ -139,6 +139,25 @@ class LeerCheck(unittest.TestCase):
                 out, _ = p.communicate(timeout=10)
                 self.assertEqual(out.strip(), str(p.pid))
 
+    def test_carpeta_du_muere_con_el_tope(self):
+        # El tope del anfitrión es un kill al pid del `sh -c`: con `exec` el `du` es ese pid y no queda un hijo huérfano.
+        falso = self.dir / "bin"
+        falso.mkdir()
+        (falso / "du").write_text("#!/bin/sh\nexec sleep 30\n")
+        (falso / "du").chmod(0o755)
+        for sh in SHELLS:
+            with self.subTest(sh=sh):
+                p = subprocess.Popen([sh, "-c", guion("LEER_CARPETA"), "sh", str(self.dir)], stdout=subprocess.PIPE,
+                                     env={**os.environ, "PATH": f"{falso}:{os.environ['PATH']}"})
+                time.sleep(0.5)
+                self.assertIsNone(p.poll(), "el du falso debía seguir durmiendo")
+                self.assertEqual(Path(f"/proc/{p.pid}/comm").read_text().strip(), "sleep")  # el pid del sh ya es el du: sin hijo que sobreviva
+                p.kill()
+                p.wait(timeout=5)
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(p.pid, 0)
+                p.stdout.close()
+
     def test_carpeta_fuera_de_git_falla(self):
         with tempfile.TemporaryDirectory() as fuera:
             r = subprocess.run(["sh", "-c", guion("LEER_CARPETA"), "sh", fuera], capture_output=True, text=True, timeout=10)
