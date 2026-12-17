@@ -43,7 +43,7 @@ const TXT = {
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', tPeticion: 'Petición', tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
+    tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
@@ -120,7 +120,7 @@ const TXT = {
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', tPeticion: 'Request', tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
+    tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
@@ -332,6 +332,7 @@ type Foto = {
   acciones: AccionIA[]
   // T41: lo que dijo el último `grun status` que se entendió.
   grun: Grun
+  cola: FilaCola[]
   // T62: lo que dijo el último `gvsd inbox` que se entendió; null si no hay `gvsd` o no se entiende.
   buzon: Buzon | null
   tarea: string
@@ -367,7 +368,7 @@ type Maquina = {
 const SIN_MAQUINA: Maquina = { ram: null, swap: null, home: null, tmp: null, bateria: null, red: null, gpu: null }
 
 const foto: Foto = {
-  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, buzon: null, ahora: 0,
+  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, cola: [], buzon: null, ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, atrasado: null, sinRemota: false, tope: null,
   temp: { cpu: null, gpu: null }, maquina: SIN_MAQUINA, procesos: [], check: null, ci: null, flujo: null,
 }
@@ -1550,6 +1551,40 @@ export function leerGrun(salida: string): Grun | null {
   return { filas, sinGpu }
 }
 
+// ── Cola de `grun` (T63): `<data>/queue.json`, esquema `grun.queue.0` ───────────────────
+export type FilaCola = { id: string; espera: boolean; desc: string; paso: string; eta: number | null }
+const TOPE_COLA = 1_048_576
+const FILAS_COLA = 20
+const RUTAS_COLA = 4
+
+// Las rutas `data` (absolutas, sin repetir, como mucho 4) de las apps del informe de `grun status --json`.
+export function rutasData(salida: string): string[] {
+  let j: any
+  try { j = JSON.parse(salida) } catch { return [] }
+  if (!j || typeof j !== 'object' || !Array.isArray(j.apps)) return []
+  const rutas = j.apps.map((a: any) => a?.data).filter((d: unknown): d is string => typeof d === 'string' && d.startsWith('/') && !/[\u0000-\u001f\u007f]/.test(d))
+  return [...new Set<string>(rutas)].slice(0, RUTAS_COLA)
+}
+
+// La cola: solo `queued` y `running`; null si el JSON no se entiende. Lo que no conoce, se ignora.
+export function leerCola(texto: string): FilaCola[] | null {
+  let j: any
+  try { j = JSON.parse(texto) } catch { return null }
+  if (!j || typeof j !== 'object' || !Array.isArray(j.entries)) return null
+  const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null
+  const filas: FilaCola[] = []
+  for (const e of j.entries) {
+    if (!e || typeof e !== 'object' || (e.state !== 'running' && e.state !== 'queued')) continue
+    const id = typeof e.id === 'number' || typeof e.id === 'string' ? limpiarBuzon(String(e.id), 20) : ''
+    const p = e.progress && typeof e.progress === 'object' ? e.progress : null
+    const step = num(p?.step), steps = num(p?.steps)
+    filas.push({ id, espera: e.state === 'queued', desc: limpiarBuzon(e.project, 60) || (id ? '#' + id : ''),
+      paso: step !== null && steps !== null && steps > 0 ? `${Math.floor(step)}/${Math.floor(steps)}` : '', eta: num(p?.etaS) })
+    if (filas.length >= FILAS_COLA) break
+  }
+  return filas
+}
+
 // ── Buzón de `gvsd` (T62): Peticiones y Avisos pendientes del repo de la sesión ─────────
 // Solo lectura: `--no-refresh` no toca la red y nunca se pasa `--ack`.
 export type ItemBuzon = { corto: string; canal: string; de: string; titulo: string; estado: string }
@@ -1635,28 +1670,47 @@ async function entornoGrun($: EngineInterface): Promise<{ env?: Record<string, s
   } catch { return { otro: false } /* sin entorno */ }
 }
 
+// Lee `queue.json` de cada ruta `data`: sin pasar de 1 MiB; lo que falla o no se entiende es «sin dato».
+async function leerColas($: EngineInterface, rutas: string[]): Promise<FilaCola[]> {
+  const filas: FilaCola[] = []
+  for (const dir of rutas) {
+    try {
+      const ruta = dir.replace(/\/+$/, '') + '/queue.json'
+      const { size } = await $.fs.stat(ruta)
+      if (size > TOPE_COLA) continue
+      filas.push(...(leerCola(await $.fs.read(ruta)) ?? []))
+    } catch { /* sin cola */ }
+  }
+  return filas.slice(0, FILAS_COLA)
+}
+
 // Como `refrescarIA`: no frena a `refrescar`, no hay dos a la vez y un solo fallo conserva las filas.
 function refrescarGrun($: EngineInterface, ahora: number) {
   if (sondeoGrun || ahora < proximoGrun) return
   proximoGrun = ahora + PERIODO_IA - MARGEN_IA
   sondeoGrun = (async () => {
     let leido: Grun | null = null
+    let cola: FilaCola[] = []
     let otro = false
     try {
       const entorno = await entornoGrun($)
       const env = entorno.env
       otro = entorno.otro
       const r = await $.process.run(['grun', 'status', '--json'], { timeoutMs: LIMITE_GRUN, ...(env && { env }) })
-      if (r.exitCode === 0) leido = leerGrun(r.stdout)
+      if (r.exitCode === 0) {
+        leido = leerGrun(r.stdout)
+        if (leido) cola = await leerColas($, rutasData(r.stdout))
+      }
     } catch { /* sin grun */ }
     if (leido === null) {
       proximoGrun = ahora + REINTENTO_IA
       if (++fallosGrun < 2) return
     } else fallosGrun = 0
     if (leido && otro) leido = { ...leido, sinGpu: [] }
-    const antes = JSON.stringify(foto.grun)
+    const antes = JSON.stringify([foto.grun, foto.cola])
     foto.grun = leido ?? { filas: [], sinGpu: [] }
-    if (JSON.stringify(foto.grun) !== antes) await refrescar($)
+    foto.cola = cola
+    if (JSON.stringify([foto.grun, foto.cola]) !== antes) await refrescar($)
   })().catch(() => {}).finally(() => { sondeoGrun = null })
 }
 
@@ -2114,6 +2168,11 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
     id: 'gr' + i, desc: g.desc, tipo: t().tGrun, modelo: g.recurso, tokens: '', coste: '',
     estado: estado(g.espera ? 'waiting' : 'running'), tiempo: g.desde === null ? '' : duracion(foto.ahora - g.desde),
   }))
+  const cola = foto.cola.map((c, i): Fila => ({
+    id: 'cq' + i, desc: c.desc, tipo: t().tCola, modelo: '', tokens: '', coste: '',
+    estado: estado(c.espera ? 'waiting' : 'running'),
+    tiempo: [c.paso, c.eta !== null && !c.espera ? '~' + duracion(c.eta * 1000) : ''].filter(Boolean).join(' '),
+  }))
   const buzon = (foto.buzon?.items ?? []).map((b, i): Fila => ({
     id: 'bz' + i, desc: [b.titulo, b.de && '← ' + b.de].filter(Boolean).join(' '), tipo: esAvisoBuzon(b.canal) ? t().tAviso : t().tPeticion,
     modelo: b.corto, tokens: '', coste: '', estado: estado('idle'), tiempo: b.estado,
@@ -2121,9 +2180,9 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
   // T57: cada Vista tiene sus filas; la General arma las suyas con bloquesGeneral.
   if (v === 'procesos') return [...agentes, ...trabajos]
   if (v === 'maquina') return ia
-  if (v === 'ecosistema') return [...buzon, ...grun]
+  if (v === 'ecosistema') return [...buzon, ...grun, ...cola]
   if (v === 'sesion') return []
-  return [...agentes, ...trabajos, ...ia, ...buzon, ...grun]
+  return [...agentes, ...trabajos, ...ia, ...buzon, ...grun, ...cola]
 }
 
 // Con el Buzón leído y vacío, una línea corta; sin leer, el texto de siempre.
@@ -2203,8 +2262,8 @@ async function refrescar($: EngineInterface) {
     foto.check && textoCheck(foto.check, false),
     foto.ia,
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
-    foto.grun,
-    foto.ia.length > 0 || foto.grun.filas.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
+    foto.grun, foto.cola,
+    foto.ia.length > 0 || foto.grun.filas.length > 0 || foto.cola.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
     foto.ci,
     Math.floor(foto.ahora / 60000),
   ])
@@ -3411,11 +3470,11 @@ export const register: Register = on => {
         )]
       }
       if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema'), 'e')
-      const esperan = foto.grun.filas.filter(g => g.espera).length
+      const esperan = foto.grun.filas.filter(g => g.espera).length + foto.cola.filter(c => c.espera).length
       return [(
         <Box key="eco-1" flexDirection="row" height={1} overflow="hidden">
           <Text bold color={C.acento}>{T.ecosistemaT}</Text>
-          <Text color={esperan > 0 ? C.ambar : C.tinta}>  {T.grunResumen(foto.grun.filas.length, esperan)}</Text>
+          <Text color={esperan > 0 ? C.ambar : C.tinta}>  {T.grunResumen(foto.grun.filas.length + foto.cola.length, esperan)}</Text>
         </Box>
       )]
     }

@@ -305,3 +305,32 @@ test('T75: grun mira otro Ollama solo con OLLAMA_HOST remoto y sin GRUN_OLLAMA_U
 test('T75: los umbrales de color son los mismos que los de peorEstado', () => {
   expect([PORCIENTO_AMBAR, TEMP_AMBAR, UMBRAL_MAGENTA]).toEqual([60, 70, 85])
 })
+
+// T63: la cola de grun (`<data>/queue.json`) sale en la Tabla con su progreso.
+const conCola = (queue: string, size = queue.length) => async ($: any, on: any) => {
+  const m = montar($, on, { grun: { stdout: informe({ apps: [{ name: 'a', data: '/d/a' }] }) } })
+  on('fs.stat', (_: any, e: any) => ({ value: { size: e.path === '/d/a/queue.json' ? size : 0 } }) as any)
+  on('fs.read', (_: any, e: any) => ({ value: e.path === '/d/a/queue.json' ? queue : '' }) as any)
+  await m.turno()
+  await $.command.run({ command: 'gvterm', args: 'ecosistema' } as any)
+  return await m.textos()
+}
+const QUEUE = JSON.stringify({ entries: [
+  { id: 1, state: 'running', progress: { step: 3, steps: 20, etaS: 41.5 }, project: 'proyecto-cola' },
+  { id: 2, state: 'queued' }, { id: 3, state: 'done' },
+] })
+
+test('la cola de grun: en curso con paso y estimación, y en espera', async ($, on) => {
+  const l = await conCola(QUEUE)($, on)
+  expect(l).toContain('proyecto-cola')
+  expect(l).toContain('#2')
+  expect(l.some(x => x.startsWith('3/20 ~'))).toBe(true)
+  expect(cuantos(l, 'Cola')).toBe(2)
+  expect(l).not.toContain('#3')
+})
+
+test('un queue.json de más de 1 MiB se ignora', async ($, on) => {
+  const l = await conCola(QUEUE, 2_000_000)($, on)
+  expect(l).not.toContain('proyecto-cola')
+  expect(cuantos(l, 'Cola')).toBe(0)
+})

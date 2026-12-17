@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `agent/T62-buzon-gvsd` (sale de `version/1.5.0`) |
-| **Fase / tarea** | T62 en curso (1.5.0): el Mod lee `gvsd inbox --json --no-refresh` y muestra Peticiones y Avisos en la Vista Ecosistema y la General (hecho, con `hooks/gvsd.test.ts`); falta ver en pantalla con un `gvsd` real y cerrar la fila del roadmap. Compaction budget: 0 |
+| **Fase / tarea** | T63 hecha (cola de `grun`: `leerCola`, `rutasData`, filas `cq`, `hooks/cola.test.ts`); T62 en curso (1.5.0): el Mod lee `gvsd inbox --json --no-refresh` y muestra Peticiones y Avisos en la Vista Ecosistema y la General (hecho, con `hooks/gvsd.test.ts`); falta ver en pantalla con un `gvsd` real y cerrar la fila del roadmap. Compaction budget: 0 |
 | **Último punto estable** | 1.4.2 en `main` (PR #58, `666117b`), CI en verde en el PR, Windows incluido |
-| **Siguiente paso** | Ver en pantalla el Buzón con un `gvsd` real (T62), marcar T62 en el roadmap y seguir con T63 de la 1.5.0. Pendientes anteriores: B49, B50, Windows (T60 y T61) y los de la 1.3.x |
+| **Siguiente paso** | Seguir con T64 de la 1.5.0. Pendiente: ver en pantalla el Buzón con un `gvsd` real (T62) y la cola con un `grun` real (T63; no hay `grun` instalado aquí). Pendientes anteriores: B49, B50, Windows (T60 y T61) y los de la 1.3.x |
 | **Check** | 1.4.2: CI en verde en el PR #58; paquetes de `v1.4.2` en verde (AppImage, deb, exe y SHA256SUMS). `branchCheck` es `related`, pero `relatedTests` está vacío y el `pre-push` corre igual el check completo: rellenarlo o volver a `full` |
 
 ## Para la próxima publicación
