@@ -260,7 +260,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T62 | Buzón de `gvsd` (`gvsd inbox --json`, `gvsd.inbox.1`): Peticiones y Avisos pendientes del repo de la sesión | pendiente |
+| T62 | Buzón de `gvsd` (`gvsd inbox --json`, `gvsd.inbox.1`): Peticiones y Avisos pendientes del repo de la sesión | hecho (2026-12-17) |
 | T63 | Cola, esperas y recursos de `grun` (esquemas `grun.queue.0`, `grun.wait.0`, `grun.resources.0`) | pendiente |
 | T64 | Servicios `gimg` y `gvoice`: si corren y qué tienen cargado; si no dan salida `--json`, se pide con `gvsd send` | pendiente |
 | T65 | Registros de galivelop-watch: temperaturas y memoria de las ejecuciones largas (fine-tunes de galivelop-forge) | pendiente |
