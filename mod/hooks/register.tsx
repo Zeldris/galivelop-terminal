@@ -43,7 +43,7 @@ const TXT = {
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
+    tGrun: 'grun', tPeticion: 'Petición', tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
@@ -72,6 +72,7 @@ const TXT = {
     sistema: 'Procesos de la sesión y servicios',
     sistemaCols: ['Proceso', 'RAM', 'CPU', 'Tiempo'],
     sistemaMas: (n: number) => `+${n} más`,
+    buzonVacio: 'Buzón de gvsd: nada pendiente.',
     vacioEcosistema: 'Sin filas de grun: instala `grun` y lanza un trabajo con él, y saldrá aquí.',
     miniSubagentes: (n: number) => `${n} subagente${n === 1 ? '' : 's'}`,
     miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
@@ -119,7 +120,7 @@ const TXT = {
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
+    tGrun: 'grun', tPeticion: 'Request', tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
@@ -148,6 +149,7 @@ const TXT = {
     sistema: 'Session processes and services',
     sistemaCols: ['Process', 'RAM', 'CPU', 'Time'],
     sistemaMas: (n: number) => `+${n} more`,
+    buzonVacio: 'gvsd Inbox: nothing pending.',
     vacioEcosistema: 'No grun rows: install `grun` and start a job with it, and it will show here.',
     miniSubagentes: (n: number) => `${n} subagent${n === 1 ? '' : 's'}`,
     miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
@@ -330,6 +332,8 @@ type Foto = {
   acciones: AccionIA[]
   // T41: lo que dijo el último `grun status` que se entendió.
   grun: Grun
+  // T62: lo que dijo el último `gvsd inbox` que se entendió; null si no hay `gvsd` o no se entiende.
+  buzon: Buzon | null
   tarea: string
   sinCommit: number
   sinSubir: number | null
@@ -363,7 +367,7 @@ type Maquina = {
 const SIN_MAQUINA: Maquina = { ram: null, swap: null, home: null, tmp: null, bateria: null, red: null, gpu: null }
 
 const foto: Foto = {
-  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, ahora: 0,
+  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, buzon: null, ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, atrasado: null, sinRemota: false, tope: null,
   temp: { cpu: null, gpu: null }, maquina: SIN_MAQUINA, procesos: [], check: null, ci: null, flujo: null,
 }
@@ -1546,6 +1550,59 @@ export function leerGrun(salida: string): Grun | null {
   return { filas, sinGpu }
 }
 
+// ── Buzón de `gvsd` (T62): Peticiones y Avisos pendientes del repo de la sesión ─────────
+// Solo lectura: `--no-refresh` no toca la red y nunca se pasa `--ack`.
+export type ItemBuzon = { corto: string; canal: string; de: string; titulo: string; estado: string }
+export type Buzon = { items: ItemBuzon[] }
+
+// Un campo de fuera: sin caracteres de control (los saltos de línea, también), espacios juntos y cortado.
+const limpiarBuzon = (x: unknown, tope = 80): string => {
+  if (typeof x !== 'string') return ''
+  const t = x.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ').split(/\s+/).filter(Boolean).join(' ')
+  const g = grafemas(t)
+  return g.length <= tope ? t : g.slice(0, tope - 1).join('') + '…'
+}
+
+// El informe `gvsd.inbox/1`; null si no se entiende o es de otro `kind`. Lo que no conoce, se ignora.
+export function leerBuzon(salida: string): Buzon | null {
+  let j: any
+  try { j = JSON.parse(salida) } catch { return null }
+  if (j === null || typeof j !== 'object' || Array.isArray(j) || j.kind !== 'gvsd.inbox/1' || !Array.isArray(j.items)) return null
+  const items = j.items.filter((i: any) => i !== null && typeof i === 'object' && !Array.isArray(i)).map((i: any): ItemBuzon => ({
+    corto: limpiarBuzon(i.short, 40), canal: limpiarBuzon(i.channel, 40), de: limpiarBuzon(i.from, 40),
+    titulo: limpiarBuzon(i.title), estado: limpiarBuzon(i.status, 40),
+  }))
+  return { items }
+}
+
+// Aviso si el canal lo dice; todo lo demás es una Petición.
+export const esAvisoBuzon = (canal: string) => /aviso|notice|notif|alert/i.test(canal)
+
+const LIMITE_GVSD = 5_000
+let proximoGvsd = 0
+let fallosGvsd = 0
+let sondeoGvsd: Promise<void> | null = null
+
+// Como `refrescarGrun`: no frena a `refrescar`, no hay dos a la vez y un solo fallo conserva lo leído.
+function refrescarBuzon($: EngineInterface, ahora: number) {
+  if (sondeoGvsd || ahora < proximoGvsd) return
+  proximoGvsd = ahora + PERIODO_IA - MARGEN_IA
+  sondeoGvsd = (async () => {
+    let leido: Buzon | null = null
+    try {
+      const r = await $.process.run(['gvsd', 'inbox', '--json', '--no-refresh'], { timeoutMs: LIMITE_GVSD })
+      if (r.exitCode === 0) leido = leerBuzon(r.stdout)
+    } catch { /* sin gvsd */ }
+    if (!leido) {
+      proximoGvsd = ahora + REINTENTO_IA
+      if (++fallosGvsd < 2) return
+    } else fallosGvsd = 0
+    const antes = JSON.stringify(foto.buzon)
+    foto.buzon = leido
+    if (JSON.stringify(foto.buzon) !== antes) await refrescar($)
+  })().catch(() => {}).finally(() => { sondeoGvsd = null })
+}
+
 // grun espera hasta 2 s a Ollama: una sola petición `GET /api/ps` por `grun status`, sin reintento
 // (`TIMEOUT_S = 2.0`, grun/status.py:18 de galivelop-runtime, commit 60109b3 del 2026-12-09).
 const LIMITE_GRUN = 5_000
@@ -2057,13 +2114,20 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
     id: 'gr' + i, desc: g.desc, tipo: t().tGrun, modelo: g.recurso, tokens: '', coste: '',
     estado: estado(g.espera ? 'waiting' : 'running'), tiempo: g.desde === null ? '' : duracion(foto.ahora - g.desde),
   }))
+  const buzon = (foto.buzon?.items ?? []).map((b, i): Fila => ({
+    id: 'bz' + i, desc: [b.titulo, b.de && '← ' + b.de].filter(Boolean).join(' '), tipo: esAvisoBuzon(b.canal) ? t().tAviso : t().tPeticion,
+    modelo: b.corto, tokens: '', coste: '', estado: estado('idle'), tiempo: b.estado,
+  }))
   // T57: cada Vista tiene sus filas; la General arma las suyas con bloquesGeneral.
   if (v === 'procesos') return [...agentes, ...trabajos]
   if (v === 'maquina') return ia
-  if (v === 'ecosistema') return grun
+  if (v === 'ecosistema') return [...buzon, ...grun]
   if (v === 'sesion') return []
-  return [...agentes, ...trabajos, ...ia, ...grun]
+  return [...agentes, ...trabajos, ...ia, ...buzon, ...grun]
 }
+
+// Con el Buzón leído y vacío, una línea corta; sin leer, el texto de siempre.
+const vacioEco = (T: { buzonVacio: string; vacioEcosistema: string }) => foto.buzon ? T.buzonVacio : T.vacioEcosistema
 
 const CI = {
   ok: { icono: '✓', tono: 'verde' },
@@ -2102,6 +2166,7 @@ async function refrescar($: EngineInterface) {
   for (const id of [...picos.keys()]) if (!foto.trabajos.some(x => x.id === id)) picos.delete(id)
   refrescarIA($, foto.ahora)
   refrescarGrun($, foto.ahora)
+  refrescarBuzon($, foto.ahora)
   await leerAcciones($, foto.ahora)
   for (const x of reg.recien) {
     // Q-88: avisan shells, monitores y workflows; ni las programadas ni lo desconocido.
@@ -2664,7 +2729,7 @@ export function filasPanel(v: Vista = vista): number {
   } else if (v === 'maquina') {
     filas += hayMaquina() ? altoMaquina() + (n('maquina') > 0 ? altoTabla(n('maquina')) : 0) : altoVacio(t().vacioMaquina, ancho)
   } else {
-    filas += n(v) > 0 ? altoTabla(n(v)) : altoVacio(v === 'procesos' ? t().vacioProcesos : t().vacioEcosistema, ancho)
+    filas += n(v) > 0 ? altoTabla(n(v)) : altoVacio(v === 'procesos' ? t().vacioProcesos : vacioEco(t()), ancho)
     if (v === 'procesos') filas += altoSistema() + altoCheck()
   }
   return Math.min(255, Math.max(6, filas))
@@ -3371,7 +3436,7 @@ export const register: Register = on => {
       else cuerpo.push(...bloqueNodos('maquina', true))
     } else {
       const filas = filasTabla(amplia, vista)
-      cuerpo.push(...(filas.length > 0 ? tablaNodos(filas, 't') : [vacio(vista === 'procesos' ? T.vacioProcesos : T.vacioEcosistema)]))
+      cuerpo.push(...(filas.length > 0 ? tablaNodos(filas, 't') : [vacio(vista === 'procesos' ? T.vacioProcesos : vacioEco(T))]))
       if (vista === 'procesos') cuerpo.push(...sistemaNodos(), ...checkNodos())
     }
 

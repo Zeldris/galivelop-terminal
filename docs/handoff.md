@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/post-1.4.2` (sale de `main` con la 1.4.2 fusionada; sin tarea abierta; la rama `version/1.4.3` se crea con su primera tarea y su CHANGELOG) |
-| **Fase / tarea** | 1.4.2 publicada (PR #58, `666117b`, tag `v1.4.2`); sin tarea abierta. Compaction budget: 0 |
+| **Rama** | `agent/T62-buzon-gvsd` (sale de `version/1.5.0`) |
+| **Fase / tarea** | T62 en curso (1.5.0): el Mod lee `gvsd inbox --json --no-refresh` y muestra Peticiones y Avisos en la Vista Ecosistema y la General (hecho, con `hooks/gvsd.test.ts`); falta ver en pantalla con un `gvsd` real y cerrar la fila del roadmap. Compaction budget: 0 |
 | **Último punto estable** | 1.4.2 en `main` (PR #58, `666117b`), CI en verde en el PR, Windows incluido |
-| **Siguiente paso** | Decidir P3 de la retro de la 1.4.2 (rellenar `relatedTests` o volver a `branchCheck: full`) y elegir la tarea de la 1.4.3 en `docs/roadmap.md`. Sin ver en pantalla: el aviso de fin con el pico y `cargo` en distrobox (B49), y el tope de una medida de carpeta por minuto (B50). Pendiente de la persona: decidir si los procesos van también a la General, al mini y al estado del botón; Windows (T60 y T61 sin lectura). Siguen pendientes de la 1.3.x: G1-G3, G8, T28, AppImage en WSL (T46), D4-D5, C32 y ver T9, T18, T23, T24, T47, T49, T53, T41, T44 y T75 |
+| **Siguiente paso** | Ver en pantalla el Buzón con un `gvsd` real (T62), marcar T62 en el roadmap y seguir con T63 de la 1.5.0. Pendientes anteriores: B49, B50, Windows (T60 y T61) y los de la 1.3.x |
 | **Check** | 1.4.2: CI en verde en el PR #58; paquetes de `v1.4.2` en verde (AppImage, deb, exe y SHA256SUMS). `branchCheck` es `related`, pero `relatedTests` está vacío y el `pre-push` corre igual el check completo: rellenarlo o volver a `full` |
 
 ## Para la próxima publicación
