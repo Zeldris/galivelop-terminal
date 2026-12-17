@@ -91,7 +91,7 @@
   "checkWrapper": "",
   "checkLockWait": 1800,
   "checkReuseMark": true,
-  "branchCheck": "full",
+  "branchCheck": "related",
   "spikeBranch": "spike/",
   "fullCheckPaths": [
     "^\\.githooks/",

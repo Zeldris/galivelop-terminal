@@ -1,6 +1,6 @@
 # Retro de la 1.4.2 (T83, barrido de apuntes del Mod)
 
-**Estado:** pendiente. La persona aún no ha decidido P1 a P4.
+**Estado:** decidida. La persona aceptó las recomendaciones (2026-12-17): P1, P2 y P3 aplicadas; P4 aplazada.
 
 ## Qué pasó
 

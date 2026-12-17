@@ -77,3 +77,11 @@ las crea una vez; desde entonces son del proyecto.
   subagentes 9 (172 llamadas, Sonnet), 9,9 M; total 25,9 M.
 - 2026-12-16, flujo v0.11.0 y T82 de la 1.4.1: principal 58 llamadas en Opus, contexto medio 112k, 6,5 M; subagentes 4 (85
   llamadas, Sonnet), 4,6 M; total 11,1 M.
+
+- Diff que va a un revisor: la sesión no lo lee. Decide con `review-scope.py --trivial` y `git diff --stat`; el diff lo lee
+  el `gw-reviewer` (1.4.2: el volcado de 4,8k tokens arrastró 105k; retro de la 1.4.2, P1).
+- Todo `git commit` lleva `Refs: <id>` y `Siguiente:` en el último párrafo desde el primer intento, también los de solo
+  bitácora o ledger: el `commit-msg` rechazó uno en la 1.4.2 y cuatro en la 1.4.0 (retro de la 1.4.2, P2).
+- `branchCheck: related` desde la 1.4.2: la subida a una rama de trabajo corre solo los tests relacionados; el check completo
+  corre al subir a `main`, al cambiar el entorno y en el CI de cada push. Un commit solo de bitácora tardaba ~3 min de check
+  completo (retro de la 1.4.2, P3).
