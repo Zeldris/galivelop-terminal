@@ -2,6 +2,12 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.5.0 — Ecosystem
+
+- T62: the Panel (Ecosystem and Overview views) lists the pending Requests and Notices of the session's repo, read with
+  `gvsd inbox --json --no-refresh` (read only, never `--ack`); fields from outside are cleaned of control characters and cut.
+  Without `gvsd`, or with output that is not understood, nothing shows and nothing fails; an empty Inbox is one short line.
+
 ## 1.4.2 — Mod notes cleanup
 
 - T83: `/gvterm sesión` and `/gvterm máquina` (with the accent, like the buttons) are accepted, in any case.
