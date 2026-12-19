@@ -2102,35 +2102,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-234
 - Refs: T64
-- Status: open
+- Status: answered
 - Asked: 2026-12-19
 - Question: ¿T64 sabe si gimg corre solo con 'gimg --json serve --status' (la CLI no dice modelo cargado; /api/health solo da engine, worker y paused)?
 - Recommendation: Sí: solo la CLI, 'gimg --json serve --status' (running, url, pid, startedAt), con tope de 5 s y solo con la Vista Ecosistema o la General a la vista; nada de HTTP desde el Mod
+- Answer: ok
+- Answered: 2026-12-19
 
 ## Q-235
 - Refs: T64
-- Status: open
+- Status: answered
 - Asked: 2026-12-19
 - Question: ¿Se envían ya dos Peticiones con gvsd send: a gimg, estado ampliado en JSON (modelo cargado, trabajo en curso, schema); a gvoice, que no tiene status ni lanzador instalado, un 'gvoice --json status'?
 - Recommendation: Sí, las dos ahora con la skill gvsd-send: a galivelop-image-generator, que 'serve --status --json' lleve schema, engine, worker, paused, modelo cargado y trabajo en curso; a galivelop-voice-generator, un 'gvoice --json status' con lo mismo y un lanzador 'gvoice' en ~/.local/bin
+- Answer: ok
+- Answered: 2026-12-19
 
 ## Q-236
 - Refs: T64
-- Status: open
+- Status: answered
 - Asked: 2026-12-19
 - Question: ¿Qué enseña T64 mientras no llegan las Entregas?
 - Recommendation: Solo gimg con lo de hoy: 'gimg · en marcha · :8737 · 2h' (puerto y tiempo desde startedAt); gvoice no sale hasta su Entrega (su proceso ya lo enseña la Vista Procesos de T60)
+- Answer: ok
+- Answered: 2026-12-19
 
 ## Q-237
 - Refs: T64
-- Status: open
+- Status: answered
 - Asked: 2026-12-19
 - Question: ¿Dónde salen los servicios en el Panel?
 - Recommendation: Vista Ecosistema: un bloque Servicios tras Buzón, grun y cola, con 'parado' si gimg está instalado pero no corre y sin fila si no está instalado; en la General, solo si alguno corre
+- Answer: ok
+- Answered: 2026-12-19
 
 ## Q-238
 - Refs: T64
-- Status: open
+- Status: answered
 - Asked: 2026-12-19
 - Question: ¿Se parte T64: se cierra con lo que hay hoy y lo cargado va a una fila nueva que espera a las Entregas?
 - Recommendation: Sí: T64 se cierra con gimg y las dos Peticiones enviadas; una fila nueva en 1.5 (T85, 'qué tienen cargado gimg y gvoice') espera a las Entregas
+- Answer: ok
+- Answered: 2026-12-19
