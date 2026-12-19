@@ -2165,35 +2165,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-241
 - Refs: T65
-- Status: open
+- Status: answered
 - Asked: 2026-12-19
 - Question: T65, qué muestra: ¿la fila del bloque abierto dice motor/modelo, tiempo, temperatura máxima del bloque y swap máximo, más el estado (enfriando, cortado), y la del último bloque cerrado dice duración, máxima, cómo acabó y hace cuánto, solo si acabó hace menos de 24 h?
 - Recommendation: abierto: 'gvc · qwen3.5:9b · 12 min · máx 86 °C · swap 1,2 GiB' y, si toca, 'enfriando 2:10' o 'cortado: <motivo>'; cerrado: 'último: qwen3.5:9b · 8 min · máx 86 °C · acabó bien|cortado: <motivo> · hace 3 h', solo si acabó hace menos de 24 h; la temperatura actual no se repite (ya está en Máquina)
+- Answer: ok
+- Answered: 2026-12-19
 
 ## Q-242
 - Refs: T65
-- Status: open
+- Status: answered
 - Asked: 2026-12-19
 - Question: T65, vivo o no: el registro no dice si el proceso sigue vivo (un bloque sin end puede ser un gvc muerto). ¿Se da por vivo solo si el boot_id del start es el del arranque actual y su pid existe, y si no se muestra como 'interrumpido'?
 - Recommendation: sí: abierto y vivo si boot_id es el de ahora y el pid existe; si no, se trata como cerrado 'interrumpido' (sin end), con la hora de su última línea
+- Answer: ok
+- Answered: 2026-12-19
 
 ## Q-243
 - Refs: T65
-- Status: open
+- Status: answered
 - Asked: 2026-12-19
 - Question: T65, dónde: ¿como gimg en T64, un bloque «Vigilancia» en la Vista Ecosistema (abierto y último) y en la General solo mientras hay un bloque vivo?
 - Recommendation: sí: bloque «Vigilancia» en la Vista Ecosistema tras Servicios; en la General, solo la fila del bloque abierto y vivo
+- Answer: ok
+- Answered: 2026-12-19
 
 ## Q-244
 - Refs: T65
-- Status: open
+- Status: answered
 - Asked: 2026-12-19
 - Question: T65, contrato: el formato de watch/*.jsonl no lleva versión. ¿Se envía con gvsd una Petición a galivelop-developer para versionarlo ('schema': 'gvc.watch/1') y un Aviso a galivelop-watch de que el Mod lo lee en vivo? El Mod tolera que falte el campo.
 - Recommendation: sí: Petición a developer (campo schema 'gvc.watch/1' en cada línea o en start, y que el formato es contrato) y Aviso a watch (el Panel lee en vivo; gvwatch, el informe)
+- Answer: ok
+- Answered: 2026-12-19
 
 ## Q-245
 - Refs: T65
-- Status: open
+- Status: answered
 - Asked: 2026-12-19
 - Question: T65, vocabulario y forge: ¿entran en el glosario «Vigilancia» y «Bloque vigilado», y lo de forge va a una fila T86 en «Más adelante», bloqueada?
 - Recommendation: sí: Vigilancia (watch log de gvc) y Bloque vigilado (de start a end) en GLOSSARY.md; los fine-tunes de forge, fila nueva T86 en una sección «Más adelante», bloqueada por TrainingRun y grun
+- Answer: ok
+- Answered: 2026-12-19
