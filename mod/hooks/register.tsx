@@ -69,6 +69,7 @@ const TXT = {
     panelAbajo: 'Panel de GVTerm encima del prompt.',
     panelParaDerecha: 'Panel de GVTerm abierto encima del prompt. Para verlo a la derecha, activa la pantalla completa de Claude Code: /tui fullscreen.',
     panelParaAbajo: 'Panel de GVTerm abierto a la derecha. Para verlo encima del prompt, quita la pantalla completa de Claude Code: /tui default.',
+    panelCambiado: (derecha: boolean) => derecha ? 'Pantalla completa activada: Panel de GVTerm a la derecha del chat.' : 'Pantalla completa quitada: Panel de GVTerm encima del prompt.',
     panelEstrecho: (min: number) => `Panel de GVTerm abierto; a la derecha solo cabe con ${min} columnas o más: ensancha la ventana.`,
     panelVista: (n: string) => `Panel de GVTerm: vista ${n}.`,
     vistaNombre: { general: 'General', sesion: 'Sesión', maquina: 'Máquina', procesos: 'Procesos', ecosistema: 'Ecosistema' } as Record<string, string>,
@@ -151,6 +152,7 @@ const TXT = {
     panelAbajo: 'GVTerm panel above the prompt.',
     panelParaDerecha: "GVTerm panel opened above the prompt. To see it on the right, turn on Claude Code's fullscreen layout: /tui fullscreen.",
     panelParaAbajo: "GVTerm panel opened on the right. To see it above the prompt, turn off Claude Code's fullscreen layout: /tui default.",
+    panelCambiado: (derecha: boolean) => derecha ? 'Fullscreen layout turned on: GVTerm panel to the right of the chat.' : 'Fullscreen layout turned off: GVTerm panel above the prompt.',
     panelEstrecho: (min: number) => `GVTerm panel opened; it only docks on the right from ${min} columns: widen the window.`,
     panelVista: (n: string) => `GVTerm panel: ${n} view.`,
     vistaNombre: { general: 'Overview', sesion: 'Session', maquina: 'Machine', procesos: 'Processes', ecosistema: 'Ecosystem' } as Record<string, string>,
@@ -2953,6 +2955,14 @@ async function alternarPanel($: EngineInterface): Promise<string> {
 }
 
 const LADOS: Record<string, 'right' | 'bottom'> = { right: 'right', derecha: 'right', bottom: 'bottom', abajo: 'bottom' }
+// Pone la fila `tui` de /config (pantalla completa o normal); false si no existe o la niegan.
+async function ponerTui($: EngineInterface, valor: 'fullscreen' | 'default'): Promise<boolean> {
+  try {
+    if (!(await $.config.list()).some(f => f.key === 'tui')) return false
+    return (await $.config.set({ key: 'tui', value: valor })).deny === undefined
+  } catch { return false }
+}
+
 const MIN_COLUMNAS_DOCK = 110 // desde aquí Claude Code acopla un Panel junto al chat (en pantalla completa)
 
 // `/gvterm right` y `/gvterm bottom` abren el Panel y dicen si falta `/tui fullscreen` o `/tui default`.
@@ -2974,16 +2984,23 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
   const lado = LADOS[a]
   if (lado) {
     miniPuesto = false
+    const quiereDerecha = lado === 'right'
+    let derecha = presentation?.isFullscreen !== false
+    let cambiado = false
+    if (derecha !== quiereDerecha) {
+      // Cambia el modo de pantalla (la misma fila `tui` de /config) y reabre el Panel; si no hay fila o la niegan, solo avisa.
+      cambiado = await ponerTui($, quiereDerecha ? 'fullscreen' : 'default')
+      if (cambiado) {
+        derecha = quiereDerecha
+        try { await $.ui.close({ id: PANEL }) } catch { /* sin Panel abierto */ }
+      }
+    }
     const r = await abrirPanel($)
     $.ui.invalidate('ui.render')
     if (!r.isPlaced) return t().panelEspera
-    const derecha = presentation?.isFullscreen !== false
-    if (lado === 'right') {
-      if (!derecha) return t().panelParaDerecha
-      if (presentation && presentation.columns < MIN_COLUMNAS_DOCK) return t().panelEstrecho(MIN_COLUMNAS_DOCK)
-      return t().panelDerecha
-    }
-    return derecha ? t().panelParaAbajo : t().panelAbajo
+    if (derecha !== quiereDerecha) return quiereDerecha ? t().panelParaDerecha : t().panelParaAbajo
+    if (quiereDerecha && !cambiado && presentation && presentation.columns < MIN_COLUMNAS_DOCK) return t().panelEstrecho(MIN_COLUMNAS_DOCK)
+    return cambiado ? t().panelCambiado(quiereDerecha) : quiereDerecha ? t().panelDerecha : t().panelAbajo
   }
   if (a === 'mini') {
     miniPuesto = !miniPuesto

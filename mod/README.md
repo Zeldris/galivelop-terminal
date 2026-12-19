@@ -49,8 +49,9 @@ step, only `Check · 2m10`; under 60 columns, without name or folder. No lock, o
   context, cost and machine values with a status. The mini row and the panel are never shown together.
 - `/gvterm right` and `/gvterm bottom` open the panel and say whether it is where you asked. Claude Code, not the mod,
   decides the place: with its fullscreen layout (`/tui fullscreen`) and 110 columns or more the panel docks to the right
-  of the chat; otherwise (`/tui default`) it sits above the prompt. If the place does not match, the command tells you which
-  `/tui` is missing. The mod cannot change that layout itself.
+  of the chat; otherwise (`/tui default`) it sits above the prompt. If the place does not match, the command turns the layout on or off
+  itself (the `tui` row of `/config`) and reopens the panel; if that row does not exist or is refused, it tells you which
+  `/tui` is missing.
 - `/gvterm-full` and `/gvterm-mini` do the same and show up in autocomplete. The whole window needs Claude Code's
   full-screen mode; without it, the panel opens wherever it fits.
 - It follows the system `LANG`; change it with `/gvterm-lang es` or `/gvterm-lang en`.
@@ -120,8 +121,8 @@ hay fila.
   la máquina con estado. El mini y el panel nunca están a la vez.
 - `/gvterm right` y `/gvterm bottom` abren el panel y dicen si está donde lo pediste. El sitio lo decide Claude Code, no el
   mod: con su pantalla completa (`/tui fullscreen`) y 110 columnas o más, el panel se acopla a la derecha del chat; si no
-  (`/tui default`), queda encima del prompt. Si el sitio no coincide, el comando dice qué `/tui` falta. El mod no puede
-  cambiar ese modo por sí mismo.
+  (`/tui default`), queda encima del prompt. Si el sitio no coincide, el comando cambia el modo él mismo (la fila `tui` de
+  `/config`) y reabre el panel; si esa fila no existe o la niegan, dice qué `/tui` falta.
 - `/gvterm-full` y `/gvterm-mini` hacen lo mismo y salen al autocompletar. La ventana entera pide la pantalla completa
   de Claude Code; sin ella, el panel se abre donde quepa.
 - Sigue el `LANG` del sistema; se cambia con `/gvterm-lang es` o `/gvterm-lang en`.
