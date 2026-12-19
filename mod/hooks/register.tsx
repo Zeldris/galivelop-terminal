@@ -63,8 +63,13 @@ const TXT = {
     miniPuesto: 'Resumen de GVTerm sobre el prompt.',
     miniNoPuesto: 'No se pudo cerrar el Panel de GVTerm (otro mod lo impide): el resumen no se ha puesto.',
     miniQuitado: 'Resumen de GVTerm quitado.',
-    argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full, /gvterm mini o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema).`,
-    argHint: '[full|mini|general|sesion|maquina|procesos|ecosistema]',
+    argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full, /gvterm mini, /gvterm right, /gvterm bottom o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema).`,
+    argHint: '[full|mini|right|bottom|general|sesion|maquina|procesos|ecosistema]',
+    panelDerecha: 'Panel de GVTerm a la derecha del chat.',
+    panelAbajo: 'Panel de GVTerm encima del prompt.',
+    panelParaDerecha: 'Panel de GVTerm abierto encima del prompt. Para verlo a la derecha, activa la pantalla completa de Claude Code: /tui fullscreen.',
+    panelParaAbajo: 'Panel de GVTerm abierto a la derecha. Para verlo encima del prompt, quita la pantalla completa de Claude Code: /tui default.',
+    panelEstrecho: (min: number) => `Panel de GVTerm abierto; a la derecha solo cabe con ${min} columnas o más: ensancha la ventana.`,
     panelVista: (n: string) => `Panel de GVTerm: vista ${n}.`,
     vistaNombre: { general: 'General', sesion: 'Sesión', maquina: 'Máquina', procesos: 'Procesos', ecosistema: 'Ecosistema' } as Record<string, string>,
     vacioMaquina: 'Sin datos de la máquina: hacen falta sensores de temperatura (k10temp, coretemp, amdgpu) o un servidor de IA local (Ollama, llama.cpp, LM Studio) en marcha.',
@@ -140,8 +145,13 @@ const TXT = {
     miniPuesto: 'GVTerm summary above the prompt.',
     miniNoPuesto: "Couldn't close the GVTerm panel (another mod is blocking it): summary not set.",
     miniQuitado: 'GVTerm summary removed.',
-    argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full, /gvterm mini or /gvterm <view> (overview, session, machine, processes, ecosystem).`,
-    argHint: '[full|mini|overview|session|machine|processes|ecosystem]',
+    argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full, /gvterm mini, /gvterm right, /gvterm bottom or /gvterm <view> (overview, session, machine, processes, ecosystem).`,
+    argHint: '[full|mini|right|bottom|overview|session|machine|processes|ecosystem]',
+    panelDerecha: 'GVTerm panel to the right of the chat.',
+    panelAbajo: 'GVTerm panel above the prompt.',
+    panelParaDerecha: "GVTerm panel opened above the prompt. To see it on the right, turn on Claude Code's fullscreen layout: /tui fullscreen.",
+    panelParaAbajo: "GVTerm panel opened on the right. To see it above the prompt, turn off Claude Code's fullscreen layout: /tui default.",
+    panelEstrecho: (min: number) => `GVTerm panel opened; it only docks on the right from ${min} columns: widen the window.`,
     panelVista: (n: string) => `GVTerm panel: ${n} view.`,
     vistaNombre: { general: 'Overview', sesion: 'Session', maquina: 'Machine', procesos: 'Processes', ecosistema: 'Ecosystem' } as Record<string, string>,
     vacioMaquina: 'No machine data: needs temperature sensors (k10temp, coretemp, amdgpu) or a local AI server (Ollama, llama.cpp, LM Studio) running.',
@@ -2942,6 +2952,10 @@ async function alternarPanel($: EngineInterface): Promise<string> {
   return r.isPlaced ? t().panelAbierto : t().panelEspera
 }
 
+const LADOS: Record<string, 'right' | 'bottom'> = { right: 'right', derecha: 'right', bottom: 'bottom', abajo: 'bottom' }
+const MIN_COLUMNAS_DOCK = 110 // desde aquí Claude Code acopla un Panel junto al chat (en pantalla completa)
+
+// `/gvterm right` y `/gvterm bottom` abren el Panel y dicen si falta `/tui fullscreen` o `/tui default`.
 // `/gvterm full` abre el Panel a ventana entera; fuera de la pantalla completa lo abre donde quepa y lo dice.
 // `/gvterm mini` pone (cerrando el Panel) o quita la fila sobre el prompt.
 async function ordenPanel($: EngineInterface, args: string, presentation?: CommandPresentation): Promise<string> {
@@ -2954,6 +2968,22 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
     $.ui.invalidate('ui.render')
     if (!r.isPlaced) return t().panelEspera
     return cabe ? t().panelLleno : t().panelSinLleno
+  }
+  // `right` / `bottom`: el sitio lo decide Claude Code (pantalla completa → a la derecha; si no, sobre el prompt). El mod abre
+  // el Panel y, si no coincide con lo pedido, dice qué `/tui` falta.
+  const lado = LADOS[a]
+  if (lado) {
+    miniPuesto = false
+    const r = await abrirPanel($)
+    $.ui.invalidate('ui.render')
+    if (!r.isPlaced) return t().panelEspera
+    const derecha = presentation?.isFullscreen !== false
+    if (lado === 'right') {
+      if (!derecha) return t().panelParaDerecha
+      if (presentation && presentation.columns < MIN_COLUMNAS_DOCK) return t().panelEstrecho(MIN_COLUMNAS_DOCK)
+      return t().panelDerecha
+    }
+    return derecha ? t().panelParaAbajo : t().panelAbajo
   }
   if (a === 'mini') {
     miniPuesto = !miniPuesto

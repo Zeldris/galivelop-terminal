@@ -11,6 +11,9 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
   read from `<data>/queue.json` of the apps that `grun status --json` reports (at most 4 folders, files over 1 MiB ignored).
   Without `grun`, or with a file that is not understood, nothing shows and nothing fails.
 
+- T84: `/gvterm right` and `/gvterm bottom` (also `derecha`, `abajo`): open the Panel and say where it is; when Claude Code's layout does
+  not give the asked place, they say which `/tui` (`fullscreen` or `default`) is missing. README explains it.
+
 ## 1.4.2 — Mod notes cleanup
 
 - T83: `/gvterm sesión` and `/gvterm máquina` (with the accent, like the buttons) are accepted, in any case.

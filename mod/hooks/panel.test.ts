@@ -308,7 +308,7 @@ test('/gvterm full abre el Panel a ventana entera; /gvterm sin argumento lo deja
   expect((await m.orden('')).text).toBe('Panel de GVTerm cerrado.') // abierto, /gvterm lo cierra
   expect((await m.orden('')).text).toBe('Panel de GVTerm abierto.')
   expect(m.abiertos.at(-1).placement).toBeUndefined()
-  expect((await m.orden('otra')).text).toContain('/gvterm full, /gvterm mini o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema)')
+  expect((await m.orden('otra')).text).toContain('/gvterm full, /gvterm mini, /gvterm right, /gvterm bottom o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema)')
 })
 
 test('/gvterm se descubre: argumentHint y los comandos /gvterm-full y /gvterm-mini', async ($, on) => {
@@ -316,7 +316,7 @@ test('/gvterm se descubre: argumentHint y los comandos /gvterm-full y /gvterm-mi
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   const de = (n: string) => m.comandos.find(c => c.name === n)
-  expect(de('gvterm').argumentHint).toBe('[full|mini|general|sesion|maquina|procesos|ecosistema]')
+  expect(de('gvterm').argumentHint).toBe('[full|mini|right|bottom|general|sesion|maquina|procesos|ecosistema]')
   expect(de('gvterm-full').description).toContain('ventana entera')
   expect(de('gvterm-mini').description).toContain('una fila')
   expect((await $.command.run({ command: 'gvterm-full' } as any)).text).toBe('Panel de GVTerm a ventana entera (Esc lo devuelve a su sitio).')
@@ -329,6 +329,17 @@ test('/gvterm full fuera de la pantalla completa abre el Panel donde quepa y lo 
   const r = await m.orden('full', { presentation: { isFullscreen: false, columns: 120 } })
   expect(r.text).toBe('La ventana entera pide la pantalla completa de Claude Code: Panel de GVTerm abierto donde cabe.')
   expect(m.abiertos.at(-1).placement).toBeUndefined()
+  expect(m.abierto()).toBe(true)
+})
+
+test('/gvterm right y bottom abren el Panel y dicen qué /tui falta cuando el sitio no coincide', async ($, on) => {
+  const m = montar($, on)
+  const fs = { isFullscreen: true, columns: 140 }, normal = { isFullscreen: false, columns: 140 }
+  expect((await m.orden('right', { presentation: fs })).text).toBe('Panel de GVTerm a la derecha del chat.')
+  expect((await m.orden('derecha', { presentation: normal })).text).toContain('/tui fullscreen')
+  expect((await m.orden('right', { presentation: { isFullscreen: true, columns: 90 } })).text).toContain('110 columnas')
+  expect((await m.orden('bottom', { presentation: normal })).text).toBe('Panel de GVTerm encima del prompt.')
+  expect((await m.orden('abajo', { presentation: fs })).text).toContain('/tui default')
   expect(m.abierto()).toBe(true)
 })
 
@@ -492,7 +503,7 @@ test('T57: /gvterm <vista> elige la Vista por su nombre en español e inglés, s
     expect(await ver()).toBe(nombre)
   }
   // Un nombre desconocido contesta con la lista de Vistas y no cambia la Vista.
-  expect((await m.orden('nada')).text).toBe('Unknown "nada". Use /gvterm, /gvterm full, /gvterm mini or /gvterm <view> (overview, session, machine, processes, ecosystem).')
+  expect((await m.orden('nada')).text).toBe('Unknown "nada". Use /gvterm, /gvterm full, /gvterm mini, /gvterm right, /gvterm bottom or /gvterm <view> (overview, session, machine, processes, ecosystem).')
   expect(await ver()).toBe('Overview')
   await $.command.run({ command: 'gvterm-lang', args: 'es' } as any)
   expect((await m.orden('nada')).text).toContain('(general, sesion, maquina, procesos, ecosistema)')
