@@ -263,7 +263,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T62 | Buzón de `gvsd` (`gvsd inbox --json`, `gvsd.inbox.1`): Peticiones y Avisos pendientes del repo de la sesión | hecho (2026-12-17) |
 | T63 | Cola de `grun` (`<data>/queue.json`, `grun.queue.0`): en curso y en espera, con progreso y estimación; esperas y recursos ya salen de `grun status --json` | hecho (2026-12-17) |
 | T84 | `/gvterm right` y `/gvterm bottom`: abren el Panel y dicen qué `/tui` falta para verlo a la derecha o sobre el prompt (el sitio lo decide Claude Code) | hecho (2026-12-19) |
-| T64 | Servicios: si `gimg` corre, en qué puerto y desde cuándo (`gimg --json serve --status`); lo cargado y `gvoice`, a T85 | pendiente |
+| T64 | Servicios: si `gimg` corre, en qué puerto y desde cuándo (`gimg --json serve --status`); lo cargado y `gvoice`, a T85 | hecho (2026-12-19) |
 | T85 | Qué tienen cargado `gimg` y `gvoice` (modelo, trabajo en curso), cuando lleguen las Entregas de `P-vmtr1n` y `P-k4f7q6` | pendiente |
 | T65 | Registros de galivelop-watch: temperaturas y memoria de las ejecuciones largas (fine-tunes de galivelop-forge) | pendiente |
 | T66 | Tareas programadas con su próxima ejecución (G9) | pendiente |

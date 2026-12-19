@@ -43,7 +43,7 @@ const TXT = {
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
+    tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tServicio: 'Servicio', svMarcha: 'en marcha', svParado: 'parado', tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
@@ -125,7 +125,7 @@ const TXT = {
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
+    tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tServicio: 'Service', svMarcha: 'running', svParado: 'stopped', tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
@@ -345,6 +345,8 @@ type Foto = {
   cola: FilaCola[]
   // T62: lo que dijo el último `gvsd inbox` que se entendió; null si no hay `gvsd` o no se entiende.
   buzon: Buzon | null
+  // T64: lo que dijo el último `gimg --json serve --status`; null si `gimg` no está o no se entiende.
+  gimg: ServicioGimg | null
   tarea: string
   sinCommit: number
   sinSubir: number | null
@@ -378,7 +380,7 @@ type Maquina = {
 const SIN_MAQUINA: Maquina = { ram: null, swap: null, home: null, tmp: null, bateria: null, red: null, gpu: null }
 
 const foto: Foto = {
-  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, cola: [], buzon: null, ahora: 0,
+  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, cola: [], buzon: null, gimg: null, ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, atrasado: null, sinRemota: false, tope: null,
   temp: { cpu: null, gpu: null }, maquina: SIN_MAQUINA, procesos: [], check: null, ci: null, flujo: null,
 }
@@ -1648,6 +1650,60 @@ function refrescarBuzon($: EngineInterface, ahora: number) {
   })().catch(() => {}).finally(() => { sondeoGvsd = null })
 }
 
+// ── Servicios (T64): `gimg` si corre ────────────────────────────────────────────────────
+// `gimg --json serve --status`: `{"running": false}` con código 1, o `{"running": true, "port", "url", "startedAt", …}` con 0.
+export type ServicioGimg = { enMarcha: boolean; puerto: string; desde: number | null }
+
+export function leerServicioGimg(salida: string, _exitCode?: number): ServicioGimg | null {
+  let j: any
+  try { j = JSON.parse(salida) } catch { return null }
+  if (j === null || typeof j !== 'object' || Array.isArray(j) || typeof j.running !== 'boolean') return null
+  if (!j.running) return { enMarcha: false, puerto: '', desde: null }
+  let puerto = typeof j.port === 'number' || typeof j.port === 'string' ? limpiarBuzon(String(j.port), 6) : ''
+  if (!/^\d+$/.test(puerto)) {
+    puerto = ''
+    const m = typeof j.url === 'string' ? /^[a-z]+:\/\/[^/?#]*:(\d{1,5})(?:[/?#]|$)/i.exec(j.url) : null
+    if (m) puerto = m[1]
+  }
+  const ms = typeof j.startedAt === 'string' ? Date.parse(limpiarBuzon(j.startedAt, 40)) : typeof j.startedAt === 'number' ? j.startedAt * (j.startedAt < 1e11 ? 1000 : 1) : NaN
+  return { enMarcha: true, puerto, desde: Number.isFinite(ms) ? ms : null }
+}
+
+// La fila del servicio: en la Ecosistema, en marcha o parada; en la General, solo si corre. Sin `gimg`, ninguna.
+export function filaServicio(s: ServicioGimg | null, ahora: number, v: Vista): Fila | null {
+  if (!s || (!s.enMarcha && v !== 'ecosistema')) return null
+  return {
+    id: 'sv0', desc: 'gimg', tipo: t().tServicio, modelo: s.puerto ? ':' + s.puerto : '', tokens: '', coste: '',
+    estado: { icono: s.enMarcha ? '●' : '○', texto: s.enMarcha ? t().svMarcha : t().svParado, color: s.enMarcha ? C.verde : C.alga },
+    tiempo: s.enMarcha && s.desde !== null && ahora >= s.desde ? duracion(ahora - s.desde) : '',
+  }
+}
+
+const LIMITE_GIMG = 5_000
+let proximoGimg = 0
+let fallosGimg = 0
+let sondeoGimg: Promise<void> | null = null
+
+// Como `refrescarBuzon`; solo con la Vista Ecosistema o la General a la vista. Orden inexistente: no instalado.
+function refrescarGimg($: EngineInterface, ahora: number) {
+  if (sondeoGimg || ahora < proximoGimg || (vista !== 'ecosistema' && vista !== 'general')) return
+  proximoGimg = ahora + PERIODO_IA - MARGEN_IA
+  sondeoGimg = (async () => {
+    let leido: ServicioGimg | null = null
+    try {
+      const r = await $.process.run(['gimg', '--json', 'serve', '--status'], { timeoutMs: LIMITE_GIMG })
+      leido = leerServicioGimg(r.stdout, r.exitCode)
+    } catch { /* sin gimg */ }
+    if (!leido) {
+      proximoGimg = ahora + REINTENTO_IA
+      if (++fallosGimg < 2) return
+    } else fallosGimg = 0
+    const antes = JSON.stringify(foto.gimg)
+    foto.gimg = leido
+    if (JSON.stringify(foto.gimg) !== antes) await refrescar($)
+  })().catch(() => {}).finally(() => { sondeoGimg = null })
+}
+
 // grun espera hasta 2 s a Ollama: una sola petición `GET /api/ps` por `grun status`, sin reintento
 // (`TIMEOUT_S = 2.0`, grun/status.py:18 de galivelop-runtime, commit 60109b3 del 2026-12-09).
 const LIMITE_GRUN = 5_000
@@ -2187,12 +2243,13 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
     id: 'bz' + i, desc: [b.titulo, b.de && '← ' + b.de].filter(Boolean).join(' '), tipo: esAvisoBuzon(b.canal) ? t().tAviso : t().tPeticion,
     modelo: b.corto, tokens: '', coste: '', estado: estado('idle'), tiempo: b.estado,
   }))
+  const gimg = filaServicio(foto.gimg, foto.ahora, v) ? [filaServicio(foto.gimg, foto.ahora, v)!] : []
   // T57: cada Vista tiene sus filas; la General arma las suyas con bloquesGeneral.
   if (v === 'procesos') return [...agentes, ...trabajos]
   if (v === 'maquina') return ia
-  if (v === 'ecosistema') return [...buzon, ...grun, ...cola]
+  if (v === 'ecosistema') return [...buzon, ...grun, ...cola, ...gimg]
   if (v === 'sesion') return []
-  return [...agentes, ...trabajos, ...ia, ...buzon, ...grun, ...cola]
+  return [...agentes, ...trabajos, ...ia, ...buzon, ...grun, ...cola, ...gimg]
 }
 
 // Con el Buzón leído y vacío, una línea corta; sin leer, el texto de siempre.
@@ -2236,6 +2293,7 @@ async function refrescar($: EngineInterface) {
   refrescarIA($, foto.ahora)
   refrescarGrun($, foto.ahora)
   refrescarBuzon($, foto.ahora)
+  refrescarGimg($, foto.ahora)
   await leerAcciones($, foto.ahora)
   for (const x of reg.recien) {
     // Q-88: avisan shells, monitores y workflows; ni las programadas ni lo desconocido.
@@ -2272,7 +2330,7 @@ async function refrescar($: EngineInterface) {
     foto.check && textoCheck(foto.check, false),
     foto.ia,
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
-    foto.grun, foto.cola,
+    foto.grun, foto.cola, foto.gimg && [foto.gimg.enMarcha, foto.gimg.puerto, foto.gimg.desde && Math.floor(foto.ahora / 60000)],
     foto.ia.length > 0 || foto.grun.filas.length > 0 || foto.cola.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
     foto.ci,
     Math.floor(foto.ahora / 60000),

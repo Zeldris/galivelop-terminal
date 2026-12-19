@@ -59,7 +59,7 @@ step, only `Check · 2m10`; under 60 columns, without name or folder. No lock, o
 
 - Claude Code with mod support, in the terminal.
 - `git` on the PATH.
-- Optional: `gh` signed in (CI status), `curl` (local AI models), `grun` (GPU and CPU turns) and `gvsd` (the Requests and Notices pending in the Inbox of the repo, read only).
+- Optional: `gh` signed in (CI status), `curl` (local AI models), `grun` (GPU and CPU turns) and `gvsd` (the Requests and Notices pending in the Inbox of the repo, read only) and `gimg` (whether its service runs, port and uptime, with `gimg --json serve --status`).
 - Temperatures and machine data: only on Linux; temperatures for an AMD or Intel CPU and an AMD GPU, GPU use and VRAM
   for an AMD GPU.
 
@@ -130,7 +130,7 @@ hay fila.
 
 - Claude Code con soporte de mods, en la terminal.
 - `git` en el PATH.
-- Opcional: `gh` con sesión iniciada (estado del CI), `curl` (modelos de IA locales), `grun` (turnos de GPU y CPU) y `gvsd` (las Peticiones y Avisos pendientes del Buzón del repo, solo lectura).
+- Opcional: `gh` con sesión iniciada (estado del CI), `curl` (modelos de IA locales), `grun` (turnos de GPU y CPU) y `gvsd` (las Peticiones y Avisos pendientes del Buzón del repo, solo lectura) y `gimg` (si su servicio corre, puerto y tiempo, con `gimg --json serve --status`).
 - Temperaturas y datos de la máquina: solo en Linux; temperaturas de CPU AMD o Intel y de GPU AMD, y uso de GPU y
   VRAM de una GPU AMD.
 
