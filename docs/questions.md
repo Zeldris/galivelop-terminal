@@ -2144,3 +2144,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: T64 se cierra con gimg y las dos Peticiones enviadas; una fila nueva en 1.5 (T85, 'qué tienen cargado gimg y gvoice') espera a las Entregas
 - Answer: ok
 - Answered: 2026-12-19
+
+## Q-239
+- Refs: T65
+- Status: open
+- Asked: 2026-12-19
+- Question: T65, fuente: galivelop-watch (gvwatch) no escribe registros, solo leerá (sin implementar, H2-H7) los watch/*.jsonl que escribe gvc (galivelop-developer) en ~/.local/state/galivelop-code/watch/ (start, sample cada 5 s, cooldown, cut, end; sin schema). ¿El Mod lee esos JSONL directamente (a), espera a gvwatch --json, gvwatch.report/0, que es un informe a posteriori y no en vivo (b), o pide a gvc una orden de estado (c)?
+- Recommendation: a) leer en el Mod los watch/*.jsonl de gvc (el bloque abierto y el último cerrado); gvwatch sigue siendo el informe de después
+
+## Q-240
+- Refs: T65
+- Status: open
+- Asked: 2026-12-19
+- Question: T65, alcance: galivelop-forge no tiene CLI, ni ejecuciones, ni métricas (TrainingRun solo diseñado, bloqueado por grun). ¿Se rehace T65 como «Vigilancia de gvc: el bloque vigilado en curso y el último» y lo de forge pasa a una fila nueva para cuando forge lance entrenamientos?
+- Recommendation: sí: T65 pasa a ser la Vigilancia de gvc; los fine-tunes de forge, a una fila nueva de 1.8+ cuando exista TrainingRun y grun
