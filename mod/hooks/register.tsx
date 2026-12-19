@@ -2955,12 +2955,18 @@ async function alternarPanel($: EngineInterface): Promise<string> {
 }
 
 const LADOS: Record<string, 'right' | 'bottom'> = { right: 'right', derecha: 'right', bottom: 'bottom', abajo: 'bottom' }
-// Pone la fila `tui` de /config (pantalla completa o normal); false si no existe o la niegan.
-async function ponerTui($: EngineInterface, valor: 'fullscreen' | 'default'): Promise<boolean> {
+// Pone la fila `tui` de /config (pantalla completa o normal). Devuelve null si lo logra, o el motivo (sin fila: las que se
+// parecen; o lo que dijo el motor) para que el aviso lo cuente.
+async function ponerTui($: EngineInterface, valor: 'fullscreen' | 'default'): Promise<string | null> {
   try {
-    if (!(await $.config.list()).some(f => f.key === 'tui')) return false
-    return (await $.config.set({ key: 'tui', value: valor })).deny === undefined
-  } catch { return false }
+    const filas = await $.config.list()
+    if (!filas.some(f => f.key === 'tui')) {
+      const parecidas = filas.filter(f => /tui|full|screen|flicker|pantalla/i.test(`${f.key} ${(f as { label?: string }).label ?? ''}`)).map(f => f.key)
+      return `sin fila «tui» en /config${parecidas.length ? `; parecidas: ${parecidas.join(', ')}` : ''}`
+    }
+    const r = await $.config.set({ key: 'tui', value: valor })
+    return r.deny === undefined ? null : `el motor lo rechaza: ${r.deny}`
+  } catch (e) { return `error: ${e instanceof Error ? e.message : String(e)}` }
 }
 
 const MIN_COLUMNAS_DOCK = 110 // desde aquí Claude Code acopla un Panel junto al chat (en pantalla completa)
@@ -2986,10 +2992,11 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
     miniPuesto = false
     const quiereDerecha = lado === 'right'
     let derecha = presentation?.isFullscreen !== false
-    let cambiado = false
+    let cambiado = false, motivo: string | null = null
     if (derecha !== quiereDerecha) {
       // Cambia el modo de pantalla (la misma fila `tui` de /config) y reabre el Panel; si no hay fila o la niegan, solo avisa.
-      cambiado = await ponerTui($, quiereDerecha ? 'fullscreen' : 'default')
+      motivo = await ponerTui($, quiereDerecha ? 'fullscreen' : 'default')
+      cambiado = motivo === null
       if (cambiado) {
         derecha = quiereDerecha
         try { await $.ui.close({ id: PANEL }) } catch { /* sin Panel abierto */ }
@@ -2998,7 +3005,7 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
     const r = await abrirPanel($)
     $.ui.invalidate('ui.render')
     if (!r.isPlaced) return t().panelEspera
-    if (derecha !== quiereDerecha) return quiereDerecha ? t().panelParaDerecha : t().panelParaAbajo
+    if (derecha !== quiereDerecha) return (quiereDerecha ? t().panelParaDerecha : t().panelParaAbajo) + (motivo ? ` (${motivo})` : '')
     if (quiereDerecha && !cambiado && presentation && presentation.columns < MIN_COLUMNAS_DOCK) return t().panelEstrecho(MIN_COLUMNAS_DOCK)
     return cambiado ? t().panelCambiado(quiereDerecha) : quiereDerecha ? t().panelDerecha : t().panelAbajo
   }
