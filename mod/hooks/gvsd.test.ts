@@ -46,8 +46,9 @@ const pane = () => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', 
   props: { title: 'x', isFocused: false, bodyColumns: 160, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: { selected: 'ecosistema' } } }) as any
 
 function montar($: any, on: any, gvsd: { exitCode?: number; stdout?: string } | 'throw') {
-  mock.clock(on, { now: 1_000_000 })
+  const reloj = mock.clock(on, { now: 1_000_000 })
   const llamadas: string[] = []
+  let invalidaciones = 0
   let open = false
   on('command.register', () => ({ value: { command: 'gvterm' } }))
   on('store.get', () => ({ value: 'es' }) as any)
@@ -55,7 +56,7 @@ function montar($: any, on: any, gvsd: { exitCode?: number; stdout?: string } | 
   on('ui.open', () => { open = true; return { value: { isPlaced: true } } })
   on('ui.panes', () => ({ value: open ? [{ id: 'gvterm' }] : [] }) as any)
   on('ui.close', () => ({ value: undefined }) as any)
-  on('ui.invalidate', () => ({ value: undefined }) as any)
+  on('ui.invalidate', () => { invalidaciones++; return { value: undefined } as any })
   on('ui.toast', () => ({ value: undefined }) as any)
   on('agent.list', () => ({ value: [] }) as any)
   on('process.run', async (_: any, e: any) => {
@@ -73,7 +74,7 @@ function montar($: any, on: any, gvsd: { exitCode?: number; stdout?: string } | 
     await v.unmount()
     return l
   }
-  return { llamadas, textos, turno: () => $.turn.complete({ answer: '' } as any), abrir: () => $.command.run({ command: 'gvterm', args: 'ecosistema' } as any) }
+  return { llamadas, textos, reloj, invalidaciones: () => invalidaciones, turno: () => $.turn.complete({ answer: '' } as any), abrir: () => $.command.run({ command: 'gvterm', args: 'ecosistema' } as any) }
 }
 
 test('el Mod lee el Buzón solo para leer: --no-refresh y nunca --ack; sus Peticiones salen en la Vista Ecosistema', async ($, on) => {
@@ -85,6 +86,17 @@ test('el Mod lee el Buzón solo para leer: --no-refresh y nunca --ack; sus Petic
   const l = (await m.textos()).join('|')
   expect(l).toContain('Petición')
   expect(l).toContain('Dame turno')
+})
+
+test('una Petición nueva redibuja el Panel en la misma vuelta, sin esperar al cambio de minuto', async ($, on) => {
+  const g = { stdout: informe([]) }
+  const m = montar($, on, g)
+  await m.abrir(); await m.turno()
+  g.stdout = informe([item({ title: 'Nueva' })])
+  const antes = m.invalidaciones()
+  await m.reloj.advance(10_000); await m.turno()
+  expect(m.invalidaciones()).toBeGreaterThan(antes)
+  expect((await m.textos()).join('|')).toContain('Nueva')
 })
 
 test('Buzón vacío: una línea corta; sin gvsd, nada nuevo y sin fallar', async ($, on) => {
