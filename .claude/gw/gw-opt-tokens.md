@@ -67,16 +67,19 @@ las crea una vez; desde entonces son del proyecto.
 - Arreglos de revisión de menos de ~40 líneas de diff en archivos que la sesión ya leyó: se hacen en la sesión, no en un
   `gw-worker` (23 llamadas, 746k para dos medios; gw-opt-tokens de la 1.2.0, P2). Sigue valiendo el worker para barridos
   grandes o archivos sin leer.
+- Hallazgo de revisión sin arreglo obvio: se reparte solo con el enfoque decidido (en la sesión principal o por la
+  persona); abierto, el `gw-worker` Sonnet investigó 20 llamadas (533k) y volvió con opciones, y el Opus con el enfoque
+  cerrado lo hizo en 10 (290k) (1.5.1, T86; gw-opt-tokens de la 1.5.1, P1).
 
 ## Referencias medidas
 
 <!-- Solo las 3 últimas (las anteriores, en git): fecha, sesión, contexto medio, llamadas, total. -->
-- 2026-12-13, T77 de la 1.2.3: principal 14 llamadas, contexto medio 65k, 0,90 M; subagente 1 (9 llamadas, Sonnet),
-  0,33 M; total 1,23 M de entrada.
 - 2026-12-16, T60 y T61 de la 1.4.0: principal 187 llamadas en cinco sesiones, contexto medio 70-119k, 17,0 M;
   subagentes 9 (172 llamadas, Sonnet), 9,9 M; total 25,9 M.
 - 2026-12-16, flujo v0.11.0 y T82 de la 1.4.1: principal 58 llamadas en Opus, contexto medio 112k, 6,5 M; subagentes 4 (85
   llamadas, Sonnet), 4,6 M; total 11,1 M.
+- 2026-12-20, cierre de la 1.5.1 (T86, revisión de fase 1): principal 34 llamadas (32 en Opus), contexto medio 73k,
+  2,47 M; subagentes 3 (47 llamadas), 1,79 M; total 4,26 M.
 
 - Diff que va a un revisor: la sesión no lo lee. Decide con `review-scope.py --trivial` y `git diff --stat`; el diff lo lee
   el `gw-reviewer` (1.4.2: el volcado de 4,8k tokens arrastró 105k; retro de la 1.4.2, P1).
