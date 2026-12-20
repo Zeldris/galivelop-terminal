@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.6.0` (desde `main` tras el PR #60) |
-| **Fase / tarea** | 1.6: T67 en curso, trozo A hecho y revisado (muestras al disco, `muestras.test.ts`; hallazgos 1 a 7 arreglados, el 8 en `pending.md`); falta el trozo B (gráficas) y la prueba en la Deck. Diseño cerrado en `docs/tasks/T67.md` (Q-265 a Q-269 respondidas). Quedan T68, T69 y T87. T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6`. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | 1.6: T67 en curso, trozo A hecho y revisado (muestras al disco, `muestras.test.ts`; hallazgos 1 a 7 arreglados, el 8 en `pending.md`); trozo B (gráficas de la vista Máquina) hecho; falta la prueba G14 en la Deck. Diseño cerrado en `docs/tasks/T67.md` (Q-265 a Q-269 respondidas). Quedan T68, T69 y T87. T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.5.1 en `main` (PR #60, `adf1bed`), CI en verde en el PR, Windows incluido; tag `v1.5.1` publicado (2026-12-20) |
-| **Siguiente paso** | T67 trozo B: gráficas de la vista Máquina con `muestrasEnMemoria()` (`register.tsx`), según `docs/tasks/T67.md`; copiar el mod a `~/.claude/mods/gvterm`. Paquetes de `v1.5.0` y `v1.5.1` por comprobar con `ci-status.py`. `P-5ry4bt` abierta hasta su Entrega |
+| **Siguiente paso** | T67: revisar el trozo B (revisión de bloque) y, tras la prueba G14 de la persona en la Deck, cerrar T67. Paquetes de `v1.5.0` y `v1.5.1` por comprobar con `ci-status.py`. `P-5ry4bt` abierta hasta su Entrega |
 | **Check** | 1.5.1: CI en verde en el PR #60 (`0a7e597`), Windows incluido. `branchCheck` es `full` en la configuración del flujo |
 
 ## Para la próxima publicación

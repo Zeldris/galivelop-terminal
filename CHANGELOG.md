@@ -5,7 +5,8 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 ## 1.6.0 — History, alerts and measurements
 
 - T67: in progress. The mod saves a sample of the machine and the top processes every 30 s to a per-session file outside the
-  repo (`$XDG_STATE_HOME/gvterm/muestras/<id>.jsonl`, 2 MiB per file, 50 MiB for the folder).
+  repo (`$XDG_STATE_HOME/gvterm/muestras/<id>.jsonl`, 2 MiB per file, 50 MiB for the folder). The Machine view draws small bar
+  graphs (`▁▂▃▄▅▆▇█`) of RAM, CPU temperature and network, plus CPU and context at full screen, from the samples in memory.
 
 ## 1.5.1 — Ecosystem notes cleanup
 

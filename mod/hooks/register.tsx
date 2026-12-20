@@ -2758,6 +2758,59 @@ export const nuevoEstadoMuestras = (): EstadoMuestras => ({ mem: [], archivo: nu
 const estadoMuestras = nuevoEstadoMuestras()
 export const muestrasEnMemoria = (): readonly Muestra[] => estadoMuestras.mem
 
+// T67: gráficas pequeñas de la vista Máquina. Una línea de barras por serie, la muestra más reciente a la derecha.
+export const BARRAS = '▁▂▃▄▅▆▇█'
+export type SerieGrafica = 'ram' | 'temp' | 'red' | 'cpu' | 'ctx'
+
+// Qué series salen: en el Panel, RAM, temperatura de CPU y red; a pantalla completa, también CPU y contexto.
+export const seriesGrafica = (lleno: boolean): SerieGrafica[] => lleno ? ['ram', 'temp', 'red', 'cpu', 'ctx'] : ['ram', 'temp', 'red']
+
+const sumaM = (...v: (number | null)[]): number | null => v.every(x => x === null) ? null : v.reduce<number>((a, x) => a + (x ?? 0), 0)
+
+// El valor de una serie en una muestra; `null` si no se sabe (hueco).
+export function valorSerie(m: Muestra, s: SerieGrafica): number | null {
+  if (s === 'ram') return m.ram && m.ram.usada !== null && m.ram.total ? (m.ram.usada / m.ram.total) * 100 : null
+  if (s === 'temp') return m.temp.cpu
+  if (s === 'red') return m.red ? sumaM(m.red.bajada, m.red.subida) : null
+  if (s === 'cpu') return m.procs.length > 0 ? sumaM(...m.procs.map(p => p.cpu)) : null
+  return m.ctx
+}
+
+// Cuántas muestras caben: las celdas de `ancho` menos la etiqueta y el valor; al menos una.
+export const muestrasQueCaben = (ancho: number, reservado: number): number => Math.max(1, Math.floor(ancho) - Math.max(0, Math.floor(reservado)))
+
+// Valores a barras, a la escala del mínimo y el máximo de los propios valores; `null` es un hueco (un espacio). Todos iguales
+// (o uno solo): barra media.
+export function barrasDe(valores: readonly (number | null)[]): string {
+  const hay = valores.filter((v): v is number => v !== null && Number.isFinite(v))
+  if (hay.length === 0) return valores.map(() => ' ').join('')
+  const min = Math.min(...hay)
+  const max = Math.max(...hay)
+  return valores.map(v => {
+    if (v === null || !Number.isFinite(v)) return ' '
+    if (max === min) return BARRAS[3]
+    return BARRAS[Math.round(((v - min) / (max - min)) * (BARRAS.length - 1))]
+  }).join('')
+}
+
+export type FilaGrafica = { serie: SerieGrafica; barras: string; ultimo: number | null }
+
+// Las filas de gráfica: solo las series con algún valor (sin filas vacías), con las últimas `n` muestras.
+export function filasGrafica(muestras: readonly Muestra[], lleno: boolean, n: number): FilaGrafica[] {
+  const filas: FilaGrafica[] = []
+  for (const serie of seriesGrafica(lleno)) {
+    const todos = muestras.map(m => valorSerie(m, serie))
+    if (todos.every(v => v === null)) continue
+    const v = todos.slice(-Math.max(1, n))
+    filas.push({ serie, barras: barrasDe(v), ultimo: v[v.length - 1] })
+  }
+  return filas
+}
+
+const ETIQ_GRAFICA = 9
+// Cuántas filas de gráfica añade la Máquina: no dependen del ancho (siempre una barra como mínimo).
+const altoGrafica = (lleno: boolean) => filasGrafica(muestrasEnMemoria(), lleno, 1).length
+
 // Guarda una muestra si toca. La guarda `guardando` se fija antes de cualquier `await` y solo la limpia quien la fijó: varios
 // refrescos a la vez no duplican líneas ni escriben a la vez. Un fallo de disco nunca sube (el historial es de ayuda).
 export async function guardarMuestraCon(d: DepsMuestras, st: EstadoMuestras): Promise<void> {
@@ -2875,7 +2928,7 @@ async function refrescar($: EngineInterface) {
   const nueva = JSON.stringify([
     idioma,
     foto.proyecto, foto.rama, foto.modelo, foto.tarea, foto.sinCommit, foto.sinSubir, foto.atrasado, foto.sinRemota, foto.tope,
-    Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0), filasMaquina().map(f => f.texto),
+    Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0), filasMaquina().map(f => f.texto), estadoMuestras.mem.at(-1)?.t,
     vista === 'procesos' ? [foto.procesos.slice(0, TOPE_PROCESOS).map(p => [p.pid, Math.round(p.ram / 1048576), Math.round(p.cpu ?? -1), Math.floor(p.tiempo / 60_000)]), foto.procesos.length] : null,
     u?.context.percent, u?.context.tokens, u?.cost?.usd.toFixed(2),
     u?.rateLimits.map(r => [r.kind, r.percentUsed, r.resetsAt]),
@@ -3383,7 +3436,7 @@ const hayFaltan = () => faltanParaCompactar(foto.usage?.context.tokens, foto.top
 const altoUso = () => 5 + (hayFaltan() ? 1 : 0)
 const altoLimites = () => 1 + Math.max(1, cifras().limites.reduce((n, l) => n + 1 + (l.ritmo ? 1 : 0), 0))
 // título, CPU, GPU, los datos leídos, Agentes y, con modelos, IA local
-const altoMaquina = () => 4 + filasMaquina().length + (foto.ia.length > 0 ? 1 : 0)
+const altoMaquina = (lleno = false) => 4 + filasMaquina().length + altoGrafica(lleno) + (foto.ia.length > 0 ? 1 : 0)
 function altoColumnas(altos: number[], porLinea: number): number {
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
@@ -3437,7 +3490,7 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
   if (hayMaquina()) {
     const ia = filasTabla(true, 'maquina').length
     // Sin nada que enseñar en una fila (solo swap, GPU, o disco, batería y red sin Estado), en el Panel no ocupa.
-    bloques.push({ vista: 'maquina', compacto: piezasMaquina().length > 0 ? 1 : 0, detalle: altoMaquina() + (ia > 0 ? altoTabla(ia) : 0) })
+    bloques.push({ vista: 'maquina', compacto: piezasMaquina().length > 0 ? 1 : 0, detalle: altoMaquina(true) + (ia > 0 ? altoTabla(ia) : 0) })
   }
   const grun = filasTabla(true, 'ecosistema', false, false, true).length
   if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: 1, detalle: altoTabla(grun) })
@@ -3981,10 +4034,25 @@ export const register: Register = on => {
 
     const n = activos().length
     const m = modelosTrabajando()
+    // T67: las gráficas salen de las muestras en memoria; en el Panel, RAM, CPU °C y red; a pantalla completa, también CPU y contexto.
+    const graficas = filasGrafica(muestrasEnMemoria(), e.props.placement === 'full', 0).length === 0 ? [] : (() => {
+      const lleno = e.props.placement === 'full'
+      const textoUlt = (s: SerieGrafica, v: number | null) => v === null ? '' : s === 'temp' ? `${Math.round(v)} °C` : s === 'red' ? `${tamano(v)}/s`
+        : s === 'ctx' ? `${Math.round(v / 1000)}k` : `${Math.round(v)}%`
+      const etiq = (s: SerieGrafica) => s === 'ram' ? T.mRam : s === 'temp' ? 'CPU °C' : s === 'red' ? T.mRed : s === 'cpu' ? 'CPU %' : T.contexto
+      // Cada fila, con las muestras que caben a su lado (la etiqueta y su último valor van fijos).
+      return filasGrafica(muestrasEnMemoria(), lleno, 1).map(f1 => {
+        const ult = textoUlt(f1.serie, f1.ultimo)
+        const cabe = muestrasQueCaben(ancho - 2, ETIQ_GRAFICA + 1 + anchoTexto(ult))
+        const f = filasGrafica(muestrasEnMemoria(), lleno, cabe).find(x => x.serie === f1.serie)!
+        return fila(etiq(f.serie), <Text color={C.celeste} wrap="truncate-end">{f.barras} {ult}</Text>, 'g-' + f.serie)
+      })
+    })()
     const maquina = columna(T.maquina, [
       fila('CPU', foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>{Math.round(foto.temp.cpu)} °C</Text> : nada),
       fila('GPU', foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}>{Math.round(foto.temp.gpu)} °C</Text> : nada),
       ...filasMaquina().map(f => fila(f.etiqueta, <Text color={f.color} wrap="truncate-end">{f.texto}</Text>)),
+      ...graficas,
       fila(T.agentes, n > 0
         ? <Text color={C.celeste}>{T.enMarcha(n)}</Text>
         : <Text color={C.alga}>{T.ninguno}</Text>),
