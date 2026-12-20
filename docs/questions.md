@@ -2354,21 +2354,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-262
 - Refs: T86
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 1.5.1, P1: regla en REVIEW.md («Tests»): un test que se salta o vuelve antes según la máquina (zona, idioma, sistema) es un hallazgo medio y la dependencia se inyecta; también propuesta al flujo. ¿La aplico?
 - Recommendation: Sí
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-263
 - Refs: T86
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 1.5.1, P2: T87 en la 1.6, barrido de los 6 leves abiertos de register.tsx (esLectura, grunResumen, proximoVig, anchosTabla del mini, bytesVig, grep gvc|gdev del pid). ¿La creo, y con cuáles?
 - Recommendation: Sí, con los 6
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-264
 - Refs: T86
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 1.5.1, P3: línea en gw-opt-tokens.md: el commit de un arreglo que subió de peldaño lleva Retries: <n> (d6b618e no lo lleva). ¿La aplico?
 - Recommendation: Sí
+- Answer: ok
+- Answered: 2026-12-20

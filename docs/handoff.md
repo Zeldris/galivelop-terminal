@@ -11,7 +11,7 @@
 | **Rama** | `version/1.5.1` (desde `main` tras el PR #59) |
 | **Fase / tarea** | 1.5.1: T86 (barrido de los leves de T65 y T66 y el mini a 80 columnas): los 9 puntos arreglados con su test rojo; la persona dio por bueno el mini a 80 columnas. Revisión de fase 1 hecha: 1 medio arreglado (d6b618e, `encajeCron` con zona inyectada), 4 leves y 1 observación en `pending.md`. T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.5.0 en `main` (PR #59, `2fb5912`), CI en verde en el PR, Windows incluido; tag `v1.5.0` publicado (2026-12-20) |
-| **Siguiente paso** | Cierre de la 1.5.1, fase 2: `gw-opt-tokens` aplicado (Q-260, Q-261); retro escrita (`docs/records/retro-2026-12-20-version-1.5.1.md`) y presentada, Q-262 a Q-264 sin contestar: al contestar, aplicar y escribir la línea **Estado** (presentar a la persona); después fase 3 (`reviewed.sh`) y PR a `main`. Paquetes de `v1.5.0` por comprobar con `ci-status.py`. `P-5ry4bt` abierta hasta su Entrega |
+| **Siguiente paso** | Cierre de la 1.5.1, fase 3: `reviewed.sh`, `git push` y PR a `main` con la skill `pr` (fase 2 cerrada: gw-opt-tokens Q-260-Q-261 y retro Q-262-Q-264 aplicadas; T87 en la 1.6). Paquetes de `v1.5.0` por comprobar con `ci-status.py`. `P-5ry4bt` abierta hasta su Entrega |
 | **Check** | 1.5.1: check completo en verde en local en d6b618e; CI en verde en de7c559. 1.5.0: CI en verde en el PR #59 (`51dc949`). `branchCheck` es `full` en `.claude/gw.json` |
 
 ## Para la próxima publicación

@@ -70,6 +70,8 @@ las crea una vez; desde entonces son del proyecto.
 - Hallazgo de revisión sin arreglo obvio: se reparte solo con el enfoque decidido (en la sesión principal o por la
   persona); abierto, el `gw-worker` Sonnet investigó 20 llamadas (533k) y volvió con opciones, y el Opus con el enfoque
   cerrado lo hizo en 10 (290k) (1.5.1, T86; gw-opt-tokens de la 1.5.1, P1).
+- El commit de un arreglo que subió de peldaño (otro worker con un modelo mayor) lleva `Retries: <n>` junto a `Findings:` y
+  `Refs:`, para que `metrics.py quality` lo cuente (`d6b618e` no lo llevó; retro de la 1.5.1, P3).
 
 ## Referencias medidas
 

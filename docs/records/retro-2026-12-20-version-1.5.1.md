@@ -1,6 +1,6 @@
 # Retro de la 1.5.1 (T86: barrido de los leves de T65 y T66 y el mini a 80 columnas)
 
-**Estado:** pendiente de la persona (Q-262 a Q-264).
+**Estado:** decidida el 2026-12-20 (Q-262 a Q-264): P1-P3 aprobadas y aplicadas; P2 como T87 en la 1.6, con los 6 leves.
 
 ## Qué pasó
 

@@ -72,6 +72,9 @@ creada.
   (criterio)
 - Un test no depende de que exista lo que comprueba (`if (existsSync(...))`, `if os.path.exists(...)`): si falta, el
   test falla o se marca pendiente a la vista, no se apaga en silencio. (criterio)
+- Un test no se salta ni vuelve antes según la máquina (zona horaria, idioma, sistema): en otra máquina, como el CI
+  en UTC, pasa en verde sin comprobar nada. La dependencia se inyecta, como `ZonaCron` en `encajeCron`. Hallazgo medio.
+  (criterio; 1.5.1, retro P1)
 - Un test que lanza un programa propio no escribe un script y lo ejecuta (con tests en paralelo da «Text file busy») ni
   enlaza a `/bin/echo` (en Ubuntu puede ser uutils multiuso, que mira su nombre): enlace a `/bin/sh` con
   `-c "…"`. (criterio; T35, dos vueltas de CI)
