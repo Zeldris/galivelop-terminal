@@ -212,14 +212,14 @@ const T0 = 1_000_000
 
 // Una sesión con dos subagentes, dos shells, un monitor y una programada en marcha, contexto al 54 % y $3.21.
 // `vacia`: sin subagentes ni cifras.
-function montar($: any, on: any, vacia = false, malo = false, sinSitio = false) {
+function montar($: any, on: any, vacia = false, malo = false, sinSitio = false, sinHora = false) {
   mock.clock(on, { now: T0 })
   const abiertos: any[] = []
   let abierto = false
   const agente = (id: string, tipo: string, modelo: string) => ({ id, description: 'tarea ' + id, label: id, type: tipo, status: 'running',
     taskStatus: 'running', model: modelo, effort: 'medium', tokenCount: 45_000, startTime: T0 - 250_000, cost: { usd: 0.21 } })
   const salidas: Record<string, any> = { 'sleep 1': { backgroundTaskId: 'b1' }, 'sleep 3': { backgroundTaskId: 'b3' }, 'sleep 2': { backgroundTaskId: 'b2' },
-    'gh run watch': { taskId: 'm1' }, 'cron': { id: 'c1', recurring: false, nextFireAt: T0 + 12 * 60_000 } }
+    'gh run watch': { taskId: 'm1' }, 'cron': sinHora ? { id: 'c1', recurring: false } : { id: 'c1', recurring: false, nextFireAt: T0 + 12 * 60_000 } }
   let fallo = malo
   const comandos: any[] = []
   on('command.register', (_: any, e: any) => { comandos.push(e); return { value: { command: 'gvterm' } } })
@@ -343,6 +343,15 @@ test('/gvterm right y bottom abren el Panel y dicen qué /tui falta cuando el si
   expect(m.abierto()).toBe(true)
 })
 
+test('T66: el mini sin hora conocida dice solo «◌ 1 programada», como antes', async ($, on) => {
+  const m = montar($, on, false, false, false, true)
+  await m.preparar()
+  await m.orden('mini')
+  const v = await $.ui.mount(banda(160))
+  expect((await textos(v)).join('')).toBe('● trabajando +5 │ ● 2 subagentes  ● 2 shells  ● 1 monitor  ◌ 1 programada │ ctx ▰▰▰▱▱▱ 54% │ $3.21')
+  await v.unmount()
+})
+
 test('el mini y el Panel nunca están a la vez', async ($, on) => {
   const m = montar($, on)
   await m.preparar()
@@ -385,7 +394,7 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
   const m = montar($, on)
   await m.preparar()
   await m.orden('mini')
-  const COMPLETO = '● trabajando +5 │ ● 2 subagentes  ● 2 shells  ● 1 monitor  ◌ 1 programada │ ctx ▰▰▰▱▱▱ 54% │ $3.21'
+  const COMPLETO = '● trabajando +5 │ ● 2 subagentes  ● 2 shells  ● 1 monitor  ◌ 1 programada · en 12m │ ctx ▰▰▰▱▱▱ 54% │ $3.21'
   const SIN_COSTE = COMPLETO.slice(0, COMPLETO.lastIndexOf(SEP_MINI))
   const SIN_CTX = SIN_COSTE.slice(0, SIN_COSTE.lastIndexOf(SEP_MINI))
   const SOLO_PRIMERO = '● trabajando +5'
@@ -396,9 +405,9 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
     await v.unmount()
     return { out, alto: raiz.props.height }
   }
-  for (const [cols, esperado] of [[160, COMPLETO], [120, COMPLETO], [anchoTexto(COMPLETO), COMPLETO], [anchoTexto(COMPLETO) - 1, SIN_COSTE], [96, SIN_COSTE],
+  for (const [cols, esperado] of [[160, COMPLETO], [120, COMPLETO], [anchoTexto(COMPLETO), COMPLETO], [anchoTexto(COMPLETO) - 1, SIN_COSTE], [96, SIN_CTX] /* a 96 ya no cabe el ctx tras la hora */,
     [anchoTexto(SIN_COSTE) - 1, SIN_CTX], [anchoTexto(SIN_CTX) - 1, SOLO_PRIMERO],
-    [80, SIN_CTX], [15, SOLO_PRIMERO], [12, '● trabajand…'], [11, '● trabajan…']] as [number, string][]) {
+    [80, SOLO_PRIMERO] /* a 80 el trozo de segundo plano, con su hora, ya no cabe */, [15, SOLO_PRIMERO], [12, '● trabajand…'], [11, '● trabajan…']] as [number, string][]) {
     const d = await dibujado(cols)
     expect(d.out).toBe(esperado)
     expect(anchoTexto(d.out)).toBeLessThanOrEqual(cols)
@@ -411,7 +420,7 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
   expect(await color(/^ │ $/)).toBe('#8fb09e')
   expect(await color(/^ctx /)).toBe('#3fb27f')
   expect(await color(/^● 2 subagentes$/)).toBe('#1aa6df')
-  expect(await color(/^ {2}◌ 1 programada$/)).toBe('#e0a526')
+  expect(await color(/^ {2}◌ 1 programada · en 12m$/)).toBe('#e0a526')
   await v.unmount()
 })
 
@@ -425,7 +434,7 @@ test('el mini, sin segundo plano ni cifras, solo dice la espera; en inglés, con
   await m.preparar()
   await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
   const w = await $.ui.mount(banda(160))
-  expect((await textos(w)).join('')).toBe('● working +3 │ ● 2 shells  ● 1 monitor  ◌ 1 scheduled')
+  expect((await textos(w)).join('')).toBe('● working +3 │ ● 2 shells  ● 1 monitor  ◌ 1 scheduled · in 12m')
   await w.unmount()
 })
 

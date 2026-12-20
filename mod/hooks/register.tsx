@@ -42,7 +42,7 @@ const TXT = {
     agentes: 'Agentes', enMarcha: (n: number) => `● ${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
-    programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
+    programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, diasCortos: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
     tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tServicio: 'Servicio', svMarcha: 'en marcha', svParado: 'parado', tVigilancia: 'Vigilancia', vgUltimo: 'último', vgBien: 'acabó bien', vgCortado: 'cortado', vgInterrumpido: 'interrumpido', vgMax: 'máx', vgPausa: 'pausa', vgTope: 'al tope', vgMenos: 'menos de 1 min', vgHace: (x: string) => `hace ${x}`, tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
@@ -124,7 +124,7 @@ const TXT = {
     agentes: 'Agents', enMarcha: (n: number) => `● ${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
-    programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
+    programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, diasCortos: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
     tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tServicio: 'Service', svMarcha: 'running', svParado: 'stopped', tVigilancia: 'Watch', vgUltimo: 'last', vgBien: 'ended ok', vgCortado: 'cut', vgInterrumpido: 'interrupted', vgMax: 'max', vgPausa: 'pause', vgTope: 'at cap', vgMenos: 'under 1 min', vgHace: (x: string) => `${x} ago`, tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
@@ -1164,6 +1164,69 @@ function estado(s: AgentInfo['status']): { icono: string; texto: string; color: 
   return { icono: '◌', texto: s === 'pending' ? T.enCola : T.espera, color: C.ambar }
 }
 
+// ── T66: cuándo salta la próxima vez una tarea programada ─────────────────────────────
+// Un campo cron: `*`, números, listas `a,b`, rangos `a-b` y pasos `*/n`, `a-b/n` y `a/n`. Devuelve los valores que casan,
+// o `undefined` si no lo entiende (nombres, `?`, fuera de rango, paso 0).
+function camposCron(campo: string, min: number, max: number): Set<number> | undefined {
+  const res = new Set<number>()
+  for (const parte of campo.split(',')) {
+    const m = /^(\*|\d+(?:-\d+)?)(?:\/(\d+))?$/.exec(parte)
+    if (!m) return undefined
+    const paso = m[2] === undefined ? 1 : Number(m[2])
+    if (paso < 1) return undefined
+    let a: number, b: number
+    if (m[1] === '*') { a = min; b = max } else {
+      const [x, y] = m[1].split('-')
+      a = Number(x); b = y === undefined ? (m[2] === undefined ? a : max) : Number(y)
+    }
+    if (a < min || b > max || a > b) return undefined
+    for (let v = a; v <= b; v += paso) res.add(v)
+  }
+  return res
+}
+
+// El primer minuto (ms) > `desde` que casa con `expr` (5 campos, hora local). Sin encaje en un año, o con una expresión
+// que no se entiende, `undefined`. Con día del mes y de la semana restringidos a la vez, basta uno (regla de cron).
+export function encajeCron(expr: string, desde: number): number | undefined {
+  const c = typeof expr === 'string' ? expr.trim().split(/\s+/) : []
+  if (c.length !== 5) return undefined
+  const min = camposCron(c[0], 0, 59), hora = camposCron(c[1], 0, 23), dia = camposCron(c[2], 1, 31)
+  const mes = camposCron(c[3], 1, 12), sem7 = camposCron(c[4], 0, 7)
+  if (!min || !hora || !dia || !mes || !sem7) return undefined
+  const sem = new Set([...sem7].map(v => v % 7))
+  const diaLibre = c[2].startsWith('*'), semLibre = c[4].startsWith('*')
+  const d = new Date(Math.floor(desde / 60_000) * 60_000 + 60_000)
+  const tope = desde + 366 * 86_400_000
+  while (d.getTime() <= tope) {
+    if (!mes.has(d.getMonth() + 1)) { d.setMonth(d.getMonth() + 1, 1); d.setHours(0, 0, 0, 0); continue }
+    const okDia = diaLibre || semLibre ? dia.has(d.getDate()) && sem.has(d.getDay()) : dia.has(d.getDate()) || sem.has(d.getDay())
+    if (!okDia) { d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0); continue }
+    if (!hora.has(d.getHours())) { d.setHours(d.getHours() + 1, 0, 0, 0); continue }
+    if (!min.has(d.getMinutes())) { d.setMinutes(d.getMinutes() + 1, 0, 0); continue }
+    return d.getTime()
+  }
+  return undefined
+}
+
+// El desfase del planificador: lo que `nextFireAt` se aparta del encaje del cron (ms). Sin cron entendido, `undefined`.
+function desfaseCron(cron: string | undefined, nextFireAt: number, ahora: number): number | undefined {
+  const f = cron === undefined ? undefined : encajeCron(cron, ahora)
+  return f === undefined ? undefined : nextFireAt - f
+}
+
+// Pasada su hora, una que se repite salta en su siguiente encaje más su desfase (en bucle, por si pasaron varios saltos).
+function avanzarSalta(x: Trabajo, ahora: number): number | undefined {
+  if (x.cron === undefined || x.salta === undefined) return undefined
+  let n = x.salta
+  const d = x.desfase ?? 0
+  for (let i = 0; n <= ahora && i < 100_000; i++) {
+    const f = encajeCron(x.cron, n - d)
+    if (f === undefined || f + d <= n) return undefined
+    n = f + d
+  }
+  return n > ahora ? n : undefined
+}
+
 // ── Registro del Trabajo en segundo plano que no es un subagente ────────────────────────
 //
 // Vive en $.state: sobrevive a recargar el mod. Los subagentes siguen saliendo de $.agent.list().
@@ -1223,6 +1286,9 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
         const caduca = typeof salida.maxAgeMs === 'number' && salida.maxAgeMs > 0 ? ahora + salida.maxAgeMs : undefined
         await alta({ id: salida.id, tipo: 'programada', estado: 'scheduled', desc: primeraLinea(e.prompt),
           repite: salida.recurring === true, salta: typeof salida.nextFireAt === 'number' ? salida.nextFireAt : undefined,
+          ...(texto(e.cron) ? { cron: e.cron } : {}),
+          ...(typeof salida.nextFireAt === 'number' && desfaseCron(e.cron, salida.nextFireAt, ahora) !== undefined
+            ? { desfase: desfaseCron(e.cron, salida.nextFireAt, ahora) } : {}),
           ...(caduca === undefined ? {} : { caduca }),
           ...(e.durable === true || salida.durable === true ? { durable: true } : {}) })
         // `otherOneShots` lista las de un salto de la sesión (no las durables) que aún no han saltado: las que no salen ya
@@ -1240,7 +1306,21 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
       if (Array.isArray(salida.jobs)) {
         const hay = new Set(salida.jobs.map((j: any) => j?.id))
         const fuera = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && x.fin === null && !hay.has(x.id)
-        cambio = (await anotar($, l => l.some(fuera) ? l.map(x => fuera(x) ? { ...x, fin: ahora, oculto: true } : x) : l)) || cambio
+        // T66: su `nextFireAt` manda sobre lo calculado; con él se recalcula el desfase.
+        const viva = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && x.fin === null && hay.has(x.id)
+        const corrige = (x: Trabajo): Trabajo => {
+          const j = salida.jobs.find((y: any) => y?.id === x.id)
+          if (typeof j?.nextFireAt !== 'number') return x
+          const cron = x.cron ?? (texto(j.cron) ? j.cron : undefined)
+          const d = desfaseCron(cron, j.nextFireAt, ahora)
+          const desfase = d !== undefined && d >= -90_000 ? d : x.desfase
+          if (x.salta === j.nextFireAt && x.cron === cron && x.desfase === desfase) return x
+          return { ...x, salta: j.nextFireAt, ...(cron === undefined ? {} : { cron }), ...(desfase === undefined ? {} : { desfase }) }
+        }
+        cambio = (await anotar($, l => {
+          const n = l.map(x => fuera(x) ? { ...x, fin: ahora, oculto: true } : viva(x) ? corrige(x) : x)
+          return n.some((x, i) => x !== l[i]) ? n : l
+        })) || cambio
       }
       break
     case 'ScheduleWakeup':
@@ -1355,6 +1435,27 @@ async function conciliar($: EngineInterface, vivos: readonly { id: string }[] | 
   return anotar($, l => l.some(acabo) ? l.map(x => acabo(x) ? { ...x, estado: 'ended', fin: ahora } : x) : l)
 }
 
+// T66: `session_crons` de un Stop o SubagentStop lista todas las tareas programadas de la sesión (sin `nextFireAt`).
+// Una fila de CronCreate que no sale se oculta; una que se repite y sale sin fila entra. Las de un salto sin fila no
+// entran: no se distinguen de los despertares de ScheduleWakeup. Ausente (`undefined`), no se toca nada.
+async function conciliarCrons($: EngineInterface, crons: readonly { id: string; schedule?: string; recurring?: boolean; prompt?: string }[] | undefined): Promise<boolean> {
+  if (!Array.isArray(crons)) return false
+  const ids = new Set(crons.map(c => c?.id))
+  const ahora = await $.clock.now()
+  const fuera = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && x.fin === null && !ids.has(x.id)
+  return anotar($, l => {
+    const tengo = new Set(l.map(x => x.id))
+    const nuevas: Trabajo[] = crons.filter(c => c && typeof c.id === 'string' && c.id !== '' && c.recurring === true && !tengo.has(c.id)).map(c => {
+      const cron = typeof c.schedule === 'string' ? c.schedule : undefined
+      const salta = cron === undefined ? undefined : encajeCron(cron, ahora)
+      return { id: c.id, tipo: 'programada' as const, desc: primeraLinea(c.prompt), estado: 'scheduled' as const, inicio: ahora, fin: null,
+        repite: true, ...(cron === undefined ? {} : { cron }), ...(salta === undefined ? {} : { salta }) }
+    })
+    if (nuevas.length === 0 && !l.some(fuera)) return l
+    return [...l.map(x => fuera(x) ? { ...x, fin: ahora, oculto: true } : x), ...nuevas]
+  })
+}
+
 // Quita lo que ya no se ve y devuelve lo que ha terminado desde el último aviso.
 async function limpiarRegistro($: EngineInterface, ahora: number): Promise<{ tabla: Trabajo[]; recien: Trabajo[] }> {
   let recien: Trabajo[] = []
@@ -1373,9 +1474,14 @@ async function limpiarRegistro($: EngineInterface, ahora: number): Promise<{ tab
         }
         // Una de un salto desaparece cuando pasa su hora; una que se repite sigue hasta CronDelete o su `maxAgeMs`.
         const caduca = x.caduca
-        return x.estado === 'scheduled' && ((!x.repite && x.salta !== undefined && ahora >= x.salta)
-          || (caduca !== undefined && ahora >= caduca))
-          ? { ...x, fin: ahora, oculto: true } : x
+        if (x.estado === 'scheduled' && ((!x.repite && x.salta !== undefined && ahora >= x.salta)
+          || (caduca !== undefined && ahora >= caduca))) return { ...x, fin: ahora, oculto: true }
+        // T66: una que se repite y ya saltó pasa a su siguiente salto; sin cron entendido se queda como está.
+        if (x.estado === 'scheduled' && x.repite && x.salta !== undefined && ahora >= x.salta) {
+          const n = avanzarSalta(x, ahora)
+          if (n !== undefined) return { ...x, salta: n }
+        }
+        return x
       })
       return nueva.some((x, i) => x !== l[i]) ? nueva : l
     })
@@ -1407,9 +1513,16 @@ function enTiempo(ms: number): string {
   return t().dentroDe(x)
 }
 
+// T66 (Q-248): hasta 24 h, «en 12m»; desde 24 h, día corto y hora local («lun 09:03»).
+export function cuandoSalta(salta: number, ahora: number): string {
+  if (salta - ahora < 86_400_000) return enTiempo(salta - ahora)
+  const d = new Date(salta)
+  return `${t().diasCortos[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
 function tiempoTrabajo(x: Trabajo): string {
   if (x.estado === 'scheduled') {
-    const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? enTiempo(x.salta - foto.ahora) : ''
+    const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? cuandoSalta(x.salta, foto.ahora) : ''
     return x.repite ? ('↻' + (falta ? ' ' + falta : '')) : falta
   }
   // Una fila desconocida nace con su aviso de fin: no se sabe cuándo empezó.
@@ -3169,14 +3282,17 @@ function segundoPlanoMini(): Parte[] {
   const T = t()
   const en = (tipo: Trabajo['tipo']) => foto.trabajos.filter(x => x.tipo === tipo && x.estado === 'running' && !x.oculto).length
   const programadas = foto.trabajos.filter(x => x.estado === 'scheduled' && !x.oculto).length
-  const grupos: [number, (n: number) => string, string, string][] = [
+  // T66 (Q-250): la más cercana con hora conocida («◌ 2 programadas · en 12m»).
+  const proximas = foto.trabajos.filter(x => x.estado === 'scheduled' && !x.oculto && x.salta !== undefined && x.salta > foto.ahora).map(x => x.salta as number)
+  const proxima = proximas.length > 0 ? ' · ' + cuandoSalta(Math.min(...proximas), foto.ahora) : ''
+  const grupos: [number, (n: number) => string, string, string, string?][] = [
     [activos().length, T.miniSubagentes, '●', C.celeste],
     [en('shell'), T.miniShells, '●', C.celeste],
     [en('monitor'), T.miniMonitores, '●', C.celeste],
     [en('workflow'), T.miniWorkflows, '●', C.celeste],
-    [programadas, T.miniProgramadas, '◌', C.ambar],
+    [programadas, T.miniProgramadas, '◌', C.ambar, proxima],
   ]
-  return grupos.filter(g => g[0] > 0).map((g, i) => ({ texto: (i > 0 ? '  ' : '') + `${g[2]} ${g[1](g[0])}`, color: g[3] }))
+  return grupos.filter(g => g[0] > 0).map((g, i) => ({ texto: (i > 0 ? '  ' : '') + `${g[2]} ${g[1](g[0])}${g[4] ?? ''}`, color: g[3] }))
 }
 
 // T28 (G13): lo que el mini suma tras el coste: los límites (uno por ventana) y la rama. Sin datos, sin trozo.
@@ -3349,6 +3465,7 @@ export const register: Register = on => {
   on('classic.Stop', async ($, e, next) => {
     try {
       await conciliar($, e.background_tasks, undefined)
+      await conciliarCrons($, e.session_crons)
       await refrescar($)
     } catch { /* sin registro */ }
     return next(e)
@@ -3356,6 +3473,7 @@ export const register: Register = on => {
   on('classic.SubagentStop', async ($, e, next) => {
     try {
       await conciliar($, e.background_tasks, e.agent_id)
+      await conciliarCrons($, e.session_crons)
       await refrescar($)
     } catch { /* sin registro */ }
     return next(e)

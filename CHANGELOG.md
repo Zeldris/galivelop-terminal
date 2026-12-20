@@ -16,6 +16,11 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
   swap peak, cooldown pause, why it was cut) and how the last one ended (ended ok, cut, interrupted; only if under 24 h ago),
   read from `<state>/watch/*.jsonl` with one `sh` command that only reads what is new (3 s limit, only while those views are
   showing). Without the folder or files, nothing shows; a `schema` with another major version than 1 shows nothing.
+- T66: the background table says when each scheduled task fires next, also one that repeats after its first fire (it moves on to
+  its next fire, computed from its cron expression and the scheduler's offset, and `CronList` corrects it); from 24 h on it shows
+  the weekday and local time (`↻ Mon 09:03`). `session_crons` from `Stop` and `SubagentStop` hides the ones that no longer exist and
+  adds a repeating one it did not know. The mini adds the nearest time (`◌ 2 scheduled · in 12m`). A cron expression the Mod does
+  not understand leaves the row as `↻` without a time.
 
 - T84: `/gvterm right` and `/gvterm bottom` (also `derecha`, `abajo`): open the Panel and say where it is; when Claude Code's layout does
   not give the asked place, they say which `/tui` (`fullscreen` or `default`) is missing. README explains it.

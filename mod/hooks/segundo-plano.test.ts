@@ -1,4 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
+import { encajeCron, cuandoSalta } from './register'
 
 // T10: la Tabla de trabajo en segundo plano (shell, monitor, workflow, tarea programada y
 // avisos de fin) además de los subagentes. Las pruebas miran el texto que sale en el Panel.
@@ -339,7 +340,7 @@ test('una programada que se repite lleva «↻» y sigue pasada su hora, hasta C
   await m.reloj.advance(10 * MIN)
   await m.turno()
   expect(await m.texto(160, /^Mira el despliegue$/)).toBeTruthy()
-  expect(await m.texto(160, /^↻$/)).toBeTruthy()
+  expect(await m.texto(160, /^↻ en \dm$/)).toBeTruthy() // T66: pasa a su siguiente salto, ya no queda sin hora
   await $.tool.call({ tool: 'CronDelete', id: 'c1' } as any)
   await m.turno()
   expect(await m.texto(160, /Mira el despliegue/)).toBeFalsy()
@@ -1269,3 +1270,140 @@ const sinLeer = (salida: string, hay: boolean) => async ($: any, on: any) => {
 }
 test('T82: un shell que acaba antes de la primera lectura enseña «—» en Linux', sinLeer(leer(80, null, 'otra'), true))
 test('T82: ese mismo shell fuera de Linux (lectura vacía) deja la celda vacía', sinLeer('', false))
+
+// ── T66 (G9): la próxima ejecución de las tareas programadas ──
+// Las fechas son locales (`new Date(año, mes, día, h, m)`): los tests no dependen de la zona horaria de la máquina.
+const L = (a: number, mes: number, d: number, h = 0, mi = 0) => new Date(a, mes - 1, d, h, mi).getTime()
+const BASE = L(2026, 12, 20, 10, 0) // domingo
+
+test('T66: encajeCron con minutos, listas, rangos y pasos', () => {
+  expect(encajeCron('*/15 * * * *', BASE)).toBe(L(2026, 12, 20, 10, 15))
+  expect(encajeCron('* * * * *', BASE)).toBe(L(2026, 12, 20, 10, 1)) // estrictamente después
+  expect(encajeCron('5 9 * * *', BASE)).toBe(L(2026, 12, 21, 9, 5))
+  expect(encajeCron('0,30 9,17 * * *', BASE)).toBe(L(2026, 12, 20, 17, 0))
+  expect(encajeCron('0 9-11 * * *', BASE)).toBe(L(2026, 12, 20, 11, 0))
+  expect(encajeCron('0 9-11 * * *', L(2026, 12, 20, 11, 0))).toBe(L(2026, 12, 21, 9, 0))
+  expect(encajeCron('10-30/10 * * * *', BASE)).toBe(L(2026, 12, 20, 10, 10))
+  expect(encajeCron('10-30/10 * * * *', L(2026, 12, 20, 10, 30))).toBe(L(2026, 12, 20, 11, 10))
+  expect(encajeCron('0 0 1 */3 *', BASE)).toBe(L(2027, 1, 1, 0, 0))
+})
+
+test('T66: encajeCron, 0 y 7 son domingo; día del mes y de la semana restringidos a la vez, basta uno', () => {
+  const lunes = L(2026, 12, 21, 9, 0)
+  expect(encajeCron('0 9 * * 0', lunes)).toBe(L(2026, 12, 27, 9, 0))
+  expect(encajeCron('0 9 * * 7', lunes)).toBe(L(2026, 12, 27, 9, 0))
+  expect(encajeCron('0 9 1 * 1', BASE)).toBe(lunes) // el lunes llega antes que el día 1
+  expect(encajeCron('0 9 1 * *', BASE)).toBe(L(2027, 1, 1, 9, 0))
+  expect(encajeCron('0 9 * * 1', BASE)).toBe(lunes)
+})
+
+test('T66: encajeCron sin encaje en un año o con una expresión que no entiende, undefined', () => {
+  expect(encajeCron('0 0 31 2 *', BASE)).toBeUndefined()
+  expect(encajeCron('0 0 29 2 *', L(2026, 12, 20))).toBeUndefined() // el próximo 29 de febrero es en 2028
+  for (const mala of ['', 'raro', '* * * *', '* * * * * *', '*/0 * * * *', '61 * * * *', '* 24 * * *', '* * 0 * *', '* * * 13 *', '* * * * 8',
+    '0 9 * * MON', '5-1 * * * *', '? * * * *']) {
+    expect(encajeCron(mala, BASE)).toBeUndefined()
+  }
+})
+
+test('T66: cuandoSalta, relativo hasta 24 h y día corto con hora local desde 24 h (el inglés, en la prueba de la tabla)', async ($, on) => {
+  montar($, on)
+  const ahora = L(2026, 12, 20, 10, 0)
+  expect(cuandoSalta(ahora + 12 * MIN, ahora)).toBe('en 12m')
+  expect(cuandoSalta(ahora + 185 * MIN, ahora)).toBe('en 3h05')
+  expect(cuandoSalta(ahora + 24 * 60 * MIN - 1000, ahora)).toBe('en 24h00')
+  expect(cuandoSalta(L(2026, 12, 21, 10, 0), ahora)).toBe('lun 10:00')
+  expect(cuandoSalta(L(2026, 12, 24, 9, 3), ahora)).toBe('jue 09:03')
+})
+
+test('T66: en la tabla, a más de 24 h sale el día y la hora, con «↻» si se repite y sin él si no', async ($, on) => {
+  const salidas: Record<string, any> = { CronCreate: { id: 'c1', recurring: true, nextFireAt: L(1970, 1, 3, 9, 3) } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'CronCreate', cron: '3 9 * * *', prompt: 'Diaria' } as any)
+  salidas.CronCreate = { id: 'c2', recurring: false, nextFireAt: L(1970, 1, 3, 9, 3) }
+  await $.tool.call({ tool: 'CronCreate', cron: '3 9 3 1 *', prompt: 'Una vez' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^↻ sáb 09:03$/)).toBeTruthy()
+  expect(await m.texto(160, /^sáb 09:03$/)).toBeTruthy()
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^↻ Sat 09:03$/)).toBeTruthy()
+  expect(await m.texto(160, /^Sat 09:03$/)).toBeTruthy()
+})
+
+test('T66: una que se repite avanza a su siguiente salto con su desfase, también varios saltos de golpe', async ($, on) => {
+  const f = encajeCron('*/5 * * * *', T0)!
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: true, nextFireAt: f + 2 * MIN } })
+  await $.tool.call({ tool: 'CronCreate', cron: '*/5 * * * *', prompt: 'Cada cinco' } as any)
+  await m.turno()
+  expect(await m.texto(160, new RegExp(`^↻ ${cuandoSalta(f + 2 * MIN, T0)}$`))).toBeTruthy()
+  await m.reloj.advance(60 * MIN) // pasan doce saltos
+  await m.turno()
+  const ahora = T0 + 60 * MIN
+  const siguiente = encajeCron('*/5 * * * *', ahora - 2 * MIN)! + 2 * MIN
+  expect(siguiente).toBeGreaterThan(ahora)
+  expect(await m.texto(160, new RegExp(`^↻ ${cuandoSalta(siguiente, ahora)}$`))).toBeTruthy()
+  expect(await m.texto(160, /^↻$/)).toBeFalsy()
+})
+
+test('T66: una expresión que no entiende deja la fila en «↻» sin hora, sin excepción', async ($, on) => {
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: true, nextFireAt: T0 + 5 * MIN } })
+  await $.tool.call({ tool: 'CronCreate', cron: 'cada rato', prompt: 'Rara' } as any)
+  await m.reloj.advance(10 * MIN)
+  await m.turno()
+  expect(await m.texto(160, /^Rara$/)).toBeTruthy()
+  expect(await m.texto(160, /^↻$/)).toBeTruthy()
+})
+
+test('T66: CronList corrige salta (y el cron que falte) y el desfase para los saltos siguientes', async ($, on) => {
+  const salidas: Record<string, any> = { CronCreate: { id: 'c1', recurring: true, nextFireAt: T0 + 5 * MIN } }
+  const m = montar($, on, salidas)
+  await $.tool.call({ tool: 'CronCreate', prompt: 'Sin cron' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^↻ en 5m$/)).toBeTruthy()
+  const f = encajeCron('*/10 * * * *', T0)!
+  salidas.CronList = { jobs: [{ id: 'c1', cron: '*/10 * * * *', recurring: true, nextFireAt: f + 3 * MIN }] }
+  await $.tool.call({ tool: 'CronList' } as any)
+  await m.turno()
+  expect(await m.texto(160, new RegExp(`^↻ en ${Math.ceil((f + 3 * MIN - T0) / MIN)}m$`))).toBeTruthy()
+  // Con el cron y el desfase aprendidos, tras su salto avanza a +3 min sobre el siguiente encaje.
+  await m.reloj.advance(f + 4 * MIN - T0)
+  await m.turno()
+  const ahora = f + 4 * MIN
+  const sig = f + 10 * MIN + 3 * MIN
+  expect(await m.texto(160, new RegExp(`^↻ en ${Math.ceil((sig - ahora) / MIN)}m$`))).toBeTruthy()
+})
+
+test('T66: session_crons ausente no toca nada; vacío oculta las de CronCreate pero no los despertares', async ($, on) => {
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: true, nextFireAt: T0 + 5 * MIN }, ScheduleWakeup: { scheduledFor: T0 + 20 * MIN } })
+  const p = parada($, on)
+  await $.tool.call({ tool: 'CronCreate', cron: '*/5 * * * *', prompt: 'De CronCreate' } as any)
+  await $.tool.call({ tool: 'ScheduleWakeup', reason: 'Despierta' } as any)
+  await p.stop({})
+  await m.turno()
+  expect(await m.texto(160, /^De CronCreate$/)).toBeTruthy()
+  await p.stop({ session_crons: [] })
+  await m.turno()
+  expect(await m.texto(160, /^De CronCreate$/)).toBeFalsy()
+  expect(await m.texto(160, /^Despierta$/)).toBeTruthy()
+  expect(m.toasts.length).toBe(0)
+})
+
+test('T66: session_crons, una recurring sin fila entra con su hora; una de un salto sin fila no; también en SubagentStop', async ($, on) => {
+  const m = montar($, on)
+  const p = parada($, on)
+  await p.stop({ session_crons: [
+    { id: 'r1', schedule: '*/10 * * * *', recurring: true, prompt: 'Un loop\nsegunda línea' },
+    { id: 'u1', schedule: '*/10 * * * *', recurring: false, prompt: 'De un salto' },
+  ] })
+  await m.turno()
+  const hora = encajeCron('*/10 * * * *', T0)!
+  expect(await m.texto(160, /^Un loop$/)).toBeTruthy()
+  expect(await m.texto(160, new RegExp(`^↻ en ${Math.ceil((hora - T0) / MIN)}m$`))).toBeTruthy()
+  expect(await m.texto(160, /^De un salto$/)).toBeFalsy()
+  await p.subStop({ agent_id: 'ag', session_crons: [{ id: 'r2', schedule: 'rara', recurring: true, prompt: 'Sin hora' }, { id: 'r1', schedule: '*/10 * * * *', recurring: true, prompt: 'Un loop' }] })
+  await m.turno()
+  expect(await m.texto(160, /^Sin hora$/)).toBeTruthy()
+  expect(await m.texto(160, /^↻$/)).toBeTruthy()
+  expect(await m.texto(160, /^Un loop$/)).toBeTruthy()
+})

@@ -15,6 +15,9 @@ export type Trabajo = {
   repite?: boolean
   salta?: number
   despertar?: boolean
+  // T66: la expresión cron (5 campos, hora local) y el desfase fijo del planificador (ms) con el que salta una que se repite.
+  cron?: string
+  desfase?: number
   // Programada que se repite con `maxAgeMs`: cuándo deja de saltar (ms). Opcional: no cambia el tag del registro.
   caduca?: number
   // Programada que sobrevive a la sesión: `otherOneShots` de CronCreate no la lista.
