@@ -1784,45 +1784,48 @@ const bytesVig = (s: string) => new TextEncoder().encode(s).length
 // línea cortada al final se deja para la siguiente vuelta (el desplazamiento no la cuenta). Si no sigue a la lectura anterior
 // (otro archivo, otro desplazamiento: encogió o se saltó datos), se empieza de nuevo y, si se empezó a mitad, se salta la
 // primera línea (puede venir cortada).
-export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start: number, texto: string, fin: boolean): ArchivoVig {
+// `cabeza` son las líneas que no son `sample` de la parte saltada (la orden las antepone si empezó a mitad): no cuentan en el
+// desplazamiento y dejan llegar `start`, `cut`, `end` y `cooldown`.
+export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start: number, texto: string, fin: boolean, cabeza: string[] = []): ArchivoVig {
   const sigue = !!previo && previo.nombre === nombre && previo.offset === start
   const lineas = texto.split('\n')
   const resto = fin ? (lineas.pop(), '') : lineas.pop()!
   if (!sigue && start > 0) lineas.shift()
-  return { nombre, offset: start + bytesVig(texto) - bytesVig(resto), est: leerVigilancia(lineas, sigue ? previo!.est : null) }
+  return { nombre, offset: start + bytesVig(texto) - bytesVig(resto), est: leerVigilancia(sigue ? lineas : [...cabeza, ...lineas], sigue ? previo!.est : null) }
 }
 
-// Una orden `sh -c nombre f:<archivo>:<desplazamiento>… p:<pid>…`: `boot <id>`; `vivo <pid>` por cada pid que existe; y de los
-// dos `watch/*.jsonl` más recientes `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L ` delante y `fin 1|0` (acaba en
-// salto de línea o no). La primera vez, como mucho 4 MiB del más reciente y 64 KiB del anterior.
+// Una orden `sh -c nombre f:<archivo>:<desplazamiento>…`: `boot <id>`; y de los dos `watch/*.jsonl` más recientes `vivo <pid>`
+// (el pid del nombre `<fecha>-<pid>.jsonl`, si existe en `/proc`), `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L `
+// delante y `fin 1|0` (acaba en salto de línea o no). La primera vez, como mucho 4 MiB del más reciente y 64 KiB del anterior;
+// si empieza a mitad, antepone con `H ` las líneas que no son `sample` de lo saltado.
 const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG_STATE_HOME:-}" in /*) d=$XDG_STATE_HOME/galivelop-code;; ' +
   '*) d=${HOME:-}/.local/state/galivelop-code;; esac; fi; ' +
   'b=; read -r b 2>/dev/null < /proc/sys/kernel/random/boot_id; [ -n "$b" ] && echo "boot $b"; ' +
-  'for a in "$@"; do case "$a" in p:*[!0-9]*|p:) ;; p:*) [ -d "/proc/${a#p:}" ] && echo "vivo ${a#p:}";; esac; done; ' +
   'a1=; a2=; for f in "$d"/watch/*.jsonl; do [ -f "$f" ] || continue; a1=$a2; a2=$f; done; ' +
   'for i in 1 2; do if [ $i = 1 ]; then f=$a1; m=65536; else f=$a2; m=4194304; fi; [ -n "$f" ] || continue; ' +
-  'n=${f##*/}; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
+  'n=${f##*/}; q=${n%.jsonl}; q=${q##*-}; case "$q" in ""|*[!0-9]*) ;; *) [ -d "/proc/$q" ] && echo "vivo $q";; esac; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
   'for a in "$@"; do case "$a" in "f:$n:"*) o=${a#"f:$n:"};; esac; done; case "$o" in ""|*[!0-9]*) o=;; esac; ' +
-  'if [ -z "$o" ] || [ "$o" -gt "$s" ]; then o=0; fi; if [ $((s-o)) -gt $m ]; then o=$((s-m)); fi; ' +
-  'echo "file $n $s $o"; tail -c +$((o+1)) "$f" 2>/dev/null | head -c $((s-o)) | sed "s/^/L /"; echo; ' +
+  'if [ -z "$o" ] || [ "$o" -gt "$s" ]; then o=0; fi; c=0; if [ $((s-o)) -gt $m ]; then o=$((s-m)); c=1; fi; ' +
+  'echo "file $n $s $o"; if [ $c = 1 ]; then head -c $o "$f" 2>/dev/null | grep -v "event.: *.sample" | sed "s/^/H /"; fi; tail -c +$((o+1)) "$f" 2>/dev/null | head -c $((s-o)) | sed "s/^/L /"; echo; ' +
   'if [ "$s" -eq 0 ] || [ -z "$(tail -c +$s "$f" 2>/dev/null | head -c 1)" ]; then echo "fin 1"; else echo "fin 0"; fi; done'
 
 // La salida de esa orden, con lo leído antes para seguir donde se quedó. Archivos sin `fin` (cortados) no cuentan.
 export function leerSalidaVigilancia(salida: string, previos: ArchivoVig[] = []): Vigilancia {
   const v: Vigilancia = { boot: '', vivos: [], archivos: [] }
-  let cur: { nombre: string; start: number; lineas: string[] } | null = null
+  let cur: { nombre: string; start: number; lineas: string[]; cabeza: string[] } | null = null
   for (const linea of salida.split('\n')) {
     const m = /^(boot|vivo|file|fin) ?(.*)$/.exec(linea)
     if (linea === 'L' || linea.startsWith('L ')) cur?.lineas.push(linea.slice(2))
+    else if (linea.startsWith('H ')) cur?.cabeza.push(linea.slice(2))
     else if (m && m[1] === 'boot') v.boot = limpiarBuzon(m[2], 64)
     else if (m && m[1] === 'vivo' && /^\d+$/.test(m[2])) v.vivos.push(Number(m[2]))
     else if (m && m[1] === 'file') {
       const [nombre, , desde] = m[2].split(' ')
-      cur = nombre && /^\d+$/.test(desde ?? '') ? { nombre, start: Number(desde), lineas: [] } : null
+      cur = nombre && /^\d+$/.test(desde ?? '') ? { nombre, start: Number(desde), lineas: [], cabeza: [] } : null
     } else if (m && m[1] === 'fin' && cur) {
       const fin = m[2] === '1'
       const texto = cur.lineas.length === 0 ? '' : cur.lineas.join('\n') + (fin ? '\n' : '')
-      v.archivos.push(avanzarArchivo(previos.find(a => a.nombre === cur!.nombre) ?? null, cur.nombre, cur.start, texto, fin))
+      v.archivos.push(avanzarArchivo(previos.find(a => a.nombre === cur!.nombre) ?? null, cur.nombre, cur.start, texto, fin, cur.cabeza))
       cur = null
     }
   }
@@ -1856,8 +1859,8 @@ export function filasVigilancia(v: Vigilancia | null, ahora: number, vista: Vist
     const p = vivo.pausa
     const pausa = p ? `${t().vgPausa} ${Math.floor(p.seconds / 60)}:${String(Math.floor(p.seconds % 60)).padStart(2, '0')}${p.capped ? ' ' + t().vgTope : ''}` : ''
     filas.push({
-      id: 'vg0', desc: ['gvc', vivo.model, ...datos(vivo), pausa].filter(Boolean).join(' · '), tipo: t().tVigilancia, modelo: '', tokens: '', coste: '',
-      cola: vivo.corte ? ` · ${t().vgCortado}: ${vivo.corte}` : undefined,
+      id: 'vg0', desc: ['gvc', vivo.model, ...datos(vivo), pausa, vivo.corte && `${t().vgCortado}: ${vivo.corte}`].filter(Boolean).join(' · '),
+      tipo: t().tVigilancia, modelo: '', tokens: '', coste: '',
       estado: { icono: '●', texto: t().svMarcha, color: C.verde }, tiempo: lleva(ahora - vivo.inicio),
     })
   }
@@ -1867,8 +1870,8 @@ export function filasVigilancia(v: Vigilancia | null, ahora: number, vista: Vist
     const e = ultimo.fin === null ? { icono: '◌', texto: t().vgInterrumpido, color: C.ambar }
       : cortado ? { icono: '✗', texto: t().vgCortado, color: C.magenta } : { icono: '✓', texto: t().vgBien, color: C.verde }
     filas.push({
-      id: 'vg1', desc: [`${t().vgUltimo}: ${ultimo.model}`, lleva(fin - ultimo.inicio), ...datos(ultimo)].filter(Boolean).join(' · '),
-      tipo: t().tVigilancia, modelo: '', tokens: '', coste: '', cola: cortado && ultimo.corte ? ` · ${t().vgCortado}: ${ultimo.corte}` : undefined,
+      id: 'vg1', desc: [`${t().vgUltimo}: ${ultimo.model}`, lleva(fin - ultimo.inicio), ...datos(ultimo), cortado && ultimo.corte && `${t().vgCortado}: ${ultimo.corte}`].filter(Boolean).join(' · '),
+      tipo: t().tVigilancia, modelo: '', tokens: '', coste: '',
       estado: e, tiempo: t().vgHace(lleva(ahora - fin)),
     })
   }
@@ -1889,8 +1892,7 @@ function refrescarVigilancia($: EngineInterface, ahora: number) {
     let leido: Vigilancia | null = null
     try {
       const antes = foto.vigilancia
-      const args = [...(antes?.archivos ?? []).map(a => `f:${a.nombre}:${a.offset}`),
-        ...(antes?.archivos ?? []).flatMap(a => a.est.bloques).filter(b => b.fin === null && b.pid !== null).map(b => `p:${b.pid}`)]
+      const args = (antes?.archivos ?? []).map(a => `f:${a.nombre}:${a.offset}`)
       const r = await $.process.run(['sh', '-c', LEER_VIGILANCIA, 'sh', ...args], { timeoutMs: LIMITE_VIGILANCIA })
       if (r.exitCode === 0) leido = leerSalidaVigilancia(r.stdout, antes?.archivos ?? [])
     } catch { /* sin sh */ }
@@ -2406,7 +2408,8 @@ const TIPO_IA = (s: ServidorIA) => {
 // `activas`: en Procesos, solo lo que está en marcha, en espera o programado (el bloque de la General en el Panel); si no hay
 // nada así, lo terminado que aún se ve (30 s), para que un fallo no desaparezca de la General.
 // `propia`: en la Vista Máquina, donde los modelos llevan Memoria, Cargado y Descarga.
-function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, propia = false): Fila[] {
+// `deGeneral`: el bloque Ecosistema de la General, con solo la fila vigilada que está viva (no la `último`).
+function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, propia = false, deGeneral = false): Fila[] {
   if (activas && v === 'procesos') {
     const vivas = filasTabla(amplia, v).filter(f => f.id.startsWith('ag') ? vivaAg(f.id.slice(2)) : vivaTr(f.id.slice(2)))
     return vivas.length > 0 ? vivas : filasTabla(amplia, v)
@@ -2444,7 +2447,7 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
     modelo: b.corto, tokens: '', coste: '', estado: estado('idle'), tiempo: b.estado,
   }))
   const gimg = filaServicio(foto.gimg, foto.ahora, v) ? [filaServicio(foto.gimg, foto.ahora, v)!] : []
-  const vigilancia = filasVigilancia(foto.vigilancia, foto.ahora, v)
+  const vigilancia = filasVigilancia(foto.vigilancia, foto.ahora, deGeneral ? 'general' : v)
   // T57: cada Vista tiene sus filas; la General arma las suyas con bloquesGeneral.
   if (v === 'procesos') return [...agentes, ...trabajos]
   if (v === 'maquina') return ia
@@ -3084,7 +3087,7 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
     // Sin nada que enseñar en una fila (solo swap, GPU, o disco, batería y red sin Estado), en el Panel no ocupa.
     bloques.push({ vista: 'maquina', compacto: piezasMaquina().length > 0 ? 1 : 0, detalle: altoMaquina() + (ia > 0 ? altoTabla(ia) : 0) })
   }
-  const grun = filasTabla(true, 'ecosistema').length
+  const grun = filasTabla(true, 'ecosistema', false, false, true).length
   if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: 1, detalle: altoTabla(grun) })
   return bloques
 }
@@ -3761,12 +3764,14 @@ export const register: Register = on => {
           </Box>
         )]
       }
-      if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema'), 'e')
+      if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema', false, false, true), 'e')
       const esperan = foto.grun.filas.filter(g => g.espera).length + foto.cola.filter(c => c.espera).length
+      const vivoVig = bloquesVigilancia(foto.vigilancia, foto.ahora).vivo
       return [(
         <Box key="eco-1" flexDirection="row" height={1} overflow="hidden">
           <Text bold color={C.acento}>{T.ecosistemaT}</Text>
           <Text color={esperan > 0 ? C.ambar : C.tinta}>  {T.grunResumen(foto.grun.filas.length + foto.cola.length, esperan)}</Text>
+          {vivoVig ? <Text color={C.tinta}>  {['gvc', vivoVig.model].join(' · ')}</Text> : null}
         </Box>
       )]
     }

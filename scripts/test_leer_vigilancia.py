@@ -35,11 +35,19 @@ class LeerVigilancia(unittest.TestCase):
             destino.write_bytes(texto if isinstance(texto, bytes) else texto.encode())
         return Path(raiz.name)
 
-    def test_boot_y_vivo_solo_de_pids_que_existen(self):
-        salida = self.correr(self.carpeta({}), f"p:{os.getpid()}", "p:999999999", "p:x1", "p:")
+    def test_boot_y_vivo_del_pid_del_nombre_de_cada_archivo_leido(self):
+        carpeta = self.carpeta({
+            f"20261203T000000Z-{os.getpid()}.jsonl": "uno\n", "20261204T000000Z-999999999.jsonl": "dos\n",
+            "20261202T000000Z-x1.jsonl": "tres\n", "20261201T000000Z-.jsonl": "cuatro\n"})
+        salida = self.correr(carpeta)
         self.assertEqual([x for x in salida if x.startswith("vivo ")], [f"vivo {os.getpid()}"])
         boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
         self.assertIn(f"boot {boot}", salida)
+
+    def test_primera_lectura_sin_args_dice_vivo_de_un_archivo_con_pid_vivo(self):
+        n = f"20261203T000000Z-{os.getpid()}.jsonl"
+        salida = self.correr(self.carpeta({n: '{"event": "start"}\n'}))
+        self.assertEqual([x for x in salida if x.startswith(("vivo", "file"))], [f"vivo {os.getpid()}", f"file {n} 19 0"])
 
     def test_sin_carpeta_o_sin_archivos_no_dice_nada_de_archivos(self):
         with tempfile.TemporaryDirectory() as raiz:
@@ -48,50 +56,66 @@ class LeerVigilancia(unittest.TestCase):
 
     def test_primera_vez_los_dos_mas_recientes_por_nombre(self):
         carpeta = self.carpeta({
-            "20261201T000000Z-1.jsonl": "viejo\n", "20261202T000000Z-2.jsonl": "uno\ndos\n",
-            "20261203T000000Z-3.jsonl": "tres\ncuatro\n", "otro.txt": "no\n",
+            "20261201T000000Z-90000001.jsonl": "viejo\n", "20261202T000000Z-90000002.jsonl": "uno\ndos\n",
+            "20261203T000000Z-90000003.jsonl": "tres\ncuatro\n", "otro.txt": "no\n",
         })
         salida = [x for x in self.correr(carpeta) if not x.startswith("boot")]
         self.assertEqual(salida, [
-            "file 20261202T000000Z-2.jsonl 8 0", "L uno", "L dos", "", "fin 1",
-            "file 20261203T000000Z-3.jsonl 12 0", "L tres", "L cuatro", "", "fin 1"])
+            "file 20261202T000000Z-90000002.jsonl 8 0", "L uno", "L dos", "", "fin 1",
+            "file 20261203T000000Z-90000003.jsonl 12 0", "L tres", "L cuatro", "", "fin 1"])
 
     def test_incremental_desde_el_desplazamiento(self):
-        carpeta = self.carpeta({"20261203T000000Z-3.jsonl": "tres\ncuatro\n"})
-        n = "20261203T000000Z-3.jsonl"
+        carpeta = self.carpeta({"20261203T000000Z-90000003.jsonl": "tres\ncuatro\n"})
+        n = "20261203T000000Z-90000003.jsonl"
         self.assertEqual([x for x in self.correr(carpeta, f"f:{n}:5") if x != "" and not x.startswith("boot")],
                          [f"file {n} 12 5", "L cuatro", "fin 1"])
         # Sin nada nuevo: el desplazamiento es el tamaño.
         self.assertEqual([x for x in self.correr(carpeta, f"f:{n}:12") if x != "" and not x.startswith("boot")], [f"file {n} 12 12", "fin 1"])
 
     def test_encogio_o_desplazamiento_raro_empieza_de_nuevo(self):
-        n = "20261203T000000Z-3.jsonl"
+        n = "20261203T000000Z-90000003.jsonl"
         carpeta = self.carpeta({n: "tres\n"})
         for raro in ("999", "abc", "-4", ""):
             salida = [x for x in self.correr(carpeta, f"f:{n}:{raro}") if x != "" and not x.startswith("boot")]
             self.assertEqual(salida, [f"file {n} 5 0", "L tres", "fin 1"], raro)
 
     def test_linea_cortada_al_final_se_marca_con_fin_0(self):
-        n = "20261203T000000Z-3.jsonl"
+        n = "20261203T000000Z-90000003.jsonl"
         carpeta = self.carpeta({n: "tres\ncuat"})
         self.assertEqual([x for x in self.correr(carpeta) if x != "" and not x.startswith("boot")],
                          [f"file {n} 9 0", "L tres", "L cuat", "fin 0"])
 
     def test_archivo_vacio(self):
-        n = "20261203T000000Z-3.jsonl"
+        n = "20261203T000000Z-90000003.jsonl"
         self.assertEqual([x for x in self.correr(self.carpeta({n: ""})) if x != "" and not x.startswith("boot")], [f"file {n} 0 0", "fin 1"])
 
     def test_topes_de_la_primera_vez_4_mib_el_reciente_y_64_kib_el_anterior(self):
         linea = b"x" * 1023 + b"\n"
-        carpeta = self.carpeta({"20261201T000000Z-1.jsonl": linea * 200, "20261202T000000Z-2.jsonl": linea * 5000})
+        carpeta = self.carpeta({"20261201T000000Z-90000001.jsonl": linea * 200, "20261202T000000Z-90000002.jsonl": linea * 5000})
         salida = self.correr(carpeta)
         cab = [x for x in salida if x.startswith("file ")]
-        self.assertEqual(cab, [f"file 20261201T000000Z-1.jsonl {200 * 1024} {200 * 1024 - 65536}",
-                               f"file 20261202T000000Z-2.jsonl {5000 * 1024} {5000 * 1024 - 4194304}"])
+        self.assertEqual(cab, [f"file 20261201T000000Z-90000001.jsonl {200 * 1024} {200 * 1024 - 65536}",
+                               f"file 20261202T000000Z-90000002.jsonl {5000 * 1024} {5000 * 1024 - 4194304}"])
         self.assertEqual(sum(1 for x in salida if x.startswith("L ")), 64 + 4096)
 
+    def test_lectura_parcial_antepone_las_lineas_que_no_son_sample_de_lo_saltado(self):
+        n = "20261203T000000Z-90000003.jsonl"
+        sample = b'{"event": "sample", "ts": "2026-12-19T10:00:05Z", "pad": "' + b"y" * 900 + b'"}\n'
+        texto = (b'{"event": "start", "ts": "2026-12-19T10:00:00Z", "model": "m"}\n' + sample * 100
+                 + b'{"event":"sample","ts":"2026-12-19T10:00:06Z"}\n' + b'{"event": "cut", "ts": "2026-12-19T10:01:00Z"}\n'
+                 + sample * 100 + b'{"event": "end", "ts": "2026-12-19T10:02:00Z"}\n')
+        grande = texto + sample * 4600
+        salida = self.correr(self.carpeta({n: grande}))
+        o = len(grande) - 4194304
+        self.assertIn(f"file {n} {len(grande)} {o}", salida)
+        cabeza = [x for x in salida if x.startswith("H ")]
+        self.assertEqual(len([x for x in cabeza if '"start"' in x]), 1)
+        self.assertTrue(any('"cut"' in x for x in cabeza))
+        self.assertTrue(any('"end"' in x for x in cabeza))
+        self.assertFalse(any("sample" in x for x in cabeza))
+
     def test_incremental_tambien_tiene_tope(self):
-        n = "20261203T000000Z-3.jsonl"
+        n = "20261203T000000Z-90000003.jsonl"
         carpeta = self.carpeta({n: b"y" * 5_000_000 + b"\n"})
         self.assertEqual([x for x in self.correr(carpeta, f"f:{n}:10") if x.startswith("file ")], [f"file {n} 5000001 {5000001 - 4194304}"])
 
