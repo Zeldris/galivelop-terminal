@@ -151,3 +151,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Revisión de fase 1 de la 1.5.1 (leve): observación: `encajeCron('30 2 * * *')` el día del retroceso de otoño da 02:30 CEST y luego 02:30 CET (dos veces); vixie cron ejecuta una. Confirmar qué hace el planificador de Claude Code.
 - Revisión de fase 1 de la 1.6.0 (leve): `register.tsx` (`recortarLineas`): recalcula los bytes de todo el archivo en cada muestra; llevar la suma de bytes en `EstadoMuestras` y recalcular solo al recortar.
 - T67 trozo B (leve, revisión): la muestra de `guardarMuestra` (`void`, `register.tsx` ~2897) puede llegar tras calcular la firma de redibujo; la gráfica espera al siguiente refresco (≤ 10 s). No se arregla.
+- T67 trozo B (leve): a 20 columnas la fila de Red de las gráficas no cabe (1 barra + «0 KiB/s» > 8 columnas) y `truncate-end` la corta; el test de ancho solo mide RAM. Pensar si a ese ancho se quita la barra o se acorta el valor.
+- Test del mod «palette change» (`palette.test.ts`): se pasó una vez de 5000 ms con otro `claude plugin test` corriendo a la vez (worker de T67, 2026-12-21); pasó en las siguientes. Vigilar si se repite.
