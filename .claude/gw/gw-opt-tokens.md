@@ -85,3 +85,7 @@ las crea una vez; desde entonces son del proyecto.
 - `branchCheck: related` desde la 1.4.2: la subida a una rama de trabajo corre solo los tests relacionados; el check completo
   corre al subir a `main`, al cambiar el entorno y en el CI de cada push. Un commit solo de bitácora tardaba ~3 min de check
   completo (retro de la 1.4.2, P3).
+- `mod/README.md` se lee como `register.tsx`: `grep -n` de lo que se busca y una sola lectura con todos los rangos (1.5.0:
+  6 lecturas a trozos, 77k arrastrados; retro de la 1.5.0, P3).
+- `ci-status.py --wait` siempre en segundo plano (`run_in_background`), nunca en primer plano con `timeout` (1.5.0: dos
+  esperas idénticas en primer plano; retro de la 1.5.0, P4).

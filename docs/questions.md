@@ -2255,35 +2255,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-251
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 1.5.0, P1: ¿regla en el encargo y en REVIEW.md para que un test reescrito para mostrar menos contenido se devuelva como pregunta o cuente como hallazgo medio?
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-20
 
 ## Q-252
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 1.5.0, P2: ¿proponer al flujo que commit-msg complete Refs: a partir de tipo(<id>): en vez de rechazar el commit?
 - Recommendation: sí, a «For Galivelop-workflow»
+- Answer: sí, a For Galivelop-workflow
+- Answered: 2026-12-20
 
 ## Q-253
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 1.5.0, P3: ¿nota en gw-opt-tokens.md para leer mod/README.md con grep -n y una sola lectura por rangos?
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-20
 
 ## Q-254
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 1.5.0, P4: ¿nota en gw-opt-tokens.md para lanzar siempre en segundo plano ci-status.py --wait?
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-20
 
 ## Q-255
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 1.5.0, P5: ¿barrido T86 para la 1.5.1 con los leves de register.tsx? ¿Cuáles entran?
 - Recommendation: sí, con los leves de T65 y T66
+- Answer: sí, con los leves de T65 y T66
+- Answered: 2026-12-20

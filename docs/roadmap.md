@@ -268,6 +268,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T65 | Vigilancia de `gvc`: el Bloque vigilado en curso y el último (modelo, tiempo, temperatura y swap máximos, enfriamiento, corte), leídos en vivo de sus `watch/*.jsonl` (Q-239 a Q-245) | hecho (2026-12-20) |
 | T66 | Tareas programadas con su próxima ejecución (G9) | hecho (2026-12-20) |
 
+## `1.5.1` — Barrido de los apuntes de T65 y T66
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T86 | Barrido de los apuntes leves de T65 y T66 en `mod/hooks/register.tsx` y sus tests, los de `pending.md`: `/proc/<pid>` reutilizado, `lleva()` a 19 columnas, reintentos sin `sh` o sin `/proc`, `bytesVig` con UTF-8 inválido, línea cortada en lectura parcial, `cuandoSalta` a más de 6 días, `encajeCron` en el cambio de hora, y los tests de `encajeCron` y `0 0 29 2 *` (retro de la 1.5.0, P5) | pendiente |
+
 ## `1.6` — Historial, avisos y medidas para el flujo
 
 | Id | Tarea | Estado |

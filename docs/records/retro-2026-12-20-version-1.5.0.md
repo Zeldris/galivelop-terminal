@@ -1,6 +1,6 @@
 # Retro de la 1.5.0 (T62-T66 y T84: Buzón, cola de `grun`, `gimg serve`, Vigilancia y próxima ejecución)
 
-**Estado:** sin decidir; la persona decide las propuestas.
+**Estado:** decidida el 2026-12-20 (Q-251 a Q-255): P1-P5 aceptadas como se recomendaron; P5 con los leves de T65 y T66 (T86, 1.5.1).
 
 ## Qué pasó
 
