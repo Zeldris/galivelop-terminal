@@ -2,6 +2,10 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.5.1 — Ecosystem notes cleanup
+
+- T86: in progress.
+
 ## 1.5.0 — Ecosystem
 
 - T62: the Panel (Ecosystem and Overview views) lists the pending Requests and Notices of the session's repo, read with
