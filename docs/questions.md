@@ -2099,3 +2099,237 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: T61 cambia esas mismas funciones; entran los 7 en su primer trozo
 - Answer: ok
 - Answered: 2026-12-16
+
+## Q-234
+- Refs: T64
+- Status: answered
+- Asked: 2026-12-19
+- Question: ¿T64 sabe si gimg corre solo con 'gimg --json serve --status' (la CLI no dice modelo cargado; /api/health solo da engine, worker y paused)?
+- Recommendation: Sí: solo la CLI, 'gimg --json serve --status' (running, url, pid, startedAt), con tope de 5 s y solo con la Vista Ecosistema o la General a la vista; nada de HTTP desde el Mod
+- Answer: ok
+- Answered: 2026-12-19
+
+## Q-235
+- Refs: T64
+- Status: answered
+- Asked: 2026-12-19
+- Question: ¿Se envían ya dos Peticiones con gvsd send: a gimg, estado ampliado en JSON (modelo cargado, trabajo en curso, schema); a gvoice, que no tiene status ni lanzador instalado, un 'gvoice --json status'?
+- Recommendation: Sí, las dos ahora con la skill gvsd-send: a galivelop-image-generator, que 'serve --status --json' lleve schema, engine, worker, paused, modelo cargado y trabajo en curso; a galivelop-voice-generator, un 'gvoice --json status' con lo mismo y un lanzador 'gvoice' en ~/.local/bin
+- Answer: ok
+- Answered: 2026-12-19
+
+## Q-236
+- Refs: T64
+- Status: answered
+- Asked: 2026-12-19
+- Question: ¿Qué enseña T64 mientras no llegan las Entregas?
+- Recommendation: Solo gimg con lo de hoy: 'gimg · en marcha · :8737 · 2h' (puerto y tiempo desde startedAt); gvoice no sale hasta su Entrega (su proceso ya lo enseña la Vista Procesos de T60)
+- Answer: ok
+- Answered: 2026-12-19
+
+## Q-237
+- Refs: T64
+- Status: answered
+- Asked: 2026-12-19
+- Question: ¿Dónde salen los servicios en el Panel?
+- Recommendation: Vista Ecosistema: un bloque Servicios tras Buzón, grun y cola, con 'parado' si gimg está instalado pero no corre y sin fila si no está instalado; en la General, solo si alguno corre
+- Answer: ok
+- Answered: 2026-12-19
+
+## Q-238
+- Refs: T64
+- Status: answered
+- Asked: 2026-12-19
+- Question: ¿Se parte T64: se cierra con lo que hay hoy y lo cargado va a una fila nueva que espera a las Entregas?
+- Recommendation: Sí: T64 se cierra con gimg y las dos Peticiones enviadas; una fila nueva en 1.5 (T85, 'qué tienen cargado gimg y gvoice') espera a las Entregas
+- Answer: ok
+- Answered: 2026-12-19
+
+## Q-239
+- Refs: T65
+- Status: answered
+- Asked: 2026-12-19
+- Question: T65, fuente: galivelop-watch (gvwatch) no escribe registros, solo leerá (sin implementar, H2-H7) los watch/*.jsonl que escribe gvc (galivelop-developer) en ~/.local/state/galivelop-code/watch/ (start, sample cada 5 s, cooldown, cut, end; sin schema). ¿El Mod lee esos JSONL directamente (a), espera a gvwatch --json, gvwatch.report/0, que es un informe a posteriori y no en vivo (b), o pide a gvc una orden de estado (c)?
+- Recommendation: a) leer en el Mod los watch/*.jsonl de gvc (el bloque abierto y el último cerrado); gvwatch sigue siendo el informe de después
+- Answer: a
+- Answered: 2026-12-19
+
+## Q-240
+- Refs: T65
+- Status: answered
+- Asked: 2026-12-19
+- Question: T65, alcance: galivelop-forge no tiene CLI, ni ejecuciones, ni métricas (TrainingRun solo diseñado, bloqueado por grun). ¿Se rehace T65 como «Vigilancia de gvc: el bloque vigilado en curso y el último» y lo de forge pasa a una fila nueva para cuando forge lance entrenamientos?
+- Recommendation: sí: T65 pasa a ser la Vigilancia de gvc; los fine-tunes de forge, a una fila nueva de 1.8+ cuando exista TrainingRun y grun
+- Answer: sí
+- Answered: 2026-12-19
+
+## Q-241
+- Refs: T65
+- Status: answered
+- Asked: 2026-12-19
+- Question: T65, qué muestra: ¿la fila del bloque abierto dice motor/modelo, tiempo, temperatura máxima del bloque y swap máximo, más el estado (enfriando, cortado), y la del último bloque cerrado dice duración, máxima, cómo acabó y hace cuánto, solo si acabó hace menos de 24 h?
+- Recommendation: abierto: 'gvc · qwen3.5:9b · 12 min · máx 86 °C · swap 1,2 GiB' y, si toca, 'enfriando 2:10' o 'cortado: <motivo>'; cerrado: 'último: qwen3.5:9b · 8 min · máx 86 °C · acabó bien|cortado: <motivo> · hace 3 h', solo si acabó hace menos de 24 h; la temperatura actual no se repite (ya está en Máquina)
+- Answer: ok
+- Answered: 2026-12-19
+
+## Q-242
+- Refs: T65
+- Status: answered
+- Asked: 2026-12-19
+- Question: T65, vivo o no: el registro no dice si el proceso sigue vivo (un bloque sin end puede ser un gvc muerto). ¿Se da por vivo solo si el boot_id del start es el del arranque actual y su pid existe, y si no se muestra como 'interrumpido'?
+- Recommendation: sí: abierto y vivo si boot_id es el de ahora y el pid existe; si no, se trata como cerrado 'interrumpido' (sin end), con la hora de su última línea
+- Answer: ok
+- Answered: 2026-12-19
+
+## Q-243
+- Refs: T65
+- Status: answered
+- Asked: 2026-12-19
+- Question: T65, dónde: ¿como gimg en T64, un bloque «Vigilancia» en la Vista Ecosistema (abierto y último) y en la General solo mientras hay un bloque vivo?
+- Recommendation: sí: bloque «Vigilancia» en la Vista Ecosistema tras Servicios; en la General, solo la fila del bloque abierto y vivo
+- Answer: ok
+- Answered: 2026-12-19
+
+## Q-244
+- Refs: T65
+- Status: answered
+- Asked: 2026-12-19
+- Question: T65, contrato: el formato de watch/*.jsonl no lleva versión. ¿Se envía con gvsd una Petición a galivelop-developer para versionarlo ('schema': 'gvc.watch/1') y un Aviso a galivelop-watch de que el Mod lo lee en vivo? El Mod tolera que falte el campo.
+- Recommendation: sí: Petición a developer (campo schema 'gvc.watch/1' en cada línea o en start, y que el formato es contrato) y Aviso a watch (el Panel lee en vivo; gvwatch, el informe)
+- Answer: ok
+- Answered: 2026-12-19
+
+## Q-245
+- Refs: T65
+- Status: answered
+- Asked: 2026-12-19
+- Question: T65, vocabulario y forge: ¿entran en el glosario «Vigilancia» y «Bloque vigilado», y lo de forge va a una fila T86 en «Más adelante», bloqueada?
+- Recommendation: sí: Vigilancia (watch log de gvc) y Bloque vigilado (de start a end) en GLOSSARY.md; los fine-tunes de forge, fila nueva T86 en una sección «Más adelante», bloqueada por TrainingRun y grun
+- Answer: ok
+- Answered: 2026-12-19
+
+## Q-246
+- Refs: T65
+- Status: answered
+- Asked: 2026-12-20
+- Question: El gancho avisa de revisión de bloque atrasada: 1101 líneas en 18 commits desde origin/main (T62, T63, T84, T64) sin commit Findings:. ¿a) revisar ese bloque ahora, en esta sesión Opus, antes de T65; o b) /model sonnet y empezar T65 ya, dejando la revisión para después?
+- Recommendation: a) Revisar ahora el bloque en esta sesión Opus (contexto limpio, no escribió ese código), commit con Findings, y luego /clear + /model sonnet para T65
+- Answer: a
+- Answered: 2026-12-20
+
+## Q-247
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: T66, próxima ejecución de una tarea que se repite, pasado su primer salto (hoy solo «↻»). a) Recomendado: el Mod calcula el siguiente encaje de su `cron` (5 campos, hora local) más el desfase fijo de esa tarea (lo que separa el `nextFireAt` del alta del encaje exacto); cada `CronList` lo corrige con su `nextFireAt`. b) Solo se sabe tras un `CronList`; entre tanto, «↻» sin hora como hoy.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-20
+
+## Q-248
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: T66, formato de la columna Tiempo de una programada. a) Recomendado: hasta 24 h, relativo como hoy («↻ en 12m», «↻ en 3h05»); desde 24 h, día y hora local («↻ lun 09:03»). b) Siempre la hora local («↻ 09:03», con el día si no es hoy). c) Las dos: «↻ en 12m · 09:03».
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-20
+
+## Q-249
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: T66, conciliar con `session_crons` de cada Stop (la lista entera de la sesión, sin hora). a) Recomendado: sí: una fila de CronCreate que no sale ya no está (saltó, caducó o la cerró un /loop), y una que sale sin fila (creada antes de cargar el Mod) entra con su `schedule` y su prompt; los despertares (ScheduleWakeup) no se concilian así porque su id no casa, siguen saliendo al pasar su hora. b) No: como hoy, solo CronList, CronDelete y la hora.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-20
+
+## Q-250
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: T66, el mini y la Línea de estado (hoy «◌ 2 programadas»). a) Recomendado: sumar cuándo salta la más cercana: «◌ 2 programadas · en 12m». b) No cambian; la hora solo en la tabla.
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-20
+
+## Q-251
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: Retro 1.5.0, P1: ¿regla en el encargo y en REVIEW.md para que un test reescrito para mostrar menos contenido se devuelva como pregunta o cuente como hallazgo medio?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-20
+
+## Q-252
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: Retro 1.5.0, P2: ¿proponer al flujo que commit-msg complete Refs: a partir de tipo(<id>): en vez de rechazar el commit?
+- Recommendation: sí, a «For Galivelop-workflow»
+- Answer: sí, a For Galivelop-workflow
+- Answered: 2026-12-20
+
+## Q-253
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: Retro 1.5.0, P3: ¿nota en gw-opt-tokens.md para leer mod/README.md con grep -n y una sola lectura por rangos?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-20
+
+## Q-254
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: Retro 1.5.0, P4: ¿nota en gw-opt-tokens.md para lanzar siempre en segundo plano ci-status.py --wait?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-20
+
+## Q-255
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: Retro 1.5.0, P5: ¿barrido T86 para la 1.5.1 con los leves de register.tsx? ¿Cuáles entran?
+- Recommendation: sí, con los leves de T65 y T66
+- Answer: sí, con los leves de T65 y T66
+- Answered: 2026-12-20
+
+## Q-256
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: Buzón (T62): ¿dejas poner un gvsd falso en ~/.local/bin unos minutos para ver cómo se pintan una Petición y un Aviso?
+- Recommendation: sí, unos minutos y se restaura el real
+- Answer: sí
+- Answered: 2026-12-20
+
+## Q-257
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: Vigilancia (T65): a 140 columnas la descripción de gvc se trunca en «último: mode…» (a 80 se lee más). ¿Se arregla en la 1.5.0?
+- Recommendation: arreglarlo en la 1.5.0 antes del PR
+- Answer: sí, arreglar en la 1.5.0
+- Answered: 2026-12-20
+
+## Q-258
+- Refs: T66
+- Status: answered
+- Asked: 2026-12-20
+- Question: Mini (T66): a 80 columnas pierde «· en 4m» de las programadas. ¿Se arregla ahora o va a T86?
+- Recommendation: a T86 (1.5.1)
+- Answer: sí, a T86
+- Answered: 2026-12-20
+
+## Q-259
+- Refs: T65
+- Status: answered
+- Asked: 2026-12-20
+- Question: Q-257 partía de una lectura errónea: a 140 columnas el Panel va a la derecha con ~62 columnas y a 80 ocupa las 78, así que a 140 hay menos sitio (el Buzón se corta igual). El worker limitó la columna Modelo a un tercio (43f8183, rama worktree-agent-a55f5547d25f0dd8a) sin reproducir un fallo. ¿Lo descartamos?
+- Recommendation: descartarlo y dar T65 por bien en pantalla
+- Answer: sí, descartarlo
+- Answered: 2026-12-20

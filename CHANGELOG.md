@@ -2,6 +2,29 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.5.0 — Ecosystem
+
+- T62: the Panel (Ecosystem and Overview views) lists the pending Requests and Notices of the session's repo, read with
+  `gvsd inbox --json --no-refresh` (read only, never `--ack`); fields from outside are cleaned of control characters and cut.
+  Without `gvsd`, or with output that is not understood, nothing shows and nothing fails; an empty Inbox is one short line.
+- T63: the Panel (Ecosystem and Overview views) lists the `grun` queue (running and waiting entries, with progress and estimate),
+  read from `<data>/queue.json` of the apps that `grun status --json` reports (at most 4 folders, files over 1 MiB ignored).
+  Without `grun`, or with a file that is not understood, nothing shows and nothing fails.
+- T64: the Panel (Ecosystem view; Overview only when it runs) shows whether the `gimg` service runs, on which port and for how long,
+  read with `gimg --json serve --status` (no HTTP, 5 s limit, only while those views are showing). Without `gimg`, nothing shows.
+- T65: the Panel (Ecosystem view; Overview only the live one) shows the watch block `gvc` is running (model, peak temperature,
+  swap peak, cooldown pause, why it was cut) and how the last one ended (ended ok, cut, interrupted; only if under 24 h ago),
+  read from `<state>/watch/*.jsonl` with one `sh` command that only reads what is new (3 s limit, only while those views are
+  showing). Without the folder or files, nothing shows; a `schema` with another major version than 1 shows nothing.
+- T66: the background table says when each scheduled task fires next, also one that repeats after its first fire (it moves on to
+  its next fire, computed from its cron expression and the scheduler's offset, and `CronList` corrects it); from 24 h on it shows
+  the weekday and local time (`↻ Mon 09:03`). `session_crons` from `Stop` and `SubagentStop` hides the ones that no longer exist and
+  adds a repeating one it did not know. The mini adds the nearest time (`◌ 2 scheduled · in 12m`). A cron expression the Mod does
+  not understand leaves the row as `↻` without a time.
+
+- T84: `/gvterm right` and `/gvterm bottom` (also `derecha`, `abajo`): open the Panel and say where it is; when Claude Code's layout does
+  not give the asked place, they say which `/tui` (`fullscreen` or `default`) is missing. README explains it.
+
 ## 1.4.2 — Mod notes cleanup
 
 - T83: `/gvterm sesión` and `/gvterm máquina` (with the accent, like the buttons) are accepted, in any case.

@@ -42,8 +42,8 @@ const TXT = {
     agentes: 'Agentes', enMarcha: (n: number) => `● ${n} en marcha`, ninguno: 'ninguno',
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
-    programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
+    programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, diasCortos: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
+    tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tServicio: 'Servicio', svMarcha: 'en marcha', svParado: 'parado', tVigilancia: 'Vigilancia', vgUltimo: 'último', vgBien: 'acabó bien', vgCortado: 'cortado', vgInterrumpido: 'interrumpido', vgMax: 'máx', vgPausa: 'pausa', vgTope: 'al tope', vgMenos: 'menos de 1 min', vgHace: (x: string) => `hace ${x}`, tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
@@ -63,8 +63,13 @@ const TXT = {
     miniPuesto: 'Resumen de GVTerm sobre el prompt.',
     miniNoPuesto: 'No se pudo cerrar el Panel de GVTerm (otro mod lo impide): el resumen no se ha puesto.',
     miniQuitado: 'Resumen de GVTerm quitado.',
-    argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full, /gvterm mini o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema).`,
-    argHint: '[full|mini|general|sesion|maquina|procesos|ecosistema]',
+    argPanelMal: (a: string) => `No conozco «${a}». Usa /gvterm, /gvterm full, /gvterm mini, /gvterm right, /gvterm bottom o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema).`,
+    argHint: '[full|mini|right|bottom|general|sesion|maquina|procesos|ecosistema]',
+    panelDerecha: 'Panel de GVTerm a la derecha del chat.',
+    panelAbajo: 'Panel de GVTerm encima del prompt.',
+    panelParaDerecha: 'Panel de GVTerm abierto encima del prompt. Para verlo a la derecha, activa la pantalla completa de Claude Code: /tui fullscreen.',
+    panelParaAbajo: 'Panel de GVTerm abierto a la derecha. Para verlo encima del prompt, quita la pantalla completa de Claude Code: /tui default.',
+    panelEstrecho: (min: number) => `Panel de GVTerm abierto; a la derecha solo cabe con ${min} columnas o más: ensancha la ventana.`,
     panelVista: (n: string) => `Panel de GVTerm: vista ${n}.`,
     vistaNombre: { general: 'General', sesion: 'Sesión', maquina: 'Máquina', procesos: 'Procesos', ecosistema: 'Ecosistema' } as Record<string, string>,
     vacioMaquina: 'Sin datos de la máquina: hacen falta sensores de temperatura (k10temp, coretemp, amdgpu) o un servidor de IA local (Ollama, llama.cpp, LM Studio) en marcha.',
@@ -72,6 +77,7 @@ const TXT = {
     sistema: 'Procesos de la sesión y servicios',
     sistemaCols: ['Proceso', 'RAM', 'CPU', 'Tiempo'],
     sistemaMas: (n: number) => `+${n} más`,
+    buzonVacio: 'Buzón de gvsd: nada pendiente.',
     vacioEcosistema: 'Sin filas de grun: instala `grun` y lanza un trabajo con él, y saldrá aquí.',
     miniSubagentes: (n: number) => `${n} subagente${n === 1 ? '' : 's'}`,
     miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
@@ -118,8 +124,8 @@ const TXT = {
     agentes: 'Agents', enMarcha: (n: number) => `● ${n} running`, ninguno: 'none',
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
-    programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
+    programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, diasCortos: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
+    tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tServicio: 'Service', svMarcha: 'running', svParado: 'stopped', tVigilancia: 'Watch', vgUltimo: 'last', vgBien: 'ended ok', vgCortado: 'cut', vgInterrumpido: 'interrupted', vgMax: 'max', vgPausa: 'pause', vgTope: 'at cap', vgMenos: 'under 1 min', vgHace: (x: string) => `${x} ago`, tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
@@ -139,8 +145,13 @@ const TXT = {
     miniPuesto: 'GVTerm summary above the prompt.',
     miniNoPuesto: "Couldn't close the GVTerm panel (another mod is blocking it): summary not set.",
     miniQuitado: 'GVTerm summary removed.',
-    argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full, /gvterm mini or /gvterm <view> (overview, session, machine, processes, ecosystem).`,
-    argHint: '[full|mini|overview|session|machine|processes|ecosystem]',
+    argPanelMal: (a: string) => `Unknown "${a}". Use /gvterm, /gvterm full, /gvterm mini, /gvterm right, /gvterm bottom or /gvterm <view> (overview, session, machine, processes, ecosystem).`,
+    argHint: '[full|mini|right|bottom|overview|session|machine|processes|ecosystem]',
+    panelDerecha: 'GVTerm panel to the right of the chat.',
+    panelAbajo: 'GVTerm panel above the prompt.',
+    panelParaDerecha: "GVTerm panel opened above the prompt. To see it on the right, turn on Claude Code's fullscreen layout: /tui fullscreen.",
+    panelParaAbajo: "GVTerm panel opened on the right. To see it above the prompt, turn off Claude Code's fullscreen layout: /tui default.",
+    panelEstrecho: (min: number) => `GVTerm panel opened; it only docks on the right from ${min} columns: widen the window.`,
     panelVista: (n: string) => `GVTerm panel: ${n} view.`,
     vistaNombre: { general: 'Overview', sesion: 'Session', maquina: 'Machine', procesos: 'Processes', ecosistema: 'Ecosystem' } as Record<string, string>,
     vacioMaquina: 'No machine data: needs temperature sensors (k10temp, coretemp, amdgpu) or a local AI server (Ollama, llama.cpp, LM Studio) running.',
@@ -148,6 +159,7 @@ const TXT = {
     sistema: 'Session processes and services',
     sistemaCols: ['Process', 'RAM', 'CPU', 'Time'],
     sistemaMas: (n: number) => `+${n} more`,
+    buzonVacio: 'gvsd Inbox: nothing pending.',
     vacioEcosistema: 'No grun rows: install `grun` and start a job with it, and it will show here.',
     miniSubagentes: (n: number) => `${n} subagent${n === 1 ? '' : 's'}`,
     miniShells: (n: number) => `${n} shell${n === 1 ? '' : 's'}`,
@@ -330,6 +342,13 @@ type Foto = {
   acciones: AccionIA[]
   // T41: lo que dijo el último `grun status` que se entendió.
   grun: Grun
+  cola: FilaCola[]
+  // T62: lo que dijo el último `gvsd inbox` que se entendió; null si no hay `gvsd` o no se entiende.
+  buzon: Buzon | null
+  // T64: lo que dijo el último `gimg --json serve --status`; null si `gimg` no está o no se entiende.
+  gimg: ServicioGimg | null
+  // T65: lo último que se leyó de los archivos de vigilancia de `gvc`; null si no hay carpeta, archivos o `sh`.
+  vigilancia: Vigilancia | null
   tarea: string
   sinCommit: number
   sinSubir: number | null
@@ -363,7 +382,7 @@ type Maquina = {
 const SIN_MAQUINA: Maquina = { ram: null, swap: null, home: null, tmp: null, bateria: null, red: null, gpu: null }
 
 const foto: Foto = {
-  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, ahora: 0,
+  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, cola: [], buzon: null, gimg: null, vigilancia: null, ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, atrasado: null, sinRemota: false, tope: null,
   temp: { cpu: null, gpu: null }, maquina: SIN_MAQUINA, procesos: [], check: null, ci: null, flujo: null,
 }
@@ -1145,6 +1164,77 @@ function estado(s: AgentInfo['status']): { icono: string; texto: string; color: 
   return { icono: '◌', texto: s === 'pending' ? T.enCola : T.espera, color: C.ambar }
 }
 
+// ── T66: cuándo salta la próxima vez una tarea programada ─────────────────────────────
+// Un campo cron: `*`, números, listas `a,b`, rangos `a-b` y pasos `*/n`, `a-b/n` y `a/n`. Devuelve los valores que casan,
+// o `undefined` si no lo entiende (nombres, `?`, fuera de rango, paso 0).
+function camposCron(campo: string, min: number, max: number): Set<number> | undefined {
+  const res = new Set<number>()
+  for (const parte of campo.split(',')) {
+    const m = /^(\*|\d+(?:-\d+)?)(?:\/(\d+))?$/.exec(parte)
+    if (!m) return undefined
+    const paso = m[2] === undefined ? 1 : Number(m[2])
+    if (paso < 1) return undefined
+    let a: number, b: number
+    if (m[1] === '*') { a = min; b = max } else {
+      const [x, y] = m[1].split('-')
+      a = Number(x); b = y === undefined ? (m[2] === undefined ? a : max) : Number(y)
+    }
+    if (a < min || b > max || a > b) return undefined
+    for (let v = a; v <= b; v += paso) res.add(v)
+  }
+  return res
+}
+
+// El primer minuto (ms) > `desde` que casa con `expr` (5 campos, hora local). Sin encaje en un año, o con una expresión
+// que no se entiende, `undefined`. Con día del mes y de la semana restringidos a la vez, basta uno (regla de cron).
+export function encajeCron(expr: string, desde: number): number | undefined {
+  const c = typeof expr === 'string' ? expr.trim().split(/\s+/) : []
+  if (c.length !== 5) return undefined
+  const min = camposCron(c[0], 0, 59), hora = camposCron(c[1], 0, 23), dia = camposCron(c[2], 1, 31)
+  const mes = camposCron(c[3], 1, 12), sem7 = camposCron(c[4], 0, 7)
+  if (!min || !hora || !dia || !mes || !sem7) return undefined
+  const sem = new Set([...sem7].map(v => v % 7))
+  const diaLibre = c[2].startsWith('*'), semLibre = c[4].startsWith('*')
+  const d = new Date(Math.floor(desde / 60_000) * 60_000 + 60_000)
+  const tope = desde + 366 * 86_400_000
+  while (d.getTime() <= tope) {
+    if (!mes.has(d.getMonth() + 1)) { d.setMonth(d.getMonth() + 1, 1); d.setHours(0, 0, 0, 0); continue }
+    const okDia = diaLibre || semLibre ? dia.has(d.getDate()) && sem.has(d.getDay()) : dia.has(d.getDate()) || sem.has(d.getDay())
+    if (!okDia) { d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0); continue }
+    if (!hora.has(d.getHours())) { d.setHours(d.getHours() + 1, 0, 0, 0); continue }
+    if (!min.has(d.getMinutes())) { d.setMinutes(d.getMinutes() + 1, 0, 0); continue }
+    return d.getTime()
+  }
+  return undefined
+}
+
+// El desfase del planificador: lo que `nextFireAt` se aparta del encaje del cron (ms). Es el último encaje <= `nextFireAt`
+// (hasta 30 min antes); si no hay, el primero hasta 90 s después (negativo). Sin cron entendido, `undefined`.
+export function desfaseCron(cron: string | undefined, nextFireAt: number): number | undefined {
+  if (cron === undefined) return undefined
+  const base = Math.floor(nextFireAt / 60_000) * 60_000
+  for (let m = base; m >= nextFireAt - 30 * 60_000; m -= 60_000) {
+    const f = encajeCron(cron, m - 1)
+    if (f === undefined) return undefined
+    if (f === m) return nextFireAt - m
+  }
+  const f = encajeCron(cron, nextFireAt)
+  return f !== undefined && f - nextFireAt <= 90_000 ? nextFireAt - f : undefined
+}
+
+// Pasada su hora, una que se repite salta en su siguiente encaje más su desfase (en bucle, por si pasaron varios saltos).
+function avanzarSalta(x: Trabajo, ahora: number): number | undefined {
+  if (x.cron === undefined || x.salta === undefined) return undefined
+  let n = x.salta
+  const d = x.desfase ?? 0
+  for (let i = 0; n <= ahora && i < 100_000; i++) {
+    const f = encajeCron(x.cron, n - d)
+    if (f === undefined || f + d <= n) return undefined
+    n = f + d
+  }
+  return n > ahora ? n : undefined
+}
+
 // ── Registro del Trabajo en segundo plano que no es un subagente ────────────────────────
 //
 // Vive en $.state: sobrevive a recargar el mod. Los subagentes siguen saliendo de $.agent.list().
@@ -1204,6 +1294,9 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
         const caduca = typeof salida.maxAgeMs === 'number' && salida.maxAgeMs > 0 ? ahora + salida.maxAgeMs : undefined
         await alta({ id: salida.id, tipo: 'programada', estado: 'scheduled', desc: primeraLinea(e.prompt),
           repite: salida.recurring === true, salta: typeof salida.nextFireAt === 'number' ? salida.nextFireAt : undefined,
+          ...(texto(e.cron) ? { cron: e.cron } : {}),
+          ...(typeof salida.nextFireAt === 'number' && desfaseCron(e.cron, salida.nextFireAt) !== undefined
+            ? { desfase: desfaseCron(e.cron, salida.nextFireAt) } : {}),
           ...(caduca === undefined ? {} : { caduca }),
           ...(e.durable === true || salida.durable === true ? { durable: true } : {}) })
         // `otherOneShots` lista las de un salto de la sesión (no las durables) que aún no han saltado: las que no salen ya
@@ -1221,7 +1314,20 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
       if (Array.isArray(salida.jobs)) {
         const hay = new Set(salida.jobs.map((j: any) => j?.id))
         const fuera = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && x.fin === null && !hay.has(x.id)
-        cambio = (await anotar($, l => l.some(fuera) ? l.map(x => fuera(x) ? { ...x, fin: ahora, oculto: true } : x) : l)) || cambio
+        // T66: su `nextFireAt` manda sobre lo calculado; con él se recalcula el desfase.
+        const viva = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && x.fin === null && hay.has(x.id)
+        const corrige = (x: Trabajo): Trabajo => {
+          const j = salida.jobs.find((y: any) => y?.id === x.id)
+          if (typeof j?.nextFireAt !== 'number') return x
+          const cron = x.cron ?? (texto(j.cron) ? j.cron : undefined)
+          const desfase = desfaseCron(cron, j.nextFireAt) ?? x.desfase
+          if (x.salta === j.nextFireAt && x.cron === cron && x.desfase === desfase) return x
+          return { ...x, salta: j.nextFireAt, ...(cron === undefined ? {} : { cron }), ...(desfase === undefined ? {} : { desfase }) }
+        }
+        cambio = (await anotar($, l => {
+          const n = l.map(x => fuera(x) ? { ...x, fin: ahora, oculto: true } : viva(x) ? corrige(x) : x)
+          return n.some((x, i) => x !== l[i]) ? n : l
+        })) || cambio
       }
       break
     case 'ScheduleWakeup':
@@ -1336,6 +1442,27 @@ async function conciliar($: EngineInterface, vivos: readonly { id: string }[] | 
   return anotar($, l => l.some(acabo) ? l.map(x => acabo(x) ? { ...x, estado: 'ended', fin: ahora } : x) : l)
 }
 
+// T66: `session_crons` de un Stop o SubagentStop lista todas las tareas programadas de la sesión (sin `nextFireAt`).
+// Una fila de CronCreate que no sale se oculta; una que se repite y sale sin fila entra. Las de un salto sin fila no
+// entran: no se distinguen de los despertares de ScheduleWakeup. Ausente (`undefined`), no se toca nada.
+async function conciliarCrons($: EngineInterface, crons: readonly { id: string; schedule?: string; recurring?: boolean; prompt?: string }[] | undefined): Promise<boolean> {
+  if (!Array.isArray(crons)) return false
+  const ids = new Set(crons.map(c => c?.id))
+  const ahora = await $.clock.now()
+  const fuera = (x: Trabajo) => x.tipo === 'programada' && !x.despertar && x.fin === null && !ids.has(x.id)
+  return anotar($, l => {
+    const tengo = new Set(l.map(x => x.id))
+    const nuevas: Trabajo[] = crons.filter(c => c && typeof c.id === 'string' && c.id !== '' && c.recurring === true && !tengo.has(c.id)).map(c => {
+      const cron = typeof c.schedule === 'string' ? c.schedule : undefined
+      const salta = cron === undefined ? undefined : encajeCron(cron, ahora)
+      return { id: c.id, tipo: 'programada' as const, desc: primeraLinea(c.prompt), estado: 'scheduled' as const, inicio: ahora, fin: null,
+        repite: true, ...(cron === undefined ? {} : { cron }), ...(salta === undefined ? {} : { salta }) }
+    })
+    if (nuevas.length === 0 && !l.some(fuera)) return l
+    return [...l.map(x => fuera(x) ? { ...x, fin: ahora, oculto: true } : x), ...nuevas]
+  })
+}
+
 // Quita lo que ya no se ve y devuelve lo que ha terminado desde el último aviso.
 async function limpiarRegistro($: EngineInterface, ahora: number): Promise<{ tabla: Trabajo[]; recien: Trabajo[] }> {
   let recien: Trabajo[] = []
@@ -1354,9 +1481,14 @@ async function limpiarRegistro($: EngineInterface, ahora: number): Promise<{ tab
         }
         // Una de un salto desaparece cuando pasa su hora; una que se repite sigue hasta CronDelete o su `maxAgeMs`.
         const caduca = x.caduca
-        return x.estado === 'scheduled' && ((!x.repite && x.salta !== undefined && ahora >= x.salta)
-          || (caduca !== undefined && ahora >= caduca))
-          ? { ...x, fin: ahora, oculto: true } : x
+        if (x.estado === 'scheduled' && ((!x.repite && x.salta !== undefined && ahora >= x.salta)
+          || (caduca !== undefined && ahora >= caduca))) return { ...x, fin: ahora, oculto: true }
+        // T66: una que se repite y ya saltó pasa a su siguiente salto; sin cron entendido se queda como está.
+        if (x.estado === 'scheduled' && x.repite && x.salta !== undefined && ahora >= x.salta) {
+          const n = avanzarSalta(x, ahora)
+          if (n !== undefined) return { ...x, salta: n }
+        }
+        return x
       })
       return nueva.some((x, i) => x !== l[i]) ? nueva : l
     })
@@ -1388,9 +1520,16 @@ function enTiempo(ms: number): string {
   return t().dentroDe(x)
 }
 
+// T66 (Q-248): hasta 24 h, «en 12m»; desde 24 h, día corto y hora local («lun 09:03»).
+export function cuandoSalta(salta: number, ahora: number): string {
+  if (salta - ahora < 86_400_000) return enTiempo(salta - ahora)
+  const d = new Date(salta)
+  return `${t().diasCortos[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
 function tiempoTrabajo(x: Trabajo): string {
   if (x.estado === 'scheduled') {
-    const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? enTiempo(x.salta - foto.ahora) : ''
+    const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? cuandoSalta(x.salta, foto.ahora) : ''
     return x.repite ? ('↻' + (falta ? ' ' + falta : '')) : falta
   }
   // Una fila desconocida nace con su aviso de fin: no se sabe cuándo empezó.
@@ -1546,6 +1685,347 @@ export function leerGrun(salida: string): Grun | null {
   return { filas, sinGpu }
 }
 
+// ── Cola de `grun` (T63): `<data>/queue.json`, esquema `grun.queue.0` ───────────────────
+export type FilaCola = { id: string; espera: boolean; desc: string; paso: string; eta: number | null }
+const TOPE_COLA = 1_048_576
+const FILAS_COLA = 20
+const RUTAS_COLA = 4
+
+// Las rutas `data` (absolutas, sin repetir, como mucho 4) de las apps del informe de `grun status --json`.
+export function rutasData(salida: string): string[] {
+  let j: any
+  try { j = JSON.parse(salida) } catch { return [] }
+  if (!j || typeof j !== 'object' || !Array.isArray(j.apps)) return []
+  const rutas = j.apps.map((a: any) => a?.data).filter((d: unknown): d is string => typeof d === 'string' && d.startsWith('/') && !/[\u0000-\u001f\u007f]/.test(d))
+  return [...new Set<string>(rutas)].slice(0, RUTAS_COLA)
+}
+
+// La cola: solo `queued` y `running`; null si el JSON no se entiende. Lo que no conoce, se ignora.
+export function leerCola(texto: string): FilaCola[] | null {
+  let j: any
+  try { j = JSON.parse(texto) } catch { return null }
+  if (!j || typeof j !== 'object' || !Array.isArray(j.entries)) return null
+  const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null
+  const filas: FilaCola[] = []
+  for (const e of j.entries) {
+    if (!e || typeof e !== 'object' || (e.state !== 'running' && e.state !== 'queued')) continue
+    const id = typeof e.id === 'number' || typeof e.id === 'string' ? limpiarBuzon(String(e.id), 20) : ''
+    const p = e.progress && typeof e.progress === 'object' ? e.progress : null
+    const step = num(p?.step), steps = num(p?.steps)
+    filas.push({ id, espera: e.state === 'queued', desc: limpiarBuzon(e.project, 60) || (id ? '#' + id : ''),
+      paso: step !== null && steps !== null && steps > 0 ? `${Math.floor(step)}/${Math.floor(steps)}` : '', eta: num(p?.etaS) })
+    if (filas.length >= FILAS_COLA) break
+  }
+  return filas
+}
+
+// ── Buzón de `gvsd` (T62): Peticiones y Avisos pendientes del repo de la sesión ─────────
+// Solo lectura: `--no-refresh` no toca la red y nunca se pasa `--ack`.
+export type ItemBuzon = { corto: string; canal: string; de: string; titulo: string; estado: string }
+export type Buzon = { items: ItemBuzon[] }
+
+// Un campo de fuera: sin caracteres de control (los saltos de línea, también), espacios juntos y cortado.
+const limpiarBuzon = (x: unknown, tope = 80): string => {
+  if (typeof x !== 'string') return ''
+  const t = x.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ').split(/\s+/).filter(Boolean).join(' ')
+  const g = grafemas(t)
+  return g.length <= tope ? t : g.slice(0, tope - 1).join('') + '…'
+}
+
+// El informe `gvsd.inbox/1`; null si no se entiende o es de otro `kind`. Lo que no conoce, se ignora.
+export function leerBuzon(salida: string): Buzon | null {
+  let j: any
+  try { j = JSON.parse(salida) } catch { return null }
+  if (j === null || typeof j !== 'object' || Array.isArray(j) || j.kind !== 'gvsd.inbox/1' || !Array.isArray(j.items)) return null
+  const items = j.items.filter((i: any) => i !== null && typeof i === 'object' && !Array.isArray(i)).map((i: any): ItemBuzon => ({
+    corto: limpiarBuzon(i.short, 40), canal: limpiarBuzon(i.channel, 40), de: limpiarBuzon(i.from, 40),
+    titulo: limpiarBuzon(i.title), estado: limpiarBuzon(i.status, 40),
+  }))
+  return { items }
+}
+
+// Aviso si el canal lo dice; todo lo demás es una Petición.
+export const esAvisoBuzon = (canal: string) => /aviso|notice|notif|alert/i.test(canal)
+
+const LIMITE_GVSD = 5_000
+let proximoGvsd = 0
+let fallosGvsd = 0
+let sondeoGvsd: Promise<void> | null = null
+
+// Como `refrescarGrun`: no frena a `refrescar`, no hay dos a la vez y un solo fallo conserva lo leído.
+function refrescarBuzon($: EngineInterface, ahora: number) {
+  if (sondeoGvsd || ahora < proximoGvsd) return
+  proximoGvsd = ahora + PERIODO_IA - MARGEN_IA
+  sondeoGvsd = (async () => {
+    let leido: Buzon | null = null
+    try {
+      const r = await $.process.run(['gvsd', 'inbox', '--json', '--no-refresh'], { timeoutMs: LIMITE_GVSD })
+      if (r.exitCode === 0) leido = leerBuzon(r.stdout)
+    } catch { /* sin gvsd */ }
+    if (!leido) {
+      proximoGvsd = ahora + REINTENTO_IA
+      if (++fallosGvsd < 2) return
+    } else fallosGvsd = 0
+    const antes = JSON.stringify(foto.buzon)
+    foto.buzon = leido
+    if (JSON.stringify(foto.buzon) !== antes) await refrescar($)
+  })().catch(() => {}).finally(() => { sondeoGvsd = null })
+}
+
+// ── Servicios (T64): `gimg` si corre ────────────────────────────────────────────────────
+// `gimg --json serve --status`: `{"running": false}` con código 1, o `{"running": true, "port", "url", "startedAt", …}` con 0.
+export type ServicioGimg = { enMarcha: boolean; puerto: string; desde: number | null }
+
+export function leerServicioGimg(salida: string, _exitCode?: number): ServicioGimg | null {
+  let j: any
+  try { j = JSON.parse(salida) } catch { return null }
+  if (j === null || typeof j !== 'object' || Array.isArray(j) || typeof j.running !== 'boolean') return null
+  if (!j.running) return { enMarcha: false, puerto: '', desde: null }
+  let puerto = typeof j.port === 'number' || typeof j.port === 'string' ? limpiarBuzon(String(j.port), 6) : ''
+  if (!/^\d+$/.test(puerto)) {
+    puerto = ''
+    const m = typeof j.url === 'string' ? /^[a-z]+:\/\/[^/?#]*:(\d{1,5})(?:[/?#]|$)/i.exec(j.url) : null
+    if (m) puerto = m[1]
+  }
+  const ms = typeof j.startedAt === 'string' ? Date.parse(limpiarBuzon(j.startedAt, 40)) : typeof j.startedAt === 'number' ? j.startedAt * (j.startedAt < 1e11 ? 1000 : 1) : NaN
+  return { enMarcha: true, puerto, desde: Number.isFinite(ms) ? ms : null }
+}
+
+// La fila del servicio: en la Ecosistema, en marcha o parada; en la General, solo si corre. Sin `gimg`, ninguna.
+export function filaServicio(s: ServicioGimg | null, ahora: number, v: Vista): Fila | null {
+  if (!s || (!s.enMarcha && v !== 'ecosistema')) return null
+  return {
+    id: 'sv0', desc: 'gimg', tipo: t().tServicio, modelo: s.puerto ? ':' + s.puerto : '', tokens: '', coste: '',
+    estado: { icono: s.enMarcha ? '●' : '○', texto: s.enMarcha ? t().svMarcha : t().svParado, color: s.enMarcha ? C.verde : C.alga },
+    tiempo: s.enMarcha && s.desde !== null && ahora >= s.desde ? duracion(ahora - s.desde) : '',
+  }
+}
+
+const LIMITE_GIMG = 5_000
+let proximoGimg = 0
+let fallosGimg = 0
+let sondeoGimg: Promise<void> | null = null
+
+// Como `refrescarBuzon`; solo con la Vista Ecosistema o la General a la vista. Orden inexistente: no instalado.
+function refrescarGimg($: EngineInterface, ahora: number) {
+  if (sondeoGimg || ahora < proximoGimg || (vista !== 'ecosistema' && vista !== 'general')) return
+  proximoGimg = ahora + PERIODO_IA - MARGEN_IA
+  sondeoGimg = (async () => {
+    let leido: ServicioGimg | null = null
+    try {
+      const r = await $.process.run(['gimg', '--json', 'serve', '--status'], { timeoutMs: LIMITE_GIMG })
+      leido = leerServicioGimg(r.stdout, r.exitCode)
+    } catch { /* sin gimg */ }
+    if (!leido) {
+      proximoGimg = ahora + REINTENTO_IA
+      if (++fallosGimg < 2) return
+    } else fallosGimg = 0
+    const antes = JSON.stringify(foto.gimg)
+    foto.gimg = leido
+    if (JSON.stringify(foto.gimg) !== antes) await refrescar($)
+  })().catch(() => {}).finally(() => { sondeoGimg = null })
+}
+
+// ── Vigilancia de `gvc` (T65): el Bloque vigilado en curso y el último ──────────────────
+// `gvc` escribe `$GVC_STATE_HOME/watch/<AAAAMMDDTHHMMSSZ>-<pid>.jsonl`, un objeto por línea (`start`, `sample`, `cooldown`,
+// `cut`, `end`). Un archivo puede llevar varios bloques. Se lee con una orden `sh -c` y solo lo nuevo de cada archivo.
+export type BloqueVig = {
+  engine: string; model: string; boot: string; pid: number | null; inicio: number; ultimo: number; fin: number | null
+  tempMax: number | null; swapMax: number | null; pausa: PausaVig | null; corte: string | null; tripped: boolean
+}
+export type PausaVig = { ts: number; seconds: number; capped: boolean }
+export type EstadoVig = { bloques: BloqueVig[]; pausa: PausaVig | null; ajeno: boolean }
+export type ArchivoVig = { nombre: string; offset: number; est: EstadoVig }
+export type Vigilancia = { boot: string; vivos: number[]; archivos: ArchivoVig[] }
+
+const MAX_BLOQUES_VIG = 8
+const PAUSA_ANTES_MS = 10_000
+const ULTIMO_MAX_MS = 24 * 3_600_000
+export const vigVacia = (): EstadoVig => ({ bloques: [], pausa: null, ajeno: false })
+
+const numeroVig = (x: unknown): number | null => typeof x === 'number' && Number.isFinite(x) ? x : null
+
+// Aplica líneas JSONL (completas) al estado previo y devuelve el nuevo; no toca el previo. Lo que no se entiende, se ignora.
+// Con un `schema` de mayor distinto de 1, el estado queda `ajeno` y no se enseña nada (T65; apuntado en `pending.md`).
+export function leerVigilancia(lineas: string[], previo: EstadoVig | null = null): EstadoVig {
+  const est: EstadoVig = previo ? { ...previo, bloques: previo.bloques.map(b => ({ ...b })) } : vigVacia()
+  for (const linea of lineas) {
+    if (est.ajeno) break
+    let j: any
+    try { j = JSON.parse(linea) } catch { continue }
+    if (j === null || typeof j !== 'object' || Array.isArray(j)) continue
+    const mayor = typeof j.schema === 'number' ? j.schema : typeof j.schema === 'string' ? Number(/\/(\d+)/.exec(j.schema)?.[1]) : NaN
+    if (Number.isFinite(mayor) && Math.floor(mayor) !== 1) { est.ajeno = true; break }
+    const ts = typeof j.ts === 'string' ? Date.parse(j.ts) : NaN
+    if (typeof j.event !== 'string' || !Number.isFinite(ts)) continue
+    const abierto = () => { for (let i = est.bloques.length - 1; i >= 0; i--) if (est.bloques[i].fin === null) return est.bloques[i]; return undefined }
+    if (j.event === 'start') {
+      const p = est.pausa
+      est.bloques.push({
+        engine: limpiarBuzon(j.engine, 40), model: limpiarBuzon(j.model, 60), boot: limpiarBuzon(j.boot_id, 64),
+        pid: typeof j.pid === 'number' && Number.isInteger(j.pid) && j.pid > 0 ? j.pid : null, inicio: ts, ultimo: ts, fin: null,
+        tempMax: null, swapMax: null, pausa: p && p.ts <= ts && ts - p.ts < PAUSA_ANTES_MS ? p : null, corte: null, tripped: false,
+      })
+      est.pausa = null
+      if (est.bloques.length > MAX_BLOQUES_VIG) est.bloques.shift()
+    } else if (j.event === 'sample') {
+      const b = abierto()
+      if (!b) continue
+      b.ultimo = Math.max(b.ultimo, ts)
+      const t = j.temps && typeof j.temps === 'object' ? j.temps : {}
+      for (const c of [numeroVig(t.k10temp), numeroVig(t.amdgpu)]) if (c !== null && (b.tempMax === null || c > b.tempMax)) b.tempMax = c
+      const sw = numeroVig(j.swap_used)
+      if (sw !== null && (b.swapMax === null || sw > b.swapMax)) b.swapMax = sw
+    } else if (j.event === 'cooldown') {
+      const p: PausaVig = { ts, seconds: Math.max(0, numeroVig(j.seconds) ?? 0), capped: j.capped === true }
+      const b = abierto()
+      if (b && ts >= b.inicio) { b.pausa = p; b.ultimo = Math.max(b.ultimo, ts) } else est.pausa = p
+    } else if (j.event === 'cut') {
+      const b = abierto()
+      if (!b) continue
+      b.corte = limpiarBuzon(j.reason, 60)
+      b.ultimo = Math.max(b.ultimo, ts)
+    } else if (j.event === 'end') {
+      const engine = limpiarBuzon(j.engine, 40), model = limpiarBuzon(j.model, 60)
+      let b: BloqueVig | undefined
+      for (let i = est.bloques.length - 1; i >= 0 && !b; i--) if (est.bloques[i].fin === null && est.bloques[i].engine === engine && est.bloques[i].model === model) b = est.bloques[i]
+      if (!b) continue
+      b.fin = ts
+      b.ultimo = Math.max(b.ultimo, ts)
+      b.tripped = j.tripped === true
+    }
+  }
+  return est
+}
+
+const bytesVig = (s: string) => new TextEncoder().encode(s).length
+
+// Lo nuevo de un archivo: `texto` son los bytes leídos desde `start`; `fin` dice si el último termina en salto de línea. Una
+// línea cortada al final se deja para la siguiente vuelta (el desplazamiento no la cuenta). Si no sigue a la lectura anterior
+// (otro archivo, otro desplazamiento: encogió o se saltó datos), se empieza de nuevo y, si se empezó a mitad, se salta la
+// primera línea (puede venir cortada).
+// `cabeza` son las líneas que no son `sample` de la parte saltada (la orden las antepone si empezó a mitad): no cuentan en el
+// desplazamiento y dejan llegar `start`, `cut`, `end` y `cooldown`.
+export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start: number, texto: string, fin: boolean, cabeza: string[] = []): ArchivoVig {
+  const sigue = !!previo && previo.nombre === nombre && previo.offset === start
+  const lineas = texto.split('\n')
+  const resto = fin ? (lineas.pop(), '') : lineas.pop()!
+  if (!sigue && start > 0) lineas.shift()
+  return { nombre, offset: start + bytesVig(texto) - bytesVig(resto), est: leerVigilancia(sigue ? lineas : [...cabeza, ...lineas], sigue ? previo!.est : null) }
+}
+
+// Una orden `sh -c nombre f:<archivo>:<desplazamiento>…`: `boot <id>`; y de los dos `watch/*.jsonl` más recientes `vivo <pid>`
+// (el pid del nombre `<fecha>-<pid>.jsonl`, si existe en `/proc`), `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L `
+// delante y `fin 1|0` (acaba en salto de línea o no). La primera vez, como mucho 4 MiB del más reciente y 64 KiB del anterior;
+// si empieza a mitad, antepone con `H ` las líneas que no son `sample` de lo saltado.
+const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG_STATE_HOME:-}" in /*) d=$XDG_STATE_HOME/galivelop-code;; ' +
+  '*) d=${HOME:-}/.local/state/galivelop-code;; esac; fi; ' +
+  'b=; read -r b 2>/dev/null < /proc/sys/kernel/random/boot_id; [ -n "$b" ] && echo "boot $b"; ' +
+  'a1=; a2=; for f in "$d"/watch/*.jsonl; do [ -f "$f" ] || continue; a1=$a2; a2=$f; done; ' +
+  'for i in 1 2; do if [ $i = 1 ]; then f=$a1; m=65536; else f=$a2; m=4194304; fi; [ -n "$f" ] || continue; ' +
+  'n=${f##*/}; q=${n%.jsonl}; q=${q##*-}; case "$q" in ""|*[!0-9]*) ;; *) [ -d "/proc/$q" ] && echo "vivo $q";; esac; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
+  'for a in "$@"; do case "$a" in "f:$n:"*) o=${a#"f:$n:"};; esac; done; case "$o" in ""|*[!0-9]*) o=;; esac; ' +
+  'if [ -z "$o" ] || [ "$o" -gt "$s" ]; then o=0; fi; c=0; if [ $((s-o)) -gt $m ]; then o=$((s-m)); c=1; fi; ' +
+  'echo "file $n $s $o"; if [ $c = 1 ]; then head -c $o "$f" 2>/dev/null | grep -v "event.: *.sample" | sed "s/^/H /"; fi; tail -c +$((o+1)) "$f" 2>/dev/null | head -c $((s-o)) | sed "s/^/L /"; echo; ' +
+  'if [ "$s" -eq 0 ] || [ -z "$(tail -c +$s "$f" 2>/dev/null | head -c 1)" ]; then echo "fin 1"; else echo "fin 0"; fi; done'
+
+// La salida de esa orden, con lo leído antes para seguir donde se quedó. Archivos sin `fin` (cortados) no cuentan.
+export function leerSalidaVigilancia(salida: string, previos: ArchivoVig[] = []): Vigilancia {
+  const v: Vigilancia = { boot: '', vivos: [], archivos: [] }
+  let cur: { nombre: string; start: number; lineas: string[]; cabeza: string[] } | null = null
+  for (const linea of salida.split('\n')) {
+    const m = /^(boot|vivo|file|fin) ?(.*)$/.exec(linea)
+    if (linea === 'L' || linea.startsWith('L ')) cur?.lineas.push(linea.slice(2))
+    else if (linea.startsWith('H ')) cur?.cabeza.push(linea.slice(2))
+    else if (m && m[1] === 'boot') v.boot = limpiarBuzon(m[2], 64)
+    else if (m && m[1] === 'vivo' && /^\d+$/.test(m[2])) v.vivos.push(Number(m[2]))
+    else if (m && m[1] === 'file') {
+      const [nombre, , desde] = m[2].split(' ')
+      cur = nombre && /^\d+$/.test(desde ?? '') ? { nombre, start: Number(desde), lineas: [], cabeza: [] } : null
+    } else if (m && m[1] === 'fin' && cur) {
+      const fin = m[2] === '1'
+      const texto = cur.lineas.length === 0 ? '' : cur.lineas.join('\n') + (fin ? '\n' : '')
+      v.archivos.push(avanzarArchivo(previos.find(a => a.nombre === cur!.nombre) ?? null, cur.nombre, cur.start, texto, fin, cur.cabeza))
+      cur = null
+    }
+  }
+  return v
+}
+
+// Qué bloque está vivo (abierto, de este arranque y con su proceso en `/proc`) y cuál fue el último (el que acabó hace menos de
+// 24 h; si estaba abierto y ya no está vivo, `interrumpido`, con la hora de su última línea como fin).
+export function bloquesVigilancia(v: Vigilancia | null, ahora: number): { vivo: BloqueVig | null; ultimo: BloqueVig | null } {
+  if (!v || v.archivos.some(a => a.est.ajeno)) return { vivo: null, ultimo: null }
+  const todos = v.archivos.flatMap(a => a.est.bloques)
+  let vivo: BloqueVig | null = null
+  for (const b of todos) if (b.fin === null && b.boot !== '' && b.boot === v.boot && b.pid !== null && v.vivos.includes(b.pid) && (!vivo || b.inicio >= vivo.inicio)) vivo = b
+  let ultimo: BloqueVig | null = null
+  for (const b of todos) if (b !== vivo && (!ultimo || (b.fin ?? b.ultimo) >= (ultimo.fin ?? ultimo.ultimo))) ultimo = b
+  if (ultimo && ahora - (ultimo.fin ?? ultimo.ultimo) >= ULTIMO_MAX_MS) ultimo = null
+  return { vivo, ultimo }
+}
+
+const lleva = (ms: number) => ms < 60_000 ? t().vgMenos : falta(ms)
+
+// Las filas: la del bloque vivo y, solo en la Ecosistema, la del último. Sin nada que decir, ninguna.
+export function filasVigilancia(v: Vigilancia | null, ahora: number, vista: Vista): Fila[] {
+  const { vivo, ultimo } = bloquesVigilancia(v, ahora)
+  const datos = (b: BloqueVig) => [
+    b.tempMax !== null && `${t().vgMax} ${Math.round(b.tempMax)} °C`,
+    b.swapMax !== null && `swap ${tamano(b.swapMax)}`,
+  ].filter(Boolean) as string[]
+  const filas: Fila[] = []
+  if (vivo) {
+    const p = vivo.pausa
+    const pausa = p ? `${t().vgPausa} ${Math.floor(p.seconds / 60)}:${String(Math.floor(p.seconds % 60)).padStart(2, '0')}${p.capped ? ' ' + t().vgTope : ''}` : ''
+    filas.push({
+      id: 'vg0', desc: ['gvc', vivo.model, ...datos(vivo), pausa, vivo.corte && `${t().vgCortado}: ${vivo.corte}`].filter(Boolean).join(' · '),
+      tipo: t().tVigilancia, modelo: '', tokens: '', coste: '',
+      estado: { icono: '●', texto: t().svMarcha, color: C.verde }, tiempo: lleva(ahora - vivo.inicio),
+    })
+  }
+  if (ultimo && vista === 'ecosistema') {
+    const cortado = ultimo.corte !== null || ultimo.tripped
+    const fin = ultimo.fin ?? ultimo.ultimo
+    const e = ultimo.fin === null ? { icono: '◌', texto: t().vgInterrumpido, color: C.ambar }
+      : cortado ? { icono: '✗', texto: t().vgCortado, color: C.magenta } : { icono: '✓', texto: t().vgBien, color: C.verde }
+    filas.push({
+      id: 'vg1', desc: [`${t().vgUltimo}: ${ultimo.model}`, lleva(fin - ultimo.inicio), ...datos(ultimo), cortado && ultimo.corte && `${t().vgCortado}: ${ultimo.corte}`].filter(Boolean).join(' · '),
+      tipo: t().tVigilancia, modelo: '', tokens: '', coste: '',
+      estado: e, tiempo: t().vgHace(lleva(ahora - fin)),
+    })
+  }
+  return filas
+}
+
+const LIMITE_VIGILANCIA = 3_000
+let proximoVig = 0
+let fallosVig = 0
+let sondeoVig: Promise<void> | null = null
+
+// Como `refrescarGimg`: no frena a `refrescar`, no hay dos a la vez, un solo fallo conserva lo leído y solo con la Vista
+// Ecosistema o la General a la vista. Sin carpeta o sin archivos, `archivos` queda vacío y no sale nada.
+function refrescarVigilancia($: EngineInterface, ahora: number) {
+  if (sondeoVig || ahora < proximoVig || (vista !== 'ecosistema' && vista !== 'general')) return
+  proximoVig = ahora + PERIODO_IA - MARGEN_IA
+  sondeoVig = (async () => {
+    let leido: Vigilancia | null = null
+    try {
+      const antes = foto.vigilancia
+      const args = (antes?.archivos ?? []).map(a => `f:${a.nombre}:${a.offset}`)
+      const r = await $.process.run(['sh', '-c', LEER_VIGILANCIA, 'sh', ...args], { timeoutMs: LIMITE_VIGILANCIA })
+      if (r.exitCode === 0) leido = leerSalidaVigilancia(r.stdout, antes?.archivos ?? [])
+    } catch { /* sin sh */ }
+    if (!leido) {
+      proximoVig = ahora + REINTENTO_IA
+      if (++fallosVig < 2) return
+    } else fallosVig = 0
+    const antes = JSON.stringify(foto.vigilancia)
+    foto.vigilancia = leido
+    if (JSON.stringify(foto.vigilancia) !== antes) await refrescar($)
+  })().catch(() => {}).finally(() => { sondeoVig = null })
+}
+
 // grun espera hasta 2 s a Ollama: una sola petición `GET /api/ps` por `grun status`, sin reintento
 // (`TIMEOUT_S = 2.0`, grun/status.py:18 de galivelop-runtime, commit 60109b3 del 2026-12-09).
 const LIMITE_GRUN = 5_000
@@ -1578,28 +2058,47 @@ async function entornoGrun($: EngineInterface): Promise<{ env?: Record<string, s
   } catch { return { otro: false } /* sin entorno */ }
 }
 
+// Lee `queue.json` de cada ruta `data`: sin pasar de 1 MiB; lo que falla o no se entiende es «sin dato».
+async function leerColas($: EngineInterface, rutas: string[]): Promise<FilaCola[]> {
+  const filas: FilaCola[] = []
+  for (const dir of rutas) {
+    try {
+      const ruta = dir.replace(/\/+$/, '') + '/queue.json'
+      const { size } = await $.fs.stat(ruta)
+      if (size > TOPE_COLA) continue
+      filas.push(...(leerCola(await $.fs.read(ruta)) ?? []))
+    } catch { /* sin cola */ }
+  }
+  return filas.slice(0, FILAS_COLA)
+}
+
 // Como `refrescarIA`: no frena a `refrescar`, no hay dos a la vez y un solo fallo conserva las filas.
 function refrescarGrun($: EngineInterface, ahora: number) {
   if (sondeoGrun || ahora < proximoGrun) return
   proximoGrun = ahora + PERIODO_IA - MARGEN_IA
   sondeoGrun = (async () => {
     let leido: Grun | null = null
+    let cola: FilaCola[] = []
     let otro = false
     try {
       const entorno = await entornoGrun($)
       const env = entorno.env
       otro = entorno.otro
       const r = await $.process.run(['grun', 'status', '--json'], { timeoutMs: LIMITE_GRUN, ...(env && { env }) })
-      if (r.exitCode === 0) leido = leerGrun(r.stdout)
+      if (r.exitCode === 0) {
+        leido = leerGrun(r.stdout)
+        if (leido) cola = await leerColas($, rutasData(r.stdout))
+      }
     } catch { /* sin grun */ }
     if (leido === null) {
       proximoGrun = ahora + REINTENTO_IA
       if (++fallosGrun < 2) return
     } else fallosGrun = 0
     if (leido && otro) leido = { ...leido, sinGpu: [] }
-    const antes = JSON.stringify(foto.grun)
+    const antes = JSON.stringify([foto.grun, foto.cola])
     foto.grun = leido ?? { filas: [], sinGpu: [] }
-    if (JSON.stringify(foto.grun) !== antes) await refrescar($)
+    foto.cola = cola
+    if (JSON.stringify([foto.grun, foto.cola]) !== antes) await refrescar($)
   })().catch(() => {}).finally(() => { sondeoGrun = null })
 }
 
@@ -2029,7 +2528,8 @@ const TIPO_IA = (s: ServidorIA) => {
 // `activas`: en Procesos, solo lo que está en marcha, en espera o programado (el bloque de la General en el Panel); si no hay
 // nada así, lo terminado que aún se ve (30 s), para que un fallo no desaparezca de la General.
 // `propia`: en la Vista Máquina, donde los modelos llevan Memoria, Cargado y Descarga.
-function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, propia = false): Fila[] {
+// `deGeneral`: el bloque Ecosistema de la General, con solo la fila vigilada que está viva (no la `último`).
+function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, propia = false, deGeneral = false): Fila[] {
   if (activas && v === 'procesos') {
     const vivas = filasTabla(amplia, v).filter(f => f.id.startsWith('ag') ? vivaAg(f.id.slice(2)) : vivaTr(f.id.slice(2)))
     return vivas.length > 0 ? vivas : filasTabla(amplia, v)
@@ -2057,13 +2557,27 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
     id: 'gr' + i, desc: g.desc, tipo: t().tGrun, modelo: g.recurso, tokens: '', coste: '',
     estado: estado(g.espera ? 'waiting' : 'running'), tiempo: g.desde === null ? '' : duracion(foto.ahora - g.desde),
   }))
+  const cola = foto.cola.map((c, i): Fila => ({
+    id: 'cq' + i, desc: c.desc, tipo: t().tCola, modelo: '', tokens: '', coste: '',
+    estado: estado(c.espera ? 'waiting' : 'running'),
+    tiempo: [c.paso, c.eta !== null && !c.espera ? '~' + duracion(c.eta * 1000) : ''].filter(Boolean).join(' '),
+  }))
+  const buzon = (foto.buzon?.items ?? []).map((b, i): Fila => ({
+    id: 'bz' + i, desc: [b.titulo, b.de && '← ' + b.de].filter(Boolean).join(' '), tipo: esAvisoBuzon(b.canal) ? t().tAviso : t().tPeticion,
+    modelo: b.corto, tokens: '', coste: '', estado: estado('idle'), tiempo: b.estado,
+  }))
+  const gimg = filaServicio(foto.gimg, foto.ahora, v) ? [filaServicio(foto.gimg, foto.ahora, v)!] : []
+  const vigilancia = filasVigilancia(foto.vigilancia, foto.ahora, deGeneral ? 'general' : v)
   // T57: cada Vista tiene sus filas; la General arma las suyas con bloquesGeneral.
   if (v === 'procesos') return [...agentes, ...trabajos]
   if (v === 'maquina') return ia
-  if (v === 'ecosistema') return grun
+  if (v === 'ecosistema') return [...buzon, ...grun, ...cola, ...gimg, ...vigilancia]
   if (v === 'sesion') return []
-  return [...agentes, ...trabajos, ...ia, ...grun]
+  return [...agentes, ...trabajos, ...ia, ...buzon, ...grun, ...cola, ...gimg, ...vigilancia]
 }
+
+// Con el Buzón leído y vacío, una línea corta; sin leer, el texto de siempre.
+const vacioEco = (T: { buzonVacio: string; vacioEcosistema: string }) => foto.buzon ? T.buzonVacio : T.vacioEcosistema
 
 const CI = {
   ok: { icono: '✓', tono: 'verde' },
@@ -2102,6 +2616,9 @@ async function refrescar($: EngineInterface) {
   for (const id of [...picos.keys()]) if (!foto.trabajos.some(x => x.id === id)) picos.delete(id)
   refrescarIA($, foto.ahora)
   refrescarGrun($, foto.ahora)
+  refrescarBuzon($, foto.ahora)
+  refrescarGimg($, foto.ahora)
+  refrescarVigilancia($, foto.ahora)
   await leerAcciones($, foto.ahora)
   for (const x of reg.recien) {
     // Q-88: avisan shells, monitores y workflows; ni las programadas ni lo desconocido.
@@ -2138,8 +2655,10 @@ async function refrescar($: EngineInterface) {
     foto.check && textoCheck(foto.check, false),
     foto.ia,
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
-    foto.grun,
-    foto.ia.length > 0 || foto.grun.filas.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
+    foto.grun, foto.cola, foto.buzon?.items.map(b => [b.corto, b.canal, b.de, b.titulo, b.estado]) ?? null,
+    foto.gimg && [foto.gimg.enMarcha, foto.gimg.puerto, foto.gimg.desde && Math.floor(foto.ahora / 60000)],
+    filasVigilancia(foto.vigilancia, foto.ahora, 'ecosistema').map(f => [f.desc, f.cola, f.estado.texto]),
+    foto.ia.length > 0 || foto.grun.filas.length > 0 || foto.cola.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
     foto.ci,
     Math.floor(foto.ahora / 60000),
   ])
@@ -2664,7 +3183,7 @@ export function filasPanel(v: Vista = vista): number {
   } else if (v === 'maquina') {
     filas += hayMaquina() ? altoMaquina() + (n('maquina') > 0 ? altoTabla(n('maquina')) : 0) : altoVacio(t().vacioMaquina, ancho)
   } else {
-    filas += n(v) > 0 ? altoTabla(n(v)) : altoVacio(v === 'procesos' ? t().vacioProcesos : t().vacioEcosistema, ancho)
+    filas += n(v) > 0 ? altoTabla(n(v)) : altoVacio(v === 'procesos' ? t().vacioProcesos : vacioEco(t()), ancho)
     if (v === 'procesos') filas += altoSistema() + altoCheck()
   }
   return Math.min(255, Math.max(6, filas))
@@ -2688,7 +3207,7 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
     // Sin nada que enseñar en una fila (solo swap, GPU, o disco, batería y red sin Estado), en el Panel no ocupa.
     bloques.push({ vista: 'maquina', compacto: piezasMaquina().length > 0 ? 1 : 0, detalle: altoMaquina() + (ia > 0 ? altoTabla(ia) : 0) })
   }
-  const grun = filasTabla(true, 'ecosistema').length
+  const grun = filasTabla(true, 'ecosistema', false, false, true).length
   if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: 1, detalle: altoTabla(grun) })
   return bloques
 }
@@ -2766,18 +3285,21 @@ async function ajustarPanel($: EngineInterface) {
 }
 
 // Lo que está en marcha, por tipo, para el mini: subagentes, shells, monitores, workflows y programadas.
-function segundoPlanoMini(): Parte[] {
+function segundoPlanoMini(conHora = true): Parte[] {
   const T = t()
   const en = (tipo: Trabajo['tipo']) => foto.trabajos.filter(x => x.tipo === tipo && x.estado === 'running' && !x.oculto).length
   const programadas = foto.trabajos.filter(x => x.estado === 'scheduled' && !x.oculto).length
-  const grupos: [number, (n: number) => string, string, string][] = [
+  // T66 (Q-250): la más cercana con hora conocida («◌ 2 programadas · en 12m»).
+  const proximas = foto.trabajos.filter(x => x.estado === 'scheduled' && !x.oculto && x.salta !== undefined && x.salta > foto.ahora).map(x => x.salta as number)
+  const proxima = conHora && proximas.length > 0 ? ' · ' + cuandoSalta(Math.min(...proximas), foto.ahora) : ''
+  const grupos: [number, (n: number) => string, string, string, string?][] = [
     [activos().length, T.miniSubagentes, '●', C.celeste],
     [en('shell'), T.miniShells, '●', C.celeste],
     [en('monitor'), T.miniMonitores, '●', C.celeste],
     [en('workflow'), T.miniWorkflows, '●', C.celeste],
-    [programadas, T.miniProgramadas, '◌', C.ambar],
+    [programadas, T.miniProgramadas, '◌', C.ambar, proxima],
   ]
-  return grupos.filter(g => g[0] > 0).map((g, i) => ({ texto: (i > 0 ? '  ' : '') + `${g[2]} ${g[1](g[0])}`, color: g[3] }))
+  return grupos.filter(g => g[0] > 0).map((g, i) => ({ texto: (i > 0 ? '  ' : '') + `${g[2]} ${g[1](g[0])}${g[4] ?? ''}`, color: g[3] }))
 }
 
 // T28 (G13): lo que el mini suma tras el coste: los límites (uno por ventana) y la rama. Sin datos, sin trozo.
@@ -2791,12 +3313,12 @@ export function trozosMiniDatos(limites: { nombre: string; pct: number }[], rama
 
 // Los trozos del mini, en su orden: espera, segundo plano por tipo, contexto, coste, límites, rama y lo de la Máquina con
 // Estado. El que no tiene datos no sale; al faltar sitio se quitan desde el final, así que la Máquina cae la primera.
-function trozosMini(trabajando: boolean): Parte[][] {
+function trozosMini(trabajando: boolean, conHora = true): Parte[][] {
   const T = t()
   const { u, ctxPct, limites } = cifras()
   const esp = esperaAhora(trabajando)
   const trozos: Parte[][] = [[{ texto: esp.texto, color: esp.color }]]
-  const plano = segundoPlanoMini()
+  const plano = segundoPlanoMini(conHora)
   if (plano.length > 0) trozos.push(plano)
   if (ctxPct !== undefined) trozos.push([{ texto: `ctx ${barra(ctxPct, 6)} ${Math.round(ctxPct)}%`, color: colorPorciento(ctxPct) }])
   if (u?.cost) trozos.push([{ texto: `$${u.cost.usd.toFixed(2)}${u.cost.hasUnknownPrice ? '+' : ''}`, color: C.tinta }])
@@ -2818,6 +3340,10 @@ async function alternarPanel($: EngineInterface): Promise<string> {
   return r.isPlaced ? t().panelAbierto : t().panelEspera
 }
 
+const LADOS: Record<string, 'right' | 'bottom'> = { right: 'right', derecha: 'right', bottom: 'bottom', abajo: 'bottom' }
+const MIN_COLUMNAS_DOCK = 110 // desde aquí Claude Code acopla un Panel junto al chat (en pantalla completa)
+
+// `/gvterm right` y `/gvterm bottom` abren el Panel y dicen si falta `/tui fullscreen` o `/tui default`.
 // `/gvterm full` abre el Panel a ventana entera; fuera de la pantalla completa lo abre donde quepa y lo dice.
 // `/gvterm mini` pone (cerrando el Panel) o quita la fila sobre el prompt.
 async function ordenPanel($: EngineInterface, args: string, presentation?: CommandPresentation): Promise<string> {
@@ -2830,6 +3356,22 @@ async function ordenPanel($: EngineInterface, args: string, presentation?: Comma
     $.ui.invalidate('ui.render')
     if (!r.isPlaced) return t().panelEspera
     return cabe ? t().panelLleno : t().panelSinLleno
+  }
+  // `right` / `bottom`: el sitio lo decide Claude Code (pantalla completa → a la derecha; si no, sobre el prompt) y /config no
+  // tiene fila `tui`: el mod abre el Panel y, si no coincide con lo pedido, dice qué `/tui` falta.
+  const lado = LADOS[a]
+  if (lado) {
+    miniPuesto = false
+    const r = await abrirPanel($)
+    $.ui.invalidate('ui.render')
+    if (!r.isPlaced) return t().panelEspera
+    const derecha = presentation?.isFullscreen !== false
+    if (lado === 'right') {
+      if (!derecha) return t().panelParaDerecha
+      if (presentation && presentation.columns < MIN_COLUMNAS_DOCK) return t().panelEstrecho(MIN_COLUMNAS_DOCK)
+      return t().panelDerecha
+    }
+    return derecha ? t().panelParaAbajo : t().panelAbajo
   }
   if (a === 'mini') {
     miniPuesto = !miniPuesto
@@ -2930,6 +3472,7 @@ export const register: Register = on => {
   on('classic.Stop', async ($, e, next) => {
     try {
       await conciliar($, e.background_tasks, undefined)
+      await conciliarCrons($, e.session_crons)
       await refrescar($)
     } catch { /* sin registro */ }
     return next(e)
@@ -2937,6 +3480,7 @@ export const register: Register = on => {
   on('classic.SubagentStop', async ($, e, next) => {
     try {
       await conciliar($, e.background_tasks, e.agent_id)
+      await conciliarCrons($, e.session_crons)
       await refrescar($)
     } catch { /* sin registro */ }
     return next(e)
@@ -3103,9 +3647,14 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (!miniPuesto || e.plugin !== 'gvterm' || e.props.hasSurvey) return next(e)
     const { Box, Text } = $.ui.resolve(e)
-    const trozos = trozosMini(e.props.isWorking)
     const ancho = e.props.bodyColumns || e.viewport?.columns || 80
-    const { n, primero } = elegirTrozos(trozos.map(tr => tr.map(p => p.texto).join('')), ancho)
+    const elegir = (conHora: boolean) => {
+      const trozos = trozosMini(e.props.isWorking, conHora)
+      return { trozos, ...elegirTrozos(trozos.map(tr => tr.map(p => p.texto).join('')), ancho) }
+    }
+    // T66: si con la hora de la próxima programada se pierde algún trozo, primero se quita « · en …»; solo después, trozos.
+    const conHora = elegir(true)
+    const { trozos, n, primero } = conHora.n < conHora.trozos.length ? elegir(false) : conHora
     const dibujo = n === 1
       ? [<Text key="t0" color={trozos[0][0].color}>{primero}</Text>]
       : trozos.slice(0, n).flatMap((tr, i) => [
@@ -3345,12 +3894,14 @@ export const register: Register = on => {
           </Box>
         )]
       }
-      if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema'), 'e')
-      const esperan = foto.grun.filas.filter(g => g.espera).length
+      if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema', false, false, true), 'e')
+      const esperan = foto.grun.filas.filter(g => g.espera).length + foto.cola.filter(c => c.espera).length
+      const vivoVig = bloquesVigilancia(foto.vigilancia, foto.ahora).vivo
       return [(
         <Box key="eco-1" flexDirection="row" height={1} overflow="hidden">
           <Text bold color={C.acento}>{T.ecosistemaT}</Text>
-          <Text color={esperan > 0 ? C.ambar : C.tinta}>  {T.grunResumen(foto.grun.filas.length, esperan)}</Text>
+          <Text color={esperan > 0 ? C.ambar : C.tinta}>  {T.grunResumen(foto.grun.filas.length + foto.cola.length, esperan)}</Text>
+          {vivoVig ? <Text color={C.tinta}>  {['gvc', vivoVig.model].join(' · ')}</Text> : null}
         </Box>
       )]
     }
@@ -3371,7 +3922,7 @@ export const register: Register = on => {
       else cuerpo.push(...bloqueNodos('maquina', true))
     } else {
       const filas = filasTabla(amplia, vista)
-      cuerpo.push(...(filas.length > 0 ? tablaNodos(filas, 't') : [vacio(vista === 'procesos' ? T.vacioProcesos : T.vacioEcosistema)]))
+      cuerpo.push(...(filas.length > 0 ? tablaNodos(filas, 't') : [vacio(vista === 'procesos' ? T.vacioProcesos : vacioEco(T))]))
       if (vista === 'procesos') cuerpo.push(...sistemaNodos(), ...checkNodos())
     }
 

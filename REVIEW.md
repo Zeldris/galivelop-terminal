@@ -124,3 +124,5 @@ creada.
   (aritmética con `<<`, comillas inversas con heredoc) no se informan (retro de la 1.0.2, R1).
 - **Un leve que va a `docs/records/pending.md` empieza por la ruta del archivo que toca**, para que el barrido por script
   lo encuentre (retro de la 1.0.2, R3).
+- **Un test reescrito para aceptar menos contenido en pantalla** es un hallazgo medio, salvo que la ficha lo decida
+  (retro de la 1.5.0, P1).

@@ -47,6 +47,10 @@ step, only `Check · 2m10`; under 60 columns, without name or folder. No lock, o
 - `/gvterm full` opens it using the whole window (Esc puts it back).
 - `/gvterm mini` shows and hides a one-row summary above the prompt: what is being waited for, background work by type,
   context, cost and machine values with a status. The mini row and the panel are never shown together.
+- `/gvterm right` and `/gvterm bottom` open the panel and say whether it is where you asked. Claude Code, not the mod,
+  decides the place: with its fullscreen layout (`/tui fullscreen`) and 110 columns or more the panel docks to the right
+  of the chat; otherwise (`/tui default`) it sits above the prompt. If the place does not match, the command tells you which
+  `/tui` is missing. The mod cannot change that layout itself (`/config` has no row for it): you type `/tui`.
 - `/gvterm-full` and `/gvterm-mini` do the same and show up in autocomplete. The whole window needs Claude Code's
   full-screen mode; without it, the panel opens wherever it fits.
 - It follows the system `LANG`; change it with `/gvterm-lang es` or `/gvterm-lang en`.
@@ -55,7 +59,7 @@ step, only `Check · 2m10`; under 60 columns, without name or folder. No lock, o
 
 - Claude Code with mod support, in the terminal.
 - `git` on the PATH.
-- Optional: `gh` signed in (CI status), `curl` (local AI models) and `grun` (GPU and CPU turns).
+- Optional: `gh` signed in (CI status), `curl` (local AI models), `grun` (GPU and CPU turns) and `gvsd` (the Requests and Notices pending in the Inbox of the repo, read only) and `gimg` (whether its service runs, port and uptime, with `gimg --json serve --status`) and `gvc` (the watch block it is running and how the last one ended, read from `$GVC_STATE_HOME/watch/*.jsonl` with a `sh` command; the Ecosystem view shows both, the Overview only the live one).
 - Temperatures and machine data: only on Linux; temperatures for an AMD or Intel CPU and an AMD GPU, GPU use and VRAM
   for an AMD GPU.
 
@@ -114,6 +118,10 @@ hay fila.
 - `/gvterm full` lo abre a ventana entera (Esc lo devuelve a su sitio).
 - `/gvterm mini` pone y quita una fila sobre el prompt: espera, segundo plano por tipo, contexto, coste y los datos de
   la máquina con estado. El mini y el panel nunca están a la vez.
+- `/gvterm right` y `/gvterm bottom` abren el panel y dicen si está donde lo pediste. El sitio lo decide Claude Code, no el
+  mod: con su pantalla completa (`/tui fullscreen`) y 110 columnas o más, el panel se acopla a la derecha del chat; si no
+  (`/tui default`), queda encima del prompt. Si el sitio no coincide, el comando dice qué `/tui` falta. El mod no puede cambiar ese
+  modo (`/config` no tiene fila para ello): el `/tui` lo escribes tú.
 - `/gvterm-full` y `/gvterm-mini` hacen lo mismo y salen al autocompletar. La ventana entera pide la pantalla completa
   de Claude Code; sin ella, el panel se abre donde quepa.
 - Sigue el `LANG` del sistema; se cambia con `/gvterm-lang es` o `/gvterm-lang en`.
@@ -122,7 +130,7 @@ hay fila.
 
 - Claude Code con soporte de mods, en la terminal.
 - `git` en el PATH.
-- Opcional: `gh` con sesión iniciada (estado del CI), `curl` (modelos de IA locales) y `grun` (turnos de GPU y CPU).
+- Opcional: `gh` con sesión iniciada (estado del CI), `curl` (modelos de IA locales), `grun` (turnos de GPU y CPU) y `gvsd` (las Peticiones y Avisos pendientes del Buzón del repo, solo lectura) y `gimg` (si su servicio corre, puerto y tiempo, con `gimg --json serve --status`) y `gvc` (el Bloque vigilado que lleva en curso y cómo acabó el último, leído de `$GVC_STATE_HOME/watch/*.jsonl` con una orden `sh`; la Vista Ecosistema enseña los dos, la General solo el vivo).
 - Temperaturas y datos de la máquina: solo en Linux; temperaturas de CPU AMD o Intel y de GPU AMD, y uso de GPU y
   VRAM de una GPU AMD.
 

@@ -212,14 +212,14 @@ const T0 = 1_000_000
 
 // Una sesión con dos subagentes, dos shells, un monitor y una programada en marcha, contexto al 54 % y $3.21.
 // `vacia`: sin subagentes ni cifras.
-function montar($: any, on: any, vacia = false, malo = false, sinSitio = false) {
+function montar($: any, on: any, vacia = false, malo = false, sinSitio = false, sinHora = false) {
   mock.clock(on, { now: T0 })
   const abiertos: any[] = []
   let abierto = false
   const agente = (id: string, tipo: string, modelo: string) => ({ id, description: 'tarea ' + id, label: id, type: tipo, status: 'running',
     taskStatus: 'running', model: modelo, effort: 'medium', tokenCount: 45_000, startTime: T0 - 250_000, cost: { usd: 0.21 } })
   const salidas: Record<string, any> = { 'sleep 1': { backgroundTaskId: 'b1' }, 'sleep 3': { backgroundTaskId: 'b3' }, 'sleep 2': { backgroundTaskId: 'b2' },
-    'gh run watch': { taskId: 'm1' }, 'cron': { id: 'c1', recurring: false, nextFireAt: T0 + 12 * 60_000 } }
+    'gh run watch': { taskId: 'm1' }, 'cron': sinHora ? { id: 'c1', recurring: false } : { id: 'c1', recurring: false, nextFireAt: T0 + 12 * 60_000 } }
   let fallo = malo
   const comandos: any[] = []
   on('command.register', (_: any, e: any) => { comandos.push(e); return { value: { command: 'gvterm' } } })
@@ -308,7 +308,7 @@ test('/gvterm full abre el Panel a ventana entera; /gvterm sin argumento lo deja
   expect((await m.orden('')).text).toBe('Panel de GVTerm cerrado.') // abierto, /gvterm lo cierra
   expect((await m.orden('')).text).toBe('Panel de GVTerm abierto.')
   expect(m.abiertos.at(-1).placement).toBeUndefined()
-  expect((await m.orden('otra')).text).toContain('/gvterm full, /gvterm mini o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema)')
+  expect((await m.orden('otra')).text).toContain('/gvterm full, /gvterm mini, /gvterm right, /gvterm bottom o /gvterm <vista> (general, sesion, maquina, procesos, ecosistema)')
 })
 
 test('/gvterm se descubre: argumentHint y los comandos /gvterm-full y /gvterm-mini', async ($, on) => {
@@ -316,7 +316,7 @@ test('/gvterm se descubre: argumentHint y los comandos /gvterm-full y /gvterm-mi
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   const de = (n: string) => m.comandos.find(c => c.name === n)
-  expect(de('gvterm').argumentHint).toBe('[full|mini|general|sesion|maquina|procesos|ecosistema]')
+  expect(de('gvterm').argumentHint).toBe('[full|mini|right|bottom|general|sesion|maquina|procesos|ecosistema]')
   expect(de('gvterm-full').description).toContain('ventana entera')
   expect(de('gvterm-mini').description).toContain('una fila')
   expect((await $.command.run({ command: 'gvterm-full' } as any)).text).toBe('Panel de GVTerm a ventana entera (Esc lo devuelve a su sitio).')
@@ -330,6 +330,26 @@ test('/gvterm full fuera de la pantalla completa abre el Panel donde quepa y lo 
   expect(r.text).toBe('La ventana entera pide la pantalla completa de Claude Code: Panel de GVTerm abierto donde cabe.')
   expect(m.abiertos.at(-1).placement).toBeUndefined()
   expect(m.abierto()).toBe(true)
+})
+
+test('/gvterm right y bottom abren el Panel y dicen qué /tui falta cuando el sitio no coincide', async ($, on) => {
+  const m = montar($, on)
+  const fs = { isFullscreen: true, columns: 140 }, normal = { isFullscreen: false, columns: 140 }
+  expect((await m.orden('right', { presentation: fs })).text).toBe('Panel de GVTerm a la derecha del chat.')
+  expect((await m.orden('derecha', { presentation: normal })).text).toContain('/tui fullscreen')
+  expect((await m.orden('right', { presentation: { isFullscreen: true, columns: 90 } })).text).toContain('110 columnas')
+  expect((await m.orden('bottom', { presentation: normal })).text).toBe('Panel de GVTerm encima del prompt.')
+  expect((await m.orden('abajo', { presentation: fs })).text).toContain('/tui default')
+  expect(m.abierto()).toBe(true)
+})
+
+test('T66: el mini sin hora conocida dice solo «◌ 1 programada», como antes', async ($, on) => {
+  const m = montar($, on, false, false, false, true)
+  await m.preparar()
+  await m.orden('mini')
+  const v = await $.ui.mount(banda(160))
+  expect((await textos(v)).join('')).toBe('● trabajando +5 │ ● 2 subagentes  ● 2 shells  ● 1 monitor  ◌ 1 programada │ ctx ▰▰▰▱▱▱ 54% │ $3.21')
+  await v.unmount()
 })
 
 test('el mini y el Panel nunca están a la vez', async ($, on) => {
@@ -374,10 +394,12 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
   const m = montar($, on)
   await m.preparar()
   await m.orden('mini')
-  const COMPLETO = '● trabajando +5 │ ● 2 subagentes  ● 2 shells  ● 1 monitor  ◌ 1 programada │ ctx ▰▰▰▱▱▱ 54% │ $3.21'
+  const COMPLETO = '● trabajando +5 │ ● 2 subagentes  ● 2 shells  ● 1 monitor  ◌ 1 programada · en 12m │ ctx ▰▰▰▱▱▱ 54% │ $3.21'
   const SIN_COSTE = COMPLETO.slice(0, COMPLETO.lastIndexOf(SEP_MINI))
   const SIN_CTX = SIN_COSTE.slice(0, SIN_COSTE.lastIndexOf(SEP_MINI))
   const SOLO_PRIMERO = '● trabajando +5'
+  // Cuando no cabe, primero se quita « · en 12m» y solo después se descartan trozos.
+  const SH = (x: string) => x.replace(' · en 12m', '')
   const dibujado = async (cols: number, isWorking = true) => {
     const v = await $.ui.mount(banda(cols, isWorking))
     const out = (await textos(v)).join('')
@@ -385,9 +407,9 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
     await v.unmount()
     return { out, alto: raiz.props.height }
   }
-  for (const [cols, esperado] of [[160, COMPLETO], [120, COMPLETO], [anchoTexto(COMPLETO), COMPLETO], [anchoTexto(COMPLETO) - 1, SIN_COSTE], [96, SIN_COSTE],
-    [anchoTexto(SIN_COSTE) - 1, SIN_CTX], [anchoTexto(SIN_CTX) - 1, SOLO_PRIMERO],
-    [80, SIN_CTX], [15, SOLO_PRIMERO], [12, '● trabajand…'], [11, '● trabajan…']] as [number, string][]) {
+  for (const [cols, esperado] of [[160, COMPLETO], [120, COMPLETO], [anchoTexto(COMPLETO), COMPLETO], [anchoTexto(COMPLETO) - 1, SH(COMPLETO)], [96, SH(SIN_COSTE)] /* a 96 se quita la hora y cabe el ctx */,
+    [anchoTexto(SH(COMPLETO)) - 1, SH(SIN_COSTE)], [anchoTexto(SH(SIN_COSTE)) - 1, SH(SIN_CTX)], [anchoTexto(SH(SIN_CTX)) - 1, SOLO_PRIMERO],
+    [80, SH(SIN_CTX)] /* a 80 sin la hora caben subagentes, shells, monitor y programada */, [15, SOLO_PRIMERO], [12, '● trabajand…'], [11, '● trabajan…']] as [number, string][]) {
     const d = await dibujado(cols)
     expect(d.out).toBe(esperado)
     expect(anchoTexto(d.out)).toBeLessThanOrEqual(cols)
@@ -400,8 +422,20 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
   expect(await color(/^ │ $/)).toBe('#8fb09e')
   expect(await color(/^ctx /)).toBe('#3fb27f')
   expect(await color(/^● 2 subagentes$/)).toBe('#1aa6df')
-  expect(await color(/^ {2}◌ 1 programada$/)).toBe('#e0a526')
+  expect(await color(/^ {2}◌ 1 programada · en 12m$/)).toBe('#e0a526')
   await v.unmount()
+})
+
+test('T66: el mini con poco ancho y sin filas quita la hora antes que trozos', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  await m.orden('mini')
+  const v = await $.ui.mount(banda(75))
+  const out = (await textos(v)).join('')
+  await v.unmount()
+  expect(out).toContain('◌ 1 programada')
+  expect(out).not.toContain('· en')
+  expect(anchoTexto(out)).toBeLessThanOrEqual(75)
 })
 
 test('el mini, sin segundo plano ni cifras, solo dice la espera; en inglés, con sus palabras', async ($, on) => {
@@ -414,7 +448,7 @@ test('el mini, sin segundo plano ni cifras, solo dice la espera; en inglés, con
   await m.preparar()
   await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
   const w = await $.ui.mount(banda(160))
-  expect((await textos(w)).join('')).toBe('● working +3 │ ● 2 shells  ● 1 monitor  ◌ 1 scheduled')
+  expect((await textos(w)).join('')).toBe('● working +3 │ ● 2 shells  ● 1 monitor  ◌ 1 scheduled · in 12m')
   await w.unmount()
 })
 
@@ -492,7 +526,7 @@ test('T57: /gvterm <vista> elige la Vista por su nombre en español e inglés, s
     expect(await ver()).toBe(nombre)
   }
   // Un nombre desconocido contesta con la lista de Vistas y no cambia la Vista.
-  expect((await m.orden('nada')).text).toBe('Unknown "nada". Use /gvterm, /gvterm full, /gvterm mini or /gvterm <view> (overview, session, machine, processes, ecosystem).')
+  expect((await m.orden('nada')).text).toBe('Unknown "nada". Use /gvterm, /gvterm full, /gvterm mini, /gvterm right, /gvterm bottom or /gvterm <view> (overview, session, machine, processes, ecosystem).')
   expect(await ver()).toBe('Overview')
   await $.command.run({ command: 'gvterm-lang', args: 'es' } as any)
   expect((await m.orden('nada')).text).toContain('(general, sesion, maquina, procesos, ecosistema)')

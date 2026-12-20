@@ -260,11 +260,19 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T62 | Buzón de `gvsd` (`gvsd inbox --json`, `gvsd.inbox.1`): Peticiones y Avisos pendientes del repo de la sesión | pendiente |
-| T63 | Cola, esperas y recursos de `grun` (esquemas `grun.queue.0`, `grun.wait.0`, `grun.resources.0`) | pendiente |
-| T64 | Servicios `gimg` y `gvoice`: si corren y qué tienen cargado; si no dan salida `--json`, se pide con `gvsd send` | pendiente |
-| T65 | Registros de galivelop-watch: temperaturas y memoria de las ejecuciones largas (fine-tunes de galivelop-forge) | pendiente |
-| T66 | Tareas programadas con su próxima ejecución (G9) | pendiente |
+| T62 | Buzón de `gvsd` (`gvsd inbox --json`, `gvsd.inbox.1`): Peticiones y Avisos pendientes del repo de la sesión | hecho (2026-12-17) |
+| T63 | Cola de `grun` (`<data>/queue.json`, `grun.queue.0`): en curso y en espera, con progreso y estimación; esperas y recursos ya salen de `grun status --json` | hecho (2026-12-17) |
+| T84 | `/gvterm right` y `/gvterm bottom`: abren el Panel y dicen qué `/tui` falta para verlo a la derecha o sobre el prompt (el sitio lo decide Claude Code) | hecho (2026-12-19) |
+| T64 | Servicios: si `gimg` corre, en qué puerto y desde cuándo (`gimg --json serve --status`); lo cargado y `gvoice`, a T85 | hecho (2026-12-19) |
+| T85 | Qué tienen cargado `gimg` y `gvoice` (modelo, trabajo en curso), cuando lleguen las Entregas de `P-vmtr1n` y `P-k4f7q6` | pendiente |
+| T65 | Vigilancia de `gvc`: el Bloque vigilado en curso y el último (modelo, tiempo, temperatura y swap máximos, enfriamiento, corte), leídos en vivo de sus `watch/*.jsonl` (Q-239 a Q-245) | hecho (2026-12-20) |
+| T66 | Tareas programadas con su próxima ejecución (G9) | hecho (2026-12-20) |
+
+## `1.5.1` — Barrido de los apuntes de T65 y T66
+
+| Id | Tarea | Estado |
+|---|---|---|
+| T86 | Barrido de los apuntes leves de T65 y T66 en `mod/hooks/register.tsx` y sus tests, los de `pending.md`: `/proc/<pid>` reutilizado, `lleva()` a 19 columnas, reintentos sin `sh` o sin `/proc`, `bytesVig` con UTF-8 inválido, línea cortada en lectura parcial, `cuandoSalta` a más de 6 días, `encajeCron` en el cambio de hora, y los tests de `encajeCron` y `0 0 29 2 *` (retro de la 1.5.0, P5); y el mini a 80 columnas, que pierde «· en 4m» de las programadas (Q-258) | pendiente |
 
 ## `1.6` — Historial, avisos y medidas para el flujo
 
@@ -294,3 +302,5 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 Mejoras sin versión ni id todavía; cuando se decide hacer una, pasa a una versión con su `T<n>`.
 
 - macOS en el Instalador y en los Temas (sin Mac donde probarlo, Q-185).
+- Temperaturas y memoria de los fine-tunes de galivelop-forge: bloqueada hasta que forge tenga `TrainingRun` y `grun`
+  exista (Q-240, Q-245; hoy forge no lanza ejecuciones).

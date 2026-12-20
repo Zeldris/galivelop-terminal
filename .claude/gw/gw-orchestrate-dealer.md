@@ -32,3 +32,5 @@
 - **El arreglo que sugiere un apunte de `pending.md` es una hipótesis:** la ficha nombra el fallo, y el encargo pide las formas
   reales de entrada y un test con cada una antes de estrechar un filtro (retro de la 1.4.1, P1: `dockerexecmictrsh` dejaba de
   reconocerse).
+- **Si el worker cambia la expectativa de un test existente para que muestre menos en pantalla**, para y lo devuelve como
+  pregunta (retro de la 1.5.0, P1: `panel.test.ts` se reescribió para aceptar que el mini perdiera trozos a 80 columnas).
