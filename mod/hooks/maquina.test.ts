@@ -413,6 +413,20 @@ test('T67: con todos los valores iguales, o con uno solo, sale la barra media', 
   expect(barrasDe([9])).toBe('▄')
 })
 
+test('T67: con tope la escala es fija de 0 al tope: un 74,9 y un 75,1 no son una subida a fondo', () => {
+  expect(barrasDe([74.9, 75.1], 100)).toBe('▆▆')
+  expect(barrasDe([0, 100, 50, null], 100)).toBe('▁█▅ ')
+  expect(barrasDe([74.9, 75.1])).toBe('▁█')
+  expect(barrasDe([150], 150)).toBe('█')
+})
+
+test('T67: la RAM va a escala fija y la CPU a 0..max(100, máximo)', () => {
+  const ram = (p: number) => mu(p, { ram: { usada: p, total: 100 } })
+  expect(filasGrafica([ram(25), ram(75)], false, 5).find(f => f.serie === 'ram')!.barras).toBe('▃▆')
+  const cpu = (c: number) => mu(c, { procs: [{ nombre: 'a', ram: 1, cpu: c }] })
+  expect(filasGrafica([cpu(50), cpu(200)], true, 5).find(f => f.serie === 'cpu')!.barras).toBe('▃█')
+})
+
 test('T67: caben tantas muestras como celdas quedan, y al menos una', () => {
   expect(muestrasQueCaben(40, 15)).toBe(25)
   expect(muestrasQueCaben(10, 15)).toBe(1)
@@ -431,7 +445,7 @@ test('T67: la CPU es la suma de la de los procesos, y solo salen las últimas mu
   const ms = [1, 2, 3, 4].map(i => mu(i, { procs: [{ nombre: 'a', ram: 1, cpu: i * 10 }, { nombre: 'b', ram: 1, cpu: 5 }] }))
   const f = filasGrafica(ms, true, 2).find(x => x.serie === 'cpu')!
   expect(f.ultimo).toBe(45)
-  expect(f.barras).toBe('▁█')
+  expect(f.barras).toBe('▃▄')
 })
 
 test('T67: sin muestras no sale ninguna fila, y una serie sin ningún valor tampoco', () => {
@@ -447,24 +461,23 @@ test('T67: la vista Máquina pinta las gráficas a 20 columnas y a pantalla comp
   // El mod corre en su propia carga del módulo: las muestras salen de sus propias vueltas (una cada 30 s), con la RAM en 25, 50 y 75 %.
   const ram = (libreGiB: number): Lectura => ({ ...TODO, ram: [16 * GIB_KIB, libreGiB * GIB_KIB] })
   await m.ver(ram(12))
-  const sin = m.abiertos.at(-1).rows
   for (const libre of [8, 4]) {
     await m.reloj.advance(30_000)
     await m.ver(ram(libre))
   }
   await m.reloj.advance(10_000)
   const lleno = await m.ver(ram(4))
-  expect(dice(lleno).filter(t => /^[▁▂▃▄▅▆▇█ ]+ \d+%$/.test(t))).toContain('▁▅█ 75%')
+  expect(dice(lleno).filter(t => /^[▁▂▃▄▅▆▇█ ]+ \d+%$/.test(t))).toContain('▃▅▆ 75%')
   expect(dice(lleno)).toContain('Contexto')
-  expect(m.abiertos.at(-1).rows).toBeGreaterThan(sin)
+  expect(m.abiertos.at(-1).rows).toBe(1 + 4 + 8 + 2) // botones, título, CPU, GPU, 8 datos y Agentes, más RAM y Red (Contexto y CPU %, solo a pantalla completa)
   await m.orden('maquina')
   const v = await $.ui.mount(pane(20, 'inline'))
   const t = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
   await v.unmount()
   expect(t).not.toContain('Contexto')
   expect(t.some(x => /^[▁▂▃▄▅▆▇█ ]+ 75%$/.test(x))).toBe(true)
-  // Las filas de barras caben junto a su etiqueta (9 columnas) en las 18 de la columna.
-  expect(t.filter(x => /^[▁▂▃▄▅▆▇█ ]+ \d/.test(x)).every(x => anchoTexto(x) <= 20 - 2 - 9)).toBe(true)
+  // Las filas de barras caben junto a su etiqueta (9 columnas) en las 17 de la columna (su relleno derecho se lleva una).
+  expect(t.filter(x => /^[▁▂▃▄▅▆▇█ ]+ \d+%$/.test(x)).every(x => anchoTexto(x) <= 20 - 3 - 9)).toBe(true)
 })
 
 test('T67: sin muestras la vista Máquina no trae filas de gráfica', async ($, on) => {

@@ -44,7 +44,7 @@ const TXT = {
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, diasCortos: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
     tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tServicio: 'Servicio', svMarcha: 'en marcha', svParado: 'parado', tVigilancia: 'Vigilancia', vgUltimo: 'último', vgBien: 'acabó bien', vgCortado: 'cortado', vgInterrumpido: 'interrumpido', vgMax: 'máx', vgPausa: 'pausa', vgTope: 'al tope', vgMenos: '<1 min', vgHace: (x: string) => `hace ${x}`, tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
-    mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
+    mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mCpuC: 'CPU °C', mCpuPct: 'CPU %', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ PREGUNTA PARA TI' : `◌ ${n} PREGUNTAS PARA TI`,
@@ -126,7 +126,7 @@ const TXT = {
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, diasCortos: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
     tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tServicio: 'Service', svMarcha: 'running', svParado: 'stopped', tVigilancia: 'Watch', vgUltimo: 'last', vgBien: 'ended ok', vgCortado: 'cut', vgInterrumpido: 'interrupted', vgMax: 'max', vgPausa: 'pause', vgTope: 'at cap', vgMenos: '<1 min', vgHace: (x: string) => `${x} ago`, tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
-    mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
+    mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mCpuC: 'CPU °C', mCpuPct: 'CPU %', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ A QUESTION FOR YOU' : `◌ ${n} QUESTIONS FOR YOU`,
@@ -2779,17 +2779,17 @@ export function valorSerie(m: Muestra, s: SerieGrafica): number | null {
 // Cuántas muestras caben: las celdas de `ancho` menos la etiqueta y el valor; al menos una.
 export const muestrasQueCaben = (ancho: number, reservado: number): number => Math.max(1, Math.floor(ancho) - Math.max(0, Math.floor(reservado)))
 
-// Valores a barras, a la escala del mínimo y el máximo de los propios valores; `null` es un hueco (un espacio). Todos iguales
-// (o uno solo): barra media.
-export function barrasDe(valores: readonly (number | null)[]): string {
+// Valores a barras; `null` es un hueco (un espacio). Sin `tope`, a la escala del mínimo y el máximo de los propios valores
+// (todos iguales, o uno solo: barra media). Con `tope`, escala fija de 0 a `tope` (RAM y CPU: un 74,9 y un 75,1 % no son una subida).
+export function barrasDe(valores: readonly (number | null)[], tope?: number): string {
   const hay = valores.filter((v): v is number => v !== null && Number.isFinite(v))
   if (hay.length === 0) return valores.map(() => ' ').join('')
-  const min = Math.min(...hay)
-  const max = Math.max(...hay)
+  const min = tope === undefined ? Math.min(...hay) : 0
+  const max = tope === undefined ? Math.max(...hay) : tope
   return valores.map(v => {
     if (v === null || !Number.isFinite(v)) return ' '
     if (max === min) return BARRAS[3]
-    return BARRAS[Math.round(((v - min) / (max - min)) * (BARRAS.length - 1))]
+    return BARRAS[Math.max(0, Math.min(BARRAS.length - 1, Math.round(((v - min) / (max - min)) * (BARRAS.length - 1))))]
   }).join('')
 }
 
@@ -2802,7 +2802,9 @@ export function filasGrafica(muestras: readonly Muestra[], lleno: boolean, n: nu
     const todos = muestras.map(m => valorSerie(m, serie))
     if (todos.every(v => v === null)) continue
     const v = todos.slice(-Math.max(1, n))
-    filas.push({ serie, barras: barrasDe(v), ultimo: v[v.length - 1] })
+    // RAM (%) y CPU (suma de procesos, puede pasar de 100) a escala fija; red, temperatura y contexto, de mínimo a máximo.
+    const tope = serie === 'ram' ? 100 : serie === 'cpu' ? Math.max(100, ...v.filter((x): x is number => x !== null)) : undefined
+    filas.push({ serie, barras: barrasDe(v, tope), ultimo: v[v.length - 1] })
   }
   return filas
 }
@@ -4039,11 +4041,11 @@ export const register: Register = on => {
       const lleno = e.props.placement === 'full'
       const textoUlt = (s: SerieGrafica, v: number | null) => v === null ? '' : s === 'temp' ? `${Math.round(v)} °C` : s === 'red' ? `${tamano(v)}/s`
         : s === 'ctx' ? `${Math.round(v / 1000)}k` : `${Math.round(v)}%`
-      const etiq = (s: SerieGrafica) => s === 'ram' ? T.mRam : s === 'temp' ? 'CPU °C' : s === 'red' ? T.mRed : s === 'cpu' ? 'CPU %' : T.contexto
+      const etiq = (s: SerieGrafica) => s === 'ram' ? T.mRam : s === 'temp' ? T.mCpuC : s === 'red' ? T.mRed : s === 'cpu' ? T.mCpuPct : T.contexto
       // Cada fila, con las muestras que caben a su lado (la etiqueta y su último valor van fijos).
       return filasGrafica(muestrasEnMemoria(), lleno, 1).map(f1 => {
         const ult = textoUlt(f1.serie, f1.ultimo)
-        const cabe = muestrasQueCaben(ancho - 2, ETIQ_GRAFICA + 1 + anchoTexto(ult))
+        const cabe = muestrasQueCaben(ancho - 3, ETIQ_GRAFICA + 1 + anchoTexto(ult))
         const f = filasGrafica(muestrasEnMemoria(), lleno, cabe).find(x => x.serie === f1.serie)!
         return fila(etiq(f.serie), <Text color={C.celeste} wrap="truncate-end">{f.barras} {ult}</Text>, 'g-' + f.serie)
       })
