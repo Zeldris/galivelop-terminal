@@ -12,6 +12,10 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
   Without `grun`, or with a file that is not understood, nothing shows and nothing fails.
 - T64: the Panel (Ecosystem view; Overview only when it runs) shows whether the `gimg` service runs, on which port and for how long,
   read with `gimg --json serve --status` (no HTTP, 5 s limit, only while those views are showing). Without `gimg`, nothing shows.
+- T65: the Panel (Ecosystem view; Overview only the live one) shows the watch block `gvc` is running (model, peak temperature,
+  swap peak, cooldown pause, why it was cut) and how the last one ended (ended ok, cut, interrupted; only if under 24 h ago),
+  read from `<state>/watch/*.jsonl` with one `sh` command that only reads what is new (3 s limit, only while those views are
+  showing). Without the folder or files, nothing shows; a `schema` with another major version than 1 shows nothing.
 
 - T84: `/gvterm right` and `/gvterm bottom` (also `derecha`, `abajo`): open the Panel and say where it is; when Claude Code's layout does
   not give the asked place, they say which `/tui` (`fullscreen` or `default`) is missing. README explains it.

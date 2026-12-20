@@ -43,7 +43,7 @@ const TXT = {
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tServicio: 'Servicio', svMarcha: 'en marcha', svParado: 'parado', tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
+    tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tServicio: 'Servicio', svMarcha: 'en marcha', svParado: 'parado', tVigilancia: 'Vigilancia', vgUltimo: 'último', vgBien: 'acabó bien', vgCortado: 'cortado', vgInterrumpido: 'interrumpido', vgMax: 'máx', vgPausa: 'pausa', vgTope: 'al tope', vgMenos: 'menos de 1 min', vgHace: (x: string) => `hace ${x}`, tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
@@ -125,7 +125,7 @@ const TXT = {
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tServicio: 'Service', svMarcha: 'running', svParado: 'stopped', tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
+    tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tServicio: 'Service', svMarcha: 'running', svParado: 'stopped', tVigilancia: 'Watch', vgUltimo: 'last', vgBien: 'ended ok', vgCortado: 'cut', vgInterrumpido: 'interrupted', vgMax: 'max', vgPausa: 'pause', vgTope: 'at cap', vgMenos: 'under 1 min', vgHace: (x: string) => `${x} ago`, tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
@@ -347,6 +347,8 @@ type Foto = {
   buzon: Buzon | null
   // T64: lo que dijo el último `gimg --json serve --status`; null si `gimg` no está o no se entiende.
   gimg: ServicioGimg | null
+  // T65: lo último que se leyó de los archivos de vigilancia de `gvc`; null si no hay carpeta, archivos o `sh`.
+  vigilancia: Vigilancia | null
   tarea: string
   sinCommit: number
   sinSubir: number | null
@@ -380,7 +382,7 @@ type Maquina = {
 const SIN_MAQUINA: Maquina = { ram: null, swap: null, home: null, tmp: null, bateria: null, red: null, gpu: null }
 
 const foto: Foto = {
-  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, cola: [], buzon: null, gimg: null, ahora: 0,
+  proyecto: '', rama: '', modelo: '', usage: null, agentes: [], trabajos: [], ia: [], acciones: [], grun: { filas: [], sinGpu: [] }, cola: [], buzon: null, gimg: null, vigilancia: null, ahora: 0,
   tarea: '', sinCommit: 0, sinSubir: null, atrasado: null, sinRemota: false, tope: null,
   temp: { cpu: null, gpu: null }, maquina: SIN_MAQUINA, procesos: [], check: null, ci: null, flujo: null,
 }
@@ -1704,6 +1706,204 @@ function refrescarGimg($: EngineInterface, ahora: number) {
   })().catch(() => {}).finally(() => { sondeoGimg = null })
 }
 
+// ── Vigilancia de `gvc` (T65): el Bloque vigilado en curso y el último ──────────────────
+// `gvc` escribe `$GVC_STATE_HOME/watch/<AAAAMMDDTHHMMSSZ>-<pid>.jsonl`, un objeto por línea (`start`, `sample`, `cooldown`,
+// `cut`, `end`). Un archivo puede llevar varios bloques. Se lee con una orden `sh -c` y solo lo nuevo de cada archivo.
+export type BloqueVig = {
+  engine: string; model: string; boot: string; pid: number | null; inicio: number; ultimo: number; fin: number | null
+  tempMax: number | null; swapMax: number | null; pausa: PausaVig | null; corte: string | null; tripped: boolean
+}
+export type PausaVig = { ts: number; seconds: number; capped: boolean }
+export type EstadoVig = { bloques: BloqueVig[]; pausa: PausaVig | null; ajeno: boolean }
+export type ArchivoVig = { nombre: string; offset: number; est: EstadoVig }
+export type Vigilancia = { boot: string; vivos: number[]; archivos: ArchivoVig[] }
+
+const MAX_BLOQUES_VIG = 8
+const PAUSA_ANTES_MS = 10_000
+const ULTIMO_MAX_MS = 24 * 3_600_000
+export const vigVacia = (): EstadoVig => ({ bloques: [], pausa: null, ajeno: false })
+
+const numeroVig = (x: unknown): number | null => typeof x === 'number' && Number.isFinite(x) ? x : null
+
+// Aplica líneas JSONL (completas) al estado previo y devuelve el nuevo; no toca el previo. Lo que no se entiende, se ignora.
+// Con un `schema` de mayor distinto de 1, el estado queda `ajeno` y no se enseña nada (T65; apuntado en `pending.md`).
+export function leerVigilancia(lineas: string[], previo: EstadoVig | null = null): EstadoVig {
+  const est: EstadoVig = previo ? { ...previo, bloques: previo.bloques.map(b => ({ ...b })) } : vigVacia()
+  for (const linea of lineas) {
+    if (est.ajeno) break
+    let j: any
+    try { j = JSON.parse(linea) } catch { continue }
+    if (j === null || typeof j !== 'object' || Array.isArray(j)) continue
+    const mayor = typeof j.schema === 'number' ? j.schema : typeof j.schema === 'string' ? Number(/\/(\d+)/.exec(j.schema)?.[1]) : NaN
+    if (Number.isFinite(mayor) && Math.floor(mayor) !== 1) { est.ajeno = true; break }
+    const ts = typeof j.ts === 'string' ? Date.parse(j.ts) : NaN
+    if (typeof j.event !== 'string' || !Number.isFinite(ts)) continue
+    const abierto = () => { for (let i = est.bloques.length - 1; i >= 0; i--) if (est.bloques[i].fin === null) return est.bloques[i]; return undefined }
+    if (j.event === 'start') {
+      const p = est.pausa
+      est.bloques.push({
+        engine: limpiarBuzon(j.engine, 40), model: limpiarBuzon(j.model, 60), boot: limpiarBuzon(j.boot_id, 64),
+        pid: typeof j.pid === 'number' && Number.isInteger(j.pid) && j.pid > 0 ? j.pid : null, inicio: ts, ultimo: ts, fin: null,
+        tempMax: null, swapMax: null, pausa: p && p.ts <= ts && ts - p.ts < PAUSA_ANTES_MS ? p : null, corte: null, tripped: false,
+      })
+      est.pausa = null
+      if (est.bloques.length > MAX_BLOQUES_VIG) est.bloques.shift()
+    } else if (j.event === 'sample') {
+      const b = abierto()
+      if (!b) continue
+      b.ultimo = Math.max(b.ultimo, ts)
+      const t = j.temps && typeof j.temps === 'object' ? j.temps : {}
+      for (const c of [numeroVig(t.k10temp), numeroVig(t.amdgpu)]) if (c !== null && (b.tempMax === null || c > b.tempMax)) b.tempMax = c
+      const sw = numeroVig(j.swap_used)
+      if (sw !== null && (b.swapMax === null || sw > b.swapMax)) b.swapMax = sw
+    } else if (j.event === 'cooldown') {
+      const p: PausaVig = { ts, seconds: Math.max(0, numeroVig(j.seconds) ?? 0), capped: j.capped === true }
+      const b = abierto()
+      if (b && ts >= b.inicio) { b.pausa = p; b.ultimo = Math.max(b.ultimo, ts) } else est.pausa = p
+    } else if (j.event === 'cut') {
+      const b = abierto()
+      if (!b) continue
+      b.corte = limpiarBuzon(j.reason, 60)
+      b.ultimo = Math.max(b.ultimo, ts)
+    } else if (j.event === 'end') {
+      const engine = limpiarBuzon(j.engine, 40), model = limpiarBuzon(j.model, 60)
+      let b: BloqueVig | undefined
+      for (let i = est.bloques.length - 1; i >= 0 && !b; i--) if (est.bloques[i].fin === null && est.bloques[i].engine === engine && est.bloques[i].model === model) b = est.bloques[i]
+      if (!b) continue
+      b.fin = ts
+      b.ultimo = Math.max(b.ultimo, ts)
+      b.tripped = j.tripped === true
+    }
+  }
+  return est
+}
+
+const bytesVig = (s: string) => new TextEncoder().encode(s).length
+
+// Lo nuevo de un archivo: `texto` son los bytes leídos desde `start`; `fin` dice si el último termina en salto de línea. Una
+// línea cortada al final se deja para la siguiente vuelta (el desplazamiento no la cuenta). Si no sigue a la lectura anterior
+// (otro archivo, otro desplazamiento: encogió o se saltó datos), se empieza de nuevo y, si se empezó a mitad, se salta la
+// primera línea (puede venir cortada).
+export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start: number, texto: string, fin: boolean): ArchivoVig {
+  const sigue = !!previo && previo.nombre === nombre && previo.offset === start
+  const lineas = texto.split('\n')
+  const resto = fin ? (lineas.pop(), '') : lineas.pop()!
+  if (!sigue && start > 0) lineas.shift()
+  return { nombre, offset: start + bytesVig(texto) - bytesVig(resto), est: leerVigilancia(lineas, sigue ? previo!.est : null) }
+}
+
+// Una orden `sh -c nombre f:<archivo>:<desplazamiento>… p:<pid>…`: `boot <id>`; `vivo <pid>` por cada pid que existe; y de los
+// dos `watch/*.jsonl` más recientes `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L ` delante y `fin 1|0` (acaba en
+// salto de línea o no). La primera vez, como mucho 4 MiB del más reciente y 64 KiB del anterior.
+const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG_STATE_HOME:-}" in /*) d=$XDG_STATE_HOME/galivelop-code;; ' +
+  '*) d=${HOME:-}/.local/state/galivelop-code;; esac; fi; ' +
+  'b=; read -r b 2>/dev/null < /proc/sys/kernel/random/boot_id; [ -n "$b" ] && echo "boot $b"; ' +
+  'for a in "$@"; do case "$a" in p:*[!0-9]*|p:) ;; p:*) [ -d "/proc/${a#p:}" ] && echo "vivo ${a#p:}";; esac; done; ' +
+  'a1=; a2=; for f in "$d"/watch/*.jsonl; do [ -f "$f" ] || continue; a1=$a2; a2=$f; done; ' +
+  'for i in 1 2; do if [ $i = 1 ]; then f=$a1; m=65536; else f=$a2; m=4194304; fi; [ -n "$f" ] || continue; ' +
+  'n=${f##*/}; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
+  'for a in "$@"; do case "$a" in "f:$n:"*) o=${a#"f:$n:"};; esac; done; case "$o" in ""|*[!0-9]*) o=;; esac; ' +
+  'if [ -z "$o" ] || [ "$o" -gt "$s" ]; then o=0; fi; if [ $((s-o)) -gt $m ]; then o=$((s-m)); fi; ' +
+  'echo "file $n $s $o"; tail -c +$((o+1)) "$f" 2>/dev/null | head -c $((s-o)) | sed "s/^/L /"; echo; ' +
+  'if [ "$s" -eq 0 ] || [ -z "$(tail -c +$s "$f" 2>/dev/null | head -c 1)" ]; then echo "fin 1"; else echo "fin 0"; fi; done'
+
+// La salida de esa orden, con lo leído antes para seguir donde se quedó. Archivos sin `fin` (cortados) no cuentan.
+export function leerSalidaVigilancia(salida: string, previos: ArchivoVig[] = []): Vigilancia {
+  const v: Vigilancia = { boot: '', vivos: [], archivos: [] }
+  let cur: { nombre: string; start: number; lineas: string[] } | null = null
+  for (const linea of salida.split('\n')) {
+    const m = /^(boot|vivo|file|fin) ?(.*)$/.exec(linea)
+    if (linea === 'L' || linea.startsWith('L ')) cur?.lineas.push(linea.slice(2))
+    else if (m && m[1] === 'boot') v.boot = limpiarBuzon(m[2], 64)
+    else if (m && m[1] === 'vivo' && /^\d+$/.test(m[2])) v.vivos.push(Number(m[2]))
+    else if (m && m[1] === 'file') {
+      const [nombre, , desde] = m[2].split(' ')
+      cur = nombre && /^\d+$/.test(desde ?? '') ? { nombre, start: Number(desde), lineas: [] } : null
+    } else if (m && m[1] === 'fin' && cur) {
+      const fin = m[2] === '1'
+      const texto = cur.lineas.length === 0 ? '' : cur.lineas.join('\n') + (fin ? '\n' : '')
+      v.archivos.push(avanzarArchivo(previos.find(a => a.nombre === cur!.nombre) ?? null, cur.nombre, cur.start, texto, fin))
+      cur = null
+    }
+  }
+  return v
+}
+
+// Qué bloque está vivo (abierto, de este arranque y con su proceso en `/proc`) y cuál fue el último (el que acabó hace menos de
+// 24 h; si estaba abierto y ya no está vivo, `interrumpido`, con la hora de su última línea como fin).
+export function bloquesVigilancia(v: Vigilancia | null, ahora: number): { vivo: BloqueVig | null; ultimo: BloqueVig | null } {
+  if (!v || v.archivos.some(a => a.est.ajeno)) return { vivo: null, ultimo: null }
+  const todos = v.archivos.flatMap(a => a.est.bloques)
+  let vivo: BloqueVig | null = null
+  for (const b of todos) if (b.fin === null && b.boot !== '' && b.boot === v.boot && b.pid !== null && v.vivos.includes(b.pid) && (!vivo || b.inicio >= vivo.inicio)) vivo = b
+  let ultimo: BloqueVig | null = null
+  for (const b of todos) if (b !== vivo && (!ultimo || (b.fin ?? b.ultimo) >= (ultimo.fin ?? ultimo.ultimo))) ultimo = b
+  if (ultimo && ahora - (ultimo.fin ?? ultimo.ultimo) >= ULTIMO_MAX_MS) ultimo = null
+  return { vivo, ultimo }
+}
+
+const lleva = (ms: number) => ms < 60_000 ? t().vgMenos : falta(ms)
+
+// Las filas: la del bloque vivo y, solo en la Ecosistema, la del último. Sin nada que decir, ninguna.
+export function filasVigilancia(v: Vigilancia | null, ahora: number, vista: Vista): Fila[] {
+  const { vivo, ultimo } = bloquesVigilancia(v, ahora)
+  const datos = (b: BloqueVig) => [
+    b.tempMax !== null && `${t().vgMax} ${Math.round(b.tempMax)} °C`,
+    b.swapMax !== null && `swap ${tamano(b.swapMax)}`,
+  ].filter(Boolean) as string[]
+  const filas: Fila[] = []
+  if (vivo) {
+    const p = vivo.pausa
+    const pausa = p ? `${t().vgPausa} ${Math.floor(p.seconds / 60)}:${String(Math.floor(p.seconds % 60)).padStart(2, '0')}${p.capped ? ' ' + t().vgTope : ''}` : ''
+    filas.push({
+      id: 'vg0', desc: ['gvc', vivo.model, ...datos(vivo), pausa].filter(Boolean).join(' · '), tipo: t().tVigilancia, modelo: '', tokens: '', coste: '',
+      cola: vivo.corte ? ` · ${t().vgCortado}: ${vivo.corte}` : undefined,
+      estado: { icono: '●', texto: t().svMarcha, color: C.verde }, tiempo: lleva(ahora - vivo.inicio),
+    })
+  }
+  if (ultimo && vista === 'ecosistema') {
+    const cortado = ultimo.corte !== null || ultimo.tripped
+    const fin = ultimo.fin ?? ultimo.ultimo
+    const e = ultimo.fin === null ? { icono: '◌', texto: t().vgInterrumpido, color: C.ambar }
+      : cortado ? { icono: '✗', texto: t().vgCortado, color: C.magenta } : { icono: '✓', texto: t().vgBien, color: C.verde }
+    filas.push({
+      id: 'vg1', desc: [`${t().vgUltimo}: ${ultimo.model}`, lleva(fin - ultimo.inicio), ...datos(ultimo)].filter(Boolean).join(' · '),
+      tipo: t().tVigilancia, modelo: '', tokens: '', coste: '', cola: cortado && ultimo.corte ? ` · ${t().vgCortado}: ${ultimo.corte}` : undefined,
+      estado: e, tiempo: t().vgHace(lleva(ahora - fin)),
+    })
+  }
+  return filas
+}
+
+const LIMITE_VIGILANCIA = 3_000
+let proximoVig = 0
+let fallosVig = 0
+let sondeoVig: Promise<void> | null = null
+
+// Como `refrescarGimg`: no frena a `refrescar`, no hay dos a la vez, un solo fallo conserva lo leído y solo con la Vista
+// Ecosistema o la General a la vista. Sin carpeta o sin archivos, `archivos` queda vacío y no sale nada.
+function refrescarVigilancia($: EngineInterface, ahora: number) {
+  if (sondeoVig || ahora < proximoVig || (vista !== 'ecosistema' && vista !== 'general')) return
+  proximoVig = ahora + PERIODO_IA - MARGEN_IA
+  sondeoVig = (async () => {
+    let leido: Vigilancia | null = null
+    try {
+      const antes = foto.vigilancia
+      const args = [...(antes?.archivos ?? []).map(a => `f:${a.nombre}:${a.offset}`),
+        ...(antes?.archivos ?? []).flatMap(a => a.est.bloques).filter(b => b.fin === null && b.pid !== null).map(b => `p:${b.pid}`)]
+      const r = await $.process.run(['sh', '-c', LEER_VIGILANCIA, 'sh', ...args], { timeoutMs: LIMITE_VIGILANCIA })
+      if (r.exitCode === 0) leido = leerSalidaVigilancia(r.stdout, antes?.archivos ?? [])
+    } catch { /* sin sh */ }
+    if (!leido) {
+      proximoVig = ahora + REINTENTO_IA
+      if (++fallosVig < 2) return
+    } else fallosVig = 0
+    const antes = JSON.stringify(foto.vigilancia)
+    foto.vigilancia = leido
+    if (JSON.stringify(foto.vigilancia) !== antes) await refrescar($)
+  })().catch(() => {}).finally(() => { sondeoVig = null })
+}
+
 // grun espera hasta 2 s a Ollama: una sola petición `GET /api/ps` por `grun status`, sin reintento
 // (`TIMEOUT_S = 2.0`, grun/status.py:18 de galivelop-runtime, commit 60109b3 del 2026-12-09).
 const LIMITE_GRUN = 5_000
@@ -2244,12 +2444,13 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
     modelo: b.corto, tokens: '', coste: '', estado: estado('idle'), tiempo: b.estado,
   }))
   const gimg = filaServicio(foto.gimg, foto.ahora, v) ? [filaServicio(foto.gimg, foto.ahora, v)!] : []
+  const vigilancia = filasVigilancia(foto.vigilancia, foto.ahora, v)
   // T57: cada Vista tiene sus filas; la General arma las suyas con bloquesGeneral.
   if (v === 'procesos') return [...agentes, ...trabajos]
   if (v === 'maquina') return ia
-  if (v === 'ecosistema') return [...buzon, ...grun, ...cola, ...gimg]
+  if (v === 'ecosistema') return [...buzon, ...grun, ...cola, ...gimg, ...vigilancia]
   if (v === 'sesion') return []
-  return [...agentes, ...trabajos, ...ia, ...buzon, ...grun, ...cola, ...gimg]
+  return [...agentes, ...trabajos, ...ia, ...buzon, ...grun, ...cola, ...gimg, ...vigilancia]
 }
 
 // Con el Buzón leído y vacío, una línea corta; sin leer, el texto de siempre.
@@ -2294,6 +2495,7 @@ async function refrescar($: EngineInterface) {
   refrescarGrun($, foto.ahora)
   refrescarBuzon($, foto.ahora)
   refrescarGimg($, foto.ahora)
+  refrescarVigilancia($, foto.ahora)
   await leerAcciones($, foto.ahora)
   for (const x of reg.recien) {
     // Q-88: avisan shells, monitores y workflows; ni las programadas ni lo desconocido.
@@ -2332,6 +2534,7 @@ async function refrescar($: EngineInterface) {
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
     foto.grun, foto.cola, foto.buzon?.items.map(b => [b.corto, b.canal, b.de, b.titulo, b.estado]) ?? null,
     foto.gimg && [foto.gimg.enMarcha, foto.gimg.puerto, foto.gimg.desde && Math.floor(foto.ahora / 60000)],
+    filasVigilancia(foto.vigilancia, foto.ahora, 'ecosistema').map(f => [f.desc, f.cola, f.estado.texto]),
     foto.ia.length > 0 || foto.grun.filas.length > 0 || foto.cola.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
     foto.ci,
     Math.floor(foto.ahora / 60000),
