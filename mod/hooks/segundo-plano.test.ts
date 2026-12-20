@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { encajeCron, cuandoSalta, desfaseCron } from './register'
+import { encajeCron, cuandoSalta, desfaseCron, type ZonaCron } from './register'
 
 // T10: la Tabla de trabajo en segundo plano (shell, monitor, workflow, tarea programada y
 // avisos de fin) además de los subagentes. Las pruebas miran el texto que sale en el Panel.
@@ -1459,19 +1459,34 @@ test('T86: encajeCron, un `desde` con segundos da siempre un minuto posterior', 
   expect(encajeCron('1 10 * * *', BASE + 30_000)).toBe(L(2026, 12, 20, 10, 1))
 })
 
-// El retroceso de hora de otoño en Madrid (2026-10-25: a las 03:00 CEST vuelven a ser las 02:00 CET). Solo vale con esa zona:
-// `scripts/` no la fija; con `TZ=Europe/Madrid` corre, y en otra zona no hay nada que probar.
-const enMadrid = new Date(Date.UTC(2026, 9, 25, 0, 45)).getHours() === 2 && new Date(Date.UTC(2026, 9, 25, 1, 45)).getHours() === 2
+// El retroceso de hora de otoño en Madrid (2026-10-25: a las 03:00 CEST vuelven a ser las 02:00 CET). La zona se inyecta: una
+// «Madrid 2026» fija (CET = UTC+1; CEST = UTC+2 entre 2026-03-29 01:00 UTC y 2026-10-25 01:00 UTC), así que corre igual en
+// cualquier zona de la máquina. En la hora repetida, `instante` da el primero (CEST), como `new Date(...)` en Madrid.
+const CEST_DESDE = Date.UTC(2026, 2, 29, 1, 0), CEST_HASTA = Date.UTC(2026, 9, 25, 1, 0)
+const desfaseMadrid = (ms: number) => (ms >= CEST_DESDE && ms < CEST_HASTA ? 2 : 1) * 3_600_000
+const MADRID: ZonaCron = {
+  partes(ms) {
+    const d = new Date(ms + desfaseMadrid(ms))
+    return { año: d.getUTCFullYear(), mes: d.getUTCMonth() + 1, dia: d.getUTCDate(), hora: d.getUTCHours(), min: d.getUTCMinutes(), sem: d.getUTCDay() }
+  },
+  instante(año, mes, dia, hora, min) {
+    const pared = Date.UTC(año, mes - 1, dia, hora, min)
+    for (const h of [2, 1]) {
+      const t = pared - h * 3_600_000
+      if (t + desfaseMadrid(t) === pared) return t
+    }
+    return pared - 3_600_000 // la hora que no existe en primavera: se lee en CET, como `new Date` (02:30 → 03:30 CEST)
+  },
+}
 test('T86: encajeCron no devuelve un instante <= desde en el retroceso de hora de otoño', () => {
-  if (!enMadrid) return
   const U = (h: number, m: number) => Date.UTC(2026, 9, 25, h, m)
   // 02:45 CEST (00:45 UTC) → el siguiente «30 2» es el de las 02:30 CET (01:30 UTC), no uno anterior.
-  expect(encajeCron('30 2 * * *', U(0, 45))).toBe(U(1, 30))
-  // 02:45 CET (01:45 UTC) ya pasó los dos: el siguiente es el del día 26.
-  expect(encajeCron('30 2 * * *', U(1, 45))).toBe(new Date(2026, 9, 26, 2, 30).getTime())
+  expect(encajeCron('30 2 * * *', U(0, 45), MADRID)).toBe(U(1, 30))
+  // 02:45 CET (01:45 UTC) ya pasó los dos: el siguiente es el del día 26 (02:30 CET).
+  expect(encajeCron('30 2 * * *', U(1, 45), MADRID)).toBe(Date.UTC(2026, 9, 26, 1, 30))
   for (let m = U(-1, 0); m < U(5, 0); m += 60_000) {
     for (const c of ['* * * * *', '30 2 * * *', '*/7 * * * *', '0 * * * *']) {
-      const f = encajeCron(c, m)
+      const f = encajeCron(c, m, MADRID)
       expect(f === undefined || f > m).toBe(true)
     }
   }
