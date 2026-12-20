@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.6.0` (desde `main` tras el PR #60) |
-| **Fase / tarea** | 1.6 sin empezar: T67-T69 y T87 (barrido de los 6 leves de `register.tsx`, retro de la 1.5.1). T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6`. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | 1.6: T67 en curso, diseño cerrado en `docs/tasks/T67.md` (Q-265 a Q-269 respondidas). Quedan T68, T69 y T87. T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.5.1 en `main` (PR #60, `adf1bed`), CI en verde en el PR, Windows incluido; tag `v1.5.1` publicado (2026-12-20) |
-| **Siguiente paso** | Empezar la 1.6: versión 1.6.0 en el Instalador y el Mod, entrada en `CHANGELOG.md` y T67 (`roadmap.py show T67`). Paquetes de `v1.5.0` y `v1.5.1` por comprobar con `ci-status.py`. `P-5ry4bt` abierta hasta su Entrega |
+| **Siguiente paso** | Repartir T67 a un `gw-worker` (sonnet) según `docs/tasks/T67.md`: primero muestras al disco con topes y tests, luego las gráficas de la vista Máquina; copiar el mod a `~/.claude/mods/gvterm`. Paquetes de `v1.5.0` y `v1.5.1` por comprobar con `ci-status.py`. `P-5ry4bt` abierta hasta su Entrega |
 | **Check** | 1.5.1: CI en verde en el PR #60 (`0a7e597`), Windows incluido. `branchCheck` es `full` en la configuración del flujo |
 
 ## Para la próxima publicación

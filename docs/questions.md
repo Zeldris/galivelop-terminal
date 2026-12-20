@@ -2381,35 +2381,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-265
 - Refs: T67
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: T67: ¿dónde se guarda el historial de muestras por sesión?
 - Recommendation: En ${XDG_STATE_HOME:-~/.local/state}/gvterm/muestras/<id de sesión>.jsonl: fuera del repo, así nunca se sube
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-266
 - Refs: T67
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: T67: ¿cada cuánto se guarda una muestra?
 - Recommendation: Una muestra cada 30 s (el refresco sigue a 10 s): unas 960 líneas en 8 h
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-267
 - Refs: T67
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: T67: ¿qué lleva cada muestra?
 - Recommendation: Máquina (RAM, swap, disco de home y /tmp, temperatura CPU y GPU, batería, VRAM y uso de GPU, red) y los 5 procesos de más RAM (nombre, RAM, CPU), más el contexto de la sesión en tokens
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-268
 - Refs: T67
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: T67: ¿qué topes de tamaño?
 - Recommendation: Tope de 2 MiB por archivo (al pasarlo se queda la mitad más reciente) y de 50 MiB en la carpeta (se borran las sesiones más viejas)
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-269
 - Refs: T67
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: T67: ¿qué gráficas pequeñas y dónde?
 - Recommendation: En la vista Máquina, una línea de barras (▁▂▃▅▇) por RAM, temperatura de CPU y red, con lo que quepa del ancho (a 30 s, 60 columnas son 30 min); en pantalla completa también CPU y contexto
+- Answer: ok
+- Answered: 2026-12-20
