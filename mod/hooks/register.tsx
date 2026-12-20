@@ -2611,7 +2611,6 @@ const CI = {
   cola: { icono: '◌', tono: 'ambar' },
 } as const
 
-// Lee modelo, uso, agentes y temperatura; redibuja solo si algo cambió.
 // ── T67: historial de muestras en disco ──────────────────────────────────────────────────
 
 // Una muestra de la máquina y los procesos cada 30 s, una línea JSON por muestra, en un archivo por sesión fuera del repo:
@@ -2708,8 +2707,11 @@ export function rutaMuestras(home: string | null | undefined, xdg: string | null
   const nombre = transcriptPath.split(/[\\/]/).pop() ?? ''
   const id = nombre.replace(/\.jsonl$/, '')
   if (!id || id === '.' || id === '..') return null
-  const base = xdg && xdg.startsWith('/') ? xdg : home && home.startsWith('/') ? `${home.replace(/\/+$/, '')}/.local/state` : null
-  return base ? `${base.replace(/\/+$/, '')}/gvterm/muestras/${id}.jsonl` : null
+  // Absoluta en Linux o macOS (`/…`) o en Windows (`C:\…`, `C:/…`).
+  const abs = (x: string | null | undefined): x is string => !!x && /^(\/|[A-Za-z]:[\\/])/.test(x)
+  const quita = (x: string) => x.replace(/[\\/]+$/, '')
+  const base = abs(xdg) ? quita(xdg) : abs(home) ? `${quita(home)}/.local/state` : null
+  return base ? `${base}/gvterm/muestras/${id}.jsonl` : null
 }
 
 // Qué archivos de otras sesiones se borran para que la carpeta baje de `tope`: los más viejos (por fecha de cambio) primero, y
@@ -2728,52 +2730,94 @@ export function archivosABorrar(entradas: { name: string; kind: string; size: nu
   return r
 }
 
+export type FsMuestras = {
+  exists: (p: string) => Promise<boolean>
+  stat: (p: string) => Promise<{ size: number }>
+  read: (p: string, o: { offset: number; length: number }) => Promise<string>
+  write: (p: string, d: string) => Promise<unknown>
+  rename: (de: string, a: string) => Promise<void>
+  list: (p: string) => Promise<{ name: string; kind: string; size: number; mtimeMs: number }[]>
+  remove: (p: string) => Promise<unknown>
+}
+export type DepsMuestras = {
+  ahora: () => Promise<number>
+  transcriptPath: () => Promise<string | null | undefined>
+  env: (n: string) => Promise<string | null | undefined>
+  fs: FsMuestras
+  lectura: () => Omit<EntradaMuestra, 't'>
+}
+export type EstadoMuestras = {
+  mem: Muestra[]
+  archivo: { ruta: string; lineas: string[]; escrituras: number } | null
+  ultima: number
+  guardando: boolean
+}
+export const nuevoEstadoMuestras = (): EstadoMuestras => ({ mem: [], archivo: null, ultima: -Infinity, guardando: false })
+
 // Las muestras en memoria: las leídas del archivo al arrancar más las de esta carga (el trozo de las gráficas dibuja con ellas).
-let muestrasMem: Muestra[] = []
-export const muestrasEnMemoria = (): readonly Muestra[] => muestrasMem
+const estadoMuestras = nuevoEstadoMuestras()
+export const muestrasEnMemoria = (): readonly Muestra[] => estadoMuestras.mem
 
-let archivoMuestras: { ruta: string; lineas: string[]; escrituras: number } | null = null
-let ultimaMuestra = -Infinity
-let guardando = false
-
-async function guardarMuestra($: EngineInterface) {
-  if (guardando) return
+// Guarda una muestra si toca. La guarda `guardando` se fija antes de cualquier `await` y solo la limpia quien la fijó: varios
+// refrescos a la vez no duplican líneas ni escriben a la vez. Un fallo de disco nunca sube (el historial es de ayuda).
+export async function guardarMuestraCon(d: DepsMuestras, st: EstadoMuestras): Promise<void> {
+  if (st.guardando) return
+  st.guardando = true
   try {
-    const ahora = await $.clock.now()
-    if (ahora - ultimaMuestra < PERIODO_MUESTRA - 1000) return
-    if (foto.maquina.ram === null && foto.temp.cpu === null && foto.procesos.length === 0) return // aún sin una primera lectura
-    guardando = true
-    const { transcriptPath } = await $.session.info()
-    const ruta = rutaMuestras(await $.env.get('HOME'), await $.env.get('XDG_STATE_HOME'), transcriptPath)
-    ultimaMuestra = ahora
-    const m = muestraDe({ t: ahora, maquina: foto.maquina, temp: foto.temp, procesos: foto.procesos, ctx: foto.usage?.context.tokens })
-    muestrasMem = [...muestrasMem, m].slice(-TOPE_MUESTRAS_MEMORIA)
-    if (!ruta) return
-    if (!archivoMuestras || archivoMuestras.ruta !== ruta) {
-      let lineas: string[] = []
+    const ahora = await d.ahora()
+    if (ahora - st.ultima < PERIODO_MUESTRA - 1000) return
+    const l = d.lectura()
+    if (l.maquina.ram === null && l.temp.cpu === null && l.procesos.length === 0) return // aún sin una primera lectura
+    st.ultima = ahora
+    const ruta = rutaMuestras((await d.env('HOME')) || (await d.env('USERPROFILE')), await d.env('XDG_STATE_HOME'), await d.transcriptPath())
+    const m = muestraDe({ t: ahora, ...l })
+    // El archivo se lee al empezar y al cambiar de ruta. Si la lectura falla por algo que no es «no existe», no se escribe: el
+    // siguiente intento vuelve a leer y no se pisa el historial con un archivo casi vacío.
+    let a = st.archivo
+    if (ruta && (!a || a.ruta !== ruta)) {
       try {
-        const { size } = await $.fs.stat(ruta)
-        lineas = lineasDeArchivo(await $.fs.read(ruta, { offset: Math.max(0, size - 4 * 1024 * 1024), length: 4 * 1024 * 1024 }))
-      } catch { /* sin archivo todavía */ }
-      archivoMuestras = { ruta, lineas, escrituras: 0 }
-      // Lo leído va delante de lo de esta carga.
-      muestrasMem = [...muestrasDeLineas(lineas), ...muestrasMem].slice(-TOPE_MUESTRAS_MEMORIA)
+        const lineas = !(await d.fs.exists(ruta)) ? [] : lineasDeArchivo(await d.fs.read(ruta, { offset: Math.max(0, (await d.fs.stat(ruta)).size - 4 * 1024 * 1024), length: 4 * 1024 * 1024 }))
+        if (a) st.mem = [] // otra sesión: no se mezclan las series
+        a = st.archivo = { ruta, lineas, escrituras: 0 }
+        st.mem = [...muestrasDeLineas(lineas), ...st.mem].slice(-TOPE_MUESTRAS_MEMORIA)
+      } catch { /* sin leer: no se escribe */ }
     }
-    const a = archivoMuestras
-    a.lineas = recortarLineas([...a.lineas, lineaMuestra(m)])
-    await $.fs.write(ruta, a.lineas.join('\n') + '\n')
+    st.mem = [...st.mem, m].slice(-TOPE_MUESTRAS_MEMORIA)
+    if (!ruta || !a || a.ruta !== ruta) return
+    const lineas = recortarLineas([...a.lineas, lineaMuestra(m)])
+    // Atómico: se escribe aparte y se renombra, para que un corte no deje el archivo cortado.
+    await d.fs.write(`${ruta}.tmp`, lineas.join('\n') + '\n')
+    await d.fs.rename(`${ruta}.tmp`, ruta)
+    a.lineas = lineas
     // La carpeta se mira en la primera escritura y cada 20.
     if (a.escrituras++ % 20 === 0) {
-      const dir = ruta.slice(0, ruta.lastIndexOf('/'))
-      for (const n of archivosABorrar(await $.fs.list(dir), ruta.slice(ruta.lastIndexOf('/') + 1))) {
-        try { await $.fs.remove(`${dir}/${n}`) } catch { /* ya no estaba */ }
+      const i = Math.max(ruta.lastIndexOf('/'), ruta.lastIndexOf('\\'))
+      for (const n of archivosABorrar(await d.fs.list(ruta.slice(0, i)), ruta.slice(i + 1))) {
+        try { await d.fs.remove(`${ruta.slice(0, i)}/${n}`) } catch { /* ya no estaba */ }
       }
     }
-  } catch { /* sin disco o sin permiso: el historial es de ayuda */ } finally {
-    guardando = false
+  } catch { /* sin disco o sin permiso */ } finally {
+    st.guardando = false
   }
 }
 
+const guardarMuestra = ($: EngineInterface) => guardarMuestraCon({
+  ahora: () => $.clock.now(),
+  transcriptPath: async () => (await $.session.info()).transcriptPath,
+  env: async n => n === 'HOME' ? $.env.get('HOME') : n === 'USERPROFILE' ? $.env.get('USERPROFILE') : $.env.get('XDG_STATE_HOME'),
+  fs: {
+    exists: p => $.fs.exists(p),
+    stat: p => $.fs.stat(p),
+    read: (p, o) => $.fs.read(p, o),
+    write: (p, t) => $.fs.write(p, t),
+    rename: (de, a) => $.fs.rename(de, a),
+    list: p => $.fs.list(p),
+    remove: p => $.fs.remove(p),
+  },
+  lectura: () => ({ maquina: foto.maquina, temp: foto.temp, procesos: foto.procesos, ctx: foto.usage?.context.tokens }),
+}, estadoMuestras)
+
+// Lee modelo, uso, agentes y temperatura; redibuja solo si algo cambió.
 async function refrescar($: EngineInterface) {
   try {
     foto.modelo = await $.session.model()
@@ -2797,7 +2841,7 @@ async function refrescar($: EngineInterface) {
     recien = v.recien
   } catch { /* sin agentes */ }
   await Promise.all([refrescarTemp($), refrescarMaquina($), refrescarProcesos($), refrescarCheck($)])
-  await guardarMuestra($)
+  void guardarMuestra($)
   foto.ahora = await $.clock.now()
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla

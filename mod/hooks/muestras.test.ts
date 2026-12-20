@@ -85,3 +85,125 @@ test('qué borrar: solo archivos .jsonl; carpetas y otros nombres no se tocan', 
   const e = [f('d', 0, 0, 'dir'), f('notas.txt', 60 * MI, 0), f('x.jsonl', 30 * MI, 5), f('propio.jsonl', 30 * MI, 9)]
   expect(archivosABorrar(e, 'propio.jsonl', 50 * MI)).toEqual(['x.jsonl'])
 })
+
+// ── guardarMuestraCon, con un fs falso ──────────────────────────────────────────────────
+import { guardarMuestraCon, nuevoEstadoMuestras, type DepsMuestras } from './register'
+
+const RUTA = '/estado/gvterm/muestras/s1.jsonl'
+function mundo(o: { archivos?: Record<string, string>; lectura?: 'ok' | 'falla'; escribe?: 'ok' | 'falla'; lista?: any[]; transcript?: string | null; xdg?: string } = {}) {
+  const arch = new Map(Object.entries(o.archivos ?? {}))
+  const reg = { escrituras: [] as string[], renombres: [] as string[], borrados: [] as string[], lecturas: 0 }
+  const w = { t: 100_000, lectura: o.lectura ?? 'ok', escribe: o.escribe ?? 'ok', transcript: o.transcript === undefined ? '/p/s1.jsonl' : o.transcript, puerta: null as Promise<void> | null }
+  const d: DepsMuestras = {
+    ahora: async () => w.t,
+    transcriptPath: async () => w.transcript,
+    env: async n => n === 'XDG_STATE_HOME' ? (o.xdg ?? '/estado') : n === 'HOME' ? '/usr/u' : null,
+    fs: {
+      exists: async p => arch.has(p),
+      stat: async p => ({ size: arch.get(p)!.length }),
+      read: async p => { reg.lecturas++; if (w.puerta) await w.puerta; if (w.lectura === 'falla') throw new Error('EACCES'); return arch.get(p)! },
+      write: async (p, t) => { if (w.escribe === 'falla') throw new Error('ENOSPC'); reg.escrituras.push(p); arch.set(p, t) },
+      rename: async (a, b) => { reg.renombres.push(`${a}>${b}`); arch.set(b, arch.get(a)!); arch.delete(a) },
+      list: async () => o.lista ?? [],
+      remove: async p => { reg.borrados.push(p) },
+    },
+    lectura: () => ({ maquina: MAQ as any, temp: { cpu: 50, gpu: null }, procesos: [], ctx: 1 }),
+  }
+  return { d, arch, reg, w, st: nuevoEstadoMuestras() }
+}
+const ts = (t: string | undefined) => (t ?? '').split('\n').filter(Boolean).map(l => JSON.parse(l).t)
+
+test('guardar: escribe aparte y renombra (atómico), y devuelve la muestra en memoria', async () => {
+  const x = mundo()
+  await guardarMuestraCon(x.d, x.st)
+  expect(x.reg.escrituras).toEqual([`${RUTA}.tmp`])
+  expect(x.reg.renombres).toEqual([`${RUTA}.tmp>${RUTA}`])
+  expect(ts(x.arch.get(RUTA))).toEqual([100_000])
+  expect(x.st.mem.map(m => m.t)).toEqual([100_000])
+})
+
+test('guardar: dos llamadas solapadas dejan una sola línea y la guarda sigue puesta hasta que acaba la primera', async () => {
+  const x = mundo({ archivos: { [RUTA]: '{"v":1,"t":1}\n' } })
+  let abrir!: () => void
+  x.w.puerta = new Promise<void>(r => { abrir = r })
+  const a = guardarMuestraCon(x.d, x.st)
+  const b = guardarMuestraCon(x.d, x.st) // entra mientras la primera lee
+  await b
+  expect(x.st.guardando).toBe(true) // la segunda, que salió sin hacer nada, no apaga la guarda de la primera
+  abrir()
+  await a
+  expect(ts(x.arch.get(RUTA))).toEqual([1, 100_000])
+  expect(x.st.mem.map(m => m.t)).toEqual([1, 100_000])
+  expect(x.st.guardando).toBe(false)
+})
+
+test('guardar: antes de 29 s de la anterior no escribe; después sí', async () => {
+  const x = mundo()
+  await guardarMuestraCon(x.d, x.st)
+  x.w.t += 10_000
+  await guardarMuestraCon(x.d, x.st)
+  x.w.t += 20_000
+  await guardarMuestraCon(x.d, x.st)
+  expect(ts(x.arch.get(RUTA))).toEqual([100_000, 130_000])
+})
+
+test('guardar: un write que lanza no sube, no apaga el historial en memoria y el siguiente intento escribe todo', async () => {
+  const x = mundo()
+  x.w.escribe = 'falla'
+  await guardarMuestraCon(x.d, x.st)
+  expect(x.arch.has(RUTA)).toBe(false)
+  expect(x.st.guardando).toBe(false)
+  expect(x.st.mem).toHaveLength(1)
+  x.w.escribe = 'ok'
+  x.w.t += 30_000
+  await guardarMuestraCon(x.d, x.st)
+  expect(ts(x.arch.get(RUTA))).toEqual([130_000])
+})
+
+test('guardar: si la lectura inicial falla (existe pero no se lee) no se escribe y no se pisa el historial; luego se carga', async () => {
+  const x = mundo({ archivos: { [RUTA]: '{"v":1,"t":1}\n{"v":1,"t":2}\n' }, lectura: 'falla' })
+  await guardarMuestraCon(x.d, x.st)
+  expect(x.reg.escrituras).toEqual([])
+  expect(ts(x.arch.get(RUTA))).toEqual([1, 2])
+  x.w.lectura = 'ok'
+  x.w.t += 30_000
+  await guardarMuestraCon(x.d, x.st)
+  expect(ts(x.arch.get(RUTA))).toEqual([1, 2, 130_000])
+})
+
+test('guardar: sin archivo todavía («no existe») empieza uno nuevo; con la última línea cortada la descarta', async () => {
+  const x = mundo({ archivos: { [RUTA]: '{"v":1,"t":1}\n{"v":1,"t' } })
+  await guardarMuestraCon(x.d, x.st)
+  expect(ts(x.arch.get(RUTA))).toEqual([1, 100_000])
+})
+
+test('guardar: sin transcript queda en memoria y no toca el disco', async () => {
+  const x = mundo({ transcript: null })
+  await guardarMuestraCon(x.d, x.st)
+  expect(x.reg.escrituras).toEqual([])
+  expect(x.st.mem).toHaveLength(1)
+})
+
+test('guardar: carpeta llena, borra los más viejos de otras sesiones y nunca el propio', async () => {
+  const MIB = 1024 * 1024
+  const x = mundo({ lista: [
+    { name: 'vieja.jsonl', kind: 'file', size: 30 * MIB, mtimeMs: 1 }, { name: 'media.jsonl', kind: 'file', size: 30 * MIB, mtimeMs: 2 },
+    { name: 's1.jsonl', kind: 'file', size: 2 * MIB, mtimeMs: 0 } ] })
+  await guardarMuestraCon(x.d, x.st)
+  expect(x.reg.borrados).toEqual(['/estado/gvterm/muestras/vieja.jsonl'])
+})
+
+test('guardar: al cambiar de sesión (otra ruta) la serie de memoria no se mezcla con la anterior', async () => {
+  const x = mundo({ archivos: { '/estado/gvterm/muestras/s2.jsonl': '{"v":1,"t":5}\n' } })
+  await guardarMuestraCon(x.d, x.st)
+  x.w.transcript = '/p/s2.jsonl'
+  x.w.t += 30_000
+  await guardarMuestraCon(x.d, x.st)
+  expect(x.st.mem.map(m => m.t)).toEqual([5, 130_000])
+})
+
+test('la ruta en Windows: C:\\ y C:/ cuentan como absolutas, y se parte por \\', () => {
+  expect(rutaMuestras('C:\\Users\\u', '', 'C:\\Users\\u\\.claude\\p\\abc.jsonl')).toBe('C:\\Users\\u/.local/state/gvterm/muestras/abc.jsonl')
+  expect(rutaMuestras(null, 'D:/estado/', 'C:\\x\\abc.jsonl')).toBe('D:/estado/gvterm/muestras/abc.jsonl')
+  expect(rutaMuestras('Users\\u', '', 'C:\\x\\abc.jsonl')).toBeNull()
+})
