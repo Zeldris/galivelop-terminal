@@ -212,14 +212,14 @@ const T0 = 1_000_000
 
 // Una sesión con dos subagentes, dos shells, un monitor y una programada en marcha, contexto al 54 % y $3.21.
 // `vacia`: sin subagentes ni cifras.
-function montar($: any, on: any, vacia = false, malo = false, sinSitio = false, sinHora = false) {
+function montar($: any, on: any, vacia = false, malo = false, sinSitio = false, sinHora = false, unAgente = false, minutos = 12) {
   mock.clock(on, { now: T0 })
   const abiertos: any[] = []
   let abierto = false
   const agente = (id: string, tipo: string, modelo: string) => ({ id, description: 'tarea ' + id, label: id, type: tipo, status: 'running',
     taskStatus: 'running', model: modelo, effort: 'medium', tokenCount: 45_000, startTime: T0 - 250_000, cost: { usd: 0.21 } })
   const salidas: Record<string, any> = { 'sleep 1': { backgroundTaskId: 'b1' }, 'sleep 3': { backgroundTaskId: 'b3' }, 'sleep 2': { backgroundTaskId: 'b2' },
-    'gh run watch': { taskId: 'm1' }, 'cron': sinHora ? { id: 'c1', recurring: false } : { id: 'c1', recurring: false, nextFireAt: T0 + 12 * 60_000 } }
+    'gh run watch': { taskId: 'm1' }, 'cron': sinHora ? { id: 'c1', recurring: false } : { id: 'c1', recurring: false, nextFireAt: T0 + minutos * 60_000 } }
   let fallo = malo
   const comandos: any[] = []
   on('command.register', (_: any, e: any) => { comandos.push(e); return { value: { command: 'gvterm' } } })
@@ -242,7 +242,7 @@ function montar($: any, on: any, vacia = false, malo = false, sinSitio = false, 
   on('ui.close', () => { if (!negarCierre) abierto = false; return { value: undefined } as any })
   on('ui.invalidate', () => ({ value: undefined }) as any)
   on('ui.toast', () => ({ value: undefined }) as any)
-  on('agent.list', () => ({ value: vacia ? [] : [agente('a', 'gw-worker', 'claude-sonnet-5-5'), { ...agente('b', 'gw-reviewer', 'claude-opus-5-5'), ...(fallo ? { status: 'failed', taskStatus: 'failed' } : {}) }] }) as any)
+  on('agent.list', () => ({ value: vacia ? [] : [agente('a', 'gw-worker', 'claude-sonnet-5-5'), ...(unAgente ? [] : [{ ...agente('b', 'gw-reviewer', 'claude-opus-5-5'), ...(fallo ? { status: 'failed', taskStatus: 'failed' } : {}) }])] }) as any)
   on('session.usage', () => {
     if (vacia) throw new Error('sin cifras')
     return { value: { context: { percent: 54, tokens: 86_000, window: 160_000 }, cost: { usd: 3.21 }, rateLimits: [] } } as any
@@ -408,8 +408,8 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
     return { out, alto: raiz.props.height }
   }
   for (const [cols, esperado] of [[160, COMPLETO], [120, COMPLETO], [anchoTexto(COMPLETO), COMPLETO], [anchoTexto(COMPLETO) - 1, SH(COMPLETO)], [96, SH(SIN_COSTE)] /* a 96 se quita la hora y cabe el ctx */,
-    [anchoTexto(SH(COMPLETO)) - 1, SH(SIN_COSTE)], [anchoTexto(SH(SIN_COSTE)) - 1, SH(SIN_CTX)], [anchoTexto(SH(SIN_CTX)) - 1, SOLO_PRIMERO],
-    [80, SH(SIN_CTX)] /* a 80 sin la hora caben subagentes, shells, monitor y programada */, [15, SOLO_PRIMERO], [12, '● trabajand…'], [11, '● trabajan…']] as [number, string][]) {
+    [anchoTexto(SH(COMPLETO)) - 1, SH(SIN_COSTE)], [anchoTexto(SH(SIN_COSTE)) - 1, SIN_CTX], [anchoTexto(SH(SIN_CTX)) - 1, SOLO_PRIMERO],
+    [80, SH(SIN_CTX)] /* a 80 la hora no cabe (82) y sin ella caben subagentes, shells, monitor y programada */, [15, SOLO_PRIMERO], [12, '● trabajand…'], [11, '● trabajan…']] as [number, string][]) {
     const d = await dibujado(cols)
     expect(d.out).toBe(esperado)
     expect(anchoTexto(d.out)).toBeLessThanOrEqual(cols)
@@ -436,6 +436,22 @@ test('T66: el mini con poco ancho y sin filas quita la hora antes que trozos', a
   expect(out).toContain('◌ 1 programada')
   expect(out).not.toContain('· en')
   expect(anchoTexto(out)).toBeLessThanOrEqual(75)
+})
+
+test('T86 (Q-258): a 80 columnas el mini conserva «· en 4m» si quitarlo no hace caber otro trozo', async ($, on) => {
+  const m = montar($, on, false, false, false, false, true, 4) // un solo subagente: sin la hora 54 y con ella 62
+  await m.preparar()
+  await m.orden('mini')
+  const v = await $.ui.mount(banda(80))
+  const out = (await textos(v)).join('')
+  await v.unmount()
+  expect(out).toBe('● trabajando +4 │ ● 1 subagente  ● 2 shells  ● 1 monitor  ◌ 1 programada · en 4m')
+  expect(anchoTexto(out)).toBe(80)
+  // Con una columna menos la hora no cabe y se quita, y es lo que hace caber un trozo más.
+  const v2 = await $.ui.mount(banda(79))
+  const out2 = (await textos(v2)).join('')
+  await v2.unmount()
+  expect(out2).toBe('● trabajando +4 │ ● 1 subagente  ● 2 shells  ● 1 monitor  ◌ 1 programada')
 })
 
 test('el mini, sin segundo plano ni cifras, solo dice la espera; en inglés, con sus palabras', async ($, on) => {

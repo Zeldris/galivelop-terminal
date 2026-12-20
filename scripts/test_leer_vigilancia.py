@@ -17,6 +17,12 @@ def guion():
     return "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", bloque))
 
 
+def proceso(nombre):
+    """Un proceso vivo cuya `/proc/<pid>/cmdline` lleva `nombre` (el lanzador real de gvc acaba en `python3 -m gdev`)."""
+    p = subprocess.Popen(["sh", "-c", "sleep 30; :", nombre], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    return p
+
+
 @unittest.skipUnless(sys.platform.startswith("linux"), "LEER_VIGILANCIA solo lee en Linux")
 class LeerVigilancia(unittest.TestCase):
     def correr(self, carpeta, *args, env=None):
@@ -35,19 +41,36 @@ class LeerVigilancia(unittest.TestCase):
             destino.write_bytes(texto if isinstance(texto, bytes) else texto.encode())
         return Path(raiz.name)
 
+    def vivo(self, nombre="gvc"):
+        p = proceso(nombre)
+        self.addCleanup(lambda: (p.kill(), p.wait()))
+        return p.pid
+
     def test_boot_y_vivo_del_pid_del_nombre_de_cada_archivo_leido(self):
+        pid = self.vivo()
         carpeta = self.carpeta({
-            f"20261203T000000Z-{os.getpid()}.jsonl": "uno\n", "20261204T000000Z-999999999.jsonl": "dos\n",
+            f"20261203T000000Z-{pid}.jsonl": "uno\n", "20261204T000000Z-999999999.jsonl": "dos\n",
             "20261202T000000Z-x1.jsonl": "tres\n", "20261201T000000Z-.jsonl": "cuatro\n"})
         salida = self.correr(carpeta)
-        self.assertEqual([x for x in salida if x.startswith("vivo ")], [f"vivo {os.getpid()}"])
+        self.assertEqual([x for x in salida if x.startswith("vivo ")], [f"vivo {pid}"])
         boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
         self.assertIn(f"boot {boot}", salida)
 
     def test_primera_lectura_sin_args_dice_vivo_de_un_archivo_con_pid_vivo(self):
-        n = f"20261203T000000Z-{os.getpid()}.jsonl"
+        pid = self.vivo()
+        n = f"20261203T000000Z-{pid}.jsonl"
         salida = self.correr(self.carpeta({n: '{"event": "start"}\n'}))
-        self.assertEqual([x for x in salida if x.startswith(("vivo", "file"))], [f"vivo {os.getpid()}", f"file {n} 19 0"])
+        self.assertEqual([x for x in salida if x.startswith(("vivo", "file"))], [f"vivo {pid}", f"file {n} 19 0"])
+
+    def test_vivo_acepta_gdev_y_no_un_pid_reutilizado_por_otro_proceso(self):
+        for nombre, dice in (("gdev", True), ("gvc", True), ("otro-programa", False)):
+            pid = self.vivo(nombre)
+            n = f"20261203T000000Z-{pid}.jsonl"
+            salida = self.correr(self.carpeta({n: "uno\n"}))
+            self.assertEqual([x for x in salida if x.startswith("vivo")], [f"vivo {pid}"] if dice else [], nombre)
+        # El propio proceso de la prueba (python) existe en /proc pero no es gvc.
+        n = f"20261203T000000Z-{os.getpid()}.jsonl"
+        self.assertEqual([x for x in self.correr(self.carpeta({n: "uno\n"})) if x.startswith("vivo")], [])
 
     def test_sin_carpeta_o_sin_archivos_no_dice_nada_de_archivos(self):
         with tempfile.TemporaryDirectory() as raiz:
@@ -113,6 +136,20 @@ class LeerVigilancia(unittest.TestCase):
         self.assertTrue(any('"cut"' in x for x in cabeza))
         self.assertTrue(any('"end"' in x for x in cabeza))
         self.assertFalse(any("sample" in x for x in cabeza))
+
+    def test_lectura_parcial_trae_entera_la_linea_start_que_cruza_el_corte(self):
+        n = "20261203T000000Z-90000003.jsonl"
+        sample = b'{"event": "sample", "ts": "2026-12-19T10:00:05Z", "pad": "' + b"y" * 900 + b'"}\n'
+        inicio = b'{"event": "start", "ts": "2026-12-19T10:00:00Z", "model": "m", "pad": "' + b"z" * 900 + b'"}\n'
+        relleno = sample * 300
+        # El corte (tamaño - 4 MiB) cae a la mitad de la línea `start`.
+        cola = b"x" * (4194304 - len(inicio) // 2 - 1) + b"\n"
+        grande = relleno + inicio + cola
+        salida = self.correr(self.carpeta({n: grande}))
+        o = len(grande) - 4194304
+        self.assertTrue(len(relleno) < o < len(relleno) + len(inicio))
+        self.assertIn(f"file {n} {len(grande)} {o}", salida)
+        self.assertEqual([x for x in salida if x.startswith("H ")], ["H " + inicio.decode().rstrip("\n")])
 
     def test_incremental_tambien_tiene_tope(self):
         n = "20261203T000000Z-90000003.jsonl"

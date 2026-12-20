@@ -272,7 +272,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T86 | Barrido de los apuntes leves de T65 y T66 en `mod/hooks/register.tsx` y sus tests, los de `pending.md`: `/proc/<pid>` reutilizado, `lleva()` a 19 columnas, reintentos sin `sh` o sin `/proc`, `bytesVig` con UTF-8 inválido, línea cortada en lectura parcial, `cuandoSalta` a más de 6 días, `encajeCron` en el cambio de hora, y los tests de `encajeCron` y `0 0 29 2 *` (retro de la 1.5.0, P5); y el mini a 80 columnas, que pierde «· en 4m» de las programadas (Q-258) | pendiente |
+| T86 | Barrido de los apuntes leves de T65 y T66 en `mod/hooks/register.tsx` y sus tests, los de `pending.md`: `/proc/<pid>` reutilizado, `lleva()` a 19 columnas, reintentos sin `sh` o sin `/proc`, `bytesVig` con UTF-8 inválido, línea cortada en lectura parcial, `cuandoSalta` a más de 6 días, `encajeCron` en el cambio de hora, y los tests de `encajeCron` y `0 0 29 2 *` (retro de la 1.5.0, P5); y el mini a 80 columnas, que pierde «· en 4m» de las programadas (Q-258) | hecho (2026-12-20) |
 
 ## `1.6` — Historial, avisos y medidas para el flujo
 
@@ -281,6 +281,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T67 | Muestras de máquina y procesos en un JSONL por sesión, con tope de tamaño y nunca subido (Q-184); gráficas pequeñas en el Panel | pendiente |
 | T68 | Avisos: RAM o disco bajos, temperatura alta, batería baja, contexto cerca del tope | pendiente |
 | T69 | Resumen por sesión (pico de RAM, temperatura máxima, duración del check) que `metrics.py` y `/gw-opt-ai` lean junto al gasto de tokens (Petición a Galivelop-workflow); gasto del día frente a la media en el Panel | pendiente |
+| T87 | Barrido de los 6 apuntes leves de `mod/hooks/register.tsx` en `pending.md`: `esLectura` con intermediario, `grunResumen` sin Peticiones ni `gimg`, `proximoVig = Infinity` sin reinicio, día del mes en la columna Tiempo del mini, `bytesVig` con U+FFFD, `gvc\|gdev` contra todo el `cmdline` (retro de la 1.5.1, P2) | pendiente |
 
 ## `1.7` — Instalador
 

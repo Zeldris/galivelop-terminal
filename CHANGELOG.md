@@ -2,6 +2,14 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.5.1 — Ecosystem notes cleanup
+
+- T86: sweep of the minor notes of the Watch (T65) and scheduled tasks (T66): the Watch only counts a process as running when
+  its `/proc/<pid>/cmdline` says `gvc` or `gdev`, a line crossing the partial-read cut arrives whole, a non-UTF-8 byte no longer
+  throws the read offset off, and the read stops after 5 failures; `<1 min` replaces «less than 1 min»; a scheduled task more
+  than 6 days away shows its day of the month; the next-run search no longer returns a past minute when the clocks go back;
+  and the mini at 80 columns keeps « · in 4m» whenever dropping it would not fit another piece.
+
 ## 1.5.0 — Ecosystem
 
 - T62: the Panel (Ecosystem and Overview views) lists the pending Requests and Notices of the session's repo, read with

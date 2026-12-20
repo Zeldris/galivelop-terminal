@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.5.0` (T62 y T63 ya fusionadas aquí) |
-| **Fase / tarea** | 1.5.0: T62, T63, T64, T65, T66 y T84 hechas; revisiones de bloque cerradas hasta T66 (`67b8bc9`, leves en `pending.md`). Falta verlas en pantalla (pruebas manuales `[-]`: Buzón, cola de `grun`, `gimg serve --detach`, Vigilancia de `gvc`, programadas G9 con `/loop` o `CronCreate`, también uno durable). Fichas en `docs/tasks/`. T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6` (2026-12-20: ninguna). Presupuesto de compactaciones: 1 |
-| **Último punto estable** | 1.4.2 en `main` (PR #58, `666117b`), CI en verde en el PR, Windows incluido |
-| **Siguiente paso** | PR #59 de la 1.5.0 a `main` abierto (2026-12-20, confirmado por la persona); fases 1-3 hechas (marca `ff62c12`, retro aplicada, pruebas en pantalla por el agente en tmux). Fusionar solo con el CI del PR en verde y la confirmación de la persona; luego quitar el pendiente y publicar `v1.5.0`. Después, T86 (1.5.1). `P-5ry4bt` abierta hasta su Entrega |
-| **Check** | 1.4.2: CI en verde en el PR #58; paquetes de `v1.4.2` en verde. Rama 1.5.0: check en verde en `67b8bc9` (408 tests del mod, 187 de scripts). `branchCheck` es `full` en `.claude/gw.json` |
+| **Rama** | `version/1.5.1` (desde `main` tras el PR #59) |
+| **Fase / tarea** | 1.5.1: T86 (barrido de los leves de T65 y T66 y el mini a 80 columnas): los 9 puntos arreglados con su test rojo; la persona dio por bueno el mini a 80 columnas. Revisión de fase 1 hecha: 1 medio arreglado (d6b618e, `encajeCron` con zona inyectada), 4 leves y 1 observación en `pending.md`. T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6`. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | 1.5.0 en `main` (PR #59, `2fb5912`), CI en verde en el PR, Windows incluido; tag `v1.5.0` publicado (2026-12-20) |
+| **Siguiente paso** | PR #60 (`version/1.5.1` → `main`) abierto con la marca de revisión en `8179f0d`: esperar el CI en verde y la confirmación de la persona para fusionar; luego tag `v1.5.1`. Paquetes de `v1.5.0` por comprobar con `ci-status.py`. `P-5ry4bt` abierta hasta su Entrega |
+| **Check** | 1.5.1: check completo en verde en local en d6b618e; CI en verde en de7c559. 1.5.0: CI en verde en el PR #59 (`51dc949`). `branchCheck` es `full` en `.claude/gw.json` |
 
 ## Para la próxima publicación
 
@@ -26,11 +26,11 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-17 — 1.4.2 en main (PR #58, 666117b), tag v1.4.2: T83 (barrido de apuntes del Mod) y retro aplicada (P1-P3; P4 aplazada)
-2. 2026-12-16 — 1.4.1 en main (PR #57, d69fbe6), tag v1.4.1 y release: T82 (barrido de los procesos), flujo v0.11.0 y retro aplicada (T83 en la 1.4.2)
-3. 2026-12-16 — 1.4.0 en main (PR #56, 48404e1), tag v1.4.0 y release: T60 y T61 (procesos en segundo plano) y retro aplicada (T82 en la 1.4.1)
-4. 2026-12-14 — 1.3.0 en main (PR #54, eb423f3): T58 (Máquina), T59 (Modelos de IA locales), T80 (check_reviewed_pr) y retro aplicada (T81 en la 1.3.1)
-5. 2026-12-13 — 1.2.3 en main (PR #51, c8fd430), tag v1.2.3 y release: T77 (leves de panel.test.ts) y retro aplicada (T78 en la 1.2.4)
+1. 2026-12-20 — 1.5.0 en main (PR #59, 2fb5912), tag v1.5.0: T62-T66 y T84 (Ecosistema Galivelop) y retro aplicada (P1-P5; T86 en la 1.5.1)
+2. 2026-12-17 — 1.4.2 en main (PR #58, 666117b), tag v1.4.2: T83 (barrido de apuntes del Mod) y retro aplicada (P1-P3; P4 aplazada)
+3. 2026-12-16 — 1.4.1 en main (PR #57, d69fbe6), tag v1.4.1 y release: T82 (barrido de los procesos), flujo v0.11.0 y retro aplicada (T83 en la 1.4.2)
+4. 2026-12-16 — 1.4.0 en main (PR #56, 48404e1), tag v1.4.0 y release: T60 y T61 (procesos en segundo plano) y retro aplicada (T82 en la 1.4.1)
+5. 2026-12-14 — 1.3.0 en main (PR #54, eb423f3): T58 (Máquina), T59 (Modelos de IA locales), T80 (check_reviewed_pr) y retro aplicada (T81 en la 1.3.1)
 
 ## Pendiente
 

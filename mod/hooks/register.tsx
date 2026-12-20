@@ -43,7 +43,7 @@ const TXT = {
     tipo: 'Tipo', estado: 'Estado', trabaja: 'trabaja', espera: 'espera', enCola: 'en cola',
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, diasCortos: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tServicio: 'Servicio', svMarcha: 'en marcha', svParado: 'parado', tVigilancia: 'Vigilancia', vgUltimo: 'último', vgBien: 'acabó bien', vgCortado: 'cortado', vgInterrumpido: 'interrumpido', vgMax: 'máx', vgPausa: 'pausa', vgTope: 'al tope', vgMenos: 'menos de 1 min', vgHace: (x: string) => `hace ${x}`, tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
+    tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tServicio: 'Servicio', svMarcha: 'en marcha', svParado: 'parado', tVigilancia: 'Vigilancia', vgUltimo: 'último', vgBien: 'acabó bien', vgCortado: 'cortado', vgInterrumpido: 'interrumpido', vgMax: 'máx', vgPausa: 'pausa', vgTope: 'al tope', vgMenos: '<1 min', vgHace: (x: string) => `hace ${x}`, tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
@@ -125,7 +125,7 @@ const TXT = {
     tipo: 'Type', estado: 'Status', trabaja: 'working', espera: 'waiting', enCola: 'queued',
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, diasCortos: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
-    tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tServicio: 'Service', svMarcha: 'running', svParado: 'stopped', tVigilancia: 'Watch', vgUltimo: 'last', vgBien: 'ended ok', vgCortado: 'cut', vgInterrumpido: 'interrupted', vgMax: 'max', vgPausa: 'pause', vgTope: 'at cap', vgMenos: 'under 1 min', vgHace: (x: string) => `${x} ago`, tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
+    tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tServicio: 'Service', svMarcha: 'running', svParado: 'stopped', tVigilancia: 'Watch', vgUltimo: 'last', vgBien: 'ended ok', vgCortado: 'cut', vgInterrumpido: 'interrupted', vgMax: 'max', vgPausa: 'pause', vgTope: 'at cap', vgMenos: '<1 min', vgHace: (x: string) => `${x} ago`, tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
     mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
@@ -1185,9 +1185,25 @@ function camposCron(campo: string, min: number, max: number): Set<number> | unde
   return res
 }
 
-// El primer minuto (ms) > `desde` que casa con `expr` (5 campos, hora local). Sin encaje en un año, o con una expresión
-// que no se entiende, `undefined`. Con día del mes y de la semana restringidos a la vez, basta uno (regla de cron).
-export function encajeCron(expr: string, desde: number): number | undefined {
+// T86: la zona en la que se leen los campos del cron. `partes` pasa de instante (ms) a la hora de pared (mes 1-12, `sem` 0 =
+// domingo); `instante`, de hora de pared a ms, con desbordes como `new Date(año, mes - 1, día, hora, min)` (en la hora
+// repetida de otoño, el primer instante). Por defecto, la zona local; los tests inyectan una fija.
+export interface ZonaCron {
+  partes(ms: number): { año: number; mes: number; dia: number; hora: number; min: number; sem: number }
+  instante(año: number, mes: number, dia: number, hora: number, min: number): number
+}
+const zonaLocal: ZonaCron = {
+  partes(ms) {
+    const d = new Date(ms)
+    return { año: d.getFullYear(), mes: d.getMonth() + 1, dia: d.getDate(), hora: d.getHours(), min: d.getMinutes(), sem: d.getDay() }
+  },
+  instante: (año, mes, dia, hora, min) => new Date(año, mes - 1, dia, hora, min).getTime(),
+}
+
+// El primer minuto (ms) > `desde` que casa con `expr` (5 campos, hora de `zona`, la local por defecto). Sin encaje en un año, o
+// con una expresión que no se entiende, `undefined`. Con día del mes y de la semana restringidos a la vez, basta uno (regla de
+// cron).
+export function encajeCron(expr: string, desde: number, zona: ZonaCron = zonaLocal): number | undefined {
   const c = typeof expr === 'string' ? expr.trim().split(/\s+/) : []
   if (c.length !== 5) return undefined
   const min = camposCron(c[0], 0, 59), hora = camposCron(c[1], 0, 23), dia = camposCron(c[2], 1, 31)
@@ -1195,15 +1211,19 @@ export function encajeCron(expr: string, desde: number): number | undefined {
   if (!min || !hora || !dia || !mes || !sem7) return undefined
   const sem = new Set([...sem7].map(v => v % 7))
   const diaLibre = c[2].startsWith('*'), semLibre = c[4].startsWith('*')
-  const d = new Date(Math.floor(desde / 60_000) * 60_000 + 60_000)
+  let t = Math.floor(desde / 60_000) * 60_000 + 60_000
   const tope = desde + 366 * 86_400_000
-  while (d.getTime() <= tope) {
-    if (!mes.has(d.getMonth() + 1)) { d.setMonth(d.getMonth() + 1, 1); d.setHours(0, 0, 0, 0); continue }
-    const okDia = diaLibre || semLibre ? dia.has(d.getDate()) && sem.has(d.getDay()) : dia.has(d.getDate()) || sem.has(d.getDay())
-    if (!okDia) { d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0); continue }
-    if (!hora.has(d.getHours())) { d.setHours(d.getHours() + 1, 0, 0, 0); continue }
-    if (!min.has(d.getMinutes())) { d.setMinutes(d.getMinutes() + 1, 0, 0); continue }
-    return d.getTime()
+  // T86: los pasos de minuto y de hora se dan en tiempo absoluto: pasar por la hora de pared, en el retroceso de hora de
+  // otoño, devuelve un instante anterior y el bucle devolvería uno <= `desde`. Los de día y mes, si no avanzan, dan una hora.
+  const salto = (n: number) => { t = n > t ? n : t + 3_600_000 }
+  while (t <= tope) {
+    const p = zona.partes(t)
+    if (!mes.has(p.mes)) { salto(zona.instante(p.año, p.mes + 1, 1, 0, 0)); continue }
+    const okDia = diaLibre || semLibre ? dia.has(p.dia) && sem.has(p.sem) : dia.has(p.dia) || sem.has(p.sem)
+    if (!okDia) { salto(zona.instante(p.año, p.mes, p.dia + 1, 0, 0)); continue }
+    if (!hora.has(p.hora)) { t += (60 - p.min) * 60_000; continue }
+    if (!min.has(p.min)) { t += 60_000; continue }
+    return t
   }
   return undefined
 }
@@ -1520,11 +1540,13 @@ function enTiempo(ms: number): string {
   return t().dentroDe(x)
 }
 
-// T66 (Q-248): hasta 24 h, «en 12m»; desde 24 h, día corto y hora local («lun 09:03»).
+// T66 (Q-248): hasta 24 h, «en 12m»; desde 24 h, día corto y hora local («lun 09:03»); a más de 6 días, con el día del mes
+// («jue 7 09:00», T86).
 export function cuandoSalta(salta: number, ahora: number): string {
   if (salta - ahora < 86_400_000) return enTiempo(salta - ahora)
   const d = new Date(salta)
-  return `${t().diasCortos[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const dia = salta - ahora > 6 * 86_400_000 ? ` ${d.getDate()}` : ''
+  return `${t().diasCortos[d.getDay()]}${dia} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
 function tiempoTrabajo(x: Trabajo): string {
@@ -1898,7 +1920,9 @@ export function leerVigilancia(lineas: string[], previo: EstadoVig | null = null
   return est
 }
 
-const bytesVig = (s: string) => new TextEncoder().encode(s).length
+// Los bytes del archivo que dio ese texto. Un byte que no es UTF-8 (o el resto de un carácter cortado por el desplazamiento)
+// llega como U+FFFD, que ocupa 3 al codificarlo y era 1: se cuenta 1 (T86).
+const bytesVig = (s: string) => new TextEncoder().encode(s).length - 2 * (s.match(/\uFFFD/g)?.length ?? 0)
 
 // Lo nuevo de un archivo: `texto` son los bytes leídos desde `start`; `fin` dice si el último termina en salto de línea. Una
 // línea cortada al final se deja para la siguiente vuelta (el desplazamiento no la cuenta). Si no sigue a la lectura anterior
@@ -1915,18 +1939,18 @@ export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start:
 }
 
 // Una orden `sh -c nombre f:<archivo>:<desplazamiento>…`: `boot <id>`; y de los dos `watch/*.jsonl` más recientes `vivo <pid>`
-// (el pid del nombre `<fecha>-<pid>.jsonl`, si existe en `/proc`), `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L `
+// (el pid del nombre `<fecha>-<pid>.jsonl`, si su `/proc/<pid>/cmdline` dice `gvc` o `gdev`: un pid reutilizado por otro proceso no vale), `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L `
 // delante y `fin 1|0` (acaba en salto de línea o no). La primera vez, como mucho 4 MiB del más reciente y 64 KiB del anterior;
-// si empieza a mitad, antepone con `H ` las líneas que no son `sample` de lo saltado.
+// si empieza a mitad, antepone con `H ` las líneas que no son `sample` de lo saltado, con entera la que cruza el corte.
 const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG_STATE_HOME:-}" in /*) d=$XDG_STATE_HOME/galivelop-code;; ' +
   '*) d=${HOME:-}/.local/state/galivelop-code;; esac; fi; ' +
   'b=; read -r b 2>/dev/null < /proc/sys/kernel/random/boot_id; [ -n "$b" ] && echo "boot $b"; ' +
   'a1=; a2=; for f in "$d"/watch/*.jsonl; do [ -f "$f" ] || continue; a1=$a2; a2=$f; done; ' +
   'for i in 1 2; do if [ $i = 1 ]; then f=$a1; m=65536; else f=$a2; m=4194304; fi; [ -n "$f" ] || continue; ' +
-  'n=${f##*/}; q=${n%.jsonl}; q=${q##*-}; case "$q" in ""|*[!0-9]*) ;; *) [ -d "/proc/$q" ] && echo "vivo $q";; esac; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
+  'n=${f##*/}; q=${n%.jsonl}; q=${q##*-}; case "$q" in ""|*[!0-9]*) ;; *) grep -qaE "gvc|gdev" "/proc/$q/cmdline" 2>/dev/null && echo "vivo $q";; esac; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
   'for a in "$@"; do case "$a" in "f:$n:"*) o=${a#"f:$n:"};; esac; done; case "$o" in ""|*[!0-9]*) o=;; esac; ' +
   'if [ -z "$o" ] || [ "$o" -gt "$s" ]; then o=0; fi; c=0; if [ $((s-o)) -gt $m ]; then o=$((s-m)); c=1; fi; ' +
-  'echo "file $n $s $o"; if [ $c = 1 ]; then head -c $o "$f" 2>/dev/null | grep -v "event.: *.sample" | sed "s/^/H /"; fi; tail -c +$((o+1)) "$f" 2>/dev/null | head -c $((s-o)) | sed "s/^/L /"; echo; ' +
+  'echo "file $n $s $o"; if [ $c = 1 ]; then { head -c $o "$f" 2>/dev/null; tail -c +$((o+1)) "$f" 2>/dev/null | head -n 1; } | grep -v "event.: *.sample" | sed "s/^/H /"; fi; tail -c +$((o+1)) "$f" 2>/dev/null | head -c $((s-o)) | sed "s/^/L /"; echo; ' +
   'if [ "$s" -eq 0 ] || [ -z "$(tail -c +$s "$f" 2>/dev/null | head -c 1)" ]; then echo "fin 1"; else echo "fin 0"; fi; done'
 
 // La salida de esa orden, con lo leído antes para seguir donde se quedó. Archivos sin `fin` (cortados) no cuentan.
@@ -1999,6 +2023,7 @@ export function filasVigilancia(v: Vigilancia | null, ahora: number, vista: Vist
 }
 
 const LIMITE_VIGILANCIA = 3_000
+const MAX_FALLOS_VIG = 5
 let proximoVig = 0
 let fallosVig = 0
 let sondeoVig: Promise<void> | null = null
@@ -2017,8 +2042,8 @@ function refrescarVigilancia($: EngineInterface, ahora: number) {
       if (r.exitCode === 0) leido = leerSalidaVigilancia(r.stdout, antes?.archivos ?? [])
     } catch { /* sin sh */ }
     if (!leido) {
-      proximoVig = ahora + REINTENTO_IA
-      if (++fallosVig < 2) return
+      proximoVig = ++fallosVig >= MAX_FALLOS_VIG ? Infinity : ahora + REINTENTO_IA // sin `sh` o sin `/proc`: deja de probar (T86)
+      if (fallosVig < 2) return
     } else fallosVig = 0
     const antes = JSON.stringify(foto.vigilancia)
     foto.vigilancia = leido
@@ -3653,8 +3678,10 @@ export const register: Register = on => {
       return { trozos, ...elegirTrozos(trozos.map(tr => tr.map(p => p.texto).join('')), ancho) }
     }
     // T66: si con la hora de la próxima programada se pierde algún trozo, primero se quita « · en …»; solo después, trozos.
+    // T86 (Q-258): y solo si quitarla hace caber algún trozo más: con los mismos trozos, la hora se queda.
     const conHora = elegir(true)
-    const { trozos, n, primero } = conHora.n < conHora.trozos.length ? elegir(false) : conHora
+    const sinHora = conHora.n < conHora.trozos.length ? elegir(false) : conHora
+    const { trozos, n, primero } = sinHora.n > conHora.n ? sinHora : conHora
     const dibujo = n === 1
       ? [<Text key="t0" color={trozos[0][0].color}>{primero}</Text>]
       : trozos.slice(0, n).flatMap((tr, i) => [

@@ -95,6 +95,17 @@ test('lectura incremental: con acentos el desplazamiento cuenta bytes', () => {
   expect(a.est.bloques[0].model).toBe('ñandú:1b')
 })
 
+test('T86: un byte que no es UTF-8 (U+FFFD al decodificar) cuenta 1 byte, no 3, en el desplazamiento', () => {
+  const ascii = start(T(10)) + '\n'
+  // La orden lee bytes y el motor los decodifica: un 0xff suelto en una línea, y el resto de un carácter cortado (0x80) al empezar.
+  const bytes = (b: number[]) => new TextDecoder().decode(new Uint8Array(b))
+  const dentro = ascii.slice(0, -2) + bytes([0xff]) + '\n'
+  expect(dentro).toContain('\uFFFD')
+  expect(avanzarArchivo(null, 'a.jsonl', 0, dentro, true).offset).toBe(dentro.length) // todo ASCII salvo 1 byte = 1 carácter U+FFFD
+  const cortado = bytes([0x80, 0x80]) + 'x"}\n' + ascii
+  expect(avanzarArchivo(null, 'a.jsonl', 7000, cortado, true).offset).toBe(7000 + cortado.length)
+})
+
 test('empezar a mitad (primera vez con archivo grande) salta la primera línea; otro desplazamiento o nombre empieza de nuevo', () => {
   const a = avanzarArchivo(null, 'a.jsonl', 500, 'e":"sample"}\n' + start(T(10)) + '\n', true)
   expect(a.est.bloques.length).toBe(1)
@@ -154,6 +165,15 @@ test('filas: vivo, último cerrado bien o cortado, y el de hace más de 24 h no 
   expect(cortado[0].cola).toBeUndefined()
   expect(filasVigilancia(vig([start(T(10)), end(T(10, 8))]), ms('2026-12-20T10:08:00Z'), 'ecosistema')).toEqual([])
   expect(filasVigilancia(vig([start(T(10)), end(T(10, 8))]), ms('2026-12-20T10:07:59Z'), 'ecosistema').length).toBe(1)
+})
+
+test('T86: «menos de 1 min» es «<1 min» (cabe en la columna Tiempo)', () => {
+  const ahora = ms(T(12))
+  const viva = filasVigilancia(vig([start(T(11, 59, 30)), sample(T(11, 59, 40), 70, 70, 0)], 'B1'), ahora, 'ecosistema')
+  expect(viva[0].tiempo).toBe('<1 min')
+  const bien = filasVigilancia(vig([start(T(11, 59, 10)), end(T(11, 59, 40))]), ahora, 'ecosistema')
+  expect(bien[0]).toMatchObject({ tiempo: 'hace <1 min', desc: 'último: qwen3.5:9b · <1 min' })
+  expect(Math.max(viva[0].tiempo.length, bien[0].tiempo.length)).toBeLessThanOrEqual(12)
 })
 
 test('el motivo del corte va al final de la descripción (se recorta por la derecha), no en `cola`', () => {
@@ -224,7 +244,7 @@ function emularOrden(script: string, args: string[], archivos: Record<string, st
   return out.join('\n')
 }
 
-async function panel($: any, on: any, archivos: Record<string, string[]>) {
+async function panel($: any, on: any, archivos: Record<string, string[]>, falla = false) {
   const reloj = mock.clock(on, { now: T0 })
   let open = false
   const llamadas: string[] = []
@@ -242,6 +262,7 @@ async function panel($: any, on: any, archivos: Record<string, string[]>) {
     const sale = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '' } }) as any
     if (!c.includes('GVC_STATE_HOME')) return sale('', 7)
     llamadas.push(c)
+    if (falla) return sale('', 127)
     const argv: string[] = e.args ?? e.argv ?? e.command ?? e.cmd
     return sale(emularOrden(argv[2], argv.slice(4), archivos))
   })
@@ -260,7 +281,7 @@ async function panel($: any, on: any, archivos: Record<string, string[]>) {
     await reloj.advance(100)
     await $.turn.complete({ answer: '' } as any)
   }
-  return { textos, abrir, llamadas }
+  return { textos, abrir, llamadas, reloj }
 }
 
 const vivo = (m = 'qwen3.5:9b') => [start(T(11, 50), { pid: PID, boot_id: BOOT, model: m }), sample(T(11, 51), 77, 60, 0)]
@@ -320,4 +341,17 @@ test('una lectura parcial (archivo grande) deja pasar el `start` y el `end` de l
     await p.abrir('ecosistema')
     const eco = await p.textos(160, 'full')
     expect(eco.some(x => x.startsWith('último: qwen3.5:9b'))).toBe(true)
+})
+
+// T86: sin `sh` o sin `/proc` la orden falla siempre: tras unos fallos se deja de probar. Va la última: el estado del sondeo es del
+// módulo y esta prueba lo deja parado.
+test('T86: una orden que falla siempre se prueba como mucho 5 veces', async ($, on) => {
+  const p = await panel($, on, { [FVIVO]: vivo() }, true)
+  await p.abrir('ecosistema')
+  for (let i = 0; i < 30; i++) {
+    await p.reloj.advance(61_000)
+    await $.turn.complete({ answer: '' } as any)
+  }
+  expect(p.llamadas.length).toBeGreaterThan(1)
+  expect(p.llamadas.length).toBeLessThanOrEqual(5)
 })
