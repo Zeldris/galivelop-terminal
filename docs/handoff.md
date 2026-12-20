@@ -9,7 +9,7 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.5.1` (desde `main` tras el PR #59) |
-| **Fase / tarea** | 1.5.1: T86 (barrido de los leves de T65 y T66 y el mini a 80 columnas), sin empezar. T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6`. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | 1.5.1: T86 (barrido de los leves de T65 y T66 y el mini a 80 columnas): los 9 puntos arreglados con su test rojo (mod, `scripts/test_leer_vigilancia.py`); falta que la persona vea el mini a 80 columnas. T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.5.0 en `main` (PR #59, `2fb5912`), CI en verde en el PR, Windows incluido; tag `v1.5.0` publicado (2026-12-20) |
 | **Siguiente paso** | T86 (barrido de la 1.5.1); paquetes de `v1.5.0` por comprobar con `ci-status.py`. La persona aún no ha visto la 1.5.0 en su terminal (pruebas del agente en tmux). `P-5ry4bt` abierta hasta su Entrega |
 | **Check** | 1.5.0: CI en verde en el PR #59 (`51dc949`). `branchCheck` es `full` en `.claude/gw.json` |

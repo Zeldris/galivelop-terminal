@@ -1314,6 +1314,20 @@ test('T66: cuandoSalta, relativo hasta 24 h y día corto con hora local desde 24
   expect(cuandoSalta(ahora + 24 * 60 * MIN - 1000, ahora)).toBe('en 24h00')
   expect(cuandoSalta(L(2026, 12, 21, 10, 0), ahora)).toBe('lun 10:00')
   expect(cuandoSalta(L(2026, 12, 24, 9, 3), ahora)).toBe('jue 09:03')
+  // T86: a más de 6 días, el día del mes (una mensual no se confunde con una de dentro de 3 días).
+  expect(cuandoSalta(L(2026, 12, 26, 10, 0), ahora)).toBe('sáb 10:00') // justo 6 días
+  expect(cuandoSalta(L(2026, 12, 26, 10, 1), ahora)).toBe('sáb 26 10:01')
+  expect(cuandoSalta(L(2027, 1, 7, 9, 0), ahora)).toBe('jue 7 09:00')
+})
+
+test('T86: en la tabla, a más de 6 días sale también el día del mes, en español y en inglés', async ($, on) => {
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: false, nextFireAt: L(1970, 1, 9, 9, 3) } })
+  await $.tool.call({ tool: 'CronCreate', cron: '3 9 9 1 *', prompt: 'Lejos' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^vie 9 09:03$/)).toBeTruthy()
+  await $.command.run({ command: 'gvterm-lang', args: 'en' } as any)
+  await m.turno()
+  expect(await m.texto(160, /^Fri 9 09:03$/)).toBeTruthy()
 })
 
 test('T66: en la tabla, a más de 24 h sale el día y la hora, con «↻» si se repite y sin él si no', async ($, on) => {
@@ -1415,4 +1429,50 @@ test('T66: session_crons, una recurring sin fila entra con su hora; una de un sa
   expect(await m.texto(160, /^Sin hora$/)).toBeTruthy()
   expect(await m.texto(160, /^↻$/)).toBeTruthy()
   expect(await m.texto(160, /^Un loop$/)).toBeTruthy()
+})
+
+// ── T86: huecos de tests de encajeCron ──
+test('T86: encajeCron, 0 0 29 2 * da 2028-02-29 desde diciembre de 2027', () => {
+  expect(encajeCron('0 0 29 2 *', L(2027, 12, 20))).toBe(L(2028, 2, 29, 0, 0))
+})
+
+test('T86: encajeCron, */n en el día del mes con el día de la semana restringido, 5/20 y 5-7 en la semana', () => {
+  // `*/10` empieza por «*»: el día del mes cuenta como libre y se exigen los dos (días 1, 11, 21 y 31).
+  expect(encajeCron('0 9 */10 * 1', BASE)).toBe(L(2026, 12, 21, 9, 0)) // lunes y día 21
+  expect(encajeCron('0 9 */10 * 4', BASE)).toBe(L(2026, 12, 31, 9, 0)) // jueves y día 31
+  expect(encajeCron('5/20 * * * *', BASE)).toBe(L(2026, 12, 20, 10, 5))
+  expect(encajeCron('5/20 * * * *', L(2026, 12, 20, 10, 5))).toBe(L(2026, 12, 20, 10, 25))
+  expect(encajeCron('5/20 * * * *', L(2026, 12, 20, 10, 45))).toBe(L(2026, 12, 20, 11, 5))
+  expect(encajeCron('0 9 * * 5-7', BASE)).toBe(L(2026, 12, 25, 9, 0)) // vie, sáb y dom (7)
+  expect(encajeCron('0 9 * * 5-7', L(2026, 12, 25, 9, 0))).toBe(L(2026, 12, 26, 9, 0))
+})
+
+test('T86: encajeCron, 0 0 31 * * se salta los meses de 30 días', () => {
+  expect(encajeCron('0 0 31 * *', L(2026, 4, 1))).toBe(L(2026, 5, 31, 0, 0))
+  expect(encajeCron('0 0 31 * *', L(2026, 11, 1))).toBe(L(2026, 12, 31, 0, 0))
+})
+
+test('T86: encajeCron, un `desde` con segundos da siempre un minuto posterior', () => {
+  expect(encajeCron('* * * * *', BASE + 30_000)).toBe(L(2026, 12, 20, 10, 1))
+  expect(encajeCron('* * * * *', BASE + 59_999)).toBe(L(2026, 12, 20, 10, 1))
+  expect(encajeCron('0 10 * * *', BASE + 30_000)).toBe(L(2026, 12, 21, 10, 0))
+  expect(encajeCron('1 10 * * *', BASE + 30_000)).toBe(L(2026, 12, 20, 10, 1))
+})
+
+// El retroceso de hora de otoño en Madrid (2026-10-25: a las 03:00 CEST vuelven a ser las 02:00 CET). Solo vale con esa zona:
+// `scripts/` no la fija; con `TZ=Europe/Madrid` corre, y en otra zona no hay nada que probar.
+const enMadrid = new Date(Date.UTC(2026, 9, 25, 0, 45)).getHours() === 2 && new Date(Date.UTC(2026, 9, 25, 1, 45)).getHours() === 2
+test('T86: encajeCron no devuelve un instante <= desde en el retroceso de hora de otoño', () => {
+  if (!enMadrid) return
+  const U = (h: number, m: number) => Date.UTC(2026, 9, 25, h, m)
+  // 02:45 CEST (00:45 UTC) → el siguiente «30 2» es el de las 02:30 CET (01:30 UTC), no uno anterior.
+  expect(encajeCron('30 2 * * *', U(0, 45))).toBe(U(1, 30))
+  // 02:45 CET (01:45 UTC) ya pasó los dos: el siguiente es el del día 26.
+  expect(encajeCron('30 2 * * *', U(1, 45))).toBe(new Date(2026, 9, 26, 2, 30).getTime())
+  for (let m = U(-1, 0); m < U(5, 0); m += 60_000) {
+    for (const c of ['* * * * *', '30 2 * * *', '*/7 * * * *', '0 * * * *']) {
+      const f = encajeCron(c, m)
+      expect(f === undefined || f > m).toBe(true)
+    }
+  }
 })
