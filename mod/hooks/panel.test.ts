@@ -398,6 +398,8 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
   const SIN_COSTE = COMPLETO.slice(0, COMPLETO.lastIndexOf(SEP_MINI))
   const SIN_CTX = SIN_COSTE.slice(0, SIN_COSTE.lastIndexOf(SEP_MINI))
   const SOLO_PRIMERO = '● trabajando +5'
+  // Cuando no cabe, primero se quita « · en 12m» y solo después se descartan trozos.
+  const SH = (x: string) => x.replace(' · en 12m', '')
   const dibujado = async (cols: number, isWorking = true) => {
     const v = await $.ui.mount(banda(cols, isWorking))
     const out = (await textos(v)).join('')
@@ -405,9 +407,9 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
     await v.unmount()
     return { out, alto: raiz.props.height }
   }
-  for (const [cols, esperado] of [[160, COMPLETO], [120, COMPLETO], [anchoTexto(COMPLETO), COMPLETO], [anchoTexto(COMPLETO) - 1, SIN_COSTE], [96, SIN_CTX] /* a 96 ya no cabe el ctx tras la hora */,
-    [anchoTexto(SIN_COSTE) - 1, SIN_CTX], [anchoTexto(SIN_CTX) - 1, SOLO_PRIMERO],
-    [80, SOLO_PRIMERO] /* a 80 el trozo de segundo plano, con su hora, ya no cabe */, [15, SOLO_PRIMERO], [12, '● trabajand…'], [11, '● trabajan…']] as [number, string][]) {
+  for (const [cols, esperado] of [[160, COMPLETO], [120, COMPLETO], [anchoTexto(COMPLETO), COMPLETO], [anchoTexto(COMPLETO) - 1, SH(COMPLETO)], [96, SH(SIN_COSTE)] /* a 96 se quita la hora y cabe el ctx */,
+    [anchoTexto(SH(COMPLETO)) - 1, SH(SIN_COSTE)], [anchoTexto(SH(SIN_COSTE)) - 1, SH(SIN_CTX)], [anchoTexto(SH(SIN_CTX)) - 1, SOLO_PRIMERO],
+    [80, SH(SIN_CTX)] /* a 80 sin la hora caben subagentes, shells, monitor y programada */, [15, SOLO_PRIMERO], [12, '● trabajand…'], [11, '● trabajan…']] as [number, string][]) {
     const d = await dibujado(cols)
     expect(d.out).toBe(esperado)
     expect(anchoTexto(d.out)).toBeLessThanOrEqual(cols)
@@ -422,6 +424,18 @@ test('el mini a 80, 96, 120 y 160 columnas cabe en una fila y cae por el final',
   expect(await color(/^● 2 subagentes$/)).toBe('#1aa6df')
   expect(await color(/^ {2}◌ 1 programada · en 12m$/)).toBe('#e0a526')
   await v.unmount()
+})
+
+test('T66: el mini con poco ancho y sin filas quita la hora antes que trozos', async ($, on) => {
+  const m = montar($, on)
+  await m.preparar()
+  await m.orden('mini')
+  const v = await $.ui.mount(banda(75))
+  const out = (await textos(v)).join('')
+  await v.unmount()
+  expect(out).toContain('◌ 1 programada')
+  expect(out).not.toContain('· en')
+  expect(anchoTexto(out)).toBeLessThanOrEqual(75)
 })
 
 test('el mini, sin segundo plano ni cifras, solo dice la espera; en inglés, con sus palabras', async ($, on) => {

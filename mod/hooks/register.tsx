@@ -1208,10 +1208,18 @@ export function encajeCron(expr: string, desde: number): number | undefined {
   return undefined
 }
 
-// El desfase del planificador: lo que `nextFireAt` se aparta del encaje del cron (ms). Sin cron entendido, `undefined`.
-function desfaseCron(cron: string | undefined, nextFireAt: number, ahora: number): number | undefined {
-  const f = cron === undefined ? undefined : encajeCron(cron, ahora)
-  return f === undefined ? undefined : nextFireAt - f
+// El desfase del planificador: lo que `nextFireAt` se aparta del encaje del cron (ms). Es el último encaje <= `nextFireAt`
+// (hasta 30 min antes); si no hay, el primero hasta 90 s después (negativo). Sin cron entendido, `undefined`.
+export function desfaseCron(cron: string | undefined, nextFireAt: number): number | undefined {
+  if (cron === undefined) return undefined
+  const base = Math.floor(nextFireAt / 60_000) * 60_000
+  for (let m = base; m >= nextFireAt - 30 * 60_000; m -= 60_000) {
+    const f = encajeCron(cron, m - 1)
+    if (f === undefined) return undefined
+    if (f === m) return nextFireAt - m
+  }
+  const f = encajeCron(cron, nextFireAt)
+  return f !== undefined && f - nextFireAt <= 90_000 ? nextFireAt - f : undefined
 }
 
 // Pasada su hora, una que se repite salta en su siguiente encaje más su desfase (en bucle, por si pasaron varios saltos).
@@ -1287,8 +1295,8 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
         await alta({ id: salida.id, tipo: 'programada', estado: 'scheduled', desc: primeraLinea(e.prompt),
           repite: salida.recurring === true, salta: typeof salida.nextFireAt === 'number' ? salida.nextFireAt : undefined,
           ...(texto(e.cron) ? { cron: e.cron } : {}),
-          ...(typeof salida.nextFireAt === 'number' && desfaseCron(e.cron, salida.nextFireAt, ahora) !== undefined
-            ? { desfase: desfaseCron(e.cron, salida.nextFireAt, ahora) } : {}),
+          ...(typeof salida.nextFireAt === 'number' && desfaseCron(e.cron, salida.nextFireAt) !== undefined
+            ? { desfase: desfaseCron(e.cron, salida.nextFireAt) } : {}),
           ...(caduca === undefined ? {} : { caduca }),
           ...(e.durable === true || salida.durable === true ? { durable: true } : {}) })
         // `otherOneShots` lista las de un salto de la sesión (no las durables) que aún no han saltado: las que no salen ya
@@ -1312,8 +1320,7 @@ async function oirHerramienta($: EngineInterface, e: Record<string, any>, salida
           const j = salida.jobs.find((y: any) => y?.id === x.id)
           if (typeof j?.nextFireAt !== 'number') return x
           const cron = x.cron ?? (texto(j.cron) ? j.cron : undefined)
-          const d = desfaseCron(cron, j.nextFireAt, ahora)
-          const desfase = d !== undefined && d >= -90_000 ? d : x.desfase
+          const desfase = desfaseCron(cron, j.nextFireAt) ?? x.desfase
           if (x.salta === j.nextFireAt && x.cron === cron && x.desfase === desfase) return x
           return { ...x, salta: j.nextFireAt, ...(cron === undefined ? {} : { cron }), ...(desfase === undefined ? {} : { desfase }) }
         }
@@ -3278,13 +3285,13 @@ async function ajustarPanel($: EngineInterface) {
 }
 
 // Lo que está en marcha, por tipo, para el mini: subagentes, shells, monitores, workflows y programadas.
-function segundoPlanoMini(): Parte[] {
+function segundoPlanoMini(conHora = true): Parte[] {
   const T = t()
   const en = (tipo: Trabajo['tipo']) => foto.trabajos.filter(x => x.tipo === tipo && x.estado === 'running' && !x.oculto).length
   const programadas = foto.trabajos.filter(x => x.estado === 'scheduled' && !x.oculto).length
   // T66 (Q-250): la más cercana con hora conocida («◌ 2 programadas · en 12m»).
   const proximas = foto.trabajos.filter(x => x.estado === 'scheduled' && !x.oculto && x.salta !== undefined && x.salta > foto.ahora).map(x => x.salta as number)
-  const proxima = proximas.length > 0 ? ' · ' + cuandoSalta(Math.min(...proximas), foto.ahora) : ''
+  const proxima = conHora && proximas.length > 0 ? ' · ' + cuandoSalta(Math.min(...proximas), foto.ahora) : ''
   const grupos: [number, (n: number) => string, string, string, string?][] = [
     [activos().length, T.miniSubagentes, '●', C.celeste],
     [en('shell'), T.miniShells, '●', C.celeste],
@@ -3306,12 +3313,12 @@ export function trozosMiniDatos(limites: { nombre: string; pct: number }[], rama
 
 // Los trozos del mini, en su orden: espera, segundo plano por tipo, contexto, coste, límites, rama y lo de la Máquina con
 // Estado. El que no tiene datos no sale; al faltar sitio se quitan desde el final, así que la Máquina cae la primera.
-function trozosMini(trabajando: boolean): Parte[][] {
+function trozosMini(trabajando: boolean, conHora = true): Parte[][] {
   const T = t()
   const { u, ctxPct, limites } = cifras()
   const esp = esperaAhora(trabajando)
   const trozos: Parte[][] = [[{ texto: esp.texto, color: esp.color }]]
-  const plano = segundoPlanoMini()
+  const plano = segundoPlanoMini(conHora)
   if (plano.length > 0) trozos.push(plano)
   if (ctxPct !== undefined) trozos.push([{ texto: `ctx ${barra(ctxPct, 6)} ${Math.round(ctxPct)}%`, color: colorPorciento(ctxPct) }])
   if (u?.cost) trozos.push([{ texto: `$${u.cost.usd.toFixed(2)}${u.cost.hasUnknownPrice ? '+' : ''}`, color: C.tinta }])
@@ -3640,9 +3647,14 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (!miniPuesto || e.plugin !== 'gvterm' || e.props.hasSurvey) return next(e)
     const { Box, Text } = $.ui.resolve(e)
-    const trozos = trozosMini(e.props.isWorking)
     const ancho = e.props.bodyColumns || e.viewport?.columns || 80
-    const { n, primero } = elegirTrozos(trozos.map(tr => tr.map(p => p.texto).join('')), ancho)
+    const elegir = (conHora: boolean) => {
+      const trozos = trozosMini(e.props.isWorking, conHora)
+      return { trozos, ...elegirTrozos(trozos.map(tr => tr.map(p => p.texto).join('')), ancho) }
+    }
+    // T66: si con la hora de la próxima programada se pierde algún trozo, primero se quita « · en …»; solo después, trozos.
+    const conHora = elegir(true)
+    const { trozos, n, primero } = conHora.n < conHora.trozos.length ? elegir(false) : conHora
     const dibujo = n === 1
       ? [<Text key="t0" color={trozos[0][0].color}>{primero}</Text>]
       : trozos.slice(0, n).flatMap((tr, i) => [

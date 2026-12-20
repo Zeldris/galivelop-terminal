@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { encajeCron, cuandoSalta } from './register'
+import { encajeCron, cuandoSalta, desfaseCron } from './register'
 
 // T10: la Tabla de trabajo en segundo plano (shell, monitor, workflow, tarea programada y
 // avisos de fin) además de los subagentes. Las pruebas miran el texto que sale en el Panel.
@@ -1372,6 +1372,15 @@ test('T66: CronList corrige salta (y el cron que falte) y el desfase para los sa
   const ahora = f + 4 * MIN
   const sig = f + 10 * MIN + 3 * MIN
   expect(await m.texto(160, new RegExp(`^↻ en ${Math.ceil((sig - ahora) / MIN)}m$`))).toBeTruthy()
+})
+
+test('T66: desfaseCron en un cron de 1 min con el salto dentro de la ventana de jitter da +30 s, sin mirar la hora', () => {
+  const M = 17 * MIN
+  expect(desfaseCron('* * * * *', M + 30_000)).toBe(30_000)
+  expect(desfaseCron('* * * * *', M)).toBe(0)
+  expect(desfaseCron('*/10 * * * *', L(2026, 12, 20, 10, 10) + 3 * MIN)).toBe(3 * MIN)
+  expect(desfaseCron('0 9 * * *', L(2026, 12, 20, 12, 0))).toBeUndefined() // a más de 30 min del encaje
+  expect(desfaseCron(undefined, M)).toBeUndefined()
 })
 
 test('T66: session_crons ausente no toca nada; vacío oculta las de CronCreate pero no los despertares', async ($, on) => {

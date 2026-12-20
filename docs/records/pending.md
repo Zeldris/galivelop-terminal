@@ -148,3 +148,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Revisión del bloque T65 (leve): sin `sh` o sin `/proc` (Windows sin Git, macOS) la orden falla y reintenta cada `REINTENTO_IA` sin parar; dejar de probar tras N fallos (`refrescarVigilancia`, `register.tsx`).
 - Revisión del bloque T65 (leve): `bytesVig` cuenta bytes del texto decodificado: un byte UTF-8 inválido (U+FFFD) descuadra el desplazamiento; hoy `gvc` escribe ASCII (`avanzarArchivo`, `register.tsx`).
 - Revisión del bloque T65 (leve): en una lectura parcial, la línea que cruza el corte (`head -c $o` la trae cortada en `H ` y la cola se salta su primera línea) se pierde; si es el `start`, ese bloque no sale (`LEER_VIGILANCIA`, `register.tsx`).
+- Revisión del bloque T66 (leve): `cuandoSalta` a más de 6 días da solo día de la semana y hora; una mensual («jue 09:00») no se distingue de una de dentro de 3 días; añadir el día del mes (`register.tsx`).
+- Revisión del bloque T66 (leve): `encajeCron` puede devolver un instante `<= desde` en el retroceso de hora de otoño; avanzar en UTC y probar con `TZ=Europe/Madrid` (`register.tsx`).
+- Revisión del bloque T66 (leve): `0 0 29 2 *` con el tope de un año da `undefined` y la fila no avisa; falta un test positivo que dé 2028-02-29 desde diciembre de 2027 (`segundo-plano.test.ts`).
+- Revisión del bloque T66 (leve): huecos de tests de `encajeCron`: `*/n` en el día del mes con el día de la semana restringido, `5/20`, `5-7` en la semana, `0 0 31 * *` en meses de 30 días, `desde` con segundos.
+- Revisión del bloque T66 (por comprobar en la prueba manual de G9): si `session_crons` no incluye los `CronCreate` durables, `conciliarCrons` los ocultaría en cada Stop (`register.tsx`).
