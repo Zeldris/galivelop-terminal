@@ -2210,7 +2210,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-246
 - Refs: T65
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: El gancho avisa de revisión de bloque atrasada: 1101 líneas en 18 commits desde origin/main (T62, T63, T84, T64) sin commit Findings:. ¿a) revisar ese bloque ahora, en esta sesión Opus, antes de T65; o b) /model sonnet y empezar T65 ya, dejando la revisión para después?
 - Recommendation: a) Revisar ahora el bloque en esta sesión Opus (contexto limpio, no escribió ese código), commit con Findings, y luego /clear + /model sonnet para T65
+- Answer: a
+- Answered: 2026-12-20
