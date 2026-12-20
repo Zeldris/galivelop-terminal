@@ -447,7 +447,7 @@ test('T86 (Q-258): a 80 columnas el mini conserva «· en 4m» si quitarlo no ha
   await v.unmount()
   expect(out).toBe('● trabajando +4 │ ● 1 subagente  ● 2 shells  ● 1 monitor  ◌ 1 programada · en 4m')
   expect(anchoTexto(out)).toBe(80)
-  // Con una columna menos la hora no cabe y se quita, sin que quepa otro trozo.
+  // Con una columna menos la hora no cabe y se quita, y es lo que hace caber un trozo más.
   const v2 = await $.ui.mount(banda(79))
   const out2 = (await textos(v2)).join('')
   await v2.unmount()
