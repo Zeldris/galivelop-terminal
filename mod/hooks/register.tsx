@@ -2612,6 +2612,168 @@ const CI = {
 } as const
 
 // Lee modelo, uso, agentes y temperatura; redibuja solo si algo cambió.
+// ── T67: historial de muestras en disco ──────────────────────────────────────────────────
+
+// Una muestra de la máquina y los procesos cada 30 s, una línea JSON por muestra, en un archivo por sesión fuera del repo:
+// `${XDG_STATE_HOME:-$HOME/.local/state}/gvterm/muestras/<id>.jsonl`. Topes: 2 MiB por archivo y 50 MiB la carpeta.
+export const PERIODO_MUESTRA = 30_000
+export const TOPE_ARCHIVO_MUESTRAS = 2 * 1024 * 1024
+export const TOPE_CARPETA_MUESTRAS = 50 * 1024 * 1024
+export const TOPE_MUESTRAS_MEMORIA = 2000
+
+export type Muestra = {
+  v: 1
+  t: number
+  ram: { usada: number | null; total: number | null } | null
+  swap: { usada: number | null; total: number | null } | null
+  home: { pct: number | null; libre: number | null } | null
+  tmp: { pct: number | null; libre: number | null } | null
+  temp: { cpu: number | null; gpu: number | null }
+  bat: { pct: number | null; carga: boolean | null } | null
+  gpu: { vramUsada: number | null; vramTotal: number | null; uso: number | null } | null
+  red: { bajada: number | null; subida: number | null } | null
+  procs: { nombre: string | null; ram: number | null; cpu: number | null }[]
+  ctx: number | null
+}
+
+export type EntradaMuestra = {
+  t: number
+  maquina: Maquina
+  temp: { cpu: number | null; gpu: number | null }
+  procesos: ProcesoSis[]
+  ctx: number | null | undefined
+}
+
+const numM = (x: unknown): number | null => typeof x === 'number' && Number.isFinite(x) ? x : null
+const parM = <A extends string, B extends string>(o: Record<A | B, unknown> | null | undefined, a: A, b: B) =>
+  o ? { [a]: numM(o[a]), [b]: numM(o[b]) } as Record<A | B, number | null> : null
+
+// La muestra de lo que hay ahora; lo que no se sabe (o no es un número finito) va como `null`.
+export function muestraDe(e: EntradaMuestra): Muestra {
+  const m = e.maquina
+  const grandes = [...e.procesos].sort((a, b) => b.ram - a.ram).slice(0, 5)
+  return {
+    v: 1,
+    t: numM(e.t) ?? 0,
+    ram: parM(m.ram, 'usada', 'total'),
+    swap: parM(m.swap, 'usada', 'total'),
+    home: parM(m.home, 'pct', 'libre'),
+    tmp: parM(m.tmp, 'pct', 'libre'),
+    temp: { cpu: numM(e.temp.cpu), gpu: numM(e.temp.gpu) },
+    bat: m.bateria ? { pct: numM(m.bateria.pct), carga: typeof m.bateria.carga === 'boolean' ? m.bateria.carga : null } : null,
+    gpu: m.gpu ? { vramUsada: numM(m.gpu.vramUsada), vramTotal: numM(m.gpu.vramTotal), uso: numM(m.gpu.uso) } : null,
+    red: m.red && !m.red.sin ? { bajada: numM(m.red.bajada), subida: numM(m.red.subida) } : null,
+    procs: grandes.map(p => ({ nombre: typeof p.nombre === 'string' ? p.nombre : null, ram: numM(p.ram), cpu: numM(p.cpu) })),
+    ctx: numM(e.ctx),
+  }
+}
+
+// La línea JSON de una muestra, sin el salto de línea.
+export const lineaMuestra = (m: Muestra): string => JSON.stringify(m)
+
+const bytesM = (s: string) => new TextEncoder().encode(s).length
+
+// Las líneas enteras de un archivo leído. Una última línea sin salto de línea (cortada al escribir) se descarta, y también la
+// que no es un objeto JSON.
+export function lineasDeArchivo(texto: string): string[] {
+  const partes = texto.split('\n')
+  partes.pop() // lo que sigue al último salto: vacío, o una línea cortada
+  return partes.filter(l => {
+    if (!l.startsWith('{')) return false
+    try { return typeof JSON.parse(l) === 'object' } catch { return false }
+  })
+}
+
+// Si las líneas pasan de `tope` bytes, se queda la mitad más reciente (de líneas enteras).
+export function recortarLineas(lineas: string[], tope = TOPE_ARCHIVO_MUESTRAS): string[] {
+  const total = lineas.reduce((s, l) => s + bytesM(l) + 1, 0)
+  return total > tope ? lineas.slice(Math.floor(lineas.length / 2)) : lineas
+}
+
+// Las muestras entendidas de unas líneas: solo las de versión 1 (otra se deja en el archivo pero no se dibuja).
+export function muestrasDeLineas(lineas: string[]): Muestra[] {
+  const r: Muestra[] = []
+  for (const l of lineas) {
+    try {
+      const o = JSON.parse(l)
+      if (o && o.v === 1 && Number.isFinite(o.t)) r.push(o as Muestra)
+    } catch { /* línea rota */ }
+  }
+  return r
+}
+
+// El archivo de la sesión; null si no hay dónde (sin transcript, sin HOME ni XDG absoluta). `XDG_STATE_HOME` solo cuenta si es absoluta.
+export function rutaMuestras(home: string | null | undefined, xdg: string | null | undefined, transcriptPath: string | null | undefined): string | null {
+  if (!transcriptPath) return null
+  const nombre = transcriptPath.split(/[\\/]/).pop() ?? ''
+  const id = nombre.replace(/\.jsonl$/, '')
+  if (!id || id === '.' || id === '..') return null
+  const base = xdg && xdg.startsWith('/') ? xdg : home && home.startsWith('/') ? `${home.replace(/\/+$/, '')}/.local/state` : null
+  return base ? `${base.replace(/\/+$/, '')}/gvterm/muestras/${id}.jsonl` : null
+}
+
+// Qué archivos de otras sesiones se borran para que la carpeta baje de `tope`: los más viejos (por fecha de cambio) primero, y
+// nunca el propio. Si el propio solo ya pasa del tope, no se borra nada (no serviría).
+export function archivosABorrar(entradas: { name: string; kind: string; size: number; mtimeMs: number }[], propio: string, tope = TOPE_CARPETA_MUESTRAS): string[] {
+  const archivos = entradas.filter(x => x.kind === 'file' && x.name.endsWith('.jsonl'))
+  let total = archivos.reduce((s, x) => s + x.size, 0)
+  if (total <= tope) return []
+  if ((archivos.find(x => x.name === propio)?.size ?? 0) >= tope) return []
+  const r: string[] = []
+  for (const x of archivos.filter(x => x.name !== propio).sort((a, b) => a.mtimeMs - b.mtimeMs)) {
+    if (total <= tope) break
+    r.push(x.name)
+    total -= x.size
+  }
+  return r
+}
+
+// Las muestras en memoria: las leídas del archivo al arrancar más las de esta carga (el trozo de las gráficas dibuja con ellas).
+let muestrasMem: Muestra[] = []
+export const muestrasEnMemoria = (): readonly Muestra[] => muestrasMem
+
+let archivoMuestras: { ruta: string; lineas: string[]; escrituras: number } | null = null
+let ultimaMuestra = -Infinity
+let guardando = false
+
+async function guardarMuestra($: EngineInterface) {
+  if (guardando) return
+  try {
+    const ahora = await $.clock.now()
+    if (ahora - ultimaMuestra < PERIODO_MUESTRA - 1000) return
+    if (foto.maquina.ram === null && foto.temp.cpu === null && foto.procesos.length === 0) return // aún sin una primera lectura
+    guardando = true
+    const { transcriptPath } = await $.session.info()
+    const ruta = rutaMuestras(await $.env.get('HOME'), await $.env.get('XDG_STATE_HOME'), transcriptPath)
+    ultimaMuestra = ahora
+    const m = muestraDe({ t: ahora, maquina: foto.maquina, temp: foto.temp, procesos: foto.procesos, ctx: foto.usage?.context.tokens })
+    muestrasMem = [...muestrasMem, m].slice(-TOPE_MUESTRAS_MEMORIA)
+    if (!ruta) return
+    if (!archivoMuestras || archivoMuestras.ruta !== ruta) {
+      let lineas: string[] = []
+      try {
+        const { size } = await $.fs.stat(ruta)
+        lineas = lineasDeArchivo(await $.fs.read(ruta, { offset: Math.max(0, size - 4 * 1024 * 1024), length: 4 * 1024 * 1024 }))
+      } catch { /* sin archivo todavía */ }
+      archivoMuestras = { ruta, lineas, escrituras: 0 }
+      // Lo leído va delante de lo de esta carga.
+      muestrasMem = [...muestrasDeLineas(lineas), ...muestrasMem].slice(-TOPE_MUESTRAS_MEMORIA)
+    }
+    const a = archivoMuestras
+    a.lineas = recortarLineas([...a.lineas, lineaMuestra(m)])
+    await $.fs.write(ruta, a.lineas.join('\n') + '\n')
+    // La carpeta se mira en la primera escritura y cada 20.
+    if (a.escrituras++ % 20 === 0) {
+      const dir = ruta.slice(0, ruta.lastIndexOf('/'))
+      for (const n of archivosABorrar(await $.fs.list(dir), ruta.slice(ruta.lastIndexOf('/') + 1))) {
+        try { await $.fs.remove(`${dir}/${n}`) } catch { /* ya no estaba */ }
+      }
+    }
+  } catch { /* sin disco o sin permiso: el historial es de ayuda */ } finally {
+    guardando = false
+  }
+}
+
 async function refrescar($: EngineInterface) {
   try {
     foto.modelo = await $.session.model()
@@ -2635,6 +2797,7 @@ async function refrescar($: EngineInterface) {
     recien = v.recien
   } catch { /* sin agentes */ }
   await Promise.all([refrescarTemp($), refrescarMaquina($), refrescarProcesos($), refrescarCheck($)])
+  await guardarMuestra($)
   foto.ahora = await $.clock.now()
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla
