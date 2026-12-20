@@ -2,6 +2,10 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.6.0 — History, alerts and measurements
+
+- T67: in progress.
+
 ## 1.5.1 — Ecosystem notes cleanup
 
 - T86: sweep of the minor notes of the Watch (T65) and scheduled tasks (T66): the Watch only counts a process as running when
