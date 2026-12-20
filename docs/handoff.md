@@ -11,8 +11,8 @@
 | **Rama** | `version/1.5.0` (T62 y T63 ya fusionadas aquí) |
 | **Fase / tarea** | 1.5.0: T62, T63, T64, T65, T66 y T84 hechas; revisiones de bloque cerradas hasta T66 (`67b8bc9`, leves en `pending.md`). Falta verlas en pantalla (pruebas manuales `[-]`: Buzón, cola de `grun`, `gimg serve --detach`, Vigilancia de `gvc`, programadas G9 con `/loop` o `CronCreate`, también uno durable). Fichas en `docs/tasks/`. T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6` (2026-12-20: ninguna). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.4.2 en `main` (PR #58, `666117b`), CI en verde en el PR, Windows incluido |
-| **Siguiente paso** | Fase 2 antes de `main` (`gw-opt-tokens` y `retro`, propuestas a la persona), luego fase 3 y PR de la 1.5.0 si la persona lo confirma. `P-5ry4bt` abierta hasta su Entrega. Anteriores: B49, B50, Windows (T60 y T61) y los de la 1.3.x |
-| **Check** | 1.4.2: CI en verde en el PR #58; paquetes de `v1.4.2` en verde (AppImage, deb, exe y SHA256SUMS). `branchCheck` es `related`, pero `relatedTests` está vacío y el `pre-push` corre igual el check completo: rellenarlo o volver a `full` |
+| **Siguiente paso** | Fase 2: retro `docs/records/retro-2026-12-20-version-1.5.0.md` presentada, **esperando la decisión de la persona** (P1-P5); aplicar lo que confirme, luego fase 3 y PR de la 1.5.0 si la persona lo confirma. `P-5ry4bt` abierta hasta su Entrega. Anteriores: B49, B50, Windows (T60 y T61) y los de la 1.3.x |
+| **Check** | 1.4.2: CI en verde en el PR #58; paquetes de `v1.4.2` en verde. Rama 1.5.0: check en verde en `67b8bc9` (408 tests del mod, 187 de scripts). `branchCheck` es `full` en `.claude/gw.json` |
 
 ## Para la próxima publicación
 
