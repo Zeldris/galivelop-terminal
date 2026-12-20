@@ -2300,21 +2300,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-256
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Buzón (T62): ¿dejas poner un gvsd falso en ~/.local/bin unos minutos para ver cómo se pintan una Petición y un Aviso?
 - Recommendation: sí, unos minutos y se restaura el real
+- Answer: sí
+- Answered: 2026-12-20
 
 ## Q-257
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Vigilancia (T65): a 140 columnas la descripción de gvc se trunca en «último: mode…» (a 80 se lee más). ¿Se arregla en la 1.5.0?
 - Recommendation: arreglarlo en la 1.5.0 antes del PR
+- Answer: sí, arreglar en la 1.5.0
+- Answered: 2026-12-20
 
 ## Q-258
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Mini (T66): a 80 columnas pierde «· en 4m» de las programadas. ¿Se arregla ahora o va a T86?
 - Recommendation: a T86 (1.5.1)
+- Answer: sí, a T86
+- Answered: 2026-12-20
