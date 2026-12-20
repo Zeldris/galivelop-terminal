@@ -2333,3 +2333,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: descartarlo y dar T65 por bien en pantalla
 - Answer: sí, descartarlo
 - Answered: 2026-12-20
+
+## Q-260
+- Refs: T86
+- Status: open
+- Asked: 2026-12-20
+- Question: gw-opt-tokens 1.5.1, P1: un hallazgo de revisión sin arreglo obvio (aquí, el test de otoño que se saltaba en UTC) se reparte solo con el enfoque decidido en la sesión principal o por ti; el gw-worker Sonnet lo recibió abierto, investigó 20 llamadas (533k) y volvió con opciones, y el Opus con el enfoque cerrado lo hizo en 10 (290k). Ahorro: ~0,5 M por hallazgo así. Riesgo de calidad: ninguno; sigue el test rojo sin el arreglo. ¿Lo apunto?
+- Recommendation: Sí: una línea en «Ajustes en vigor» de .claude/gw/gw-opt-tokens.md y, para el flujo, en «For Galivelop-workflow» de la retro
+
+## Q-261
+- Refs: T86
+- Status: open
+- Asked: 2026-12-20
+- Question: gw-opt-tokens 1.5.1, P2: referencia medida del cierre de la 1.5.1: principal 34 llamadas (32 en Opus), contexto medio 73k, 2,47 M; subagentes 3 (47 llamadas), 1,79 M; total 4,26 M. ¿La apunto en «Referencias medidas»?
+- Recommendation: Sí: sustituye la referencia más antigua (T77 de la 1.2.3)
