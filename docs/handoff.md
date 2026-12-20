@@ -10,8 +10,8 @@
 |---|---|
 | **Rama** | `version/1.5.1` (desde `main` tras el PR #59) |
 | **Fase / tarea** | 1.5.1: T86 (barrido de los leves de T65 y T66 y el mini a 80 columnas), sin empezar. T85 espera las Entregas de `P-vmtr1n` y `P-k4f7q6`. Presupuesto de compactaciones: 1 |
-| **Último punto estable** | 1.5.0 en `main` (PR #59, `2fb5912`), CI en verde en el PR, Windows incluido; tag `v1.5.0` sin publicar |
-| **Siguiente paso** | Publicar el tag `v1.5.0` sobre `2fb5912` si la persona lo confirma (y quitar este pendiente en el mismo paso); luego T86. La persona aún no ha visto la 1.5.0 en su terminal (pruebas del agente en tmux). `P-5ry4bt` abierta hasta su Entrega |
+| **Último punto estable** | 1.5.0 en `main` (PR #59, `2fb5912`), CI en verde en el PR, Windows incluido; tag `v1.5.0` publicado (2026-12-20) |
+| **Siguiente paso** | T86 (barrido de la 1.5.1); paquetes de `v1.5.0` por comprobar con `ci-status.py`. La persona aún no ha visto la 1.5.0 en su terminal (pruebas del agente en tmux). `P-5ry4bt` abierta hasta su Entrega |
 | **Check** | 1.5.0: CI en verde en el PR #59 (`51dc949`). `branchCheck` es `full` en `.claude/gw.json` |
 
 ## Para la próxima publicación
@@ -26,7 +26,7 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-20 — 1.5.0 en main (PR #59, 2fb5912): T62-T66 y T84 (Ecosistema Galivelop) y retro aplicada (P1-P5; T86 en la 1.5.1)
+1. 2026-12-20 — 1.5.0 en main (PR #59, 2fb5912), tag v1.5.0: T62-T66 y T84 (Ecosistema Galivelop) y retro aplicada (P1-P5; T86 en la 1.5.1)
 2. 2026-12-17 — 1.4.2 en main (PR #58, 666117b), tag v1.4.2: T83 (barrido de apuntes del Mod) y retro aplicada (P1-P3; P4 aplazada)
 3. 2026-12-16 — 1.4.1 en main (PR #57, d69fbe6), tag v1.4.1 y release: T82 (barrido de los procesos), flujo v0.11.0 y retro aplicada (T83 en la 1.4.2)
 4. 2026-12-16 — 1.4.0 en main (PR #56, 48404e1), tag v1.4.0 y release: T60 y T61 (procesos en segundo plano) y retro aplicada (T82 en la 1.4.1)
