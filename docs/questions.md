@@ -2207,3 +2207,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí: Vigilancia (watch log de gvc) y Bloque vigilado (de start a end) en GLOSSARY.md; los fine-tunes de forge, fila nueva T86 en una sección «Más adelante», bloqueada por TrainingRun y grun
 - Answer: ok
 - Answered: 2026-12-19
+
+## Q-246
+- Refs: T65
+- Status: open
+- Asked: 2026-12-20
+- Question: El gancho avisa de revisión de bloque atrasada: 1101 líneas en 18 commits desde origin/main (T62, T63, T84, T64) sin commit Findings:. ¿a) revisar ese bloque ahora, en esta sesión Opus, antes de T65; o b) /model sonnet y empezar T65 ya, dejando la revisión para después?
+- Recommendation: a) Revisar ahora el bloque en esta sesión Opus (contexto limpio, no escribió ese código), commit con Findings, y luego /clear + /model sonnet para T65
