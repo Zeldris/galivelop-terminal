@@ -2327,7 +2327,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-259
 - Refs: T65
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Q-257 partía de una lectura errónea: a 140 columnas el Panel va a la derecha con ~62 columnas y a 80 ocupa las 78, así que a 140 hay menos sitio (el Buzón se corta igual). El worker limitó la columna Modelo a un tercio (43f8183, rama worktree-agent-a55f5547d25f0dd8a) sin reproducir un fallo. ¿Lo descartamos?
 - Recommendation: descartarlo y dar T65 por bien en pantalla
+- Answer: sí, descartarlo
+- Answered: 2026-12-20
