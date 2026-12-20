@@ -2219,28 +2219,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-247
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: T66, próxima ejecución de una tarea que se repite, pasado su primer salto (hoy solo «↻»). a) Recomendado: el Mod calcula el siguiente encaje de su `cron` (5 campos, hora local) más el desfase fijo de esa tarea (lo que separa el `nextFireAt` del alta del encaje exacto); cada `CronList` lo corrige con su `nextFireAt`. b) Solo se sabe tras un `CronList`; entre tanto, «↻» sin hora como hoy.
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-20
 
 ## Q-248
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: T66, formato de la columna Tiempo de una programada. a) Recomendado: hasta 24 h, relativo como hoy («↻ en 12m», «↻ en 3h05»); desde 24 h, día y hora local («↻ lun 09:03»). b) Siempre la hora local («↻ 09:03», con el día si no es hoy). c) Las dos: «↻ en 12m · 09:03».
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-20
 
 ## Q-249
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: T66, conciliar con `session_crons` de cada Stop (la lista entera de la sesión, sin hora). a) Recomendado: sí: una fila de CronCreate que no sale ya no está (saltó, caducó o la cerró un /loop), y una que sale sin fila (creada antes de cargar el Mod) entra con su `schedule` y su prompt; los despertares (ScheduleWakeup) no se concilian así porque su id no casa, siguen saliendo al pasar su hora. b) No: como hoy, solo CronList, CronDelete y la hora.
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-20
 
 ## Q-250
 - Refs: T66
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: T66, el mini y la Línea de estado (hoy «◌ 2 programadas»). a) Recomendado: sumar cuándo salta la más cercana: «◌ 2 programadas · en 12m». b) No cambian; la hora solo en la tabla.
 - Recommendation: a
+- Answer: a
+- Answered: 2026-12-20
