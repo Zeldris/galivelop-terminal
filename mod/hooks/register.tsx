@@ -30,6 +30,7 @@ const TXT = {
     faltanF: 'Faltan', aCompactar: (x: string) => `${x} a compactar`,
     ritmoSi: (en: string) => `ritmo: 100% en ${en}, antes del reinicio`, ritmoNo: 'ritmo: no llegas',
     haceDias: (d: number) => d === 0 ? 'hoy' : `hace ${d} d`,
+    gastoHoy: 'hoy', gastoMedia: 'media',
     sesion: 'SESIÓN', uso: 'USO', limites: 'LÍMITES', maquina: 'MÁQUINA', subagentesT: 'SEGUNDO PLANO',
     ecosistemaT: 'ECOSISTEMA', iaLocal: (n: number) => `IA local: ${n}`,
     grunResumen: (n: number, e: number) => `grun: ${n} ${n === 1 ? 'fila' : 'filas'}${e > 0 ? `, ${e} esperando` : ''}`,
@@ -117,6 +118,7 @@ const TXT = {
     faltanF: 'Left', aCompactar: (x: string) => `${x} to compact`,
     ritmoSi: (en: string) => `pace: 100% in ${en}, before the reset`, ritmoNo: 'pace: you will not reach it',
     haceDias: (d: number) => d === 0 ? 'today' : `${d} d ago`,
+    gastoHoy: 'today', gastoMedia: 'avg',
     sesion: 'SESSION', uso: 'USAGE', limites: 'LIMITS', maquina: 'MACHINE', subagentesT: 'BACKGROUND',
     ecosistemaT: 'ECOSYSTEM', iaLocal: (n: number) => `Local AI: ${n}`,
     grunResumen: (n: number, e: number) => `grun: ${n} ${n === 1 ? 'row' : 'rows'}${e > 0 ? `, ${e} waiting` : ''}`,
@@ -3170,6 +3172,99 @@ const guardarResumen = ($: EngineInterface, muestra: Muestra | null) => guardarR
   },
 }, estadoResumen, muestra)
 
+// ── T69: fila Hoy de la columna USO ─────────────────────────────────────────────────────
+
+// El gasto de hoy (día local) de todos los resúmenes y la media de los 7 últimos días anteriores con gasto (Q-288).
+export const DIAS_MEDIA = 7
+const MINIMO_MEDIA = 3
+const FACTOR_AMBAR_HOY = 1.5
+const PERIODO_RELECTURA = 60_000
+
+export type GastoHoy = { hoy: number; media: number | null; ambar: boolean }
+
+// Cada entrada es el `gasto` de un resumen, tal cual está en el archivo: solo cuentan los números mayores que 0.
+export function gastoHoy(gastos: unknown[], hoy: string): GastoHoy {
+  const dias = new Map<string, number>()
+  for (const g of gastos) {
+    if (!g || typeof g !== 'object') continue
+    for (const [d, x] of Object.entries(g)) {
+      const usd = numM(x)
+      if (usd !== null && usd > 0 && /^\d{4}-\d{2}-\d{2}$/.test(d)) dias.set(d, (dias.get(d) ?? 0) + usd)
+    }
+  }
+  const previos = [...dias.keys()].filter(d => d < hoy).sort().slice(-DIAS_MEDIA)
+  const media = previos.length < MINIMO_MEDIA ? null : previos.reduce((n, d) => n + dias.get(d)!, 0) / previos.length
+  const total = dias.get(hoy) ?? 0
+  return { hoy: total, media, ambar: media !== null && total > FACTOR_AMBAR_HOY * media }
+}
+
+export function textoHoy(g: GastoHoy, lang: Idioma): string {
+  const T = TXT[lang]
+  return `${T.gastoHoy} $${g.hoy.toFixed(2)}${g.media === null ? '' : ` · ${T.gastoMedia} $${g.media.toFixed(2)}`}`
+}
+
+// Lo leído de cada archivo de la carpeta; `valido` false: roto o de otra versión.
+export type EstadoHoy = { archivos: Map<string, { mtimeMs: number; valido: boolean; gasto: unknown }>; leyendo: boolean }
+export const nuevoEstadoHoy = (): EstadoHoy => ({ archivos: new Map(), leyendo: false })
+const estadoHoy = nuevoEstadoHoy()
+
+export type DepsHoy = {
+  env: (n: string) => Promise<string | null | undefined>
+  fs: Pick<FsMuestras, 'exists' | 'list'> & { read: (p: string) => Promise<string> }
+}
+
+// Relee los resúmenes con fecha de cambio nueva y olvida los que ya no están. Devuelve si algo cambió. Con otra lectura
+// en curso no hace nada, y un fallo de disco nunca sube: se queda lo último leído.
+export async function releerResumenesCon(d: DepsHoy, st: EstadoHoy): Promise<boolean> {
+  if (st.leyendo) return false
+  st.leyendo = true
+  try {
+    const ruta = rutaResumen((await d.env('HOME')) || (await d.env('USERPROFILE')), await d.env('XDG_STATE_HOME'), 'x.jsonl')
+    if (!ruta) return false
+    const carpeta = ruta.slice(0, ruta.lastIndexOf('/'))
+    const lista = await d.fs.exists(carpeta) ? await d.fs.list(carpeta) : []
+    const nuevos: EstadoHoy['archivos'] = new Map()
+    let cambio = false
+    for (const x of lista) {
+      if (x.kind !== 'file' || !x.name.endsWith('.json')) continue
+      const antes = st.archivos.get(x.name)
+      if (antes?.mtimeMs === x.mtimeMs) { nuevos.set(x.name, antes); continue }
+      try {
+        const r = leerResumen(await d.fs.read(`${carpeta}/${x.name}`))
+        const valido = r !== null && r !== 'ajeno'
+        nuevos.set(x.name, { mtimeMs: x.mtimeMs, valido, gasto: valido ? r.gasto : undefined })
+        cambio = true
+      } catch { if (antes) nuevos.set(x.name, antes) /* se reintenta en la siguiente */ }
+    }
+    if ([...st.archivos.keys()].some(n => !nuevos.has(n))) cambio = true
+    st.archivos = nuevos
+    return cambio
+  } catch {
+    return false
+  } finally {
+    st.leyendo = false
+  }
+}
+
+// La fila de ahora: lo leído de disco, con la sesión propia tomada de memoria (su archivo no cuenta). Sin ningún
+// resumen, null: no hay fila.
+export function filaHoy(st: EstadoHoy, actual: EstadoResumen['actual'], ahora: number, dia: (t: number) => string = diaLocal): GastoHoy | null {
+  const propio = actual?.ruta.split(/[\\/]/).pop()
+  const gastos = [...st.archivos].filter(([n, x]) => n !== propio && x.valido).map(([, x]) => x.gasto)
+  if (actual) gastos.push(actual.resumen.gasto)
+  return gastos.length === 0 ? null : gastoHoy(gastos, dia(ahora))
+}
+
+const hoyAhora = () => filaHoy(estadoHoy, estadoResumen.actual, foto.ahora)
+
+async function releerResumenes($: EngineInterface) {
+  const cambio = await releerResumenesCon({
+    env: async n => n === 'HOME' ? $.env.get('HOME') : n === 'USERPROFILE' ? $.env.get('USERPROFILE') : $.env.get('XDG_STATE_HOME'),
+    fs: { exists: p => $.fs.exists(p), list: p => $.fs.list(p), read: p => $.fs.read(p) },
+  }, estadoHoy)
+  if (cambio) $.ui.invalidate('ui.render')
+}
+
 // Lee modelo, uso, agentes y temperatura; redibuja solo si algo cambió.
 async function refrescar($: EngineInterface) {
   try {
@@ -3231,6 +3326,7 @@ async function refrescar($: EngineInterface) {
     Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0), filasMaquina().map(f => f.texto), estadoMuestras.mem.at(-1)?.t,
     vista === 'procesos' ? [foto.procesos.slice(0, TOPE_PROCESOS).map(p => [p.pid, Math.round(p.ram / 1048576), Math.round(p.cpu ?? -1), Math.floor(p.tiempo / 60_000)]), foto.procesos.length] : null,
     u?.context.percent, u?.context.tokens, u?.cost?.usd.toFixed(2),
+    vista === 'sesion' ? hoyAhora() : null,
     u?.rateLimits.map(r => [r.kind, r.percentUsed, r.resetsAt]),
     u?.promptCache?.expiresAt ? Math.round((u.promptCache.expiresAt - foto.ahora) / 60000) : null,
     foto.agentes.map(a => [a.id, estadoAgente(a), a.model, a.effort, Math.round(a.tokenCount / 1000), a.cost?.usd.toFixed(2),
@@ -3766,7 +3862,8 @@ let vista: Vista = 'general'
 // Altos de las columnas de arriba (con su título): sesión, uso, límites (una fila por ventana) y máquina.
 const altoSesion = () => 6
 const hayFaltan = () => faltanParaCompactar(foto.usage?.context.tokens, foto.tope) !== null
-const altoUso = () => 5 + (hayFaltan() ? 1 : 0)
+// `conHoy`: la fila Hoy solo sale en la Vista Sesión, no en la General.
+const altoUso = (conHoy = false) => 5 + (hayFaltan() ? 1 : 0) + (conHoy && hoyAhora() ? 1 : 0)
 const altoLimites = () => 1 + Math.max(1, cifras().limites.reduce((n, l) => n + 1 + (l.ritmo ? 1 : 0), 0))
 // título, CPU, GPU, los datos leídos, Agentes y, con modelos, IA local
 const altoMaquina = (lleno = false) => 4 + filasMaquina().length + altoGrafica(lleno) + (foto.ia.length > 0 ? 1 : 0)
@@ -3796,7 +3893,7 @@ export function filasPanel(v: Vista = vista): number {
   if (v === 'general') {
     filas += bloquesGeneral(ancho).reduce((t, b) => t + b.compacto, 0)
   } else if (v === 'sesion') {
-    filas += altoColumnas([altoSesion(), altoUso(), altoLimites()], porLinea)
+    filas += altoColumnas([altoSesion(), altoUso(true), altoLimites()], porLinea)
     if (flujoSale()) filas += 3
   } else if (v === 'maquina') {
     filas += hayMaquina() ? altoMaquina() + (n('maquina') > 0 ? altoTabla(n('maquina')) : 0) : altoVacio(t().vacioMaquina, ancho)
@@ -4065,6 +4162,8 @@ export const register: Register = on => {
     try { anotarEstado((await $.session.info()).state) } catch { /* sin estado todavía */ }
     await refrescar($)
     $.clock.every(10_000, () => { void refrescar($) })
+    void releerResumenes($)
+    $.clock.every(PERIODO_RELECTURA, () => { void releerResumenes($) })
     $.clock.every(30_000, () => { void refrescarGit($).then(() => refrescar($)) })
     void refrescarCI($).then(() => refrescar($)).catch(() => {})
     $.clock.every(300_000, () => { void refrescarCI($).then(() => refrescar($)) })
@@ -4351,6 +4450,7 @@ export const register: Register = on => {
     ])
 
     const faltan = faltanParaCompactar(ctx?.tokens, foto.tope)
+    const hoy = vista === 'sesion' ? hoyAhora() : null
     const uso = columna(T.uso, [
       fila(T.contexto, ctxPct !== undefined
         ? <Text color={colorPorciento(ctxPct)}>{barra(ctxPct, 6)} {Math.round(ctxPct)}%</Text>
@@ -4367,6 +4467,8 @@ export const register: Register = on => {
         : cache > foto.ahora
           ? <Text color={C.verde}>✓ {falta(cache - foto.ahora)}</Text>
           : <Text color={C.ambar}>{T.fria}</Text>),
+      // T69: sin etiqueta aparte, el texto ya dice «hoy» y así cabe en la columna.
+      ...(hoy ? [<Text key="hoy" color={hoy.ambar ? C.ambar : C.tinta} wrap="truncate-end">{textoHoy(hoy, idioma)}</Text>] : []),
     ])
 
     const lim = columna(T.limites, limites.length === 0
