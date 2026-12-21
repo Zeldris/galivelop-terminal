@@ -2426,56 +2426,93 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-270
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 alcance: ¿el aviso de contexto que ya existe cubre «contexto cerca del tope» y no se cambia su lógica?
 - Recommendation: Sí: el aviso del contexto (80 % del tope de compactación, se rearma bajo 50 %) ya cumple «contexto cerca del tope»; T68 solo lo pasa al mismo mecanismo que los nuevos
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-271
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 umbral: ¿se avisa solo al pasar a magenta (fallo), con los umbrales de T58, y no en ámbar?
 - Recommendation: Solo en magenta, con los umbrales de T58 tal cual: RAM ≥95 %, disco (home o /tmp) ≥97 % o libre <512 MiB, batería ≤10 % sin cargar, CPU o GPU ≥85 °C; constantes fijas, sin configuración
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-272
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 picos: ¿hace falta que la condición dure dos lecturas seguidas antes de avisar?
 - Recommendation: Sí: dos lecturas seguidas (20 s) en magenta antes de avisar, para que un pico suelto no avise
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-273
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 repetición: ¿un aviso por cruce, rearmado al volver a verde?
 - Recommendation: Una vez por cruce: se rearma al volver a verde (por debajo del umbral ámbar), como el contexto
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-274
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 forma: ¿aviso de 15 s y sin cambios en la banda?
 - Recommendation: Aviso de 15 s (AVISO_MAL_MS, el de los fallos); nada nuevo en la banda, que ya lleva el color de Estado
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-275
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 varias sesiones: ¿cada sesión avisa por su cuenta, sin quitar repetidos entre sesiones?
 - Recommendation: No: cada sesión avisa en su terminal, sin archivo compartido
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-276
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 historial: ¿T68 no lee el historial de T67 ni avisa por tendencias?
 - Recommendation: No: los avisos usan las lecturas en vivo (10 s); las tendencias ("el disco se llena en 1 h") quedan para otra tarea; se corrige T67.md
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-277
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 texto: ¿el aviso dice qué, cuánto y una pista (proceso que más RAM usa, disco, sensor)?
 - Recommendation: Sí: qué, cuánto y una pista: RAM con el proceso que más usa; disco con cuál y cuánto libre; temperatura con CPU o GPU y °C; batería con % y «sin cargar»; textos en t(), en los dos idiomas
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-278
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 temperatura: en esta Deck la CPU está a 85 °C o más en el 47 % de las 1840 muestras (mediana 84,75 °C, máx. 95,9); ¿el aviso de temperatura va a 95 °C con rearme bajo 85 °C?
+- Recommendation: Sí: el aviso de temperatura salta a 95 °C (CPU o GPU) y se rearma por debajo de 85 °C, no al volver a verde
+
+## Q-279
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 colores de temperatura: ¿se suben también los umbrales de color de temperatura a 85/95 °C?
+- Recommendation: Sí: los colores de temperatura pasan a ámbar desde 85 °C y magenta desde 95 °C, para que color y aviso usen el mismo umbral; los porcentajes (contexto, límites) siguen en 60/85
+
+## Q-280
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 claves: ¿cada disco y cada sensor avisa y se rearma por separado?
+- Recommendation: Sí: un aviso y un rearme por cada disco (home y /tmp) y por cada sensor (CPU y GPU)
