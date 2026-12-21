@@ -3029,6 +3029,7 @@ export type EntradaResumen = {
   ctx: number | null | undefined
   compactaciones: number
   maquina: string | null
+  base?: number | null // coste desde el que contar un archivo sin `costeVisto` (rama abierta en este proceso)
 }
 
 const mayor = (a: unknown, b: unknown): number | null => { const x = numM(a), y = numM(b); return x === null ? y : y === null ? x : Math.max(x, y) }
@@ -3074,7 +3075,7 @@ export function acumularResumen(previo: Resumen | null, e: EntradaResumen, dia: 
   // Gasto por incrementos: si el coste acumulado baja, es un reinicio y se suma entero. Sin coste, no se toca.
   const coste = numM(e.coste)
   if (coste !== null && coste >= 0) {
-    const visto = numM(r.costeVisto) ?? 0
+    const visto = numM(r.costeVisto) ?? numM(e.base) ?? 0
     const sube = redondo(coste >= visto ? coste - visto : coste)
     if (sube > 0) {
       const d = dia(e.ahora)
@@ -3103,8 +3104,9 @@ export type EstadoResumen = {
   actual: { ruta: string; resumen: Resumen } | null
   maquina: string | null
   podado: boolean
+  base: number | null
 }
-export const nuevoEstadoResumen = (): EstadoResumen => ({ cola: Promise.resolve(), actual: null, maquina: null, podado: false })
+export const nuevoEstadoResumen = (): EstadoResumen => ({ cola: Promise.resolve(), actual: null, maquina: null, podado: false, base: null })
 
 const estadoResumen = nuevoEstadoResumen()
 
@@ -3138,7 +3140,7 @@ async function escribirResumen(d: DepsResumen, st: EstadoResumen, muestra: Muest
   }
   const i = Math.max(ruta.lastIndexOf('/'), ruta.lastIndexOf('\\'))
   const carpeta = ruta.slice(0, i), propio = ruta.slice(i + 1)
-  const resumen = acumularResumen(previo, { id: propio.slice(0, -'.json'.length), ahora, muestra, ...uso, compactaciones: d.compactaciones(), maquina: st.maquina })
+  const resumen = acumularResumen(previo, { id: propio.slice(0, -'.json'.length), ahora, muestra, ...uso, compactaciones: d.compactaciones(), maquina: st.maquina, base: st.base })
   st.actual = { ruta, resumen } // aunque falle la escritura: la siguiente lo lleva entero
   await d.fs.write(`${ruta}.tmp`, JSON.stringify(resumen) + '\n')
   await d.fs.rename(`${ruta}.tmp`, ruta)
@@ -3681,8 +3683,13 @@ async function refrescarFlujo($: EngineInterface, raiz: string) {
   }
 }
 
-// Compactaciones de esta sesión: las del transcript al cargar (una vez) y +1 por cada `session.compact` hecho.
+// Compactaciones de esta sesión: las del transcript al cargar (y tras `session.load`) y +1 por cada `session.compact` hecho.
 let compactaciones = 0
+
+// El coste acumulado ahora; null si no se sabe.
+async function costeAhora($: EngineInterface): Promise<number | null> {
+  try { return (await $.session.usage()).cost?.usd ?? null } catch { return null }
+}
 
 async function contarTranscript($: EngineInterface) {
   try {
@@ -3697,6 +3704,32 @@ async function contarTranscript($: EngineInterface) {
     }
     compactaciones = contarCompactaciones(texto)
   } catch { /* sin transcript: se cuenta desde ahora */ }
+}
+
+// La conversación se cambia dentro del proceso (`/resume`, `/clear`, `/branch`, rewind): se recuenta su transcript.
+// Una rama (mensajes sin `id`) no está entre los casos en que el coste acumulado vuelve a empezar, así que su resumen
+// cuenta desde el coste que hay al abrirla: lo ya apuntado en el original no se suma dos veces, y si vuelve a 0, entero.
+export type DepsCambio = {
+  guardar: () => Promise<void>
+  coste: () => Promise<number | null>
+  recontar: () => Promise<void>
+  st: Pick<EstadoResumen, 'base'>
+}
+export async function alCambiarConversacion<R extends { skip?: string }>(d: DepsCambio, e: { id?: string; messages?: readonly unknown[] }, next: () => Promise<R>): Promise<R> {
+  const rama = e.id === undefined && !!e.messages?.length
+  d.st.base = null
+  if (rama) {
+    try { await d.guardar() } catch { /* sin resumen */ }
+    d.st.base = await d.coste()
+  }
+  const r = await next()
+  if (r.skip !== undefined) {
+    d.st.base = null
+    return r
+  }
+  if (rama) d.st.base = await d.coste() ?? d.st.base
+  try { await d.recontar() } catch { /* sin recuento */ }
+  return r
 }
 
 // ── Panel y comandos ────────────────────────────────────────────────────────────────────
@@ -4168,13 +4201,24 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Un `/clear` acaba la sesión sin `session.start` nuevo: las compactaciones vuelven a 0.
+  // Un `/clear` o un `/resume` acaban la sesión sin `session.start` nuevo: las compactaciones vuelven a 0.
   on('session.end', async ($, e, next) => {
     // T69: el resumen se cierra antes, con la sesión que acaba y sus compactaciones.
     try { await guardarResumen($, null) } catch { /* sin resumen */ }
-    if (e.reason === 'clear') { compactaciones = 0; $.ui.invalidate('ui.render') }
+    if (e.reason === 'clear' || e.reason === 'resume') { compactaciones = 0; $.ui.invalidate('ui.render') }
     return next(e)
   })
+
+  on('session.load', ($, e, next) => alCambiarConversacion({
+    guardar: () => guardarResumen($, null),
+    coste: () => costeAhora($),
+    recontar: async () => {
+      compactaciones = 0
+      await contarTranscript($)
+      $.ui.invalidate('ui.render')
+    },
+    st: estadoResumen,
+  }, e, () => next(e)))
 
   // Una compactación hecha (no la que se vetó, ni la que solo se precalcula, ni la de un subagente) suma una.
   on('session.compact', async ($, e, next) => {

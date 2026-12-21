@@ -1,6 +1,6 @@
-import { expect, test } from 'claude-code/testing'
-import { acumularResumen, diaLocal, guardarResumenCon, leerResumen, muestraDe, nuevoEstadoResumen, resumenesABorrar, rutaResumen,
-  type DepsResumen, type EntradaResumen, type Muestra, type Resumen } from './register'
+import { expect, test, mock } from 'claude-code/testing'
+import { acumularResumen, alCambiarConversacion, diaLocal, guardarResumenCon, leerResumen, muestraDe, nuevoEstadoResumen, resumenesABorrar, rutaResumen,
+  type DepsCambio, type DepsResumen, type EntradaResumen, type Muestra, type Resumen } from './register'
 
 // T69: el Resumen de sesión. El día se inyecta (nada depende de la zona de la máquina) y el disco es falso.
 
@@ -187,4 +187,79 @@ test('guardar: poda una vez, al arrancar, sin borrar el propio', async () => {
   await guardarResumenCon(x.d, x.st, muestra())
   await guardarResumenCon(x.d, x.st, muestra())
   expect(x.reg.borrados).toEqual([`${DIR}/vieja.json`])
+})
+
+// ── La conversación se cambia dentro del mismo proceso ──────────────────────────────────
+
+test('al acabar por /resume las compactaciones vuelven a 0: la siguiente sesión no hereda las de la anterior', async ($: any, on: any) => {
+  mock.clock(on, { now: T })
+  mock.env(on, { XDG_STATE_HOME: '/estado' })
+  const arch = new Map<string, string>()
+  let id = 'a'
+  on('session.info', () => ({ value: { transcriptPath: `/p/${id}.jsonl` } }))
+  on('session.usage', () => ({ value: { context: { tokens: 10 }, cost: { usd: 5 }, rateLimits: [] } }))
+  on('fs.exists', (_: any, e: any) => ({ value: arch.has(e.path) }))
+  on('fs.read', (_: any, e: any) => { if (!arch.has(e.path)) throw new Error('ENOENT'); return { value: arch.get(e.path) } })
+  on('fs.write', (_: any, e: any) => { arch.set(e.path, e.text); return { value: undefined } })
+  on('fs.rename', (_: any, e: any) => { arch.set(e.to, arch.get(e.from)!); arch.delete(e.from); return { value: undefined } })
+  on('fs.list', () => ({ value: [] }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('session.compact', (_: any, e: any) => ({ messages: e.messages }))
+  on('session.end', () => ({ sessionId: id }))
+  const ver = (n: string): Resumen => JSON.parse(arch.get(`${DIR}/${n}.json`)!)
+  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'x', toolUses: [] }] })
+  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'x', toolUses: [] }] })
+  await $.session.end({ reason: 'resume' })
+  id = 'b'
+  await $.session.end({ reason: 'other' })
+  expect([ver('a').compactaciones, ver('b').compactaciones]).toEqual([2, 0])
+})
+
+// `/resume`, `/clear`, `/branch` y rewind, con el disco falso de arriba (el motor de pruebas no deja contestar `session.load`).
+function cambio(x: ReturnType<typeof mundo>, o: { tras?: number; skip?: string } = {}) {
+  const reg = { recuentos: 0 }
+  const d: DepsCambio = {
+    guardar: () => guardarResumenCon(x.d, x.st, null),
+    coste: async () => x.w.coste ?? null,
+    recontar: async () => { reg.recuentos++ },
+    st: x.st,
+  }
+  const hacer = (e: { id?: string; messages?: unknown[] }) => alCambiarConversacion(d, e, async () => {
+    if (o.skip) return { skip: o.skip }
+    x.w.transcript = '/p/s2.jsonl'
+    if (o.tras !== undefined) x.w.coste = o.tras
+    return {} as { skip?: string }
+  })
+  return { hacer, reg }
+}
+const RAMA = { messages: [{}] }
+
+test('una rama que conserva el coste no vuelve a sumar lo apuntado en el original', async () => {
+  const x = mundo()
+  x.w.coste = 5
+  await cambio(x).hacer(RAMA)
+  x.w.coste = 6
+  await guardarResumenCon(x.d, x.st, muestra())
+  expect([gastado(x.ver('s1')), gastado(x.ver('s2'))]).toEqual([5, 1])
+})
+
+test('una rama con el coste reiniciado no pierde gasto, aunque ya pase del que llevaba el original', async () => {
+  const x = mundo()
+  x.w.coste = 5
+  await cambio(x, { tras: 0 }).hacer(RAMA)
+  x.w.coste = 7
+  await guardarResumenCon(x.d, x.st, muestra())
+  expect([gastado(x.ver('s1')), gastado(x.ver('s2'))]).toEqual([5, 7])
+})
+
+test('tras cada cambio se recuenta; /clear después de una rama no hereda su base; uno vetado no toca nada', async () => {
+  const x = mundo()
+  x.w.coste = 5
+  const c = cambio(x)
+  await c.hacer(RAMA)
+  await c.hacer({ messages: [] })
+  expect([x.st.base, c.reg.recuentos]).toEqual([null, 2])
+  const v = cambio(x, { skip: 'no' })
+  await v.hacer(RAMA)
+  expect([x.st.base, v.reg.recuentos]).toEqual([null, 0])
 })
