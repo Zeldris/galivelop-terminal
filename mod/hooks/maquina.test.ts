@@ -469,16 +469,16 @@ test('T67: la vista Máquina pinta las gráficas a 20 columnas y a pantalla comp
   const lleno = await m.ver(ram(4))
   expect(dice(lleno).filter(t => /^[▁▂▃▄▅▆▇█ ]+ \d+%$/.test(t))).toContain('▃▅▆ 75%')
   expect(dice(lleno)).toContain('Contexto')
-  expect(m.abiertos.at(-1).rows).toBe(1 + 4 + 8 + 3) // botones, título, CPU, GPU, 8 datos y Agentes, más RAM, línea en blanco y Red (Contexto y CPU %, solo a pantalla completa)
-  // Una línea en blanco entre gráfica y gráfica; ni antes de la primera ni después de la última.
+  expect(m.abiertos.at(-1).rows).toBe(1 + 4 + 8 + 4) // botones, título, CPU, GPU, 8 datos y Agentes, más línea en blanco y RAM, línea en blanco y Red (Contexto y CPU %, solo a pantalla completa)
+  // Una línea en blanco antes de cada gráfica (la primera separa la VRAM de la RAM); ninguna después de la última.
   const separadas = (textos: string[], graficas: number) => {
     const barras = textos.flatMap((x, i) => /^ *[▁▂▃▄▅▆▇█][▁▂▃▄▅▆▇█ ]* /.test(x) ? [i] : []) // la red empieza por un hueco: su primera muestra no tiene cifra
     expect(barras.length).toBe(graficas)
     const [primera, ultima] = [barras[0]!, barras.at(-1)!]
     // Entre una fila de barras y la siguiente van la línea en blanco y la etiqueta.
     expect(barras.map(i => i - primera)).toEqual(barras.map((_, n) => n * 3))
-    expect(barras.slice(1).map(i => textos[i - 2])).toEqual(barras.slice(1).map(() => ' '))
-    expect([textos[primera - 2], textos[ultima + 1]]).not.toContain(' ')
+    expect(barras.map(i => textos[i - 2])).toEqual(barras.map(() => ' '))
+    expect(textos[ultima + 1]).not.toBe(' ')
   }
   separadas(dice(lleno), 3) // sin temperatura ni procesos en las muestras: RAM, red y contexto
   await m.orden('maquina')

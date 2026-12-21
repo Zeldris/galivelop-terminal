@@ -2678,14 +2678,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-298
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Aviso A-b7j4xv de galivelop-runtime: grun pasa a gvrun (0.10, sin alias). El Mod lo usa en register.tsx, sus tests y los README. a) cambiarlo ya en la 1.6.0; b) fila nueva en la 1.7.0 al llegar gvrun a main; c) solo apuntarlo como pendiente
 - Recommendation: b) fila nueva en la 1.7.0, hecha cuando gvrun esté en main: la grun instalada en la Deck sigue siendo la vieja y cambiarlo antes rompería la fila de grun del Mod
+- Answer: b
+- Answered: 2026-12-22
 
 ## Q-299
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Petición de la persona: «separar en Máquina un poco la RAM de la VRAM para que entren bien los diagramas». ¿Qué se separa? a) las filas RAM y VRAM de la Vista Máquina, hoy RAM arriba y VRAM al final tras Uso GPU; b) las columnas VRAM y RAM de cada modelo local (T59), que van juntas con «·»; c) otra cosa (¿qué diagramas?)
 - Recommendation: a) dímelo con tu dibujo o captura: separar RAM y VRAM puede ser una línea en blanco entre ellas en la Vista Máquina, ponerlas juntas en un bloque aparte, o ensanchar las columnas de los modelos (VRAM x · RAM y) en el mini
+- Answer: a
+- Answered: 2026-12-22
