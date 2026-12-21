@@ -4,6 +4,10 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 
 ## 1.6.0 — History, alerts and measurements
 
+- T69: the mod writes a summary per session outside the repo (`$XDG_STATE_HOME/gvterm/resumenes/<id>.json`: machine peaks and
+  lows, context, compactions and spend per day; format in [`docs/resumen-de-sesion.md`](docs/resumen-de-sesion.md), kept 365
+  days). The USAGE column of the Session view adds today's spend against the average of the last 7 days with spend, in amber
+  above 1.5 times the average.
 - T68: the mod shows a toast when RAM, the home or `/tmp` disk, the battery, or the CPU or GPU temperature reaches the danger
   (magenta) state in two readings in a row, once per crossing. Temperature colours move to amber from 85 °C and magenta from 95 °C.
 - T67: in progress. The mod saves a sample of the machine and the top processes every 30 s to a per-session file outside the
