@@ -71,6 +71,7 @@ class LeerVigilancia(unittest.TestCase):
             (("vim", "gvc.md"), False),
             (("grep", "-r", "gdev", "."), False),
             (("python3", "-m", "gdevx"), False),
+            (("python3", "-m", "-n", "gdev"), False),  # las opciones no se interpretan
         )
         for argv, dice in formas:
             pid = self.vivo(*argv)

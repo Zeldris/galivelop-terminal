@@ -359,6 +359,11 @@ test('T87: solo con Peticiones y `gimg`, el resumen de Ecosistema los nombra, ta
   expect(l).toContain('gimg :8737')
 })
 
+test('T87: con solo `gimg` parado, no hay bloque Ecosistema en la General', async ($, on) => {
+  const l = await resumenEco({ grun: { stdout: LIBRE }, gimg: '{"running": false}' }, 56)($, on)
+  expect(l.some(x => /ECOSISTEMA|grun:|gimg/.test(x))).toBe(false)
+})
+
 test('T87: sin filas de ningún tipo, no hay bloque Ecosistema en la General', async ($, on) => {
   const l = await resumenEco({ grun: { stdout: LIBRE }, gvsd: JSON.stringify({ kind: 'gvsd.inbox/1', items: [] }) }, 56)($, on)
   expect(l.some(x => /ECOSISTEMA|Buzón|grun:/.test(x))).toBe(false)

@@ -838,7 +838,7 @@ const nombreDe = (p: LecturaProc): string => {
   return x || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre
 }
 // Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` con su misma guarda.
-const esLectura = (p: LecturaProc) => /^(?:[^\0 ]*\/)?(?:ba)?sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \]/.test(p.args)
+const esLectura = (p: LecturaProc) => /^(?:[^\0 ]*\/)?(?:ba)?sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \] \|\| exit 0;/.test(p.args)
 const esServicio = (p: LecturaProc) => {
   const t = partesArgs(p.args)
   if (SERVICIOS_SIS.includes(p.nombre) || (t.length > 0 && SERVICIOS_SIS.includes(base(t[0])))) return true
@@ -2053,7 +2053,7 @@ const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG
   'b=; read -r b 2>/dev/null < /proc/sys/kernel/random/boot_id; [ -n "$b" ] && echo "boot $b"; ' +
   'a1=; a2=; for f in "$d"/watch/*.jsonl; do [ -f "$f" ] || continue; a1=$a2; a2=$f; done; ' +
   'for i in 1 2; do if [ $i = 1 ]; then f=$a1; m=65536; else f=$a2; m=4194304; fi; [ -n "$f" ] || continue; ' +
-  'n=${f##*/}; q=${n%.jsonl}; q=${q##*-}; case "$q" in ""|*[!0-9]*) ;; *) xargs -0 -n1 echo 2>/dev/null < "/proc/$q/cmdline" | { z=0; p=; while IFS= read -r x; do if [ $z = 0 ]; then z=1; case "${x##*/}" in gvc|gdev) exit 0;; esac; fi; case "$p $x" in "-m gdev"|*" -mgdev") exit 0;; esac; p=$x; done; exit 1; } && echo "vivo $q";; esac; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
+  'n=${f##*/}; q=${n%.jsonl}; q=${q##*-}; case "$q" in ""|*[!0-9]*) ;; *) tr "\\000" "\\n" 2>/dev/null < "/proc/$q/cmdline" | { z=0; p=; while IFS= read -r x; do if [ $z = 0 ]; then z=1; case "${x##*/}" in gvc|gdev) exit 0;; esac; fi; case "$p $x" in "-m gdev"|*" -mgdev") exit 0;; esac; p=$x; done; exit 1; } && echo "vivo $q";; esac; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
   'for a in "$@"; do case "$a" in "f:$n:"*) o=${a#"f:$n:"};; esac; done; case "$o" in ""|*[!0-9]*) o=;; esac; ' +
   'if [ -z "$o" ] || [ "$o" -gt "$s" ]; then o=0; fi; c=0; if [ $((s-o)) -gt $m ]; then o=$((s-m)); c=1; fi; ' +
   'echo "file $n $s $o"; if [ $c = 1 ]; then { head -c $o "$f" 2>/dev/null; tail -c +$((o+1)) "$f" 2>/dev/null | head -n 1; } | grep -v "event.: *.sample" | sed "s/^/H /"; fi; tail -c +$((o+1)) "$f" 2>/dev/null | head -c $((s-o)) | sed "s/^/L /"; echo; ' +
@@ -2699,7 +2699,8 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
     id: 'bz' + i, desc: [b.titulo, b.de && '← ' + b.de].filter(Boolean).join(' '), tipo: esAvisoBuzon(b.canal) ? t().tAviso : t().tPeticion,
     modelo: b.corto, tokens: '', coste: '', estado: estado('idle'), tiempo: b.estado,
   }))
-  const gimg = filaServicio(foto.gimg, foto.ahora, v) ? [filaServicio(foto.gimg, foto.ahora, v)!] : []
+  const srv = filaServicio(foto.gimg, foto.ahora, deGeneral ? 'general' : v)
+  const gimg = srv ? [srv] : []
   const vigilancia = filasVigilancia(foto.vigilancia, foto.ahora, deGeneral ? 'general' : v)
   // T57: cada Vista tiene sus filas; la General arma las suyas con bloquesGeneral.
   if (v === 'procesos') return [...agentes, ...trabajos]

@@ -267,6 +267,11 @@ test('T87: la lectura lanzada por un intermediario tampoco sale, ni el intermedi
   expect(sesion(proc(11, 'sh', 10, 0, 0, 1, 'sh-crun.sh'), proc(12, 'sh', 11, 0, 0, 1, `sh\0-c\0${guarda}`), proc(13, 'sed', 12, 0, 0, 1, 'sed x')).map(p => p.pid)).toEqual([11])
 })
 
+test('T87: un `sh -c` de la Sesión que solo comparte el principio de la guarda se ve, con sus hijos', () => {
+  const orden = 'sh\0-c\0[ "$(uname -s)" = Linux ] && cargo build\0'
+  expect(sesion(proc(11, 'sh', 10, 0, 0, 1, 'sh-crun.sh'), proc(12, 'sh', 11, 0, 0, 1, orden), proc(13, 'cargo', 12, 0, 0, 1, 'cargo build')).map(p => p.pid).sort()).toEqual([11, 12, 13])
+})
+
 const contenedor = (extra: string[], ctr: number[]) => parsearProcesos(['up 1000', 'root 10 self 99', 'page 4096', ...ctr.map(c => `ctr ${c}`),
   proc(10, 'claude', 1, 0, 100, 1), proc(99, 'sh', 10, 0, 99000, 1), ...extra].join('\n') + '\n')
 
