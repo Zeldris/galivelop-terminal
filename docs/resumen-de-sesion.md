@@ -42,7 +42,9 @@ ningún campo salvo `v`, `id`, `inicio` y `fin`.
 | `costeVisto` | número, USD | Interno: el último coste acumulado que vio el Mod, para sumar el gasto por incrementos. No lo usan otras herramientas |
 
 **Gasto por incrementos:** en cada muestra, el día local de esa muestra suma `coste − costeVisto` (el coste acumulado de
-la Sesión que enseña la banda); si el coste baja, se toma como reinicio y se suma entero.
+la Sesión que enseña la banda); si el coste baja, se toma como reinicio y se suma entero. En una rama abierta en el
+mismo proceso (`/branch`), el archivo nuevo cuenta desde el coste que había al abrirla: lo anterior ya está en el
+resumen de la Sesión de la que sale.
 
 Ejemplo:
 

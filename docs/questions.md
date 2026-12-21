@@ -2646,3 +2646,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-21
 - Question: ¿Aceptas la Petición P-pead95 (galivelop-social-manage): el AppImage vive en ~/Desktop/galivelop-apps/? a) aceptar; b) rechazar
 - Recommendation: Aceptar: aquí no hay entrada de menú ni actualizador que mover (no hay .desktop en installer/); basta anotar la regla en el README y entregar con ese commit, unos 2 minutos míos
+
+## Q-295
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: Sesión reanudada sin resumen previo (anterior a T69 o ya borrado): si Claude Code restaura su coste guardado, todo se apunta a hoy. a) Se acepta; b) la primera muestra solo fija el punto de partida y no suma
+- Recommendation: a) Se acepta: es un caso puntual, sobre todo al estrenar el resumen, y es lo que dice el formato
