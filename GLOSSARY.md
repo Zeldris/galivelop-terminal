@@ -75,7 +75,7 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Check en curso** (running check): el check de `check.sh` o del `pre-push` mientras corre, que se sabe por el cerrojo
   `<git common dir>/gw/check.lock`. Sale como una fila (paso `n/N`, nombre, tiempo del paso y del total, tamaño de la carpeta
   del paso) en la Vista Procesos y en la General; sin cerrojo vivo no hay fila.
-- **Servicio** (service): programa Galivelop que queda en marcha y se consulta (hoy `gimg`, con `serve --status`); sale en la Vista
+- **Servicio** (service): programa Galivelop que queda en marcha y se consulta (hoy `gvig`, antes `gimg`, con `serve --status`); sale en la Vista
   Ecosistema como «en marcha» (puerto y tiempo) o «parado»; en la General, solo si corre.
 - **Vigilancia** (watch): los `watch/*.jsonl` que escribe `gvc` (galivelop-developer) mientras un modelo local carga o
   responde: muestras de temperatura y memoria cada 5 s, enfriamientos y cortes. El Panel la lee en vivo (bloque
@@ -83,7 +83,7 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Bloque vigilado** (watched block): de una línea `start` a su `end` en la Vigilancia. Abierto si no tiene `end`; vivo si
   además es del arranque actual (`boot_id`) y su `pid` existe; si no, interrumpido.
 - **Vista Ecosistema**: lo que dicen de este repo y de la máquina las otras herramientas Galivelop (el Buzón de gvsd,
-  grun, gimg, gvoice, galivelop-watch).
+  grun, gvig, gvoice, galivelop-watch).
 - **Ritmo** (pace): bajo cada Límite con duración conocida (5 h, semana), si al uso actual y al tiempo ya pasado de la
   ventana se llega al 100 % antes del reinicio («ritmo: 100% en 1h20, antes del reinicio») o no («ritmo: no llegas»).
   Fórmula: uso / tiempo transcurrido × duración de la ventana.

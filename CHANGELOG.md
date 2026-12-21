@@ -4,6 +4,7 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 
 ## 1.6.0 — History, alerts and measurements
 
+- T88: the image service is asked as `gvig` (falling back to `gimg`), its row is named after the command that answered, and `python -m gvig` shows as a service in the Processes view.
 - T69: the mod writes a summary per session outside the repo (`$XDG_STATE_HOME/gvterm/resumenes/<id>.json`: machine peaks and
   lows, context, compactions and spend per day; format in [`docs/resumen-de-sesion.md`](docs/resumen-de-sesion.md), kept 365
   days). The USAGE column of the Session view adds today's spend against the average of the last 7 days with spend, in amber
