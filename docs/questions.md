@@ -2525,28 +2525,78 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-281
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 alcance: ¿este repo escribe el resumen por sesión y enseña el gasto en el Panel, y el flujo (Petición) hace que metrics.py y /gw-opt-ai lo lean?
 - Recommendation: Sí: aquí, el mod escribe el Resumen de sesión y el Panel enseña el gasto del día; al Galivelop-workflow le llega una Petición (gvsd) con el formato y lo que debe leer metrics.py y /gw-opt-ai. T69 se cierra al mandarla, no al llegar su Entrega
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-282
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 dónde vive el resumen: ¿un JSON por sesión en ~/.local/state/gvterm/resumenes/, reescrito cada 30 s y al cerrar, aparte de las muestras de T67 (que se recortan y se borran)?
 - Recommendation: Una carpeta de resúmenes, ${XDG_STATE_HOME:-~/.local/state}/gvterm/resumenes/<id>.json, uno por sesión (mismo <id> que las muestras de T67 y que session del ledger), reescrito en cada muestra (30 s) y al cerrar; fuera del repo; se borran los de más de 365 días
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-283
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 duración del check: ¿la apunta check.sh (Petición al flujo) en vez de cronometrarla el mod?
 - Recommendation: Que la mida el propio check: la Petición pide a check.sh que apunte cada pasada (hora, sha, segundos por orden, ok) en un JSONL; el mod no cronometra llamadas a Bash
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-284
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 gasto del día: ¿sale del coste de sesión que ya ve el mod, guardado por día en cada resumen, y no del ledger de métricas?
 - Recommendation: El coste que el mod ya conoce de la sesión (el de la banda), apuntado por día en el resumen; el día suma todos los resúmenes de todos los repos. No se lee el ledger
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-285
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 contenido del resumen: ¿estos campos?
+- Recommendation: v:1, id, inicio y fin (ms), número de muestras; RAM y swap: pico usado y total; VRAM: pico; temperatura de CPU y GPU: máxima y minutos a 85 °C o más; disco de home y /tmp: mínimo libre; batería: mínima; contexto: pico de tokens; compactaciones; gasto por día en USD (gasto: {"AAAA-MM-DD": usd}). Lo que no se sepa, fuera
+
+## Q-286
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 máquina: ¿el resumen guarda el modelo de máquina (DMI product_name) para que /gw-opt-ai separe por perfil, sin hostname ni usuario?
+- Recommendation: Sí: maquina = /sys/class/dmi/id/product_name (en la Deck, Jupiter o Galileo), y nada del hostname ni del usuario
+
+## Q-287
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 sesión reanudada (mismo id tras --resume o al recargar el mod): ¿sigue el mismo resumen y el gasto se suma por incrementos?
+- Recommendation: Se continúa el mismo archivo: al arrancar se lee y se sigue con sus picos y mínimos; el gasto se suma por incrementos del coste de la sesión (si el coste baja, se toma como reinicio y cuenta entero)
+
+## Q-288
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 media del gasto: ¿la de los 7 días anteriores con gasto, y sin media con menos de 3?
+- Recommendation: La media de los 7 días anteriores con gasto, sin contar hoy ni los días sin gasto; con menos de 3 días con gasto no hay media y solo se enseña hoy
+
+## Q-289
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 dónde se ve el gasto del día: ¿una fila Hoy en USO de la Vista Sesión, ámbar a más de 1,5 veces la media?
+- Recommendation: Una fila Hoy en la columna USO de la Vista Sesión: «hoy $12,40 · media $9,10»; en ámbar si hoy pasa de 1,5 veces la media. Ni en la General ni en el mini ni en la Línea de estado
+
+## Q-290
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 otras sesiones: ¿el gasto de hoy incluye las otras sesiones abiertas, releyendo la carpeta cada 60 s?
+- Recommendation: Sí: el gasto de hoy suma también las otras sesiones abiertas; la carpeta se relee cada 60 s, solo los archivos que cambiaron desde la última lectura
