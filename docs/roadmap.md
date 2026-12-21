@@ -292,6 +292,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T70 | Si el Mod instalado es el de la sesión o un `--plugin-dir` (G11); Temas aplicados por emulador (G12) | pendiente |
 | T71 | La paleta ANSI como archivo de datos compartido, para galivelop-ade (su T10) | pendiente |
 | T72 | Que el Instalador se actualice a sí mismo | pendiente |
+| T90 | `grun` pasa a `gvrun` (Aviso A-b7j4xv de galivelop-runtime, sin alias): orden, `GVRUN_OLLAMA_URL`, ids `gvrun.status/0` y `gvrun.queue/…`, en el Mod, sus tests y los README; se hace cuando `gvrun` esté en `main` de galivelop-runtime (Q-298) | pendiente |
 
 ## `2.0` — GVTerm como fuente de datos
 
