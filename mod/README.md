@@ -59,7 +59,7 @@ step, only `Check · 2m10`; under 60 columns, without name or folder. No lock, o
 
 - Claude Code with mod support, in the terminal.
 - `git` on the PATH.
-- Optional: `gh` signed in (CI status), `curl` (local AI models), `grun` (GPU and CPU turns) and `gvsd` (the Requests and Notices pending in the Inbox of the repo, read only) and `gimg` (whether its service runs, port and uptime, with `gimg --json serve --status`) and `gvc` (the watch block it is running and how the last one ended, read from `$GVC_STATE_HOME/watch/*.jsonl` with a `sh` command; the Ecosystem view shows both, the Overview only the live one).
+- Optional: `gh` signed in (CI status), `curl` (local AI models), `grun` (GPU and CPU turns) and `gvsd` (the Requests and Notices pending in the Inbox of the repo, read only) and `gvig` (whether its service runs, port and uptime, with `gvig --json serve --status`, or `gimg` if it does not answer) and `gvc` (the watch block it is running and how the last one ended, read from `$GVC_STATE_HOME/watch/*.jsonl` with a `sh` command; the Ecosystem view shows both, the Overview only the live one).
 - Temperatures and machine data: only on Linux; temperatures for an AMD or Intel CPU and an AMD GPU, GPU use and VRAM
   for an AMD GPU.
 
@@ -130,7 +130,7 @@ hay fila.
 
 - Claude Code con soporte de mods, en la terminal.
 - `git` en el PATH.
-- Opcional: `gh` con sesión iniciada (estado del CI), `curl` (modelos de IA locales), `grun` (turnos de GPU y CPU) y `gvsd` (las Peticiones y Avisos pendientes del Buzón del repo, solo lectura) y `gimg` (si su servicio corre, puerto y tiempo, con `gimg --json serve --status`) y `gvc` (el Bloque vigilado que lleva en curso y cómo acabó el último, leído de `$GVC_STATE_HOME/watch/*.jsonl` con una orden `sh`; la Vista Ecosistema enseña los dos, la General solo el vivo).
+- Opcional: `gh` con sesión iniciada (estado del CI), `curl` (modelos de IA locales), `grun` (turnos de GPU y CPU) y `gvsd` (las Peticiones y Avisos pendientes del Buzón del repo, solo lectura) y `gvig` (si su servicio corre, puerto y tiempo, con `gvig --json serve --status`, o `gimg` si no responde) y `gvc` (el Bloque vigilado que lleva en curso y cómo acabó el último, leído de `$GVC_STATE_HOME/watch/*.jsonl` con una orden `sh`; la Vista Ecosistema enseña los dos, la General solo el vivo).
 - Temperaturas y datos de la máquina: solo en Linux; temperaturas de CPU AMD o Intel y de GPU AMD, y uso de GPU y
   VRAM de una GPU AMD.
 

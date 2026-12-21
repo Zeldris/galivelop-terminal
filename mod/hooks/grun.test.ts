@@ -29,7 +29,7 @@ const SIN_TURNO = informe({ resources: { gpu: { busy: false, capacity: 1, holder
 type Resp = { exitCode?: number; stdout?: string } | 'throw'
 
 // `srv.grun` es lo que contesta grun (sin él, no está); `srv.modelos`, los de Ollama; `srv.env`, el entorno.
-function montar($: any, on: any, srv: { grun?: Resp; modelos?: string[]; env?: Record<string, string>; gvsd?: string; gimg?: string }, lang = 'es', lento: Promise<void> | null = null) {
+function montar($: any, on: any, srv: { grun?: Resp; modelos?: string[]; env?: Record<string, string>; gvsd?: string; gimg?: string; gvig?: string; consultas?: string[] }, lang = 'es', lento: Promise<void> | null = null) {
   const reloj = mock.clock(on, { now: T0 })
   const llamadas: string[] = []
   const asked: number[] = []
@@ -50,7 +50,12 @@ function montar($: any, on: any, srv: { grun?: Resp; modelos?: string[]; env?: R
     if (c.includes(':11434/api/ps')) return sale(JSON.stringify({ models: (srv.modelos ?? []).map(name => ({ name })) }))
     if (c.includes('"curl"')) return sale('', 7)
     if (c.includes('"gvsd"')) return sale(srv.gvsd ?? '')
-    if (c.includes('"gimg"')) return sale(srv.gimg ?? '')
+    for (const o of ['gvig', 'gimg'] as const) {
+      if (!c.includes(`"${o}"`)) continue
+      srv.consultas?.push(o)
+      // Sin salida: como la orden `gimg` rota de hoy, que sale con 1 y un error de Python por stderr.
+      return srv[o] === undefined ? sale('', 1) : sale(srv[o]!)
+    }
     if (!c.includes('"grun"')) return sale('')
     llamadas.push(c)
     const r = srv.grun
@@ -362,6 +367,55 @@ test('T87: solo con Peticiones y `gimg`, el resumen de Ecosistema los nombra, ta
 test('T87: con solo `gimg` parado, no hay bloque Ecosistema en la General', async ($, on) => {
   const l = await resumenEco({ grun: { stdout: LIBRE }, gimg: '{"running": false}' }, 56)($, on)
   expect(l.some(x => /ECOSISTEMA|grun:|gimg/.test(x))).toBe(false)
+})
+
+// T88: `gvig` primero y `gimg` si no responde; la fila se llama como la orden que respondió.
+const ARRIBA = JSON.stringify({ schema: 'gvig.status/1', running: true, port: 8737, startedAt: new Date(T0 - 7_200_000).toISOString(), model: null, job: null })
+const servicioEco = async ($: any, on: any, srv: Parameters<typeof montar>[2]) => {
+  const m = montar($, on, srv)
+  await $.command.run({ command: 'gvterm', args: 'ecosistema' } as any)
+  await m.turno()
+  await m.reloj.advance(100)
+  await m.turno()
+  return (await m.textos()).map(x => x.trim())
+}
+
+test('T88: solo responde `gvig`: fila `gvig` con puerto y tiempo', async ($, on) => {
+  const consultas: string[] = []
+  const l = await servicioEco($, on, { gvig: ARRIBA, consultas })
+  expect(l.some(x => /\bgvig\b/.test(x))).toBe(true)
+  expect(l.some(x => x.includes(':8737'))).toBe(true)
+  expect(l.some(x => x.startsWith('2h0'))).toBe(true)
+  expect(consultas).not.toContain('gimg')
+})
+
+test('T88: `gvig` no está y `gimg` responde: fila `gimg`', async ($, on) => {
+  const consultas: string[] = []
+  const l = await servicioEco($, on, { gimg: ARRIBA, consultas })
+  expect(l.some(x => /\bgimg\b/.test(x))).toBe(true)
+  expect(l.some(x => /\bgvig\b/.test(x))).toBe(false)
+  expect(consultas.slice(0, 2)).toEqual(['gvig', 'gimg'])
+})
+
+test('T88: `gvig` dice `running: false`: fila `gvig` parada y `gimg` no se llama', async ($, on) => {
+  const consultas: string[] = []
+  const l = await servicioEco($, on, { gvig: '{"running": false}', gimg: ARRIBA, consultas })
+  expect(l.some(x => /\bgvig\b/.test(x))).toBe(true)
+  expect(l.some(x => x.includes('parado'))).toBe(true)
+  expect(consultas).toContain('gvig')
+  expect(consultas).not.toContain('gimg')
+})
+
+test('T88: ni `gvig` ni `gimg`: sin fila', async ($, on) => {
+  const consultas: string[] = []
+  const l = await servicioEco($, on, { consultas })
+  expect(consultas.slice(0, 2)).toEqual(['gvig', 'gimg'])
+  expect(l.some(x => /\b(gvig|gimg)\b/.test(x))).toBe(false)
+})
+
+test('T88: en el resumen de la General, con 56 columnas, sale `gvig` y su puerto', async ($, on) => {
+  const l = await resumenEco({ grun: { stdout: LIBRE }, gvig: ARRIBA }, 56)($, on)
+  expect(l).toContain('gvig :8737')
 })
 
 test('T87: sin filas de ningún tipo, no hay bloque Ecosistema en la General', async ($, on) => {

@@ -369,7 +369,7 @@ type Foto = {
   cola: FilaCola[]
   // T62: lo que dijo el último `gvsd inbox` que se entendió; null si no hay `gvsd` o no se entiende.
   buzon: Buzon | null
-  // T64: lo que dijo el último `gimg --json serve --status`; null si `gimg` no está o no se entiende.
+  // T64/T88: lo que dijo el último `serve --status` de `gvig` (o `gimg`); null si ninguno está o se entiende.
   gimg: ServicioGimg | null
   // T65: lo último que se leyó de los archivos de vigilancia de `gvc`; null si no hay carpeta, archivos o `sh`.
   vigilancia: Vigilancia | null
@@ -740,7 +740,7 @@ async function refrescarMaquina($: EngineInterface) {
 type ProcesoSis = { pid: number; nombre: string; ram: number; cpu: number | null; tiempo: number; servicio: boolean }
 
 // Los servicios conocidos aunque no cuelguen de la Sesión: se reconocen por el nombre del programa o de su primer argumento.
-const SERVICIOS_SIS = ['ollama', 'llama-server', 'grun', 'gimg', 'gvoice']
+const SERVICIOS_SIS = ['ollama', 'llama-server', 'grun', 'gvig', 'gimg', 'gvoice']
 const TOPE_PROCESOS = 12
 const TICKS = 100 // CLK_TCK en Linux
 
@@ -825,10 +825,24 @@ const scriptDe = (p: LecturaProc): string => {
   const t = partesArgs(p.args)
   return t.length > 1 ? base(t[1]) : t.length === 1 && t[0].includes('/') ? base(t[0]) : ''
 }
+// T88: `python -m gvig` (o `gimg`), o la orden instalada, `python -c BOOT gvig` (BOOT acaba en la llamada a `runpy`): el
+// módulo es el servicio. Con NUL, el argumento que toca; pegados (bash), tras el módulo va `serve`, `work`, una opción o nada.
+const FIN_BOOT = 'runpy.run_module(sys.argv.pop(1),run_name=__name__,alter_sys=True)'
+const moduloDe = (p: LecturaProc): string => {
+  const t = partesArgs(p.args)
+  if (t.length > 2 && /^python[0-9.]*$/.test(base(t[0]))) {
+    const m = t[1] === '-m' ? t[2] : t[1] === '-c' && t[2].endsWith(FIN_BOOT) ? t[3] : ''
+    if (m === 'gvig' || m === 'gimg') return m
+  }
+  const g = /^(?:[^\0 ]*\/)?python[0-9.]*-(m|c[^\0]*?runpy\.run_module\(sys\.argv\.pop\(1\),run_name=__name__,alter_sys=True\))(gvig|gimg)(?=serve|work|--|$)/.exec(p.args)
+  return g?.[2] ?? ''
+}
 // El nombre a la vista: el primer argumento que no es un intérprete, o su script. Con los argumentos pegados (sin NUL),
 // uno que empieza por el nombre del proceso (`python3-cimport…`, `podmanexec--…`) lleva detrás los demás: queda el nombre.
 // `comm` se corta a 15 caracteres: con 15 puede ser un nombre largo y no argumentos pegados.
 const nombreDe = (p: LecturaProc): string => {
+  const modulo = moduloDe(p)
+  if (modulo) return modulo
   const partes = partesArgs(p.args)
   const x = partes.find(y => !INTERPRETES.test(base(y)))
   if (x && x === partes[0] && !p.args.includes('\0') && p.nombre.length < 15) {
@@ -840,6 +854,7 @@ const nombreDe = (p: LecturaProc): string => {
 // Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` con su misma guarda.
 const esLectura = (p: LecturaProc) => /^(?:[^\0 ]*\/)?(?:ba)?sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \] \|\| exit 0;/.test(p.args)
 const esServicio = (p: LecturaProc) => {
+  if (moduloDe(p)) return true
   const t = partesArgs(p.args)
   if (SERVICIOS_SIS.includes(p.nombre) || (t.length > 0 && SERVICIOS_SIS.includes(base(t[0])))) return true
   if (!INTERPRETES.test(p.nombre) && !(t.length > 0 && INTERPRETES.test(base(t[0])))) return false
@@ -1900,9 +1915,11 @@ function refrescarBuzon($: EngineInterface, ahora: number) {
   })().catch(() => {}).finally(() => { sondeoGvsd = null })
 }
 
-// ── Servicios (T64): `gimg` si corre ────────────────────────────────────────────────────
-// `gimg --json serve --status`: `{"running": false}` con código 1, o `{"running": true, "port", "url", "startedAt", …}` con 0.
-export type ServicioGimg = { enMarcha: boolean; puerto: string; desde: number | null }
+// ── Servicios (T64): `gvig` si corre ────────────────────────────────────────────────────
+// `gvig --json serve --status`: `{"running": false}` con código 1, o `{"running": true, "port", "url", "startedAt", …}` con 0.
+// T88: `orden` es la que respondió; `gimg` es el nombre anterior del programa.
+const ORDENES_GIMG = ['gvig', 'gimg'] as const
+export type ServicioGimg = { enMarcha: boolean; puerto: string; desde: number | null; orden?: typeof ORDENES_GIMG[number] }
 
 export function leerServicioGimg(salida: string, _exitCode?: number): ServicioGimg | null {
   let j: any
@@ -1919,11 +1936,11 @@ export function leerServicioGimg(salida: string, _exitCode?: number): ServicioGi
   return { enMarcha: true, puerto, desde: Number.isFinite(ms) ? ms : null }
 }
 
-// La fila del servicio: en la Ecosistema, en marcha o parada; en la General, solo si corre. Sin `gimg`, ninguna.
+// La fila del servicio: en la Ecosistema, en marcha o parada; en la General, solo si corre. Sin `gvig` ni `gimg`, ninguna.
 export function filaServicio(s: ServicioGimg | null, ahora: number, v: Vista): Fila | null {
   if (!s || (!s.enMarcha && v !== 'ecosistema')) return null
   return {
-    id: 'sv0', desc: 'gimg', tipo: t().tServicio, modelo: s.puerto ? ':' + s.puerto : '', tokens: '', coste: '',
+    id: 'sv0', desc: s.orden ?? 'gvig', tipo: t().tServicio, modelo: s.puerto ? ':' + s.puerto : '', tokens: '', coste: '',
     estado: { icono: s.enMarcha ? '●' : '○', texto: s.enMarcha ? t().svMarcha : t().svParado, color: s.enMarcha ? C.verde : C.alga },
     tiempo: s.enMarcha && s.desde !== null && ahora >= s.desde ? duracion(ahora - s.desde) : '',
   }
@@ -1940,10 +1957,13 @@ function refrescarGimg($: EngineInterface, ahora: number) {
   proximoGimg = ahora + PERIODO_IA - MARGEN_IA
   sondeoGimg = (async () => {
     let leido: ServicioGimg | null = null
-    try {
-      const r = await $.process.run(['gimg', '--json', 'serve', '--status'], { timeoutMs: LIMITE_GIMG })
-      leido = leerServicioGimg(r.stdout, r.exitCode)
-    } catch { /* sin gimg */ }
+    for (const orden of ORDENES_GIMG) {
+      try {
+        const r = await $.process.run([orden, '--json', 'serve', '--status'], { timeoutMs: LIMITE_GIMG })
+        const s = leerServicioGimg(r.stdout, r.exitCode)
+        if (s) { leido = { ...s, orden }; break }
+      } catch { /* sin esa orden */ }
+    }
     if (!leido) {
       proximoGimg = ahora + REINTENTO_IA
       if (++fallosGimg < 2) return
@@ -3352,7 +3372,7 @@ async function refrescar($: EngineInterface) {
     foto.ia,
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
     foto.grun, foto.cola, foto.buzon?.items.map(b => [b.corto, b.canal, b.de, b.titulo, b.estado]) ?? null,
-    foto.gimg && [foto.gimg.enMarcha, foto.gimg.puerto, foto.gimg.desde && Math.floor(foto.ahora / 60000)],
+    foto.gimg && [foto.gimg.orden, foto.gimg.enMarcha, foto.gimg.puerto, foto.gimg.desde && Math.floor(foto.ahora / 60000)],
     filasVigilancia(foto.vigilancia, foto.ahora, 'ecosistema').map(f => [f.desc, f.cola, f.estado.texto]),
     foto.ia.length > 0 || foto.grun.filas.length > 0 || foto.cola.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
     foto.ci,
@@ -4669,7 +4689,7 @@ export const register: Register = on => {
       if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema', false, false, true), 'e')
       const esperan = foto.grun.filas.filter(g => g.espera).length + foto.cola.filter(c => c.espera).length
       const vivoVig = bloquesVigilancia(foto.vigilancia, foto.ahora).vivo
-      // T87: el Buzón y `gimg` también cuentan en el resumen, no solo en el detalle.
+      // T87: el Buzón y el servicio `gvig` también cuentan en el resumen, no solo en el detalle.
       const pendientes = foto.buzon?.items.length ?? 0
       const servicio = filaServicio(foto.gimg, foto.ahora, 'general')
       return [(

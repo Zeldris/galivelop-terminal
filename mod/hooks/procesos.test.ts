@@ -200,6 +200,25 @@ test('T60: esServicio no confunde un editor o un grep con un servicio', () => {
   for (const [c, a] of [['python3', 'python3 /x/grun'], ['node', 'node /x/gvoice.js'], ['ollama', 'ollama serve'], ['python3', 'python3\0/x/grun\0'], ['python3', 'python3/x/grun']]) expect(sal(c, a)).toHaveLength(1)
 })
 
+test('T88: `python3 -m gvig` cuelga de la máquina y sale como servicio `gvig`, con NUL y pegado', () => {
+  const sal = (args: string) => elegirProcesos(parsearProcesos(`up 1000\nroot 1 self 2\n${proc(5, 'python3', 3, 0, 0, 1, args)}\n`), 0, null)
+  for (const a of ['python3\0-m\0gvig\0', '/usr/bin/python3\0-m\0gvig\0serve\0--port\0' + '8737\0', 'python3 -m gvig', '/usr/bin/python3-mgvigserve--port8737--langes', 'python3-mgvig']) {
+    expect(sal(a).map(x => [x.nombre, x.servicio])).toEqual([['gvig', true]])
+  }
+  for (const a of ['python3\0-m\0gvigx\0', 'python3-mgvigilante', 'python3\0-m\0pytest\0gvig\0']) expect(sal(a)).toHaveLength(0)
+})
+
+test('T88: la `gvig` instalada (`python3 -c BOOT gvig`) sale como servicio `gvig`; otro `python -c` no cambia', () => {
+  const sal = (args: string) => elegirProcesos(parsearProcesos(`up 1000\nroot 1 self 2\n${proc(5, 'python3', 3, 0, 0, 1, args)}\n`), 0, null)
+  const boot = 'import sys,os;r=os.path.realpath;sys.path[:]=[r(p) for p in sys.path if p and p!=os.curdir];import runpy;runpy.run_module(sys.argv.pop(1),run_name=__name__,alter_sys=True)'
+  for (const [a, n] of [[['python3', '-c', boot, 'gvig', 'serve', '--port', '8737'], 'gvig'], [['/usr/bin/python3', '-c', boot, 'gimg', 'serve'], 'gimg']] as const) {
+    for (const args of [a.join('\0') + '\0', a.join('')]) expect(sal(args).map(x => [x.nombre, x.servicio])).toEqual([[n, true]])
+  }
+  for (const a of [['python3', '-c', boot, 'pytest', 'gvig'], ['python3', '-c', 'print(1)', 'gvig']]) {
+    for (const args of [a.join('\0') + '\0', a.join('')]) expect(sal(args)).toHaveLength(0)
+  }
+})
+
 // ── T61: los 7 leves de T60 y los procesos de contenedor ────────────────────────────────────────────────────────
 
 test('T61: `up`, `root` y `page` solo valen una vez y en su línea; un argumento no los falsifica', () => {
