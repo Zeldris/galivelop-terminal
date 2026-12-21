@@ -825,12 +825,17 @@ const scriptDe = (p: LecturaProc): string => {
   const t = partesArgs(p.args)
   return t.length > 1 ? base(t[1]) : t.length === 1 && t[0].includes('/') ? base(t[0]) : ''
 }
-// T88: `python -m gvig` (o `gimg`): el módulo es el servicio. Con NUL, tercer argumento; pegados (bash), tras `-m` va uno de
-// sus subcomandos (`serve`, `work`), una opción o nada.
+// T88: `python -m gvig` (o `gimg`), o la orden instalada, `python -c BOOT gvig` (BOOT acaba en la llamada a `runpy`): el
+// módulo es el servicio. Con NUL, el argumento que toca; pegados (bash), tras el módulo va `serve`, `work`, una opción o nada.
+const FIN_BOOT = 'runpy.run_module(sys.argv.pop(1),run_name=__name__,alter_sys=True)'
 const moduloDe = (p: LecturaProc): string => {
   const t = partesArgs(p.args)
-  if (t.length > 2 && /^python[0-9.]*$/.test(base(t[0])) && t[1] === '-m') return /^(gvig|gimg)$/.test(t[2]) ? t[2] : ''
-  return /^(?:[^\0 ]*\/)?python[0-9.]*-m(gvig|gimg)(?=serve|work|--|$)/.exec(p.args)?.[1] ?? ''
+  if (t.length > 2 && /^python[0-9.]*$/.test(base(t[0]))) {
+    const m = t[1] === '-m' ? t[2] : t[1] === '-c' && t[2].endsWith(FIN_BOOT) ? t[3] : ''
+    if (m === 'gvig' || m === 'gimg') return m
+  }
+  const g = /^(?:[^\0 ]*\/)?python[0-9.]*-(m|c[^\0]*?runpy\.run_module\(sys\.argv\.pop\(1\),run_name=__name__,alter_sys=True\))(gvig|gimg)(?=serve|work|--|$)/.exec(p.args)
+  return g?.[2] ?? ''
 }
 // El nombre a la vista: el primer argumento que no es un intérprete, o su script. Con los argumentos pegados (sin NUL),
 // uno que empieza por el nombre del proceso (`python3-cimport…`, `podmanexec--…`) lleva detrás los demás: queda el nombre.
