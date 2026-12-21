@@ -2498,21 +2498,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-278
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 temperatura: en esta Deck la CPU está a 85 °C o más en el 47 % de las 1840 muestras (mediana 84,75 °C, máx. 95,9); ¿el aviso de temperatura va a 95 °C con rearme bajo 85 °C?
 - Recommendation: Sí: el aviso de temperatura salta a 95 °C (CPU o GPU) y se rearma por debajo de 85 °C, no al volver a verde
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-279
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 colores de temperatura: ¿se suben también los umbrales de color de temperatura a 85/95 °C?
 - Recommendation: Sí: los colores de temperatura pasan a ámbar desde 85 °C y magenta desde 95 °C, para que color y aviso usen el mismo umbral; los porcentajes (contexto, límites) siguen en 60/85
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-280
 - Refs: T68
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T68 claves: ¿cada disco y cada sensor avisa y se rearma por separado?
 - Recommendation: Sí: un aviso y un rearme por cada disco (home y /tmp) y por cada sensor (CPU y GPU)
+- Answer: ok
+- Answered: 2026-12-21
