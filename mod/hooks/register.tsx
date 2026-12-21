@@ -2045,7 +2045,7 @@ export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start:
 }
 
 // Una orden `sh -c nombre f:<archivo>:<desplazamiento>…`: `boot <id>`; y de los dos `watch/*.jsonl` más recientes `vivo <pid>`
-// (el pid del nombre `<fecha>-<pid>.jsonl`, si su `/proc/<pid>/cmdline` dice `gvc` o `gdev`: un pid reutilizado por otro proceso no vale), `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L `
+// (el pid del nombre `<fecha>-<pid>.jsonl`, si en su `/proc/<pid>/cmdline` `argv[0]` es `gvc` o `gdev`, o lleva `-m gdev`: un pid reutilizado por otro proceso no vale), `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L `
 // delante y `fin 1|0` (acaba en salto de línea o no). La primera vez, como mucho 4 MiB del más reciente y 64 KiB del anterior;
 // si empieza a mitad, antepone con `H ` las líneas que no son `sample` de lo saltado, con entera la que cruza el corte.
 const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG_STATE_HOME:-}" in /*) d=$XDG_STATE_HOME/galivelop-code;; ' +
@@ -2053,7 +2053,7 @@ const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG
   'b=; read -r b 2>/dev/null < /proc/sys/kernel/random/boot_id; [ -n "$b" ] && echo "boot $b"; ' +
   'a1=; a2=; for f in "$d"/watch/*.jsonl; do [ -f "$f" ] || continue; a1=$a2; a2=$f; done; ' +
   'for i in 1 2; do if [ $i = 1 ]; then f=$a1; m=65536; else f=$a2; m=4194304; fi; [ -n "$f" ] || continue; ' +
-  'n=${f##*/}; q=${n%.jsonl}; q=${q##*-}; case "$q" in ""|*[!0-9]*) ;; *) grep -qaE "gvc|gdev" "/proc/$q/cmdline" 2>/dev/null && echo "vivo $q";; esac; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
+  'n=${f##*/}; q=${n%.jsonl}; q=${q##*-}; case "$q" in ""|*[!0-9]*) ;; *) xargs -0 -n1 echo 2>/dev/null < "/proc/$q/cmdline" | { z=0; p=; while IFS= read -r x; do if [ $z = 0 ]; then z=1; case "${x##*/}" in gvc|gdev) exit 0;; esac; fi; case "$p $x" in "-m gdev"|*" -mgdev") exit 0;; esac; p=$x; done; exit 1; } && echo "vivo $q";; esac; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
   'for a in "$@"; do case "$a" in "f:$n:"*) o=${a#"f:$n:"};; esac; done; case "$o" in ""|*[!0-9]*) o=;; esac; ' +
   'if [ -z "$o" ] || [ "$o" -gt "$s" ]; then o=0; fi; c=0; if [ $((s-o)) -gt $m ]; then o=$((s-m)); c=1; fi; ' +
   'echo "file $n $s $o"; if [ $c = 1 ]; then { head -c $o "$f" 2>/dev/null; tail -c +$((o+1)) "$f" 2>/dev/null | head -n 1; } | grep -v "event.: *.sample" | sed "s/^/H /"; fi; tail -c +$((o+1)) "$f" 2>/dev/null | head -c $((s-o)) | sed "s/^/L /"; echo; ' +
