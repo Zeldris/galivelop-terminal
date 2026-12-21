@@ -2653,3 +2653,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-21
 - Question: Sesión reanudada sin resumen previo (anterior a T69 o ya borrado): si Claude Code restaura su coste guardado, todo se apunta a hoy. a) Se acepta; b) la primera muestra solo fija el punto de partida y no suma
 - Recommendation: a) Se acepta: es un caso puntual, sobre todo al estrenar el resumen, y es lo que dice el formato
+
+## Q-296
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: La ficha de T69 escribe $12,40 con coma y la fila Hoy pinta $12.40 como el resto del Mod. a) Se deja el punto; b) coma decimal en español en todo el Mod (tarea aparte)
+- Recommendation: Dejar el punto ($12.40): todo el Mod usa punto en los dos idiomas y una coma solo en la fila Hoy quedaría mezclado
