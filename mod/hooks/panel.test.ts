@@ -903,13 +903,13 @@ const bordeTemp = (grados: number, marca: string) => async ($: any, on: any) => 
   const b = await botonesTras($, on, { temp: `k10temp ${grados}000` })
   expect(b.maquina.replace(/^\S+/, '').trim()).toBe(marca)
 }
-test('T57: Máquina a 69 °C no lleva marca', bordeTemp(69, ''))
-test('T57: Máquina a 70 °C lleva ◌', bordeTemp(70, '◌'))
-test('T57: Máquina a 84 °C lleva ◌', bordeTemp(84, '◌'))
-test('T57: Máquina a 85 °C lleva ✗', bordeTemp(85, '✗'))
+test('T57: Máquina a 84 °C no lleva marca', bordeTemp(84, ''))
+test('T57: Máquina a 85 °C lleva ◌', bordeTemp(85, '◌'))
+test('T57: Máquina a 94 °C lleva ◌', bordeTemp(94, '◌'))
+test('T57: Máquina a 95 °C lleva ✗', bordeTemp(95, '✗'))
 
-test('T57: Máquina con la GPU a 85 °C da ✗ y la General lo hereda', async ($, on) => {
-  const b = await botonesTras($, on, { temp: 'k10temp 40000\namdgpu 85000' })
+test('T57: Máquina con la GPU a 95 °C da ✗ y la General lo hereda', async ($, on) => {
+  const b = await botonesTras($, on, { temp: 'k10temp 40000\namdgpu 95000' })
   expect(b.maquina).toContain('✗')
   expect(b.general).toContain('✗')
   sinMarca(b, 'sesion', 'procesos', 'ecosistema')
