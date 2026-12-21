@@ -2561,42 +2561,75 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-285
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 contenido del resumen: ¿estos campos?
 - Recommendation: v:1, id, inicio y fin (ms), número de muestras; RAM y swap: pico usado y total; VRAM: pico; temperatura de CPU y GPU: máxima y minutos a 85 °C o más; disco de home y /tmp: mínimo libre; batería: mínima; contexto: pico de tokens; compactaciones; gasto por día en USD (gasto: {"AAAA-MM-DD": usd}). Lo que no se sepa, fuera
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-286
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 máquina: ¿el resumen guarda el modelo de máquina (DMI product_name) para que /gw-opt-ai separe por perfil, sin hostname ni usuario?
 - Recommendation: Sí: maquina = /sys/class/dmi/id/product_name (en la Deck, Jupiter o Galileo), y nada del hostname ni del usuario
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-287
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 sesión reanudada (mismo id tras --resume o al recargar el mod): ¿sigue el mismo resumen y el gasto se suma por incrementos?
 - Recommendation: Se continúa el mismo archivo: al arrancar se lee y se sigue con sus picos y mínimos; el gasto se suma por incrementos del coste de la sesión (si el coste baja, se toma como reinicio y cuenta entero)
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-288
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 media del gasto: ¿la de los 7 días anteriores con gasto, y sin media con menos de 3?
 - Recommendation: La media de los 7 días anteriores con gasto, sin contar hoy ni los días sin gasto; con menos de 3 días con gasto no hay media y solo se enseña hoy
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-289
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 dónde se ve el gasto del día: ¿una fila Hoy en USO de la Vista Sesión, ámbar a más de 1,5 veces la media?
 - Recommendation: Una fila Hoy en la columna USO de la Vista Sesión: «hoy $12,40 · media $9,10»; en ámbar si hoy pasa de 1,5 veces la media. Ni en la General ni en el mini ni en la Línea de estado
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-290
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 otras sesiones: ¿el gasto de hoy incluye las otras sesiones abiertas, releyendo la carpeta cada 60 s?
 - Recommendation: Sí: el gasto de hoy suma también las otras sesiones abiertas; la carpeta se relee cada 60 s, solo los archivos que cambiaron desde la última lectura
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-291
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 Petición: ¿pide necesidades y deja a Galivelop-workflow cómo hacerlas?
+- Recommendation: Sí: la Petición dice qué hace falta y remite al formato del resumen; dónde se guarda la duración del check y cómo lo enseña metrics.py lo decide Galivelop-workflow
+
+## Q-292
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 Petición: ¿pide estas lecturas a metrics.py y /gw-opt-ai?
+- Recommendation: Sí: metrics.py, por sesión, junto a tokens y USD: pico de RAM, temperatura máxima de CPU, minutos a 85 °C o más, cuántos checks y su tiempo total; /gw-opt-ai cruza la latencia con la temperatura y la RAM (calentón o swap) y usa maquina como perfil si falta app.machine_profile; si no hay resúmenes, ambos siguen como hoy
+
+## Q-293
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 formato: ¿un docs/resumen-de-sesion.md en este repo que la Petición enlaza, con v que sube en un cambio incompatible?
+- Recommendation: Sí: el formato del resumen se describe en docs/resumen-de-sesion.md de este repo (campos, unidades, ruta, cuándo se escribe); la Petición enlaza ahí y un cambio incompatible sube v; Resumen de sesión entra en GLOSSARY.md
