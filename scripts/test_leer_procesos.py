@@ -34,7 +34,7 @@ class LeerProcesos(unittest.TestCase):
                 if not shutil.which(sh):
                     continue
                 with self.subTest(sh=sh):
-                    r = subprocess.run([sh, "-c", guion()], capture_output=True, text=True, timeout=10)
+                    r = subprocess.run([sh, "-c", guion()], capture_output=True, text=True, errors="replace", timeout=10)
                     self.assertEqual(r.returncode, 0, r.stderr)
                     self.assertEqual(r.stderr, "")
                     lineas = r.stdout.splitlines()
@@ -61,7 +61,7 @@ class LeerProcesos(unittest.TestCase):
         return h
 
     def leer(self, sh, *opciones):
-        r = subprocess.run([sh, *opciones, "-c", guion()], capture_output=True, text=True, timeout=10)
+        r = subprocess.run([sh, *opciones, "-c", guion()], capture_output=True, text=True, errors="replace", timeout=10)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 
