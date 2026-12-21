@@ -17,10 +17,9 @@ def guion():
     return "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", bloque))
 
 
-def proceso(nombre):
-    """Un proceso vivo cuya `/proc/<pid>/cmdline` lleva `nombre` (el lanzador real de gvc acaba en `python3 -m gdev`)."""
-    p = subprocess.Popen(["sh", "-c", "sleep 30; :", nombre], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
-    return p
+def proceso(argv):
+    """Un proceso vivo cuya `/proc/<pid>/cmdline` es `argv` con un `-c` detrás de `argv[0]`: un `sh` que espera en su entrada."""
+    return subprocess.Popen([argv[0], "-c", "read _; :", *argv[1:]], executable="/bin/sh", stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "LEER_VIGILANCIA solo lee en Linux")
@@ -41,9 +40,9 @@ class LeerVigilancia(unittest.TestCase):
             destino.write_bytes(texto if isinstance(texto, bytes) else texto.encode())
         return Path(raiz.name)
 
-    def vivo(self, nombre="gvc"):
-        p = proceso(nombre)
-        self.addCleanup(lambda: (p.kill(), p.wait()))
+    def vivo(self, *argv):
+        p = proceso(argv or ("gvc",))
+        self.addCleanup(lambda: (p.kill(), p.wait(), p.stdin.close()))
         return p.pid
 
     def test_boot_y_vivo_del_pid_del_nombre_de_cada_archivo_leido(self):
@@ -62,15 +61,23 @@ class LeerVigilancia(unittest.TestCase):
         salida = self.correr(self.carpeta({n: '{"event": "start"}\n'}))
         self.assertEqual([x for x in salida if x.startswith(("vivo", "file"))], [f"vivo {pid}", f"file {n} 19 0"])
 
-    def test_vivo_acepta_gdev_y_no_un_pid_reutilizado_por_otro_proceso(self):
-        for nombre, dice in (("gdev", True), ("gvc", True), ("otro-programa", False)):
-            pid = self.vivo(nombre)
+    def test_vivo_por_cada_forma_de_lanzar_gvc_y_no_un_pid_reutilizado(self):
+        formas = (
+            (("/usr/bin/python3", "-m", "gdev", "run"), True),  # los lanzadores `gvc` y `gdev`
+            (("python3", "-m", "gdev"), True),  # desde el repo
+            (("/opt/v/bin/python3.12", "-u", "-m", "gdev"), True),
+            (("python3", "-mgdev"), True),
+            (("/opt/u/bin/gvc",), True),
+            (("vim", "gvc.md"), False),
+            (("grep", "-r", "gdev", "."), False),
+            (("python3", "-m", "gdevx"), False),
+            (("python3", "-m", "-n", "gdev"), False),  # las opciones no se interpretan
+        )
+        for argv, dice in formas:
+            pid = self.vivo(*argv)
             n = f"20261203T000000Z-{pid}.jsonl"
             salida = self.correr(self.carpeta({n: "uno\n"}))
-            self.assertEqual([x for x in salida if x.startswith("vivo")], [f"vivo {pid}"] if dice else [], nombre)
-        # El propio proceso de la prueba (python) existe en /proc pero no es gvc.
-        n = f"20261203T000000Z-{os.getpid()}.jsonl"
-        self.assertEqual([x for x in self.correr(self.carpeta({n: "uno\n"})) if x.startswith("vivo")], [])
+            self.assertEqual([x for x in salida if x.startswith("vivo")], [f"vivo {pid}"] if dice else [], argv)
 
     def test_sin_carpeta_o_sin_archivos_no_dice_nada_de_archivos(self):
         with tempfile.TemporaryDirectory() as raiz:

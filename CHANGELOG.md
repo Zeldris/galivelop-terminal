@@ -13,6 +13,10 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 - T67: in progress. The mod saves a sample of the machine and the top processes every 30 s to a per-session file outside the
   repo (`$XDG_STATE_HOME/gvterm/muestras/<id>.jsonl`, 2 MiB per file, 50 MiB for the folder). The Machine view draws small bar
   graphs (`▁▂▃▄▅▆▇█`) of RAM, CPU temperature and network, plus CPU and context at full screen, from the samples in memory.
+- T87: sweep of minor notes: a read of the mod launched through a wrapper no longer shows as a process; the Ecosystem summary of
+  the Overview also counts the Inbox and `gimg`; the Watch retries every 10 minutes after 5 failures instead of stopping; a far
+  scheduled task drops the weekday when a narrow table does not fit; the Watch read offset comes from the bytes of the file; and
+  a reused pid only counts as the running watch if its command line is `gvc` or `gdev`.
 
 ## 1.5.1 — Ecosystem notes cleanup
 
