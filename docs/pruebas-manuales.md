@@ -168,6 +168,7 @@ Cosas que el Panel o la Línea de estado podrían mostrar y hoy no. Cada una es 
 - [ ] G11 Instalador: no dice si el Mod instalado es el de la sesión (`--plugin-dir`) ni dónde está.
 - [ ] G13 `/gvterm mini` enseña muy poco (estado y coste): ¿incluir límites y rama?
 - [ ] G12 Instalador: no lista qué Temas están ya aplicados en cada emulador.
+- [ ] G15 Avisos de la Máquina y colores de temperatura (T68, 1.6.0; lo mira la persona en la Deck). Con carga normal, CPU y GPU salen en verde bajo 85 °C, en ámbar ◌ de 85 a 94 y en magenta ✗ desde 95. Un aviso real: llenar `/tmp` hasta el 97 % o dejar menos de 512 MiB libres con un archivo grande (y borrarlo después), o dejar la batería al 10 % sin cargador. En unos 20 s sale un aviso de 15 s que dice qué, cuánto y una pista, y no se repite mientras siga así; tras volver a verde y cruzar otra vez, sale de nuevo.
 
 ## Hallazgos
 

@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { leerGrun, grunMiraOtroOllama, PORCIENTO_AMBAR, TEMP_AMBAR, UMBRAL_MAGENTA } from './register'
+import { leerGrun, grunMiraOtroOllama, PORCIENTO_AMBAR, TEMP_AMBAR, TEMP_MAGENTA, UMBRAL_MAGENTA } from './register'
 
 // T41: `grun status --json` en la Tabla de trabajo en segundo plano: quién tiene la GPU y la CPU y quién espera.
 
@@ -303,7 +303,7 @@ test('T75: grun mira otro Ollama solo con OLLAMA_HOST remoto y sin GRUN_OLLAMA_U
 })
 
 test('T75: los umbrales de color son los mismos que los de peorEstado', () => {
-  expect([PORCIENTO_AMBAR, TEMP_AMBAR, UMBRAL_MAGENTA]).toEqual([60, 70, 85])
+  expect([PORCIENTO_AMBAR, UMBRAL_MAGENTA, TEMP_AMBAR, TEMP_MAGENTA]).toEqual([60, 85, 85, 95])
 })
 
 // T63: la cola de grun (`<data>/queue.json`) sale en la Tabla con su progreso.

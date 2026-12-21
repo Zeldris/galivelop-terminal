@@ -4,6 +4,8 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 
 ## 1.6.0 — History, alerts and measurements
 
+- T68: the mod shows a toast when RAM, the home or `/tmp` disk, the battery, or the CPU or GPU temperature reaches the danger
+  (magenta) state in two readings in a row, once per crossing. Temperature colours move to amber from 85 °C and magenta from 95 °C.
 - T67: in progress. The mod saves a sample of the machine and the top processes every 30 s to a per-session file outside the
   repo (`$XDG_STATE_HOME/gvterm/muestras/<id>.jsonl`, 2 MiB per file, 50 MiB for the folder). The Machine view draws small bar
   graphs (`▁▂▃▄▅▆▇█`) of RAM, CPU temperature and network, plus CPU and context at full screen, from the samples in memory.

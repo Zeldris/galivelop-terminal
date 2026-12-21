@@ -385,7 +385,9 @@ Mensajes breves que se van solos:
 
 - termina un subagente, un shell, un monitor o un workflow (dura más si falló o se detuvo);
 - el contexto llega al 80 % del tope de compactación;
-- un límite de uso llega al 90 %.
+- un límite de uso llega al 90 %;
+- la RAM, el disco (`~` o `/tmp`), la batería o la temperatura de la CPU o la GPU pasan a peligro (magenta) y siguen
+  así en dos lecturas seguidas; el de la RAM nombra el proceso que más usa.
 
 #### Etiquetas de herramienta y recuadros
 
