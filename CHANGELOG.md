@@ -17,6 +17,8 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
   the Overview also counts the Inbox and `gimg`; the Watch retries every 10 minutes after 5 failures instead of stopping; a far
   scheduled task drops the weekday when a narrow table does not fit; the Watch read offset comes from the bytes of the file; and
   a reused pid only counts as the running watch if its command line is `gvc` or `gdev`.
+- T89: the Installer window carries the app icon and, on Linux, the id of its menu entry (`galivelop-terminal`); the
+  AppImage lives in `~/Desktop/galivelop-apps/`.
 
 ## 1.5.1 — Ecosystem notes cleanup
 

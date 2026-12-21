@@ -154,3 +154,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - T87 (leve): `register.tsx` (`LEER_VIGILANCIA`) no empieza por la guarda `uname` que reconoce `esLectura`: pillada en marcha puede salir como proceso de la Sesión.
 - T87 (leve, sin ver en pantalla): el resumen de Ecosistema de la General puede llevar cinco textos en una fila; a 56 columnas se cortarían con «…», quizá «esperando», y el título «ECOSISTEMA» no tiene `flexShrink={0}`.
 - T87 (leve): en el mini, «no cabe» es menos de 96 columnas; desde 96 una descripción puede salir cortada con el día de la semana puesto.
+- T89 (leve, sin ver en pantalla): en Windows el PNG de 512 px pasa a ser el icono pequeño de la ventana en lugar del `.ico` del exe; puede verse peor reducido (G18).
+- T88 (leve, sin comprobar): `grun` lanzado por su orden instalada (`python -c …`) puede no reconocerse como servicio en la Vista Procesos.
+- Con la máquina muy cargada (carga de 30 a 80), `claude plugin test mod` da tiempos agotados de 5 s en tests que en frío pasan, y el `pre-push` rechaza la subida.
