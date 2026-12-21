@@ -2796,6 +2796,11 @@ export function muestrasDeLineas(lineas: string[]): Muestra[] {
 
 // El archivo de la sesión; null si no hay dónde (sin transcript, sin HOME ni XDG absoluta). `XDG_STATE_HOME` solo cuenta si es absoluta.
 export function rutaMuestras(home: string | null | undefined, xdg: string | null | undefined, transcriptPath: string | null | undefined): string | null {
+  return rutaEstado(home, xdg, transcriptPath, 'muestras', '.jsonl')
+}
+
+// `<estado>/gvterm/<carpeta>/<id><ext>`, con `<id>` el nombre del transcript sin `.jsonl`.
+function rutaEstado(home: string | null | undefined, xdg: string | null | undefined, transcriptPath: string | null | undefined, carpeta: string, ext: string): string | null {
   if (!transcriptPath) return null
   const nombre = transcriptPath.split(/[\\/]/).pop() ?? ''
   const id = nombre.replace(/\.jsonl$/, '')
@@ -2804,7 +2809,7 @@ export function rutaMuestras(home: string | null | undefined, xdg: string | null
   const abs = (x: string | null | undefined): x is string => !!x && /^(\/|[A-Za-z]:[\\/])/.test(x)
   const quita = (x: string) => x.replace(/[\\/]+$/, '')
   const base = abs(xdg) ? quita(xdg) : abs(home) ? `${quita(home)}/.local/state` : null
-  return base ? `${base}/gvterm/muestras/${id}.jsonl` : null
+  return base ? `${base}/gvterm/${carpeta}/${id}${ext}` : null
 }
 
 // Qué archivos de otras sesiones se borran para que la carpeta baje de `tope`: los más viejos (por fecha de cambio) primero, y
@@ -2908,17 +2913,19 @@ const altoGrafica = (lleno: boolean) => filasGrafica(muestrasEnMemoria(), lleno,
 
 // Guarda una muestra si toca. La guarda `guardando` se fija antes de cualquier `await` y solo la limpia quien la fijó: varios
 // refrescos a la vez no duplican líneas ni escriben a la vez. Un fallo de disco nunca sube (el historial es de ayuda).
-export async function guardarMuestraCon(d: DepsMuestras, st: EstadoMuestras): Promise<void> {
-  if (st.guardando) return
+export async function guardarMuestraCon(d: DepsMuestras, st: EstadoMuestras): Promise<Muestra | null> {
+  if (st.guardando) return null
   st.guardando = true
+  let tomada: Muestra | null = null
   try {
     const ahora = await d.ahora()
-    if (ahora - st.ultima < PERIODO_MUESTRA - 1000) return
+    if (ahora - st.ultima < PERIODO_MUESTRA - 1000) return null
     const l = d.lectura()
-    if (l.maquina.ram === null && l.temp.cpu === null && l.procesos.length === 0) return // aún sin una primera lectura
+    if (l.maquina.ram === null && l.temp.cpu === null && l.procesos.length === 0) return null // aún sin una primera lectura
     st.ultima = ahora
     const ruta = rutaMuestras((await d.env('HOME')) || (await d.env('USERPROFILE')), await d.env('XDG_STATE_HOME'), await d.transcriptPath())
     const m = muestraDe({ t: ahora, ...l })
+    tomada = m
     // El archivo se lee al empezar y al cambiar de ruta. Si la lectura falla por algo que no es «no existe», no se escribe: el
     // siguiente intento vuelve a leer y no se pisa el historial con un archivo casi vacío.
     let a = st.archivo
@@ -2931,7 +2938,7 @@ export async function guardarMuestraCon(d: DepsMuestras, st: EstadoMuestras): Pr
       } catch { /* sin leer: no se escribe */ }
     }
     st.mem = [...st.mem, m].slice(-TOPE_MUESTRAS_MEMORIA)
-    if (!ruta || !a || a.ruta !== ruta) return
+    if (!ruta || !a || a.ruta !== ruta) return m
     const lineas = recortarLineas([...a.lineas, lineaMuestra(m)])
     // Atómico: se escribe aparte y se renombra, para que un corte no deje el archivo cortado.
     await d.fs.write(`${ruta}.tmp`, lineas.join('\n') + '\n')
@@ -2947,9 +2954,10 @@ export async function guardarMuestraCon(d: DepsMuestras, st: EstadoMuestras): Pr
   } catch { /* sin disco o sin permiso */ } finally {
     st.guardando = false
   }
+  return tomada
 }
 
-const guardarMuestra = ($: EngineInterface) => guardarMuestraCon({
+const tomarMuestra = ($: EngineInterface) => guardarMuestraCon({
   ahora: () => $.clock.now(),
   transcriptPath: async () => (await $.session.info()).transcriptPath,
   env: async n => n === 'HOME' ? $.env.get('HOME') : n === 'USERPROFILE' ? $.env.get('USERPROFILE') : $.env.get('XDG_STATE_HOME'),
@@ -2964,6 +2972,201 @@ const guardarMuestra = ($: EngineInterface) => guardarMuestraCon({
   },
   lectura: () => ({ maquina: foto.maquina, temp: foto.temp, procesos: foto.procesos, ctx: foto.usage?.context.tokens }),
 }, estadoMuestras)
+
+// La muestra de cada 30 s y, con ella, el Resumen de sesión.
+async function guardarMuestra($: EngineInterface) {
+  const m = await tomarMuestra($)
+  if (m) await guardarResumen($, m)
+}
+
+// ── T69: Resumen de sesión ──────────────────────────────────────────────────────────────
+
+// Un JSON por sesión en `gvterm/resumenes/<id>.json`, con los picos de la Máquina, el contexto y el gasto por día.
+// El formato lo fija `docs/resumen-de-sesion.md`.
+export const DIAS_RESUMEN = 365
+const RUTA_DMI = '/sys/class/dmi/id/product_name'
+
+export type Resumen = {
+  v: 1
+  id: string
+  maquina?: string
+  inicio: number
+  fin: number
+  muestras: number
+  ram?: { pico?: number; total?: number }
+  swap?: { pico?: number; total?: number }
+  vram?: { pico?: number; total?: number }
+  temp?: { cpu?: { max: number; min85?: number }; gpu?: { max: number; min85?: number } }
+  disco?: { home?: { minLibre: number }; tmp?: { minLibre: number } }
+  bateria?: { min: number }
+  contexto?: { pico: number }
+  compactaciones?: number
+  gasto?: Record<string, number>
+  costeVisto?: number
+}
+
+export const rutaResumen = (home: string | null | undefined, xdg: string | null | undefined, transcriptPath: string | null | undefined): string | null =>
+  rutaEstado(home, xdg, transcriptPath, 'resumenes', '.json')
+
+// El día local (`AAAA-MM-DD`) de un instante. `desfase`: minutos de `getTimezoneOffset` (negativo al este de Greenwich).
+export const diaLocal = (t: number, desfase = new Date(t).getTimezoneOffset()): string =>
+  new Date(t - desfase * 60_000).toISOString().slice(0, 10)
+
+// Lo leído de un resumen previo: `'ajeno'` si es de otra versión (no se pisa); null si está roto (se empieza de nuevo).
+export function leerResumen(texto: string): Resumen | 'ajeno' | null {
+  try {
+    const o = JSON.parse(texto)
+    if (!o || typeof o !== 'object' || o.v === undefined) return null
+    return o.v === 1 ? o as Resumen : 'ajeno'
+  } catch { return null }
+}
+
+export type EntradaResumen = {
+  id: string
+  ahora: number
+  muestra: Muestra | null // null al cerrar la sesión: no cuenta como muestra
+  coste: number | null | undefined
+  ctx: number | null | undefined
+  compactaciones: number
+  maquina: string | null
+}
+
+const mayor = (a: unknown, b: unknown): number | null => { const x = numM(a), y = numM(b); return x === null ? y : y === null ? x : Math.max(x, y) }
+const menor = (a: unknown, b: unknown): number | null => { const x = numM(a), y = numM(b); return x === null ? y : y === null ? x : Math.min(x, y) }
+const redondo = (x: number) => Math.round(x * 1e6) / 1e6
+
+// El resumen previo más lo de ahora. Lo que no se sabe no se escribe; los campos que no se conocen se conservan.
+export function acumularResumen(previo: Resumen | null, e: EntradaResumen, dia: (t: number) => string = diaLocal): Resumen {
+  const m = e.muestra
+  const r: Resumen = {
+    ...previo, v: 1, id: e.id,
+    inicio: numM(previo?.inicio) ?? e.ahora,
+    fin: e.ahora,
+    muestras: (numM(previo?.muestras) ?? 0) + (m ? 1 : 0),
+    compactaciones: Math.max(numM(previo?.compactaciones) ?? 0, e.compactaciones),
+  }
+  if (e.maquina) r.maquina = e.maquina
+
+  // Uso y total de una memoria; sin ella (total 0: sin swap, sin VRAM) no hay campo.
+  for (const [k, x] of [['ram', m?.ram && { usada: m.ram.usada, total: m.ram.total }], ['swap', m?.swap && { usada: m.swap.usada, total: m.swap.total }],
+    ['vram', m?.gpu && { usada: m.gpu.vramUsada, total: m.gpu.vramTotal }]] as const) {
+    if (!x || x.total === 0) continue
+    const pico = mayor(r[k]?.pico, x.usada), total = x.total ?? numM(r[k]?.total)
+    if (pico === null && total === null) continue
+    r[k] = { ...(pico === null ? {} : { pico }), ...(total === null ? {} : { total }) }
+  }
+  for (const k of ['cpu', 'gpu'] as const) {
+    const c = m?.temp[k] ?? null
+    if (c === null) continue
+    const antes = r.temp?.[k]
+    const min85 = (numM(antes?.min85) ?? 0) + (c >= TEMP_AMBAR ? PERIODO_MUESTRA / 60_000 : 0)
+    r.temp = { ...r.temp, [k]: { max: mayor(antes?.max, c)!, ...(min85 > 0 ? { min85 } : {}) } }
+  }
+  for (const k of ['home', 'tmp'] as const) {
+    const libre = menor(r.disco?.[k]?.minLibre, m?.[k]?.libre)
+    if (libre !== null) r.disco = { ...r.disco, [k]: { minLibre: libre } }
+  }
+  const bat = menor(r.bateria?.min, m?.bat?.pct)
+  if (bat !== null) r.bateria = { min: bat }
+  const ctx = mayor(r.contexto?.pico, e.ctx)
+  if (ctx !== null) r.contexto = { pico: ctx }
+
+  // Gasto por incrementos: si el coste acumulado baja, es un reinicio y se suma entero. Sin coste, no se toca.
+  const coste = numM(e.coste)
+  if (coste !== null && coste >= 0) {
+    const visto = numM(r.costeVisto) ?? 0
+    const sube = redondo(coste >= visto ? coste - visto : coste)
+    if (sube > 0) {
+      const d = dia(e.ahora)
+      r.gasto = { ...r.gasto, [d]: redondo((numM(r.gasto?.[d]) ?? 0) + sube) }
+    }
+    r.costeVisto = coste
+  }
+  return r
+}
+
+// Los resúmenes sin cambios desde hace más de 365 días; nunca el propio.
+export function resumenesABorrar(entradas: { name: string; kind: string; mtimeMs: number }[], propio: string, ahora: number): string[] {
+  return entradas.filter(x => x.kind === 'file' && x.name.endsWith('.json') && x.name !== propio && ahora - x.mtimeMs > DIAS_RESUMEN * 86_400_000).map(x => x.name)
+}
+
+export type DepsResumen = {
+  ahora: () => Promise<number>
+  transcriptPath: () => Promise<string | null | undefined>
+  env: (n: string) => Promise<string | null | undefined>
+  uso: () => Promise<{ coste: number | null | undefined; ctx: number | null | undefined }>
+  compactaciones: () => number
+  fs: Pick<FsMuestras, 'exists' | 'write' | 'rename' | 'list' | 'remove'> & { read: (p: string) => Promise<string> }
+}
+export type EstadoResumen = {
+  cola: Promise<void>
+  actual: { ruta: string; resumen: Resumen } | null
+  maquina: string | null
+  podado: boolean
+}
+export const nuevoEstadoResumen = (): EstadoResumen => ({ cola: Promise.resolve(), actual: null, maquina: null, podado: false })
+
+const estadoResumen = nuevoEstadoResumen()
+
+// Escribe el resumen con una muestra (o sin ella, al cerrar). Las llamadas solapadas van en fila: ninguna se pierde ni
+// comparte el temporal con otra. Un fallo de disco nunca sube.
+export function guardarResumenCon(d: DepsResumen, st: EstadoResumen, muestra: Muestra | null): Promise<void> {
+  st.cola = st.cola.then(() => escribirResumen(d, st, muestra)).catch(() => {})
+  return st.cola
+}
+
+async function escribirResumen(d: DepsResumen, st: EstadoResumen, muestra: Muestra | null): Promise<void> {
+  const ahora = await d.ahora()
+  const transcript = await d.transcriptPath()
+  const ruta = rutaResumen((await d.env('HOME')) || (await d.env('USERPROFILE')), await d.env('XDG_STATE_HOME'), transcript)
+  if (!ruta) return
+  // Otra sesión (`/clear`, `/resume`) o recién cargado: se parte de su archivo, sin nada de la anterior. Si existe y no
+  // se puede leer, `read` lanza y no se escribe.
+  let previo = st.actual?.ruta === ruta ? st.actual.resumen : null
+  if (!previo && await d.fs.exists(ruta)) {
+    const leido = leerResumen(await d.fs.read(ruta))
+    if (leido === 'ajeno') return
+    previo = leido
+  }
+  let uso: Awaited<ReturnType<DepsResumen['uso']>> = { coste: null, ctx: null }
+  try { uso = await d.uso() } catch { /* sin cifras */ }
+  // Si la sesión cambió mientras se leía, las cifras pueden ser de la otra: no se apuntan.
+  if (await d.transcriptPath() !== transcript) return
+  if (!previo && !muestra && !(numM(uso.coste) ?? 0)) return
+  if (!st.maquina) {
+    try { st.maquina = (await d.fs.read(RUTA_DMI)).trimEnd() || null } catch { /* sin DMI */ }
+  }
+  const i = Math.max(ruta.lastIndexOf('/'), ruta.lastIndexOf('\\'))
+  const carpeta = ruta.slice(0, i), propio = ruta.slice(i + 1)
+  const resumen = acumularResumen(previo, { id: propio.slice(0, -'.json'.length), ahora, muestra, ...uso, compactaciones: d.compactaciones(), maquina: st.maquina })
+  st.actual = { ruta, resumen } // aunque falle la escritura: la siguiente lo lleva entero
+  await d.fs.write(`${ruta}.tmp`, JSON.stringify(resumen) + '\n')
+  await d.fs.rename(`${ruta}.tmp`, ruta)
+  if (st.podado) return
+  st.podado = true
+  for (const n of resumenesABorrar(await d.fs.list(carpeta), propio, ahora)) {
+    try { await d.fs.remove(`${carpeta}/${n}`) } catch { /* ya no estaba */ }
+  }
+}
+
+const guardarResumen = ($: EngineInterface, muestra: Muestra | null) => guardarResumenCon({
+  ahora: () => $.clock.now(),
+  transcriptPath: async () => (await $.session.info()).transcriptPath,
+  env: async n => n === 'HOME' ? $.env.get('HOME') : n === 'USERPROFILE' ? $.env.get('USERPROFILE') : $.env.get('XDG_STATE_HOME'),
+  uso: async () => {
+    const u = await $.session.usage()
+    return { coste: u.cost?.usd, ctx: u.context.tokens }
+  },
+  compactaciones: () => compactaciones,
+  fs: {
+    exists: p => $.fs.exists(p),
+    read: p => $.fs.read(p),
+    write: (p, t) => $.fs.write(p, t),
+    rename: (de, a) => $.fs.rename(de, a),
+    list: p => $.fs.list(p),
+    remove: p => $.fs.remove(p),
+  },
+}, estadoResumen, muestra)
 
 // Lee modelo, uso, agentes y temperatura; redibuja solo si algo cambió.
 async function refrescar($: EngineInterface) {
@@ -3967,6 +4170,8 @@ export const register: Register = on => {
 
   // Un `/clear` acaba la sesión sin `session.start` nuevo: las compactaciones vuelven a 0.
   on('session.end', async ($, e, next) => {
+    // T69: el resumen se cierra antes, con la sesión que acaba y sus compactaciones.
+    try { await guardarResumen($, null) } catch { /* sin resumen */ }
     if (e.reason === 'clear') { compactaciones = 0; $.ui.invalidate('ui.render') }
     return next(e)
   })
