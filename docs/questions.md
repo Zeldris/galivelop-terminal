@@ -2660,3 +2660,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Asked: 2026-12-21
 - Question: La ficha de T69 escribe $12,40 con coma y la fila Hoy pinta $12.40 como el resto del Mod. a) Se deja el punto; b) coma decimal en español en todo el Mod (tarea aparte)
 - Recommendation: Dejar el punto ($12.40): todo el Mod usa punto en los dos idiomas y una coma solo en la fila Hoy quedaría mezclado
+
+## Q-297
+- Refs: T85
+- Status: open
+- Asked: 2026-12-21
+- Question: gimg pasa a llamarse gvig (su repo ya solo tiene el paquete gvig y la orden gimg instalada en la Deck falla): el Mod sigue llamando a gimg y no enseña la fila del servicio. ¿a) el Mod llama a gvig y, si no está, a gimg, ahora en la 1.6.0; b) se deja para T85
+- Recommendation: a) Ahora: es un cambio pequeño con su test, y sin él T64 deja de verse en cuanto gvig se instale
