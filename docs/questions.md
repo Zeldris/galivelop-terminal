@@ -2642,28 +2642,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-294
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Aceptas la Petición P-pead95 (galivelop-social-manage): el AppImage vive en ~/Desktop/galivelop-apps/? a) aceptar; b) rechazar
 - Recommendation: Aceptar: aquí no hay entrada de menú ni actualizador que mover (no hay .desktop en installer/); basta anotar la regla en el README y entregar con ese commit, unos 2 minutos míos
+- Answer: a
+- Answered: 2026-12-21
 
 ## Q-295
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Sesión reanudada sin resumen previo (anterior a T69 o ya borrado): si Claude Code restaura su coste guardado, todo se apunta a hoy. a) Se acepta; b) la primera muestra solo fija el punto de partida y no suma
 - Recommendation: a) Se acepta: es un caso puntual, sobre todo al estrenar el resumen, y es lo que dice el formato
+- Answer: a
+- Answered: 2026-12-21
 
 ## Q-296
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: La ficha de T69 escribe $12,40 con coma y la fila Hoy pinta $12.40 como el resto del Mod. a) Se deja el punto; b) coma decimal en español en todo el Mod (tarea aparte)
 - Recommendation: Dejar el punto ($12.40): todo el Mod usa punto en los dos idiomas y una coma solo en la fila Hoy quedaría mezclado
+- Answer: a
+- Answered: 2026-12-21
 
 ## Q-297
 - Refs: T85
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: gimg pasa a llamarse gvig (su repo ya solo tiene el paquete gvig y la orden gimg instalada en la Deck falla): el Mod sigue llamando a gimg y no enseña la fila del servicio. ¿a) el Mod llama a gvig y, si no está, a gimg, ahora en la 1.6.0; b) se deja para T85
 - Recommendation: a) Ahora: es un cambio pequeño con su test, y sin él T64 deja de verse en cuanto gvig se instale
+- Answer: a
+- Answered: 2026-12-21
