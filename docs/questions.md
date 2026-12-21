@@ -2639,3 +2639,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: el formato del resumen se describe en docs/resumen-de-sesion.md de este repo (campos, unidades, ruta, cuándo se escribe); la Petición enlaza ahí y un cambio incompatible sube v; Resumen de sesión entra en GLOSSARY.md
 - Answer: ok
 - Answered: 2026-12-21
+
+## Q-294
+- Refs:
+- Status: open
+- Asked: 2026-12-21
+- Question: ¿Aceptas la Petición P-pead95 (galivelop-social-manage): el AppImage vive en ~/Desktop/galivelop-apps/? a) aceptar; b) rechazar
+- Recommendation: Aceptar: aquí no hay entrada de menú ni actualizador que mover (no hay .desktop en installer/); basta anotar la regla en el README y entregar con ese commit, unos 2 minutos míos
