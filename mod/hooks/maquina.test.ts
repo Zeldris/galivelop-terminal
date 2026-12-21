@@ -486,3 +486,13 @@ test('T67: sin muestras la vista Máquina no trae filas de gráfica', async ($, 
   expect(dice(l)).not.toContain('CPU %')
   expect(l.some(x => /^[▁▂▃▄▅▆▇█]+ /.test(x.texto))).toBe(false)
 })
+
+test('T68: la temperatura es ◌ desde 85 °C y ✗ desde 95 °C', async ($, on) => {
+  const m = montar($, on)
+  for (const [grados, color] of [[84, null], [85, AMBAR], [94, AMBAR], [95, MAGENTA]] as const) {
+    m.estado.temp = `k10temp ${grados}000\n`
+    const fila = (await m.ver({})).find(x => x.texto === `${grados} °C`)!
+    if (color) expect(fila.color).toBe(color)
+    else expect([AMBAR, MAGENTA]).not.toContain(fila.color)
+  }
+})

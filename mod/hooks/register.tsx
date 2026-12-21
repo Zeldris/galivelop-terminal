@@ -51,6 +51,11 @@ const TXT = {
     avisoContexto: (pct: number, tope: string) =>
       `Contexto al ${pct} % del tope de compactación (${tope}): buen momento para subir y pedir /clear`,
     avisoLimite: (v: string, pct: number, en: string) => `Límite ${v} al ${pct} %` + (en ? `; se reinicia en ${en}` : ''),
+    avisoRam: (pct: number, mayor: string) =>
+      `✗ RAM al ${pct} %` + (mayor ? ` (lo que más usa: ${mayor})` : '') + ': cierra lo que no uses',
+    avisoDisco: (disco: string, pct: number, libre: string) => `✗ ${disco} al ${pct} %, ${libre} libres: libera espacio`,
+    avisoTemp: (sensor: string, c: number) => `✗ ${sensor} a ${c} °C: para o aligera lo que carga la máquina`,
+    avisoBateria: (pct: number) => `✗ Batería al ${pct} % sin cargar: enchufa el cargador`,
     tituloPanel: 'GVTerm · estado de la sesión',
     panelCerrado: 'Panel de GVTerm cerrado.',
     panelAbierto: 'Panel de GVTerm abierto.',
@@ -133,6 +138,11 @@ const TXT = {
     avisoContexto: (pct: number, tope: string) =>
       `Context at ${pct} % of the compaction limit (${tope}): a good time to push and /clear`,
     avisoLimite: (v: string, pct: number, en: string) => `${v} limit at ${pct} %` + (en ? `; resets in ${en}` : ''),
+    avisoRam: (pct: number, mayor: string) =>
+      `✗ RAM at ${pct} %` + (mayor ? ` (top user: ${mayor})` : '') + ': close what you do not need',
+    avisoDisco: (disco: string, pct: number, libre: string) => `✗ ${disco} at ${pct} %, ${libre} free: free up space`,
+    avisoTemp: (sensor: string, c: number) => `✗ ${sensor} at ${c} °C: stop or lighten what is loading the machine`,
+    avisoBateria: (pct: number) => `✗ Battery at ${pct} % and not charging: plug in the charger`,
     tituloPanel: 'GVTerm · session status',
     panelCerrado: 'GVTerm panel closed.',
     panelAbierto: 'GVTerm panel opened.',
@@ -276,20 +286,30 @@ function miles(n: number): string {
 
 // Umbrales de color de los porcentajes (contexto, límites) y de las temperaturas; `peorEstado` usa los mismos.
 export const PORCIENTO_AMBAR = 60
-export const TEMP_AMBAR = 70
 export const UMBRAL_MAGENTA = 85
+// T68: las temperaturas llevan sus umbrales (ámbar, magenta): la Deck pasa de 85 °C con carga normal.
+export const TEMP_AMBAR = 85
+export const TEMP_MAGENTA = 95
 // T58: umbrales de la Máquina (ámbar, magenta); `peorEstado` y el color de cada fila usan los mismos.
 const RAM_PCT = [85, 95] as const
 const DISCO_PCT = [90, 97] as const
 const DISCO_LIBRE = [2 * 1024 ** 3, 512 * 1024 ** 2] as const // libre por debajo de
 const BATERIA_PCT = [20, 10] as const // sin cargar, en o por debajo de
+// El Estado de cada dato: de él salen el color, la fila y los Avisos (T68). null es verde.
+const nivel = (magenta: boolean, ambar: boolean): PeorEstado => magenta ? 'fallo' : ambar ? 'atencion' : null
+const nivelRam = (pct: number) => nivel(pct >= RAM_PCT[1], pct >= RAM_PCT[0])
+const nivelDisco = (d: Disco) =>
+  nivel(d.pct >= DISCO_PCT[1] || d.libre < DISCO_LIBRE[1], d.pct >= DISCO_PCT[0] || d.libre < DISCO_LIBRE[0])
+const nivelBateria = (b: { pct: number; carga: boolean }) =>
+  nivel(!b.carga && b.pct <= BATERIA_PCT[1], !b.carga && b.pct <= BATERIA_PCT[0])
+const nivelTemp = (c: number) => nivel(c >= TEMP_MAGENTA, c >= TEMP_AMBAR)
 
 function colorPorciento(p: number): string {
   return p < PORCIENTO_AMBAR ? C.verde : p < UMBRAL_MAGENTA ? C.ambar : C.magenta
 }
 
 function colorTemp(c: number): string {
-  return c < TEMP_AMBAR ? C.verde : c < UMBRAL_MAGENTA ? C.ambar : C.magenta
+  return c < TEMP_AMBAR ? C.verde : c < TEMP_MAGENTA ? C.ambar : C.magenta
 }
 
 function barra(p: number, ancho = 10): string {
@@ -391,8 +411,60 @@ let ultimoTope = 0
 // Avisos ya dados, para no repetirlos: «compactar» y cada ventana de límite con su reinicio.
 const avisados = new Set<string>()
 
-// Avisa una vez del contexto cerca de la compactación y de los límites cerca del 90 %.
-function avisar($: EngineInterface) {
+// T68: los Avisos de la Máquina. Cada clave (dato) avisa y se rearma por separado.
+export type ClaveAlerta = 'ram' | 'home' | 'tmp' | 'cpu' | 'gpu' | 'bateria'
+// `desde`: la hora de la primera lectura en magenta de la racha. `avisada`: ya avisó y aún no ha vuelto a verde.
+export type Alertas = Partial<Record<ClaveAlerta, { desde: number | null; avisada: boolean }>>
+// La segunda lectura es la del siguiente reloj de 10 s: las ráfagas de `refrescar` de los eventos no cuentan.
+const SEGUNDA_LECTURA_MS = 9_000
+
+// Lectura de la Máquina y estado anterior → las claves que avisan ahora y el estado nuevo. Un dato que no se ha podido
+// leer no avisa, no rearma y deja su racha como estaba.
+export function alertasMaquina(m: Maquina, temp: Foto['temp'], antes: Alertas, ahora: number): { avisos: ClaveAlerta[]; estado: Alertas } {
+  const lectura: [ClaveAlerta, PeorEstado | undefined][] = [
+    ['ram', m.ram ? nivelRam((m.ram.usada / m.ram.total) * 100) : undefined],
+    ['home', m.home ? nivelDisco(m.home) : undefined],
+    ['tmp', m.tmp ? nivelDisco(m.tmp) : undefined],
+    ['cpu', temp.cpu !== null ? nivelTemp(temp.cpu) : undefined],
+    ['gpu', temp.gpu !== null ? nivelTemp(temp.gpu) : undefined],
+    ['bateria', m.bateria ? nivelBateria(m.bateria) : undefined],
+  ]
+  const avisos: ClaveAlerta[] = []
+  const estado: Alertas = { ...antes }
+  for (const [clave, n] of lectura) {
+    if (n === undefined) continue
+    let avisada = antes[clave]?.avisada ?? false
+    const desde = n === 'fallo' ? antes[clave]?.desde ?? ahora : null
+    if (n === null) avisada = false
+    if (desde !== null && !avisada && ahora - desde >= SEGUNDA_LECTURA_MS) {
+      avisos.push(clave)
+      avisada = true
+    }
+    estado[clave] = { desde, avisada }
+  }
+  return { avisos, estado }
+}
+let alertas: Alertas = {}
+
+// Qué pasa, cuánto y una pista. Solo se pide de un dato que se acaba de leer.
+function textoAlerta(clave: ClaveAlerta, temp: Foto['temp']): string {
+  const T = t()
+  const { ram, home, tmp, bateria } = foto.maquina
+  if (clave === 'ram') {
+    const mayor = [...foto.procesos].sort((a, b) => b.ram - a.ram)[0]
+    return T.avisoRam(Math.floor((ram!.usada / ram!.total) * 100), mayor ? `${mayor.nombre}, ${tamano(mayor.ram)}` : '')
+  }
+  if (clave === 'home') return T.avisoDisco(T.mHome, home!.pct, tamano(home!.libre))
+  if (clave === 'tmp') return T.avisoDisco(T.mTmp, tmp!.pct, tamano(tmp!.libre))
+  if (clave === 'bateria') return T.avisoBateria(bateria!.pct)
+  return T.avisoTemp(clave.toUpperCase(), Math.round(temp[clave]!))
+}
+
+// Avisa una vez del contexto cerca de la compactación, de los límites cerca del 90 % y de la Máquina en magenta.
+function avisar($: EngineInterface, temp: Foto['temp']) {
+  const maquina = alertasMaquina(foto.maquina, temp, alertas, foto.ahora)
+  alertas = maquina.estado
+  for (const clave of maquina.avisos) $.ui.toast(textoAlerta(clave, temp), { timeoutMs: AVISO_MAL_MS })
   const u = foto.usage
   if (!u) return
   const tokens = u.context.tokens
@@ -524,10 +596,12 @@ const LEER_TEMP = 'for h in /sys/class/hwmon/hwmon*; do n=$(cat "$h/name" 2>/dev
   'case "$n" in k10temp|coretemp|amdgpu|radeon) m=0; for t in "$h"/temp*_input; do [ -r "$t" ] && v=$(cat "$t") && [ "$v" -gt "$m" ] && m=$v; done; ' +
   'echo "$n $m";; esac; done'
 
-async function refrescarTemp($: EngineInterface) {
+// Devuelve lo que ha leído esta vez (null lo que no), para los Avisos; `foto.temp` conserva lo último leído.
+async function refrescarTemp($: EngineInterface): Promise<Foto['temp']> {
+  const nada = { cpu: null, gpu: null }
   try {
     const r = await $.process.run(['sh', '-c', LEER_TEMP], { timeoutMs: 3000 })
-    if (r.exitCode !== 0) return
+    if (r.exitCode !== 0) return nada
     let cpu: number | undefined, gpu: number | undefined
     for (const linea of r.stdout.split('\n')) {
       const [n, v] = linea.trim().split(' ')
@@ -538,7 +612,10 @@ async function refrescarTemp($: EngineInterface) {
     }
     if (cpu !== undefined) foto.temp.cpu = cpu
     if (gpu !== undefined) foto.temp.gpu = gpu
-  } catch { /* sin sensores */ }
+    return { cpu: cpu ?? null, gpu: gpu ?? null }
+  } catch {
+    return nada
+  }
 }
 
 // T58: un solo proceso para todo lo demás de la Máquina. Fuera de Linux no dice nada. Cada línea lleva delante su dato.
@@ -1064,19 +1141,16 @@ function filasMaquina(): FilaMaquina[] {
       color: estado === 'fallo' ? C.magenta : estado === 'atencion' ? C.ambar : bien,
     })
   }
-  const nivel = (magenta: boolean, ambar: boolean): PeorEstado => magenta ? 'fallo' : ambar ? 'atencion' : null
   if (ram) {
     const pct = (ram.usada / ram.total) * 100
-    fila(T.mRam, `${Math.floor(pct)}% · ${gib(ram.usada)}/${gib(ram.total)} GiB`, nivel(pct >= RAM_PCT[1], pct >= RAM_PCT[0]), C.verde, `${Math.floor(pct)}%`, true)
+    fila(T.mRam, `${Math.floor(pct)}% · ${gib(ram.usada)}/${gib(ram.total)} GiB`, nivelRam(pct), C.verde, `${Math.floor(pct)}%`, true)
   }
   if (swap) fila(T.mSwap, `${gib(swap.usada)}/${gib(swap.total)} GiB`)
   for (const [etiqueta, d] of [[T.mHome, home], [T.mTmp, tmp]] as const) {
-    if (d) fila(etiqueta, `${d.pct}% · ${tamano(d.libre)} ${T.libres}`,
-      nivel(d.pct >= DISCO_PCT[1] || d.libre < DISCO_LIBRE[1], d.pct >= DISCO_PCT[0] || d.libre < DISCO_LIBRE[0]), C.verde)
+    if (d) fila(etiqueta, `${d.pct}% · ${tamano(d.libre)} ${T.libres}`, nivelDisco(d), C.verde)
   }
   if (bateria) {
-    const baja = (tope: number) => !bateria.carga && bateria.pct <= tope
-    fila(T.mBateria, `${bateria.pct}% ${bateria.carga ? T.cargando : T.sinCargar}`, nivel(baja(BATERIA_PCT[1]), baja(BATERIA_PCT[0])), C.verde, `${bateria.pct}%`)
+    fila(T.mBateria, `${bateria.pct}% ${bateria.carga ? T.cargando : T.sinCargar}`, nivelBateria(bateria), C.verde, `${bateria.pct}%`)
   }
   if (red) {
     if (red.sin) fila(T.mRed, T.sinRed, 'atencion')
@@ -2895,7 +2969,7 @@ async function refrescar($: EngineInterface) {
     foto.agentes = v.tabla
     recien = v.recien
   } catch { /* sin agentes */ }
-  await Promise.all([refrescarTemp($), refrescarMaquina($), refrescarProcesos($), refrescarCheck($)])
+  const [temp] = await Promise.all([refrescarTemp($), refrescarMaquina($), refrescarProcesos($), refrescarCheck($)])
   void guardarMuestra($)
   foto.ahora = await $.clock.now()
   const reg = await limpiarRegistro($, foto.ahora)
@@ -2949,7 +3023,7 @@ async function refrescar($: EngineInterface) {
     foto.ci,
     Math.floor(foto.ahora / 60000),
   ])
-  avisar($)
+  avisar($, temp)
   if (nueva !== firma) {
     firma = nueva
     $.ui.invalidate('ui.render')
@@ -3545,8 +3619,8 @@ export function peorEstado(v: Vista): PeorEstado {
   }
   if (v === 'maquina') {
     const c = [foto.temp.cpu, foto.temp.gpu].filter((x): x is number => x !== null)
-    const temp: PeorEstado = c.some(x => x >= UMBRAL_MAGENTA) ? 'fallo' : c.some(x => x >= TEMP_AMBAR) || foto.grun.sinGpu.length > 0 ? 'atencion' : null
-    return peor(temp, ...filasMaquina().map(f => f.estado))
+    const temp: PeorEstado = foto.grun.sinGpu.length > 0 ? 'atencion' : null
+    return peor(temp, ...c.map(nivelTemp), ...filasMaquina().map(f => f.estado))
   }
   if (v === 'procesos') {
     const malo = ['failed', 'killed'], espera = ['waiting', 'pending']
