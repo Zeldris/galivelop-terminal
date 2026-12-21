@@ -24,6 +24,8 @@
 - T49: aviso de carpetas omitidas en la banda del Mod; en pantalla lo mira la persona.
 - T53: aviso de carpetas que no contestan y error «No se sabe si el Mod está instalado» en la banda del Mod; en pantalla lo mira la persona.
 
+- A-b7j4xv: Aviso de galivelop-runtime (2026-12-21), `grun` pasa a `gvrun` sin alias; el Mod lo cambia al llegar `gvrun` a `main`; fila y versión por decidir (Q-298). Q-299: qué separar entre RAM y VRAM en la Vista Máquina.
+
 ## Hecho (5 últimas)
 
 1. 2026-12-21 — 1.6: T67 A y B (muestras y gráficas), T68 y T69 (resumen al disco, fila Hoy y Petición `P-80sr2p`) hechos; hallazgos leves en pending.md
