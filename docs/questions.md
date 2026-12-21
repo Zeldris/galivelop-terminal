@@ -2423,3 +2423,59 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: En la vista Máquina, una línea de barras (▁▂▃▅▇) por RAM, temperatura de CPU y red, con lo que quepa del ancho (a 30 s, 60 columnas son 30 min); en pantalla completa también CPU y contexto
 - Answer: ok
 - Answered: 2026-12-20
+
+## Q-270
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 alcance: ¿el aviso de contexto que ya existe cubre «contexto cerca del tope» y no se cambia su lógica?
+- Recommendation: Sí: el aviso del contexto (80 % del tope de compactación, se rearma bajo 50 %) ya cumple «contexto cerca del tope»; T68 solo lo pasa al mismo mecanismo que los nuevos
+
+## Q-271
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 umbral: ¿se avisa solo al pasar a magenta (fallo), con los umbrales de T58, y no en ámbar?
+- Recommendation: Solo en magenta, con los umbrales de T58 tal cual: RAM ≥95 %, disco (home o /tmp) ≥97 % o libre <512 MiB, batería ≤10 % sin cargar, CPU o GPU ≥85 °C; constantes fijas, sin configuración
+
+## Q-272
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 picos: ¿hace falta que la condición dure dos lecturas seguidas antes de avisar?
+- Recommendation: Sí: dos lecturas seguidas (20 s) en magenta antes de avisar, para que un pico suelto no avise
+
+## Q-273
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 repetición: ¿un aviso por cruce, rearmado al volver a verde?
+- Recommendation: Una vez por cruce: se rearma al volver a verde (por debajo del umbral ámbar), como el contexto
+
+## Q-274
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 forma: ¿aviso de 15 s y sin cambios en la banda?
+- Recommendation: Aviso de 15 s (AVISO_MAL_MS, el de los fallos); nada nuevo en la banda, que ya lleva el color de Estado
+
+## Q-275
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 varias sesiones: ¿cada sesión avisa por su cuenta, sin quitar repetidos entre sesiones?
+- Recommendation: No: cada sesión avisa en su terminal, sin archivo compartido
+
+## Q-276
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 historial: ¿T68 no lee el historial de T67 ni avisa por tendencias?
+- Recommendation: No: los avisos usan las lecturas en vivo (10 s); las tendencias ("el disco se llena en 1 h") quedan para otra tarea; se corrige T67.md
+
+## Q-277
+- Refs: T68
+- Status: open
+- Asked: 2026-12-21
+- Question: T68 texto: ¿el aviso dice qué, cuánto y una pista (proceso que más RAM usa, disco, sensor)?
+- Recommendation: Sí: qué, cuánto y una pista: RAM con el proceso que más usa; disco con cuál y cuánto libre; temperatura con CPU o GPU y °C; batería con % y «sin cargar»; textos en t(), en los dos idiomas
