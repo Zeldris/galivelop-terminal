@@ -446,14 +446,24 @@ export function alertasMaquina(m: Maquina, temp: Foto['temp'], antes: Alertas, a
 }
 let alertas: Alertas = {}
 
-// Qué pasa, cuánto y una pista. Solo se pide de un dato que se acaba de leer.
-function textoAlerta(clave: ClaveAlerta, temp: Foto['temp']): string {
-  const T = t()
-  const { ram, home, tmp, bateria } = foto.maquina
-  if (clave === 'ram') {
-    const mayor = [...foto.procesos].sort((a, b) => b.ram - a.ram)[0]
-    return T.avisoRam(Math.floor((ram!.usada / ram!.total) * 100), mayor ? `${mayor.nombre}, ${tamano(mayor.ram)}` : '')
+// El proceso que más RAM usa de toda la máquina, para el aviso de RAM: ni solo los de la Sesión ni solo con la Vista
+// Procesos a la vista. Es una lectura suelta, que no toca lo que esa Vista guarda. Sin lectura, vacío.
+async function procesoMayor($: EngineInterface): Promise<string> {
+  try {
+    const r = await $.process.run(['sh', '-c', LEER_PROCESOS], { timeoutMs: 3000 })
+    if (r.exitCode !== 0) return ''
+    const [p] = parsearProcesos(r.stdout).procs.sort((a, b) => b.rss - a.rss)
+    return p && p.rss > 0 ? `${base(nombreDe(p))}, ${tamano(p.rss)}` : ''
+  } catch {
+    return ''
   }
+}
+
+// Qué pasa, cuánto y una pista. Solo se pide de un dato que se acaba de leer (`m`); `mayor`, solo para la RAM.
+function textoAlerta(clave: ClaveAlerta, m: Maquina, temp: Foto['temp'], mayor: string): string {
+  const T = t()
+  const { ram, home, tmp, bateria } = m
+  if (clave === 'ram') return T.avisoRam(Math.floor((ram!.usada / ram!.total) * 100), mayor)
   if (clave === 'home') return T.avisoDisco(T.mHome, home!.pct, tamano(home!.libre))
   if (clave === 'tmp') return T.avisoDisco(T.mTmp, tmp!.pct, tamano(tmp!.libre))
   if (clave === 'bateria') return T.avisoBateria(bateria!.pct)
@@ -461,10 +471,19 @@ function textoAlerta(clave: ClaveAlerta, temp: Foto['temp']): string {
 }
 
 // Avisa una vez del contexto cerca de la compactación, de los límites cerca del 90 % y de la Máquina en magenta.
-function avisar($: EngineInterface, temp: Foto['temp']) {
-  const maquina = alertasMaquina(foto.maquina, temp, alertas, foto.ahora)
+// Todo lo que se apunta como avisado se apunta antes del primer `await`: dos refrescos a la vez no avisan dos veces.
+async function avisar($: EngineInterface, temp: Foto['temp']) {
+  const m = foto.maquina
+  const maquina = alertasMaquina(m, temp, alertas, foto.ahora)
   alertas = maquina.estado
-  for (const clave of maquina.avisos) $.ui.toast(textoAlerta(clave, temp), { timeoutMs: AVISO_MAL_MS })
+  avisarUso($)
+  for (const clave of maquina.avisos) {
+    const mayor = clave === 'ram' ? await procesoMayor($) : ''
+    $.ui.toast(textoAlerta(clave, m, temp, mayor), { timeoutMs: AVISO_MAL_MS })
+  }
+}
+
+function avisarUso($: EngineInterface) {
   const u = foto.usage
   if (!u) return
   const tokens = u.context.tokens
@@ -3023,11 +3042,13 @@ async function refrescar($: EngineInterface) {
     foto.ci,
     Math.floor(foto.ahora / 60000),
   ])
-  avisar($, temp)
+  // Se espera después de redibujar: el aviso de RAM lee los procesos y no frena la pantalla.
+  const avisando = avisar($, temp)
   if (nueva !== firma) {
     firma = nueva
     $.ui.invalidate('ui.render')
   }
+  await avisando
   await ajustarPanel($)
 }
 

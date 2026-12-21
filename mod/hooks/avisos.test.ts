@@ -63,7 +63,7 @@ test('T68: una lectura desconocida no avisa ni rearma', () => {
 // Con el Mod entero. `session.usage` falla: los Avisos de la Máquina no dependen de ello.
 function montar($: any, on: any) {
   const reloj = mock.clock(on, { now: 1_000_000 })
-  const estado = { temp: 'k10temp 96000\n', libreMem: 1, idioma: 'es' }
+  const estado = { temp: 'k10temp 96000\n', libreMem: 1, idioma: 'es', procesos: null as string | null, lecturas: 0 }
   const toasts: string[] = []
   on('store.get', () => ({ value: estado.idioma }) as any)
   on('ui.invalidate', () => ({ value: undefined }) as any)
@@ -74,6 +74,10 @@ function montar($: any, on: any) {
     const maquina = ev.argv[0] === 'sh' && ev.argv[2].includes('/proc/meminfo')
     const sensores = ev.argv[0] === 'sh' && ev.argv[2].includes('hwmon')
     const stdout = maquina ? `mem MemTotal 100\nmem MemAvailable ${estado.libreMem}\n` : sensores ? estado.temp : ''
+    if (ev.argv[0] === 'sh' && ev.argv[2].includes('CLAUDE_PID')) {
+      estado.lecturas++
+      return { value: { exitCode: estado.procesos === null ? 1 : 0, stdout: estado.procesos ?? '', stderr: '' } } as any
+    }
     return { value: { exitCode: sensores && !stdout ? 1 : 0, stdout, stderr: '' } } as any
   })
   on('session.usage', () => { throw new Error('sin cifras') })
@@ -105,4 +109,41 @@ test('T68: una lectura de sensores fallida no cuenta como segunda', async ($, on
   await m.reloj.advance(10_000)
   await m.turno()
   expect(m.toasts).toEqual([])
+})
+
+// Un proceso como lo lee LEER_PROCESOS: tras `comm`, el estado, el ppid y, en los campos 14, 15, 22 y 24, ticks, inicio y
+// páginas de RAM.
+function proceso(pid: number, nombre: string, mib: number, args: string) {
+  const f = Array(22).fill(0)
+  f[0] = 'S'
+  f[1] = 1
+  f[21] = mib * 256
+  return `ps ${pid} ${pid} (${nombre}) ${f.join(' ')}\ncmd ${pid} ${args}`
+}
+
+// Con la Vista General no se leen procesos: el aviso de RAM los lee él, y mira todos, no solo los de la Sesión.
+async function cruzar(m: ReturnType<typeof montar>) {
+  m.estado.temp = 'k10temp 40000\n'
+  await m.turno()
+  expect(m.estado.lecturas).toBe(0)
+  await m.reloj.advance(10_000)
+  await m.turno()
+  await m.reloj.advance(10_000)
+  await m.turno()
+  return m.toasts.join('\n')
+}
+
+test('T68: el aviso de RAM nombra el proceso que más usa, aunque no sea de la Sesión', async ($, on) => {
+  const m = montar($, on)
+  m.estado.procesos = ['up 1000', 'root 10 self 99', 'page 4096', proceso(10, 'claude', 500, 'claude'),
+    proceso(300, 'firefox', 3072, '/usr/lib/firefox/firefox')].join('\n') + '\n'
+  const todo = await cruzar(m)
+  expect(todo).toContain('RAM al 99 % (lo que más usa: firefox, 3.0 GiB): cierra lo que no uses')
+  expect(m.toasts.length).toBe(1)
+  expect(m.estado.lecturas).toBe(1)
+})
+
+test('T68: si no se leen los procesos, el aviso de RAM sale sin el nombre', async ($, on) => {
+  const m = montar($, on)
+  expect(await cruzar(m)).toContain('RAM al 99 %: cierra lo que no uses')
 })
