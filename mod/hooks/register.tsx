@@ -33,6 +33,7 @@ const TXT = {
     gastoHoy: 'hoy', gastoMedia: 'media',
     sesion: 'SESIÓN', uso: 'USO', limites: 'LÍMITES', maquina: 'MÁQUINA', subagentesT: 'SEGUNDO PLANO',
     ecosistemaT: 'ECOSISTEMA', iaLocal: (n: number) => `IA local: ${n}`,
+    buzonResumen: (n: number) => `Buzón: ${n}`,
     grunResumen: (n: number, e: number) => `grun: ${n} ${n === 1 ? 'fila' : 'filas'}${e > 0 ? `, ${e} esperando` : ''}`,
     proyecto: 'Proyecto', rama: 'Rama', tarea: 'Tarea', repo: 'Repo', modelo: 'Modelo',
     contexto: 'Contexto', tokens: 'Tokens', coste: 'Coste', cache: 'Caché', fria: '◌ fría',
@@ -121,6 +122,7 @@ const TXT = {
     gastoHoy: 'today', gastoMedia: 'avg',
     sesion: 'SESSION', uso: 'USAGE', limites: 'LIMITS', maquina: 'MACHINE', subagentesT: 'BACKGROUND',
     ecosistemaT: 'ECOSYSTEM', iaLocal: (n: number) => `Local AI: ${n}`,
+    buzonResumen: (n: number) => `Inbox: ${n}`,
     grunResumen: (n: number, e: number) => `grun: ${n} ${n === 1 ? 'row' : 'rows'}${e > 0 ? `, ${e} waiting` : ''}`,
     proyecto: 'Project', rama: 'Branch', tarea: 'Task', repo: 'Repo', modelo: 'Model',
     contexto: 'Context', tokens: 'Tokens', coste: 'Cost', cache: 'Cache', fria: '◌ cold',
@@ -835,7 +837,7 @@ const nombreDe = (p: LecturaProc): string => {
   }
   return x || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre
 }
-// Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` hijo de Claude Code con su misma guarda.
+// Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` con su misma guarda.
 const esLectura = (p: LecturaProc) => /^(?:[^\0 ]*\/)?(?:ba)?sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \]/.test(p.args)
 const esServicio = (p: LecturaProc) => {
   const t = partesArgs(p.args)
@@ -860,7 +862,14 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
     ...(hijos.get(l.root) ?? []),
     ...(claude ? l.contenedor.filter(c => l.procs.some(p => p.pid === c && p.inicio > claude.inicio)) : []),
   ]
-  const lecturas = new Set(l.procs.filter(p => p.ppid === l.root && esLectura(p)).map(p => p.pid))
+  // T87: a cualquier profundidad, y con ella el intermediario que la lanzó (su línea de órdenes lleva la de la lectura).
+  const lecturas = new Set(l.procs.filter(esLectura).map(p => p.pid))
+  const orden = (p: LecturaProc) => partesArgs(p.args).join(' ')
+  const porPid = new Map(l.procs.map(p => [p.pid, p]))
+  for (const x of [...lecturas]) {
+    const hijo = porPid.get(x)!
+    for (let p = porPid.get(hijo.ppid); p && p.pid !== l.root && !lecturas.has(p.pid) && orden(p).includes(orden(hijo)); p = porPid.get(p.ppid)) lecturas.add(p.pid)
+  }
   const pila = salida.filter(x => x !== l.root)
   while (pila.length > 0) {
     const x = pila.pop()!
@@ -1618,6 +1627,8 @@ type Fila = {
   tiempo: string; coste: string
   // T59: `cola` va al final de la descripción y no se corta antes que ella; `corta`, la celda de tokens con poco ancho.
   cola?: string; corta?: string
+  // T87: el Tiempo sin día de la semana, para la tabla estrecha.
+  tiempoCorto?: string
 }
 
 function estadoTrabajo(x: Trabajo): { icono: string; texto: string; color: string } {
@@ -1636,17 +1647,17 @@ function enTiempo(ms: number): string {
 }
 
 // T66 (Q-248): hasta 24 h, «en 12m»; desde 24 h, día corto y hora local («lun 09:03»); a más de 6 días, con el día del mes
-// («jue 7 09:00», T86).
-export function cuandoSalta(salta: number, ahora: number): string {
+// («jue 7 09:00», T86). `corto`, sin el día de la semana («7 09:00»), para cuando la tabla no cabe (T87).
+export function cuandoSalta(salta: number, ahora: number, corto = false): string {
   if (salta - ahora < 86_400_000) return enTiempo(salta - ahora)
   const d = new Date(salta)
   const dia = salta - ahora > 6 * 86_400_000 ? ` ${d.getDate()}` : ''
-  return `${t().diasCortos[d.getDay()]}${dia} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  return `${corto && dia ? dia.trim() : t().diasCortos[d.getDay()] + dia} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-function tiempoTrabajo(x: Trabajo): string {
+function tiempoTrabajo(x: Trabajo, corto = false): string {
   if (x.estado === 'scheduled') {
-    const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? cuandoSalta(x.salta, foto.ahora) : ''
+    const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? cuandoSalta(x.salta, foto.ahora, corto) : ''
     return x.repite ? ('↻' + (falta ? ' ' + falta : '')) : falta
   }
   // Una fila desconocida nace con su aviso de fin: no se sabe cuándo empezó.
@@ -2015,22 +2026,22 @@ export function leerVigilancia(lineas: string[], previo: EstadoVig | null = null
   return est
 }
 
-// Los bytes del archivo que dio ese texto. Un byte que no es UTF-8 (o el resto de un carácter cortado por el desplazamiento)
-// llega como U+FFFD, que ocupa 3 al codificarlo y era 1: se cuenta 1 (T86).
-const bytesVig = (s: string) => new TextEncoder().encode(s).length - 2 * (s.match(/\uFFFD/g)?.length ?? 0)
-
 // Lo nuevo de un archivo: `texto` son los bytes leídos desde `start`; `fin` dice si el último termina en salto de línea. Una
 // línea cortada al final se deja para la siguiente vuelta (el desplazamiento no la cuenta). Si no sigue a la lectura anterior
 // (otro archivo, otro desplazamiento: encogió o se saltó datos), se empieza de nuevo y, si se empezó a mitad, se salta la
 // primera línea (puede venir cortada).
 // `cabeza` son las líneas que no son `sample` de la parte saltada (la orden las antepone si empezó a mitad): no cuentan en el
 // desplazamiento y dejan llegar `start`, `cut`, `end` y `cooldown`.
-export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start: number, texto: string, fin: boolean, cabeza: string[] = []): ArchivoVig {
+// `tam` son los bytes del archivo hasta donde se leyó, según la orden: el desplazamiento no se cuenta sobre el texto decodificado
+// (T87). De él solo se resta la línea cortada; un U+FFFD ahí cuenta por 3, como mucho de más hacia atrás: se relee la cola de
+// la línea anterior, que no se entiende y se ignora.
+export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start: number, texto: string, fin: boolean, cabeza: string[] = [],
+  tam: number = start + new TextEncoder().encode(texto).length): ArchivoVig {
   const sigue = !!previo && previo.nombre === nombre && previo.offset === start
   const lineas = texto.split('\n')
   const resto = fin ? (lineas.pop(), '') : lineas.pop()!
   if (!sigue && start > 0) lineas.shift()
-  return { nombre, offset: start + bytesVig(texto) - bytesVig(resto), est: leerVigilancia(sigue ? lineas : [...cabeza, ...lineas], sigue ? previo!.est : null) }
+  return { nombre, offset: Math.max(start, tam - new TextEncoder().encode(resto).length), est: leerVigilancia(sigue ? lineas : [...cabeza, ...lineas], sigue ? previo!.est : null) }
 }
 
 // Una orden `sh -c nombre f:<archivo>:<desplazamiento>…`: `boot <id>`; y de los dos `watch/*.jsonl` más recientes `vivo <pid>`
@@ -2051,7 +2062,7 @@ const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG
 // La salida de esa orden, con lo leído antes para seguir donde se quedó. Archivos sin `fin` (cortados) no cuentan.
 export function leerSalidaVigilancia(salida: string, previos: ArchivoVig[] = []): Vigilancia {
   const v: Vigilancia = { boot: '', vivos: [], archivos: [] }
-  let cur: { nombre: string; start: number; lineas: string[]; cabeza: string[] } | null = null
+  let cur: { nombre: string; tam: number; start: number; lineas: string[]; cabeza: string[] } | null = null
   for (const linea of salida.split('\n')) {
     const m = /^(boot|vivo|file|fin) ?(.*)$/.exec(linea)
     if (linea === 'L' || linea.startsWith('L ')) cur?.lineas.push(linea.slice(2))
@@ -2059,12 +2070,12 @@ export function leerSalidaVigilancia(salida: string, previos: ArchivoVig[] = [])
     else if (m && m[1] === 'boot') v.boot = limpiarBuzon(m[2], 64)
     else if (m && m[1] === 'vivo' && /^\d+$/.test(m[2])) v.vivos.push(Number(m[2]))
     else if (m && m[1] === 'file') {
-      const [nombre, , desde] = m[2].split(' ')
-      cur = nombre && /^\d+$/.test(desde ?? '') ? { nombre, start: Number(desde), lineas: [], cabeza: [] } : null
+      const [nombre, tam, desde] = m[2].split(' ')
+      cur = nombre && /^\d+$/.test(tam ?? '') && /^\d+$/.test(desde ?? '') ? { nombre, tam: Number(tam), start: Number(desde), lineas: [], cabeza: [] } : null
     } else if (m && m[1] === 'fin' && cur) {
       const fin = m[2] === '1'
       const texto = cur.lineas.length === 0 ? '' : cur.lineas.join('\n') + (fin ? '\n' : '')
-      v.archivos.push(avanzarArchivo(previos.find(a => a.nombre === cur!.nombre) ?? null, cur.nombre, cur.start, texto, fin, cur.cabeza))
+      v.archivos.push(avanzarArchivo(previos.find(a => a.nombre === cur!.nombre) ?? null, cur.nombre, cur.start, texto, fin, cur.cabeza, cur.tam))
       cur = null
     }
   }
@@ -2119,6 +2130,7 @@ export function filasVigilancia(v: Vigilancia | null, ahora: number, vista: Vist
 
 const LIMITE_VIGILANCIA = 3_000
 const MAX_FALLOS_VIG = 5
+const REINTENTO_LARGO_VIG = 600_000
 let proximoVig = 0
 let fallosVig = 0
 let sondeoVig: Promise<void> | null = null
@@ -2137,7 +2149,8 @@ function refrescarVigilancia($: EngineInterface, ahora: number) {
       if (r.exitCode === 0) leido = leerSalidaVigilancia(r.stdout, antes?.archivos ?? [])
     } catch { /* sin sh */ }
     if (!leido) {
-      proximoVig = ++fallosVig >= MAX_FALLOS_VIG ? Infinity : ahora + REINTENTO_IA // sin `sh` o sin `/proc`: deja de probar (T86)
+      // Sin `sh` o sin `/proc` se espacia; no se apaga: un plazo vencido por carga o tras suspender se recupera (T87).
+      proximoVig = ahora + (++fallosVig >= MAX_FALLOS_VIG ? REINTENTO_LARGO_VIG : REINTENTO_IA)
       if (fallosVig < 2) return
     } else fallosVig = 0
     const antes = JSON.stringify(foto.vigilancia)
@@ -2661,7 +2674,7 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
   })
   const trabajos = foto.trabajos.map((x): Fila => ({
     id: 'tr' + x.id, desc: (x.agente ? '↳ ' : '') + x.desc, tipo: TIPO_TRABAJO(x), estado: estadoTrabajo(x),
-    modelo: '', ...memoriaShell(x), tiempo: tiempoTrabajo(x), coste: '',
+    modelo: '', ...memoriaShell(x), tiempo: tiempoTrabajo(x), tiempoCorto: tiempoTrabajo(x, true), coste: '',
   }))
   const ia = filasIA(foto.ia, {
     tipo: TIPO_IA, reposo: estado('idle'), acciones: foto.acciones, trabajando: estado('running'), ahora: foto.ahora,
@@ -4557,6 +4570,11 @@ export const register: Register = on => {
         estado: amplia ? `${f.estado.icono} ${f.estado.texto}` : f.estado.icono, tiempo: f.tiempo, coste: f.coste,
       })
       let w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
+      // T87: con poco ancho y descripciones que no caben, el Tiempo de una programada lejana va sin el día de la semana.
+      if (!amplia && tabla.some(f => (f.tiempoCorto ?? f.tiempo) !== f.tiempo) && w.desc < Math.max(...tabla.map(f => anchoTexto(f.desc)))) {
+        tabla = tabla.map(f => ({ ...f, tiempo: f.tiempoCorto ?? f.tiempo }))
+        w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
+      }
       // T59: si a la descripción no le quedan ni 6 columnas, o no le cabe el tiempo, la Memoria (o el pico de un shell) va corta.
       if (w.desc < Math.max(6, ...tabla.map(f => anchoTexto(f.cola ?? '')))) {
         tabla = tabla.map(f => ({ ...f, tokens: f.corta ?? f.tokens }))
@@ -4650,11 +4668,16 @@ export const register: Register = on => {
       if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema', false, false, true), 'e')
       const esperan = foto.grun.filas.filter(g => g.espera).length + foto.cola.filter(c => c.espera).length
       const vivoVig = bloquesVigilancia(foto.vigilancia, foto.ahora).vivo
+      // T87: el Buzón y `gimg` también cuentan en el resumen, no solo en el detalle.
+      const pendientes = foto.buzon?.items.length ?? 0
+      const servicio = filaServicio(foto.gimg, foto.ahora, 'general')
       return [(
         <Box key="eco-1" flexDirection="row" height={1} overflow="hidden">
           <Text bold color={C.acento}>{T.ecosistemaT}</Text>
-          <Text color={esperan > 0 ? C.ambar : C.tinta}>  {T.grunResumen(foto.grun.filas.length + foto.cola.length, esperan)}</Text>
-          {vivoVig ? <Text color={C.tinta}>  {['gvc', vivoVig.model].join(' · ')}</Text> : null}
+          <Text color={esperan > 0 ? C.ambar : C.tinta} wrap="truncate-end">  {T.grunResumen(foto.grun.filas.length + foto.cola.length, esperan)}</Text>
+          {pendientes > 0 ? <Text color={C.tinta} wrap="truncate-end">  {T.buzonResumen(pendientes)}</Text> : null}
+          {servicio ? <Text color={C.tinta} wrap="truncate-end">  {[servicio.desc, servicio.modelo].filter(Boolean).join(' ')}</Text> : null}
+          {vivoVig ? <Text color={C.tinta} wrap="truncate-end">  {['gvc', vivoVig.model].join(' · ')}</Text> : null}
         </Box>
       )]
     }

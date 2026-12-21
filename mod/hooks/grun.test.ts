@@ -29,7 +29,7 @@ const SIN_TURNO = informe({ resources: { gpu: { busy: false, capacity: 1, holder
 type Resp = { exitCode?: number; stdout?: string } | 'throw'
 
 // `srv.grun` es lo que contesta grun (sin él, no está); `srv.modelos`, los de Ollama; `srv.env`, el entorno.
-function montar($: any, on: any, srv: { grun?: Resp; modelos?: string[]; env?: Record<string, string> }, lang = 'es', lento: Promise<void> | null = null) {
+function montar($: any, on: any, srv: { grun?: Resp; modelos?: string[]; env?: Record<string, string>; gvsd?: string; gimg?: string }, lang = 'es', lento: Promise<void> | null = null) {
   const reloj = mock.clock(on, { now: T0 })
   const llamadas: string[] = []
   const asked: number[] = []
@@ -49,6 +49,8 @@ function montar($: any, on: any, srv: { grun?: Resp; modelos?: string[]; env?: R
     const sale = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '' } }) as any
     if (c.includes(':11434/api/ps')) return sale(JSON.stringify({ models: (srv.modelos ?? []).map(name => ({ name })) }))
     if (c.includes('"curl"')) return sale('', 7)
+    if (c.includes('"gvsd"')) return sale(srv.gvsd ?? '')
+    if (c.includes('"gimg"')) return sale(srv.gimg ?? '')
     if (!c.includes('"grun"')) return sale('')
     llamadas.push(c)
     const r = srv.grun
@@ -333,4 +335,31 @@ test('un queue.json de más de 1 MiB se ignora', async ($, on) => {
   const l = await conCola(QUEUE, 2_000_000)($, on)
   expect(l).not.toContain('proyecto-cola')
   expect(cuantos(l, 'Cola')).toBe(0)
+})
+
+// T87: el resumen de Ecosistema de la General cuenta también las Peticiones del Buzón y el servicio `gimg`.
+const resumenEco = (srv: Parameters<typeof montar>[2], cols: number) => async ($: any, on: any) => {
+  const m = montar($, on, srv)
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+  await m.turno()
+  await m.reloj.advance(100)
+  await m.turno()
+  const base = pane()
+  const v = await $.ui.mount({ ...base, props: { ...base.props, bodyColumns: cols, placement: 'panel' } })
+  const l = ((await v.findAll({ type: 'Text' })) as any[]).map(x => (x.text as string).trim())
+  await v.unmount()
+  return l
+}
+const INBOX = JSON.stringify({ kind: 'gvsd.inbox/1', items: [{ short: 'p-1', channel: 'request', title: 'a' }, { short: 'p-2', channel: 'request', title: 'b' }] })
+
+test('T87: solo con Peticiones y `gimg`, el resumen de Ecosistema los nombra, también con 56 columnas', async ($, on) => {
+  const l = await resumenEco({ grun: { stdout: LIBRE }, gvsd: INBOX, gimg: '{"running": true, "port": 8737}' }, 56)($, on)
+  expect(l).toContain('grun: 0 filas')
+  expect(l).toContain('Buzón: 2')
+  expect(l).toContain('gimg :8737')
+})
+
+test('T87: sin filas de ningún tipo, no hay bloque Ecosistema en la General', async ($, on) => {
+  const l = await resumenEco({ grun: { stdout: LIBRE }, gvsd: JSON.stringify({ kind: 'gvsd.inbox/1', items: [] }) }, 56)($, on)
+  expect(l.some(x => /ECOSISTEMA|Buzón|grun:/.test(x))).toBe(false)
 })

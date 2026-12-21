@@ -256,6 +256,17 @@ test('T61: otra lectura del Mod en marcha no sale, ni sus hijos; un sh de la Ses
   }
 })
 
+test('T87: la lectura lanzada por un intermediario tampoco sale, ni el intermediario ni sus hijos; el sh de la Sesión que la contiene por otra cosa, sí', () => {
+  const guarda = '[ "$(uname -s)" = Linux ] || exit 0; x'
+  // Intermediario que lleva la orden en la suya (`timeout`, `nice`…), con y sin NUL, y en cadena.
+  expect(sesion(proc(11, 'timeout', 10, 0, 0, 1, `timeout\x003\0sh\0-c\0${guarda}\0`), proc(12, 'sh', 11, 0, 0, 1, `sh\0-c\0${guarda}\0`),
+    proc(13, 'sed', 12, 0, 0, 1, 'sed x')).map(p => p.pid)).toEqual([])
+  expect(sesion(proc(11, 'nice', 10, 0, 0, 1, `nice timeout 3 sh -c ${guarda}`), proc(12, 'timeout', 11, 0, 0, 1, `timeout 3 sh -c ${guarda}`),
+    proc(13, 'sh', 12, 0, 0, 1, `sh -c ${guarda}`)).map(p => p.pid)).toEqual([])
+  // Uno que no la lleva se ve; la lectura que cuelga de él, no.
+  expect(sesion(proc(11, 'sh', 10, 0, 0, 1, 'sh-crun.sh'), proc(12, 'sh', 11, 0, 0, 1, `sh\0-c\0${guarda}`), proc(13, 'sed', 12, 0, 0, 1, 'sed x')).map(p => p.pid)).toEqual([11])
+})
+
 const contenedor = (extra: string[], ctr: number[]) => parsearProcesos(['up 1000', 'root 10 self 99', 'page 4096', ...ctr.map(c => `ctr ${c}`),
   proc(10, 'claude', 1, 0, 100, 1), proc(99, 'sh', 10, 0, 99000, 1), ...extra].join('\n') + '\n')
 

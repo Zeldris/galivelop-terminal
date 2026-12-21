@@ -1491,3 +1491,23 @@ test('T86: encajeCron no devuelve un instante <= desde en el retroceso de hora d
     }
   }
 })
+
+test('T87: una programada lejana y recurrente no ensancha Tiempo a poco ancho; con sitio, lleva el día de la semana', async ($, on) => {
+  const salta = L(1970, 1, 9, 9, 3)
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: true, nextFireAt: salta } })
+  await $.tool.call({ tool: 'CronCreate', cron: '3 9 9 1 *', prompt: 'Revisa el CI de la rama y avisa por el Buzón si algo falla' } as any)
+  await m.turno()
+  const medir = async (cols: number) => {
+    const v = await $.ui.mount(pane(cols))
+    const ancho = ((await v.find({ key: 'tiempo' } as any)) as any).props.width as number
+    const l = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
+    await v.unmount()
+    return { ancho, l }
+  }
+  const poco = await medir(56)
+  expect(poco.l).toContain('↻ 9 09:03')
+  expect(poco.ancho).toBe('↻ 9 09:03'.length)
+  const sobra = await medir(160)
+  expect(sobra.l).toContain('↻ vie 9 09:03')
+  expect(sobra.ancho).toBe('↻ vie 9 09:03'.length)
+})
