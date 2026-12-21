@@ -2910,8 +2910,9 @@ export function filasGrafica(muestras: readonly Muestra[], lleno: boolean, n: nu
 }
 
 const ETIQ_GRAFICA = 9
-// Cuántas filas de gráfica añade la Máquina: no dependen del ancho (siempre una barra como mínimo).
-const altoGrafica = (lleno: boolean) => filasGrafica(muestrasEnMemoria(), lleno, 1).length
+// Cuántas filas añade la Máquina con las gráficas, contando la línea en blanco entre una y otra: no dependen del ancho
+// (siempre una barra como mínimo).
+const altoGrafica = (lleno: boolean) => Math.max(0, filasGrafica(muestrasEnMemoria(), lleno, 1).length * 2 - 1)
 
 // Guarda una muestra si toca. La guarda `guardando` se fija antes de cualquier `await` y solo la limpia quien la fijó: varios
 // refrescos a la vez no duplican líneas ni escriben a la vez. Un fallo de disco nunca sube (el historial es de ayuda).
@@ -4489,11 +4490,13 @@ export const register: Register = on => {
         : s === 'ctx' ? `${Math.round(v / 1000)}k` : `${Math.round(v)}%`
       const etiq = (s: SerieGrafica) => s === 'ram' ? T.mRam : s === 'temp' ? T.mCpuC : s === 'red' ? T.mRed : s === 'cpu' ? T.mCpuPct : T.contexto
       // Cada fila, con las muestras que caben a su lado (la etiqueta y su último valor van fijos).
-      return filasGrafica(muestrasEnMemoria(), lleno, 1).map(f1 => {
+      // Las barras llenan la celda entera: sin una línea en blanco, las de una fila se montan con las de la siguiente.
+      return filasGrafica(muestrasEnMemoria(), lleno, 1).flatMap((f1, i) => {
         const ult = textoUlt(f1.serie, f1.ultimo)
         const cabe = muestrasQueCaben(ancho - 3, ETIQ_GRAFICA + 1 + anchoTexto(ult))
         const f = filasGrafica(muestrasEnMemoria(), lleno, cabe).find(x => x.serie === f1.serie)!
-        return fila(etiq(f.serie), <Text color={C.celeste} wrap="truncate-end">{f.barras} {ult}</Text>, 'g-' + f.serie)
+        const dibujo = fila(etiq(f.serie), <Text color={C.celeste} wrap="truncate-end">{f.barras} {ult}</Text>, 'g-' + f.serie)
+        return i === 0 ? [dibujo] : [<Text key={'gs-' + f.serie}> </Text>, dibujo]
       })
     })()
     const maquina = columna(T.maquina, [

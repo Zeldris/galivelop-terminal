@@ -469,12 +469,24 @@ test('T67: la vista Máquina pinta las gráficas a 20 columnas y a pantalla comp
   const lleno = await m.ver(ram(4))
   expect(dice(lleno).filter(t => /^[▁▂▃▄▅▆▇█ ]+ \d+%$/.test(t))).toContain('▃▅▆ 75%')
   expect(dice(lleno)).toContain('Contexto')
-  expect(m.abiertos.at(-1).rows).toBe(1 + 4 + 8 + 2) // botones, título, CPU, GPU, 8 datos y Agentes, más RAM y Red (Contexto y CPU %, solo a pantalla completa)
+  expect(m.abiertos.at(-1).rows).toBe(1 + 4 + 8 + 3) // botones, título, CPU, GPU, 8 datos y Agentes, más RAM, línea en blanco y Red (Contexto y CPU %, solo a pantalla completa)
+  // Una línea en blanco entre gráfica y gráfica; ni antes de la primera ni después de la última.
+  const separadas = (textos: string[], graficas: number) => {
+    const barras = textos.flatMap((x, i) => /^ *[▁▂▃▄▅▆▇█][▁▂▃▄▅▆▇█ ]* /.test(x) ? [i] : []) // la red empieza por un hueco: su primera muestra no tiene cifra
+    expect(barras.length).toBe(graficas)
+    const [primera, ultima] = [barras[0]!, barras.at(-1)!]
+    // Entre una fila de barras y la siguiente van la línea en blanco y la etiqueta.
+    expect(barras.map(i => i - primera)).toEqual(barras.map((_, n) => n * 3))
+    expect(barras.slice(1).map(i => textos[i - 2])).toEqual(barras.slice(1).map(() => ' '))
+    expect([textos[primera - 2], textos[ultima + 1]]).not.toContain(' ')
+  }
+  separadas(dice(lleno), 3) // sin temperatura ni procesos en las muestras: RAM, red y contexto
   await m.orden('maquina')
   const v = await $.ui.mount(pane(20, 'inline'))
   const t = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
   await v.unmount()
   expect(t).not.toContain('Contexto')
+  separadas(t, 2)
   expect(t.some(x => /^[▁▂▃▄▅▆▇█ ]+ 75%$/.test(x))).toBe(true)
   // Las filas de barras caben junto a su etiqueta (9 columnas) en las 17 de la columna (su relleno derecho se lleva una).
   expect(t.filter(x => /^[▁▂▃▄▅▆▇█ ]+ \d+%$/.test(x)).every(x => anchoTexto(x) <= 20 - 3 - 9)).toBe(true)
@@ -485,6 +497,8 @@ test('T67: sin muestras la vista Máquina no trae filas de gráfica', async ($, 
   const l = await m.ver(TODO)
   expect(dice(l)).not.toContain('CPU %')
   expect(l.some(x => /^[▁▂▃▄▅▆▇█]+ /.test(x.texto))).toBe(false)
+  expect(dice(l)).not.toContain(' ')
+  expect(m.abiertos.at(-1).rows).toBe(1 + 4 + 7) // sin gráficas no se resta ni se suma ninguna fila (la red aún no tiene cifra)
 })
 
 test('T68: la temperatura es ◌ desde 85 °C y ✗ desde 95 °C', async ($, on) => {
