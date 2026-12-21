@@ -67,6 +67,11 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Vista Procesos**: la Tabla de trabajo en segundo plano y los Procesos de la máquina que importan a la Sesión.
 - **Pico** (peak): lo mayor que ha llegado a usar de RAM un shell en segundo plano: el mayor entre la suma de su árbol de procesos
   en una lectura y el `VmHWM` de uno de ellos. Sale en su fila al terminar y en el aviso de fin.
+- **Resumen de sesión** (session summary): un JSON por Sesión fuera del repo con sus picos y mínimos de la Máquina
+  (RAM, temperatura, disco…), su contexto y su gasto por día; lo escribe el Mod y lo leen otras herramientas
+  ([`docs/resumen-de-sesion.md`](docs/resumen-de-sesion.md)). No confundir con las muestras de T67, que se recortan.
+- **Gasto del día** (today's spend): la suma del gasto de hoy de todos los Resúmenes de sesión, de todos los repos;
+  sale en la fila Hoy de USO frente a la **media**: la de los 7 días anteriores con gasto.
 - **Check en curso** (running check): el check de `check.sh` o del `pre-push` mientras corre, que se sabe por el cerrojo
   `<git common dir>/gw/check.lock`. Sale como una fila (paso `n/N`, nombre, tiempo del paso y del total, tamaño de la carpeta
   del paso) en la Vista Procesos y en la General; sin cerrojo vivo no hay fila.

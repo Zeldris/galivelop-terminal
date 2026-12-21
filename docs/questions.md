@@ -2615,21 +2615,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-291
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 Petición: ¿pide necesidades y deja a Galivelop-workflow cómo hacerlas?
 - Recommendation: Sí: la Petición dice qué hace falta y remite al formato del resumen; dónde se guarda la duración del check y cómo lo enseña metrics.py lo decide Galivelop-workflow
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-292
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 Petición: ¿pide estas lecturas a metrics.py y /gw-opt-ai?
 - Recommendation: Sí: metrics.py, por sesión, junto a tokens y USD: pico de RAM, temperatura máxima de CPU, minutos a 85 °C o más, cuántos checks y su tiempo total; /gw-opt-ai cruza la latencia con la temperatura y la RAM (calentón o swap) y usa maquina como perfil si falta app.machine_profile; si no hay resúmenes, ambos siguen como hoy
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-293
 - Refs: T69
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: T69 formato: ¿un docs/resumen-de-sesion.md en este repo que la Petición enlaza, con v que sube en un cambio incompatible?
 - Recommendation: Sí: el formato del resumen se describe en docs/resumen-de-sesion.md de este repo (campos, unidades, ruta, cuándo se escribe); la Petición enlaza ahí y un cambio incompatible sube v; Resumen de sesión entra en GLOSSARY.md
+- Answer: ok
+- Answered: 2026-12-21
