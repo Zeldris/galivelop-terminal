@@ -2522,3 +2522,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: un aviso y un rearme por cada disco (home y /tmp) y por cada sensor (CPU y GPU)
 - Answer: ok
 - Answered: 2026-12-21
+
+## Q-281
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 alcance: ¿este repo escribe el resumen por sesión y enseña el gasto en el Panel, y el flujo (Petición) hace que metrics.py y /gw-opt-ai lo lean?
+- Recommendation: Sí: aquí, el mod escribe el Resumen de sesión y el Panel enseña el gasto del día; al Galivelop-workflow le llega una Petición (gvsd) con el formato y lo que debe leer metrics.py y /gw-opt-ai. T69 se cierra al mandarla, no al llegar su Entrega
+
+## Q-282
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 dónde vive el resumen: ¿un JSON por sesión en ~/.local/state/gvterm/resumenes/, reescrito cada 30 s y al cerrar, aparte de las muestras de T67 (que se recortan y se borran)?
+- Recommendation: Una carpeta de resúmenes, ${XDG_STATE_HOME:-~/.local/state}/gvterm/resumenes/<id>.json, uno por sesión (mismo <id> que las muestras de T67 y que session del ledger), reescrito en cada muestra (30 s) y al cerrar; fuera del repo; se borran los de más de 365 días
+
+## Q-283
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 duración del check: ¿la apunta check.sh (Petición al flujo) en vez de cronometrarla el mod?
+- Recommendation: Que la mida el propio check: la Petición pide a check.sh que apunte cada pasada (hora, sha, segundos por orden, ok) en un JSONL; el mod no cronometra llamadas a Bash
+
+## Q-284
+- Refs: T69
+- Status: open
+- Asked: 2026-12-21
+- Question: T69 gasto del día: ¿sale del coste de sesión que ya ve el mod, guardado por día en cada resumen, y no del ledger de métricas?
+- Recommendation: El coste que el mod ya conoce de la sesión (el de la banda), apuntado por día en el resumen; el día suma todos los resúmenes de todos los repos. No se lee el ledger
