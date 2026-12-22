@@ -11,7 +11,7 @@
 | **Rama** | `version/1.7.0` (desde `main` tras el PR #61) |
 | **Fase / tarea** | 1.7 sin empezar: T70, T71, T72, T90 (espera a `gvrun` en `main` de galivelop-runtime), T91 y T92 (Petición `P-f1rq4g`, aceptada). De la 1.6 queda T88: implementada y publicada; G19 y la parte de `gvig` de G17 esperan a tener `gvig` instalado (`pending.md`). Petición `P-80sr2p` sin Entrega (no bloquea). `P-pead95` entregada (`e301b68`); la cierra su Origen. T85 espera la Entrega de `P-k4f7q6` (`P-vmtr1n` cerrada). `P-5ry4bt` abierta hasta su Entrega. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.6.0 en `main` (PR #61, `43a648b`), CI en verde en el PR, Windows incluido; tag `v1.6.0` publicado (2026-12-22) |
-| **Siguiente paso** | Empezar la 1.7: versión 1.7.0 en el Instalador y el Mod, entrada en `CHANGELOG.md` y T91 (los tests del Mod que agotan su tiempo hacen fallar el `pre-push`) o T92. Paquetes de `v1.6.0` por comprobar (`gh run list --workflow paquetes.yml`) |
+| **Siguiente paso** | Versión 1.7.0 puesta. Empezar T91 (los tests del Mod que agotan su tiempo hacen fallar el `pre-push`) o T92. Paquetes de `v1.6.0` comprobados: release con AppImage, deb, exe y `SHA256SUMS` |
 | **Check** | 1.6.0: CI en verde en el PR #61 (`e6da2b9`), Windows incluido. `branchCheck` es `full` en la configuración del flujo |
 
 ## Para la próxima publicación

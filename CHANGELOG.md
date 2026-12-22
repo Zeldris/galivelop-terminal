@@ -2,6 +2,10 @@
 
 One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadmap.md) (in Spanish).
 
+## 1.7.0 — Installer
+
+- T91: in progress.
+
 ## 1.6.0 — History, alerts and measurements
 
 - T88: the image service is asked as `gvig` (falling back to `gimg`), its row is named after the command that answered, and `python -m gvig` shows as a service in the Processes view.
