@@ -363,7 +363,7 @@ test('una lectura parcial (archivo grande) deja pasar el `start` y el `end` de l
 
 // T86: sin `sh` o sin `/proc` la orden falla siempre: tras unos fallos se espacia. Va la última: el estado del sondeo es del
 // módulo y esta prueba lo deja en el plazo largo.
-test('T86, T87: una orden que falla siempre se prueba 5 veces seguidas y luego cada 10 min, sin apagarse', async ($, on) => {
+test('T86, T87: una orden que falla siempre se prueba 5 veces seguidas y luego cada 10 min, sin apagarse', { timeoutMs: 30_000 }, async ($, on) => {
   const p = await panel($, on, { [FVIVO]: vivo() }, true)
   await p.abrir('ecosistema')
   for (let i = 0; i < 30; i++) {
@@ -378,4 +378,4 @@ test('T86, T87: una orden que falla siempre se prueba 5 veces seguidas y luego c
     await $.turn.complete({ answer: '' } as any)
   }
   expect(p.llamadas.length).toBeGreaterThan(n)
-})
+}) // 42 vueltas del motor: con la máquina muy cargada pasan de los 5 s de siempre, por eso los 30 s (`timeoutMs`; otro nombre se ignora sin avisar)
