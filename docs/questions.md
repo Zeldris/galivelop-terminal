@@ -2747,3 +2747,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a
 - Answered: 2026-12-22
+
+## Q-306
+- Refs: T91
+- Status: open
+- Asked: 2026-12-22
+- Question: T91, punto 10: con la Deck cargada, cada vez agotan los 5 s tests distintos del Mod. ¿Margen común de 30 s para todos (a) o solo en los dos tests de la ficha (b)?
+- Recommendation: a) Sí: medir por qué tardan y poner un margen común de 30 s a todos los tests del Mod.
