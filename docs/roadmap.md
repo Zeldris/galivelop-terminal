@@ -278,10 +278,12 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T67 | Muestras de máquina y procesos en un JSONL por sesión, con tope de tamaño y nunca subido (Q-184); gráficas pequeñas en el Panel | pendiente |
-| T68 | Avisos: RAM o disco bajos, temperatura alta, batería baja, contexto cerca del tope | pendiente |
-| T69 | Resumen por sesión (pico de RAM, temperatura máxima, duración del check) que `metrics.py` y `/gw-opt-ai` lean junto al gasto de tokens (Petición a Galivelop-workflow); gasto del día frente a la media en el Panel | pendiente |
-| T87 | Barrido de los 6 apuntes leves de `mod/hooks/register.tsx` en `pending.md`: `esLectura` con intermediario, `grunResumen` sin Peticiones ni `gimg`, `proximoVig = Infinity` sin reinicio, día del mes en la columna Tiempo del mini, `bytesVig` con U+FFFD, `gvc\|gdev` contra todo el `cmdline` (retro de la 1.5.1, P2) | pendiente |
+| T67 | Muestras de máquina y procesos en un JSONL por sesión, con tope de tamaño y nunca subido (Q-184); gráficas pequeñas en el Panel | hecho (2026-12-22) |
+| T68 | Avisos: RAM o disco bajos, temperatura alta, batería baja, contexto cerca del tope | hecho (2026-12-22) |
+| T69 | Resumen por sesión (pico de RAM, temperatura máxima, duración del check) que `metrics.py` y `/gw-opt-ai` lean junto al gasto de tokens (Petición a Galivelop-workflow); gasto del día frente a la media en el Panel | hecho (2026-12-22) |
+| T87 | Barrido de los 6 apuntes leves de `mod/hooks/register.tsx` en `pending.md`: `esLectura` con intermediario, `grunResumen` sin Peticiones ni `gimg`, `proximoVig = Infinity` sin reinicio, día del mes en la columna Tiempo del mini, `bytesVig` con U+FFFD, `gvc\|gdev` contra todo el `cmdline` (retro de la 1.5.1, P2) | hecho (2026-12-22) |
+| T88 | El Mod pregunta el estado del servicio de imágenes a `gvig` y, si no está, a `gimg` (Q-297; el programa cambia de nombre en su 0.15.0) | pendiente |
+| T89 | Regla de los AppImage: viven en `~/Desktop/galivelop-apps/` con el icono de su app (Petición `P-pead95`, Q-294) | hecho (2026-12-21) |
 
 ## `1.7` — Instalador
 
@@ -290,6 +292,9 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T70 | Si el Mod instalado es el de la sesión o un `--plugin-dir` (G11); Temas aplicados por emulador (G12) | pendiente |
 | T71 | La paleta ANSI como archivo de datos compartido, para galivelop-ade (su T10) | pendiente |
 | T72 | Que el Instalador se actualice a sí mismo | pendiente |
+| T90 | `grun` pasa a `gvrun` (Aviso A-b7j4xv de galivelop-runtime, sin alias): orden, `GVRUN_OLLAMA_URL`, ids `gvrun.status/0` y `gvrun.queue/…`, en el Mod, sus tests y los README; se hace cuando `gvrun` esté en `main` de galivelop-runtime (Q-298) | pendiente |
+| T91 | Barrido de los 9 apuntes leves de `mod/hooks/register.tsx` en `pending.md` y margen de 30 s en dos tests del Mod ([ficha](tasks/T91.md); retro de la 1.6.0, P3 y P4) | pendiente |
+| T92 | Skill `gw-media-video` 0.3.1 y apartado «Motivo» en `docs/marca.md` ([ficha](tasks/T92.md); Petición `P-f1rq4g` de galivelop-social-manage) | pendiente |
 
 ## `2.0` — GVTerm como fuente de datos
 

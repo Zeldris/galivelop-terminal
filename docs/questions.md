@@ -2378,3 +2378,372 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí
 - Answer: ok
 - Answered: 2026-12-20
+
+## Q-265
+- Refs: T67
+- Status: answered
+- Asked: 2026-12-20
+- Question: T67: ¿dónde se guarda el historial de muestras por sesión?
+- Recommendation: En ${XDG_STATE_HOME:-~/.local/state}/gvterm/muestras/<id de sesión>.jsonl: fuera del repo, así nunca se sube
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-266
+- Refs: T67
+- Status: answered
+- Asked: 2026-12-20
+- Question: T67: ¿cada cuánto se guarda una muestra?
+- Recommendation: Una muestra cada 30 s (el refresco sigue a 10 s): unas 960 líneas en 8 h
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-267
+- Refs: T67
+- Status: answered
+- Asked: 2026-12-20
+- Question: T67: ¿qué lleva cada muestra?
+- Recommendation: Máquina (RAM, swap, disco de home y /tmp, temperatura CPU y GPU, batería, VRAM y uso de GPU, red) y los 5 procesos de más RAM (nombre, RAM, CPU), más el contexto de la sesión en tokens
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-268
+- Refs: T67
+- Status: answered
+- Asked: 2026-12-20
+- Question: T67: ¿qué topes de tamaño?
+- Recommendation: Tope de 2 MiB por archivo (al pasarlo se queda la mitad más reciente) y de 50 MiB en la carpeta (se borran las sesiones más viejas)
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-269
+- Refs: T67
+- Status: answered
+- Asked: 2026-12-20
+- Question: T67: ¿qué gráficas pequeñas y dónde?
+- Recommendation: En la vista Máquina, una línea de barras (▁▂▃▅▇) por RAM, temperatura de CPU y red, con lo que quepa del ancho (a 30 s, 60 columnas son 30 min); en pantalla completa también CPU y contexto
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-270
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 alcance: ¿el aviso de contexto que ya existe cubre «contexto cerca del tope» y no se cambia su lógica?
+- Recommendation: Sí: el aviso del contexto (80 % del tope de compactación, se rearma bajo 50 %) ya cumple «contexto cerca del tope»; T68 solo lo pasa al mismo mecanismo que los nuevos
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-271
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 umbral: ¿se avisa solo al pasar a magenta (fallo), con los umbrales de T58, y no en ámbar?
+- Recommendation: Solo en magenta, con los umbrales de T58 tal cual: RAM ≥95 %, disco (home o /tmp) ≥97 % o libre <512 MiB, batería ≤10 % sin cargar, CPU o GPU ≥85 °C; constantes fijas, sin configuración
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-272
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 picos: ¿hace falta que la condición dure dos lecturas seguidas antes de avisar?
+- Recommendation: Sí: dos lecturas seguidas (20 s) en magenta antes de avisar, para que un pico suelto no avise
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-273
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 repetición: ¿un aviso por cruce, rearmado al volver a verde?
+- Recommendation: Una vez por cruce: se rearma al volver a verde (por debajo del umbral ámbar), como el contexto
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-274
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 forma: ¿aviso de 15 s y sin cambios en la banda?
+- Recommendation: Aviso de 15 s (AVISO_MAL_MS, el de los fallos); nada nuevo en la banda, que ya lleva el color de Estado
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-275
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 varias sesiones: ¿cada sesión avisa por su cuenta, sin quitar repetidos entre sesiones?
+- Recommendation: No: cada sesión avisa en su terminal, sin archivo compartido
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-276
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 historial: ¿T68 no lee el historial de T67 ni avisa por tendencias?
+- Recommendation: No: los avisos usan las lecturas en vivo (10 s); las tendencias ("el disco se llena en 1 h") quedan para otra tarea; se corrige T67.md
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-277
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 texto: ¿el aviso dice qué, cuánto y una pista (proceso que más RAM usa, disco, sensor)?
+- Recommendation: Sí: qué, cuánto y una pista: RAM con el proceso que más usa; disco con cuál y cuánto libre; temperatura con CPU o GPU y °C; batería con % y «sin cargar»; textos en t(), en los dos idiomas
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-278
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 temperatura: en esta Deck la CPU está a 85 °C o más en el 47 % de las 1840 muestras (mediana 84,75 °C, máx. 95,9); ¿el aviso de temperatura va a 95 °C con rearme bajo 85 °C?
+- Recommendation: Sí: el aviso de temperatura salta a 95 °C (CPU o GPU) y se rearma por debajo de 85 °C, no al volver a verde
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-279
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 colores de temperatura: ¿se suben también los umbrales de color de temperatura a 85/95 °C?
+- Recommendation: Sí: los colores de temperatura pasan a ámbar desde 85 °C y magenta desde 95 °C, para que color y aviso usen el mismo umbral; los porcentajes (contexto, límites) siguen en 60/85
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-280
+- Refs: T68
+- Status: answered
+- Asked: 2026-12-21
+- Question: T68 claves: ¿cada disco y cada sensor avisa y se rearma por separado?
+- Recommendation: Sí: un aviso y un rearme por cada disco (home y /tmp) y por cada sensor (CPU y GPU)
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-281
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 alcance: ¿este repo escribe el resumen por sesión y enseña el gasto en el Panel, y el flujo (Petición) hace que metrics.py y /gw-opt-ai lo lean?
+- Recommendation: Sí: aquí, el mod escribe el Resumen de sesión y el Panel enseña el gasto del día; al Galivelop-workflow le llega una Petición (gvsd) con el formato y lo que debe leer metrics.py y /gw-opt-ai. T69 se cierra al mandarla, no al llegar su Entrega
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-282
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 dónde vive el resumen: ¿un JSON por sesión en ~/.local/state/gvterm/resumenes/, reescrito cada 30 s y al cerrar, aparte de las muestras de T67 (que se recortan y se borran)?
+- Recommendation: Una carpeta de resúmenes, ${XDG_STATE_HOME:-~/.local/state}/gvterm/resumenes/<id>.json, uno por sesión (mismo <id> que las muestras de T67 y que session del ledger), reescrito en cada muestra (30 s) y al cerrar; fuera del repo; se borran los de más de 365 días
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-283
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 duración del check: ¿la apunta check.sh (Petición al flujo) en vez de cronometrarla el mod?
+- Recommendation: Que la mida el propio check: la Petición pide a check.sh que apunte cada pasada (hora, sha, segundos por orden, ok) en un JSONL; el mod no cronometra llamadas a Bash
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-284
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 gasto del día: ¿sale del coste de sesión que ya ve el mod, guardado por día en cada resumen, y no del ledger de métricas?
+- Recommendation: El coste que el mod ya conoce de la sesión (el de la banda), apuntado por día en el resumen; el día suma todos los resúmenes de todos los repos. No se lee el ledger
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-285
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 contenido del resumen: ¿estos campos?
+- Recommendation: v:1, id, inicio y fin (ms), número de muestras; RAM y swap: pico usado y total; VRAM: pico; temperatura de CPU y GPU: máxima y minutos a 85 °C o más; disco de home y /tmp: mínimo libre; batería: mínima; contexto: pico de tokens; compactaciones; gasto por día en USD (gasto: {"AAAA-MM-DD": usd}). Lo que no se sepa, fuera
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-286
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 máquina: ¿el resumen guarda el modelo de máquina (DMI product_name) para que /gw-opt-ai separe por perfil, sin hostname ni usuario?
+- Recommendation: Sí: maquina = /sys/class/dmi/id/product_name (en la Deck, Jupiter o Galileo), y nada del hostname ni del usuario
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-287
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 sesión reanudada (mismo id tras --resume o al recargar el mod): ¿sigue el mismo resumen y el gasto se suma por incrementos?
+- Recommendation: Se continúa el mismo archivo: al arrancar se lee y se sigue con sus picos y mínimos; el gasto se suma por incrementos del coste de la sesión (si el coste baja, se toma como reinicio y cuenta entero)
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-288
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 media del gasto: ¿la de los 7 días anteriores con gasto, y sin media con menos de 3?
+- Recommendation: La media de los 7 días anteriores con gasto, sin contar hoy ni los días sin gasto; con menos de 3 días con gasto no hay media y solo se enseña hoy
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-289
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 dónde se ve el gasto del día: ¿una fila Hoy en USO de la Vista Sesión, ámbar a más de 1,5 veces la media?
+- Recommendation: Una fila Hoy en la columna USO de la Vista Sesión: «hoy $12,40 · media $9,10»; en ámbar si hoy pasa de 1,5 veces la media. Ni en la General ni en el mini ni en la Línea de estado
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-290
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 otras sesiones: ¿el gasto de hoy incluye las otras sesiones abiertas, releyendo la carpeta cada 60 s?
+- Recommendation: Sí: el gasto de hoy suma también las otras sesiones abiertas; la carpeta se relee cada 60 s, solo los archivos que cambiaron desde la última lectura
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-291
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 Petición: ¿pide necesidades y deja a Galivelop-workflow cómo hacerlas?
+- Recommendation: Sí: la Petición dice qué hace falta y remite al formato del resumen; dónde se guarda la duración del check y cómo lo enseña metrics.py lo decide Galivelop-workflow
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-292
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 Petición: ¿pide estas lecturas a metrics.py y /gw-opt-ai?
+- Recommendation: Sí: metrics.py, por sesión, junto a tokens y USD: pico de RAM, temperatura máxima de CPU, minutos a 85 °C o más, cuántos checks y su tiempo total; /gw-opt-ai cruza la latencia con la temperatura y la RAM (calentón o swap) y usa maquina como perfil si falta app.machine_profile; si no hay resúmenes, ambos siguen como hoy
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-293
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: T69 formato: ¿un docs/resumen-de-sesion.md en este repo que la Petición enlaza, con v que sube en un cambio incompatible?
+- Recommendation: Sí: el formato del resumen se describe en docs/resumen-de-sesion.md de este repo (campos, unidades, ruta, cuándo se escribe); la Petición enlaza ahí y un cambio incompatible sube v; Resumen de sesión entra en GLOSSARY.md
+- Answer: ok
+- Answered: 2026-12-21
+
+## Q-294
+- Refs:
+- Status: answered
+- Asked: 2026-12-21
+- Question: ¿Aceptas la Petición P-pead95 (galivelop-social-manage): el AppImage vive en ~/Desktop/galivelop-apps/? a) aceptar; b) rechazar
+- Recommendation: Aceptar: aquí no hay entrada de menú ni actualizador que mover (no hay .desktop en installer/); basta anotar la regla en el README y entregar con ese commit, unos 2 minutos míos
+- Answer: a
+- Answered: 2026-12-21
+
+## Q-295
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: Sesión reanudada sin resumen previo (anterior a T69 o ya borrado): si Claude Code restaura su coste guardado, todo se apunta a hoy. a) Se acepta; b) la primera muestra solo fija el punto de partida y no suma
+- Recommendation: a) Se acepta: es un caso puntual, sobre todo al estrenar el resumen, y es lo que dice el formato
+- Answer: a
+- Answered: 2026-12-21
+
+## Q-296
+- Refs: T69
+- Status: answered
+- Asked: 2026-12-21
+- Question: La ficha de T69 escribe $12,40 con coma y la fila Hoy pinta $12.40 como el resto del Mod. a) Se deja el punto; b) coma decimal en español en todo el Mod (tarea aparte)
+- Recommendation: Dejar el punto ($12.40): todo el Mod usa punto en los dos idiomas y una coma solo en la fila Hoy quedaría mezclado
+- Answer: a
+- Answered: 2026-12-21
+
+## Q-297
+- Refs: T85
+- Status: answered
+- Asked: 2026-12-21
+- Question: gimg pasa a llamarse gvig (su repo ya solo tiene el paquete gvig y la orden gimg instalada en la Deck falla): el Mod sigue llamando a gimg y no enseña la fila del servicio. ¿a) el Mod llama a gvig y, si no está, a gimg, ahora en la 1.6.0; b) se deja para T85
+- Recommendation: a) Ahora: es un cambio pequeño con su test, y sin él T64 deja de verse en cuanto gvig se instale
+- Answer: a
+- Answered: 2026-12-21
+
+## Q-298
+- Refs:
+- Status: answered
+- Asked: 2026-12-21
+- Question: Aviso A-b7j4xv de galivelop-runtime: grun pasa a gvrun (0.10, sin alias). El Mod lo usa en register.tsx, sus tests y los README. a) cambiarlo ya en la 1.6.0; b) fila nueva en la 1.7.0 al llegar gvrun a main; c) solo apuntarlo como pendiente
+- Recommendation: b) fila nueva en la 1.7.0, hecha cuando gvrun esté en main: la grun instalada en la Deck sigue siendo la vieja y cambiarlo antes rompería la fila de grun del Mod
+- Answer: b
+- Answered: 2026-12-22
+
+## Q-299
+- Refs:
+- Status: answered
+- Asked: 2026-12-21
+- Question: Petición de la persona: «separar en Máquina un poco la RAM de la VRAM para que entren bien los diagramas». ¿Qué se separa? a) las filas RAM y VRAM de la Vista Máquina, hoy RAM arriba y VRAM al final tras Uso GPU; b) las columnas VRAM y RAM de cada modelo local (T59), que van juntas con «·»; c) otra cosa (¿qué diagramas?)
+- Recommendation: a) dímelo con tu dibujo o captura: separar RAM y VRAM puede ser una línea en blanco entre ellas en la Vista Máquina, ponerlas juntas en un bloque aparte, o ensanchar las columnas de los modelos (VRAM x · RAM y) en el mini
+- Answer: a
+- Answered: 2026-12-22
+
+## Q-300
+- Refs:
+- Status: answered
+- Asked: 2026-12-22
+- Question: Retro de la 1.6.0, P1: que check_changelog.py rechace una tarea hecha cuya entrada diga «in progress». a) sí; b) no
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-22
+
+## Q-301
+- Refs:
+- Status: answered
+- Asked: 2026-12-22
+- Question: Retro de la 1.6.0, P2: regla en REVIEW.md, lo que se guarda en disco fuera del repo lleva un test con entrada sucia. a) sí; b) no
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-22
+
+## Q-302
+- Refs:
+- Status: answered
+- Asked: 2026-12-22
+- Question: Retro de la 1.6.0, P3 y P4: barrido T91 en la 1.7 con los 9 leves de register.tsx y el margen de tiempo de dos tests. a) sí, entero; b) sin alguno (di cuál); c) no
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-22
+
+## Q-303
+- Refs:
+- Status: answered
+- Asked: 2026-12-22
+- Question: Retro de la 1.6.0, P5: nota de ahorro sobre capturas de pantalla y referencia medida de la 1.6. a) sí; b) no
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-22
+
+## Q-304
+- Refs: T88
+- Status: answered
+- Asked: 2026-12-22
+- Question: Cerrar la 1.6.0: marca de revisión, PR a main, fusión con el CI en verde y tag v1.6.0. a) sí; b) no
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-22
+
+## Q-305
+- Refs: T92
+- Status: answered
+- Asked: 2026-12-22
+- Question: Petición P-f1rq4g (galivelop-social-manage): montar la skill gw-media-video 0.3.1 y el apartado Motivo de docs/marca.md. a) aceptarla, en la 1.7; b) en la 1.6; c) rechazarla
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-22

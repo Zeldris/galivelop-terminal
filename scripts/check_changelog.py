@@ -9,7 +9,8 @@ tiene la entrada de ninguna, falla nombrándolas. El CI exige siempre la de su r
 
 Además, cada fila de la sección de la versión en docs/roadmap.md (`X.Y` para `X.Y.0`; `X.Y.Z` para una de arreglos) marcada como hecha en docs/roadmap.md (última columna que empieza por
 `hecho`) tiene que aparecer, como id de tarea entero (`T1` no casa con `T15`), dentro de la sección `## X.Y.Z` del
-CHANGELOG (hasta el siguiente `## `). Sin docs/roadmap.md, o sin sección de esa versión, solo se exige el título.
+CHANGELOG (hasta el siguiente `## `), y su entrada no puede seguir en curso (`T1: in progress`, `(in progress)` o lo
+mismo con `en curso`; las palabras sueltas en el texto valen). Sin docs/roadmap.md, o sin sección de esa versión, solo se exige el título.
 
 En esa misma rama, installer/Cargo.toml (`[workspace.package] version`), mod/.claude-plugin/plugin.json (`version`) y
 los paquetes de installer/Cargo.lock que son miembros del workspace (`[workspace] members`; los demás sin `source`,
@@ -123,15 +124,31 @@ def check_branch(root, text, branch):
     """Las tareas hechas y la versión de los archivos para `branch`, cuyo título ya está en `text`."""
     version = version_of(branch)
     section = re.split(r"^## ", text[heading(text, version).end():], maxsplit=1, flags=re.MULTILINE)[0]
-    missing = [t for t in done_tasks(root, roadmap_section(version))
-               if not re.search(rf"(?<![A-Za-z0-9]){t}(?![A-Za-z0-9])", section)]
+    done = done_tasks(root, roadmap_section(version))
+    missing = [t for t in done if not mentions(section, t)]
     if missing:
         raise CheckError(f"CHANGELOG.md: a `## {version}` le faltan las tareas hechas {', '.join(missing)} de "
                          "docs/roadmap.md; añade una línea por cada una")
+    unfinished = [t for t in done if in_progress(section, t)]
+    if unfinished:
+        raise CheckError(f"CHANGELOG.md: en `## {version}` siguen en curso las tareas hechas {', '.join(unfinished)} de "
+                         "docs/roadmap.md; escribe qué cambió en su entrada")
     wrong = [f"{path} lleva {found}" for path, found in file_versions(root) if found != version]
     if wrong:
         raise CheckError(f"la rama {branch} pide la versión {version}, pero {'; '.join(wrong)}; súbela a {version}")
     return f"CHANGELOG.md tiene `## {version}` y la versión de los archivos casa"
+
+
+def mentions(text, task):
+    """Si `text` nombra `task` como id entero (`T1` no casa con `T15`)."""
+    return re.search(rf"(?<![A-Za-z0-9]){task}(?![A-Za-z0-9])", text)
+
+
+def in_progress(section, task):
+    """Si alguna entrada (`- …`, con sus líneas de continuación) que nombra `task` lleva la marca de en curso."""
+    mark = r"(?:in\s+progress|en\s+curso)\b"
+    return any(mentions(entry, task) and re.search(rf"(?<![A-Za-z0-9]){task}:\s+{mark}|\({mark}\)", entry, re.I)
+               for entry in re.split(r"^- ", section, flags=re.MULTILINE)[1:])
 
 
 def file_versions(root):

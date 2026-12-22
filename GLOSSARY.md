@@ -67,10 +67,15 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Vista Procesos**: la Tabla de trabajo en segundo plano y los Procesos de la máquina que importan a la Sesión.
 - **Pico** (peak): lo mayor que ha llegado a usar de RAM un shell en segundo plano: el mayor entre la suma de su árbol de procesos
   en una lectura y el `VmHWM` de uno de ellos. Sale en su fila al terminar y en el aviso de fin.
+- **Resumen de sesión** (session summary): un JSON por Sesión fuera del repo con sus picos y mínimos de la Máquina
+  (RAM, temperatura, disco…), su contexto y su gasto por día; lo escribe el Mod y lo leen otras herramientas
+  ([`docs/resumen-de-sesion.md`](docs/resumen-de-sesion.md)). No confundir con las muestras de T67, que se recortan.
+- **Gasto del día** (today's spend): la suma del gasto de hoy de todos los Resúmenes de sesión, de todos los repos;
+  sale en la fila Hoy de USO frente a la **media**: la de los 7 días anteriores con gasto.
 - **Check en curso** (running check): el check de `check.sh` o del `pre-push` mientras corre, que se sabe por el cerrojo
   `<git common dir>/gw/check.lock`. Sale como una fila (paso `n/N`, nombre, tiempo del paso y del total, tamaño de la carpeta
   del paso) en la Vista Procesos y en la General; sin cerrojo vivo no hay fila.
-- **Servicio** (service): programa Galivelop que queda en marcha y se consulta (hoy `gimg`, con `serve --status`); sale en la Vista
+- **Servicio** (service): programa Galivelop que queda en marcha y se consulta (hoy `gvig`, antes `gimg`, con `serve --status`); sale en la Vista
   Ecosistema como «en marcha» (puerto y tiempo) o «parado»; en la General, solo si corre.
 - **Vigilancia** (watch): los `watch/*.jsonl` que escribe `gvc` (galivelop-developer) mientras un modelo local carga o
   responde: muestras de temperatura y memoria cada 5 s, enfriamientos y cortes. El Panel la lee en vivo (bloque
@@ -78,7 +83,7 @@ qué hace cada agente, qué se espera y cuánto se gasta. Entre paréntesis, el 
 - **Bloque vigilado** (watched block): de una línea `start` a su `end` en la Vigilancia. Abierto si no tiene `end`; vivo si
   además es del arranque actual (`boot_id`) y su `pid` existe; si no, interrumpido.
 - **Vista Ecosistema**: lo que dicen de este repo y de la máquina las otras herramientas Galivelop (el Buzón de gvsd,
-  grun, gimg, gvoice, galivelop-watch).
+  grun, gvig, gvoice, galivelop-watch).
 - **Ritmo** (pace): bajo cada Límite con duración conocida (5 h, semana), si al uso actual y al tiempo ya pasado de la
   ventana se llega al 100 % antes del reinicio («ritmo: 100% en 1h20, antes del reinicio») o no («ritmo: no llegas»).
   Fórmula: uso / tiempo transcurrido × duración de la ventana.

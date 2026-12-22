@@ -90,12 +90,20 @@ pub const ANCHO_MINIMO: f64 = 400.0;
 /// El alto mínimo: el cuerpo se desplaza, así que basta con la cabecera (una o dos filas) y una franja útil del cuerpo.
 pub const ALTO_MINIMO: f64 = 360.0;
 
-/// La ventana principal, con su tamaño de diseño, sobre el sistema de verdad.
+/// El nombre del `.desktop` de la entrada de menú (el del binario): KDE Wayland saca de él el icono de la ventana.
+const APP_ID: &str = "galivelop-terminal";
+
+/// La ventana principal, con su tamaño de diseño y el icono de la aplicación, sobre el sistema de verdad.
 pub fn ventana() -> WindowConfig {
     WindowConfig::new(app_con(Entorno::del_sistema()))
         .with_title(textos::PRODUCTO)
         .with_size(tema::ANCHO_VENTANA, tema::ALTO_VENTANA)
         .with_min_size(ANCHO_MINIMO, ALTO_MINIMO)
+        .with_app_id(APP_ID)
+        // El de X11; Wayland no deja ponerlo.
+        .with_icon(LaunchConfig::window_icon(include_bytes!(
+            "../iconos/icon.png"
+        )))
 }
 
 /// El arranque: la ventana principal, con la tipografía del cuerpo por defecto (las carga el componente raíz), y la
@@ -115,5 +123,16 @@ mod tests {
     fn el_papel_se_monta() {
         let mut runner = launch_test(super::app);
         runner.sync_and_update();
+    }
+
+    #[test]
+    fn la_ventana_lleva_el_icono_y_el_nombre_de_su_entrada_de_menu() {
+        // `WindowConfig` no deja leer sus campos: solo su `Debug`.
+        let ventana = format!("{:?}", super::ventana());
+        assert!(
+            ventana.contains(r#"app_id: Some("galivelop-terminal")"#),
+            "{ventana}"
+        );
+        assert!(ventana.contains("icon: Some("), "sin icono de ventana");
     }
 }

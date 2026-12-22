@@ -30,8 +30,10 @@ const TXT = {
     faltanF: 'Faltan', aCompactar: (x: string) => `${x} a compactar`,
     ritmoSi: (en: string) => `ritmo: 100% en ${en}, antes del reinicio`, ritmoNo: 'ritmo: no llegas',
     haceDias: (d: number) => d === 0 ? 'hoy' : `hace ${d} d`,
+    gastoHoy: 'hoy', gastoMedia: 'media',
     sesion: 'SESIÓN', uso: 'USO', limites: 'LÍMITES', maquina: 'MÁQUINA', subagentesT: 'SEGUNDO PLANO',
     ecosistemaT: 'ECOSISTEMA', iaLocal: (n: number) => `IA local: ${n}`,
+    buzonResumen: (n: number) => `Buzón: ${n}`,
     grunResumen: (n: number, e: number) => `grun: ${n} ${n === 1 ? 'fila' : 'filas'}${e > 0 ? `, ${e} esperando` : ''}`,
     proyecto: 'Proyecto', rama: 'Rama', tarea: 'Tarea', repo: 'Repo', modelo: 'Modelo',
     contexto: 'Contexto', tokens: 'Tokens', coste: 'Coste', cache: 'Caché', fria: '◌ fría',
@@ -44,13 +46,18 @@ const TXT = {
     hecho: 'terminado', fallo: 'falló', parado: 'detenido', acabo: 'acabó', reposo: 'reposo',
     programada: 'programada', desconocido: 'desconocido', dentroDe: (x: string) => `en ${x}`, diasCortos: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
     tGrun: 'grun', tCola: 'Cola', tPeticion: 'Petición', tServicio: 'Servicio', svMarcha: 'en marcha', svParado: 'parado', tVigilancia: 'Vigilancia', vgUltimo: 'último', vgBien: 'acabó bien', vgCortado: 'cortado', vgInterrumpido: 'interrumpido', vgMax: 'máx', vgPausa: 'pausa', vgTope: 'al tope', vgMenos: '<1 min', vgHace: (x: string) => `hace ${x}`, tAviso: 'Aviso', sinTurno: '⚠ sin turno de GPU', pico: 'pico', de: 'de',
-    mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mGpuUso: 'Uso GPU', mVram: 'VRAM',
+    mRam: 'RAM', mSwap: 'Swap', mHome: 'Disco ~', mTmp: '/tmp', mBateria: 'Batería', mRed: 'Red', mCpuC: 'CPU °C', mCpuPct: 'CPU %', mGpuUso: 'Uso GPU', mVram: 'VRAM',
     libres: 'libres', cargando: 'cargando', sinCargar: 'sin cargar', sinRed: 'sin red',
     confirmacion: (tool: string) => `◌ CONFIRMACIÓN · Claude quiere usar ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ PREGUNTA PARA TI' : `◌ ${n} PREGUNTAS PARA TI`,
     avisoContexto: (pct: number, tope: string) =>
       `Contexto al ${pct} % del tope de compactación (${tope}): buen momento para subir y pedir /clear`,
     avisoLimite: (v: string, pct: number, en: string) => `Límite ${v} al ${pct} %` + (en ? `; se reinicia en ${en}` : ''),
+    avisoRam: (pct: number, mayor: string) =>
+      `✗ RAM al ${pct} %` + (mayor ? ` (lo que más usa: ${mayor})` : '') + ': cierra lo que no uses',
+    avisoDisco: (disco: string, pct: number, libre: string) => `✗ ${disco} al ${pct} %, ${libre} libres: libera espacio`,
+    avisoTemp: (sensor: string, c: number) => `✗ ${sensor} a ${c} °C: para o aligera lo que carga la máquina`,
+    avisoBateria: (pct: number) => `✗ Batería al ${pct} % sin cargar: enchufa el cargador`,
     tituloPanel: 'GVTerm · estado de la sesión',
     panelCerrado: 'Panel de GVTerm cerrado.',
     panelAbierto: 'Panel de GVTerm abierto.',
@@ -112,8 +119,10 @@ const TXT = {
     faltanF: 'Left', aCompactar: (x: string) => `${x} to compact`,
     ritmoSi: (en: string) => `pace: 100% in ${en}, before the reset`, ritmoNo: 'pace: you will not reach it',
     haceDias: (d: number) => d === 0 ? 'today' : `${d} d ago`,
+    gastoHoy: 'today', gastoMedia: 'avg',
     sesion: 'SESSION', uso: 'USAGE', limites: 'LIMITS', maquina: 'MACHINE', subagentesT: 'BACKGROUND',
     ecosistemaT: 'ECOSYSTEM', iaLocal: (n: number) => `Local AI: ${n}`,
+    buzonResumen: (n: number) => `Inbox: ${n}`,
     grunResumen: (n: number, e: number) => `grun: ${n} ${n === 1 ? 'row' : 'rows'}${e > 0 ? `, ${e} waiting` : ''}`,
     proyecto: 'Project', rama: 'Branch', tarea: 'Task', repo: 'Repo', modelo: 'Model',
     contexto: 'Context', tokens: 'Tokens', coste: 'Cost', cache: 'Cache', fria: '◌ cold',
@@ -126,13 +135,18 @@ const TXT = {
     hecho: 'done', fallo: 'failed', parado: 'stopped', acabo: 'ended', reposo: 'idle',
     programada: 'scheduled', desconocido: 'unknown', dentroDe: (x: string) => `in ${x}`, diasCortos: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], tShell: 'shell', tMonitor: 'monitor', tWorkflow: 'workflow', tOllama: 'ollama', tLlama: 'llama.cpp', tLmStudio: 'lm studio',
     tGrun: 'grun', tCola: 'Queue', tPeticion: 'Request', tServicio: 'Service', svMarcha: 'running', svParado: 'stopped', tVigilancia: 'Watch', vgUltimo: 'last', vgBien: 'ended ok', vgCortado: 'cut', vgInterrumpido: 'interrupted', vgMax: 'max', vgPausa: 'pause', vgTope: 'at cap', vgMenos: '<1 min', vgHace: (x: string) => `${x} ago`, tAviso: 'Notice', sinTurno: '⚠ no GPU turn', pico: 'peak', de: 'of',
-    mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mGpuUso: 'GPU use', mVram: 'VRAM',
+    mRam: 'RAM', mSwap: 'Swap', mHome: 'Disk ~', mTmp: '/tmp', mBateria: 'Battery', mRed: 'Network', mCpuC: 'CPU °C', mCpuPct: 'CPU %', mGpuUso: 'GPU use', mVram: 'VRAM',
     libres: 'free', cargando: 'charging', sinCargar: 'not charging', sinRed: 'no network',
     confirmacion: (tool: string) => `◌ CONFIRM · Claude wants to use ${tool}`,
     preguntas: (n: number) => n === 1 ? '◌ A QUESTION FOR YOU' : `◌ ${n} QUESTIONS FOR YOU`,
     avisoContexto: (pct: number, tope: string) =>
       `Context at ${pct} % of the compaction limit (${tope}): a good time to push and /clear`,
     avisoLimite: (v: string, pct: number, en: string) => `${v} limit at ${pct} %` + (en ? `; resets in ${en}` : ''),
+    avisoRam: (pct: number, mayor: string) =>
+      `✗ RAM at ${pct} %` + (mayor ? ` (top user: ${mayor})` : '') + ': close what you do not need',
+    avisoDisco: (disco: string, pct: number, libre: string) => `✗ ${disco} at ${pct} %, ${libre} free: free up space`,
+    avisoTemp: (sensor: string, c: number) => `✗ ${sensor} at ${c} °C: stop or lighten what is loading the machine`,
+    avisoBateria: (pct: number) => `✗ Battery at ${pct} % and not charging: plug in the charger`,
     tituloPanel: 'GVTerm · session status',
     panelCerrado: 'GVTerm panel closed.',
     panelAbierto: 'GVTerm panel opened.',
@@ -276,20 +290,30 @@ function miles(n: number): string {
 
 // Umbrales de color de los porcentajes (contexto, límites) y de las temperaturas; `peorEstado` usa los mismos.
 export const PORCIENTO_AMBAR = 60
-export const TEMP_AMBAR = 70
 export const UMBRAL_MAGENTA = 85
+// T68: las temperaturas llevan sus umbrales (ámbar, magenta): la Deck pasa de 85 °C con carga normal.
+export const TEMP_AMBAR = 85
+export const TEMP_MAGENTA = 95
 // T58: umbrales de la Máquina (ámbar, magenta); `peorEstado` y el color de cada fila usan los mismos.
 const RAM_PCT = [85, 95] as const
 const DISCO_PCT = [90, 97] as const
 const DISCO_LIBRE = [2 * 1024 ** 3, 512 * 1024 ** 2] as const // libre por debajo de
 const BATERIA_PCT = [20, 10] as const // sin cargar, en o por debajo de
+// El Estado de cada dato: de él salen el color, la fila y los Avisos (T68). null es verde.
+const nivel = (magenta: boolean, ambar: boolean): PeorEstado => magenta ? 'fallo' : ambar ? 'atencion' : null
+const nivelRam = (pct: number) => nivel(pct >= RAM_PCT[1], pct >= RAM_PCT[0])
+const nivelDisco = (d: Disco) =>
+  nivel(d.pct >= DISCO_PCT[1] || d.libre < DISCO_LIBRE[1], d.pct >= DISCO_PCT[0] || d.libre < DISCO_LIBRE[0])
+const nivelBateria = (b: { pct: number; carga: boolean }) =>
+  nivel(!b.carga && b.pct <= BATERIA_PCT[1], !b.carga && b.pct <= BATERIA_PCT[0])
+const nivelTemp = (c: number) => nivel(c >= TEMP_MAGENTA, c >= TEMP_AMBAR)
 
 function colorPorciento(p: number): string {
   return p < PORCIENTO_AMBAR ? C.verde : p < UMBRAL_MAGENTA ? C.ambar : C.magenta
 }
 
 function colorTemp(c: number): string {
-  return c < TEMP_AMBAR ? C.verde : c < UMBRAL_MAGENTA ? C.ambar : C.magenta
+  return c < TEMP_AMBAR ? C.verde : c < TEMP_MAGENTA ? C.ambar : C.magenta
 }
 
 function barra(p: number, ancho = 10): string {
@@ -345,7 +369,7 @@ type Foto = {
   cola: FilaCola[]
   // T62: lo que dijo el último `gvsd inbox` que se entendió; null si no hay `gvsd` o no se entiende.
   buzon: Buzon | null
-  // T64: lo que dijo el último `gimg --json serve --status`; null si `gimg` no está o no se entiende.
+  // T64/T88: lo que dijo el último `serve --status` de `gvig` (o `gimg`); null si ninguno está o se entiende.
   gimg: ServicioGimg | null
   // T65: lo último que se leyó de los archivos de vigilancia de `gvc`; null si no hay carpeta, archivos o `sh`.
   vigilancia: Vigilancia | null
@@ -391,8 +415,79 @@ let ultimoTope = 0
 // Avisos ya dados, para no repetirlos: «compactar» y cada ventana de límite con su reinicio.
 const avisados = new Set<string>()
 
-// Avisa una vez del contexto cerca de la compactación y de los límites cerca del 90 %.
-function avisar($: EngineInterface) {
+// T68: los Avisos de la Máquina. Cada clave (dato) avisa y se rearma por separado.
+export type ClaveAlerta = 'ram' | 'home' | 'tmp' | 'cpu' | 'gpu' | 'bateria'
+// `desde`: la hora de la primera lectura en magenta de la racha. `avisada`: ya avisó y aún no ha vuelto a verde.
+export type Alertas = Partial<Record<ClaveAlerta, { desde: number | null; avisada: boolean }>>
+// La segunda lectura es la del siguiente reloj de 10 s: las ráfagas de `refrescar` de los eventos no cuentan.
+const SEGUNDA_LECTURA_MS = 9_000
+
+// Lectura de la Máquina y estado anterior → las claves que avisan ahora y el estado nuevo. Un dato que no se ha podido
+// leer no avisa, no rearma y deja su racha como estaba.
+export function alertasMaquina(m: Maquina, temp: Foto['temp'], antes: Alertas, ahora: number): { avisos: ClaveAlerta[]; estado: Alertas } {
+  const lectura: [ClaveAlerta, PeorEstado | undefined][] = [
+    ['ram', m.ram ? nivelRam((m.ram.usada / m.ram.total) * 100) : undefined],
+    ['home', m.home ? nivelDisco(m.home) : undefined],
+    ['tmp', m.tmp ? nivelDisco(m.tmp) : undefined],
+    ['cpu', temp.cpu !== null ? nivelTemp(temp.cpu) : undefined],
+    ['gpu', temp.gpu !== null ? nivelTemp(temp.gpu) : undefined],
+    ['bateria', m.bateria ? nivelBateria(m.bateria) : undefined],
+  ]
+  const avisos: ClaveAlerta[] = []
+  const estado: Alertas = { ...antes }
+  for (const [clave, n] of lectura) {
+    if (n === undefined) continue
+    let avisada = antes[clave]?.avisada ?? false
+    const desde = n === 'fallo' ? antes[clave]?.desde ?? ahora : null
+    if (n === null) avisada = false
+    if (desde !== null && !avisada && ahora - desde >= SEGUNDA_LECTURA_MS) {
+      avisos.push(clave)
+      avisada = true
+    }
+    estado[clave] = { desde, avisada }
+  }
+  return { avisos, estado }
+}
+let alertas: Alertas = {}
+
+// El proceso que más RAM usa de toda la máquina, para el aviso de RAM: ni solo los de la Sesión ni solo con la Vista
+// Procesos a la vista. Es una lectura suelta, que no toca lo que esa Vista guarda. Sin lectura, vacío.
+async function procesoMayor($: EngineInterface): Promise<string> {
+  try {
+    const r = await $.process.run(['sh', '-c', LEER_PROCESOS], { timeoutMs: 3000 })
+    if (r.exitCode !== 0) return ''
+    const [p] = parsearProcesos(r.stdout).procs.sort((a, b) => b.rss - a.rss)
+    return p && p.rss > 0 ? `${base(nombreDe(p))}, ${tamano(p.rss)}` : ''
+  } catch {
+    return ''
+  }
+}
+
+// Qué pasa, cuánto y una pista. Solo se pide de un dato que se acaba de leer (`m`); `mayor`, solo para la RAM.
+function textoAlerta(clave: ClaveAlerta, m: Maquina, temp: Foto['temp'], mayor: string): string {
+  const T = t()
+  const { ram, home, tmp, bateria } = m
+  if (clave === 'ram') return T.avisoRam(Math.floor((ram!.usada / ram!.total) * 100), mayor)
+  if (clave === 'home') return T.avisoDisco(T.mHome, home!.pct, tamano(home!.libre))
+  if (clave === 'tmp') return T.avisoDisco(T.mTmp, tmp!.pct, tamano(tmp!.libre))
+  if (clave === 'bateria') return T.avisoBateria(bateria!.pct)
+  return T.avisoTemp(clave.toUpperCase(), Math.round(temp[clave]!))
+}
+
+// Avisa una vez del contexto cerca de la compactación, de los límites cerca del 90 % y de la Máquina en magenta.
+// Todo lo que se apunta como avisado se apunta antes del primer `await`: dos refrescos a la vez no avisan dos veces.
+async function avisar($: EngineInterface, temp: Foto['temp']) {
+  const m = foto.maquina
+  const maquina = alertasMaquina(m, temp, alertas, foto.ahora)
+  alertas = maquina.estado
+  avisarUso($)
+  for (const clave of maquina.avisos) {
+    const mayor = clave === 'ram' ? await procesoMayor($) : ''
+    $.ui.toast(textoAlerta(clave, m, temp, mayor), { timeoutMs: AVISO_MAL_MS })
+  }
+}
+
+function avisarUso($: EngineInterface) {
   const u = foto.usage
   if (!u) return
   const tokens = u.context.tokens
@@ -524,10 +619,12 @@ const LEER_TEMP = 'for h in /sys/class/hwmon/hwmon*; do n=$(cat "$h/name" 2>/dev
   'case "$n" in k10temp|coretemp|amdgpu|radeon) m=0; for t in "$h"/temp*_input; do [ -r "$t" ] && v=$(cat "$t") && [ "$v" -gt "$m" ] && m=$v; done; ' +
   'echo "$n $m";; esac; done'
 
-async function refrescarTemp($: EngineInterface) {
+// Devuelve lo que ha leído esta vez (null lo que no), para los Avisos; `foto.temp` conserva lo último leído.
+async function refrescarTemp($: EngineInterface): Promise<Foto['temp']> {
+  const nada = { cpu: null, gpu: null }
   try {
     const r = await $.process.run(['sh', '-c', LEER_TEMP], { timeoutMs: 3000 })
-    if (r.exitCode !== 0) return
+    if (r.exitCode !== 0) return nada
     let cpu: number | undefined, gpu: number | undefined
     for (const linea of r.stdout.split('\n')) {
       const [n, v] = linea.trim().split(' ')
@@ -538,7 +635,10 @@ async function refrescarTemp($: EngineInterface) {
     }
     if (cpu !== undefined) foto.temp.cpu = cpu
     if (gpu !== undefined) foto.temp.gpu = gpu
-  } catch { /* sin sensores */ }
+    return { cpu: cpu ?? null, gpu: gpu ?? null }
+  } catch {
+    return nada
+  }
 }
 
 // T58: un solo proceso para todo lo demás de la Máquina. Fuera de Linux no dice nada. Cada línea lleva delante su dato.
@@ -637,10 +737,12 @@ async function refrescarMaquina($: EngineInterface) {
 
 // T60: un Proceso del sistema: de la Sesión (cuelga de Claude Code) o un servicio conocido que no cuelga de ella.
 // `ram` en bytes, `cpu` en % de un núcleo (null sin dos lecturas), `tiempo` en ms desde que arrancó.
-type ProcesoSis = { pid: number; nombre: string; ram: number; cpu: number | null; tiempo: number; servicio: boolean }
+// `corto` es el nombre sin argumentos (`comm`, o el módulo de `python -m`): el único que se guarda en disco, porque `nombre` puede
+// llevar pegada la línea de órdenes, con rutas, URLs y credenciales.
+type ProcesoSis = { pid: number; nombre: string; corto?: string; ram: number; cpu: number | null; tiempo: number; servicio: boolean }
 
 // Los servicios conocidos aunque no cuelguen de la Sesión: se reconocen por el nombre del programa o de su primer argumento.
-const SERVICIOS_SIS = ['ollama', 'llama-server', 'grun', 'gimg', 'gvoice']
+const SERVICIOS_SIS = ['ollama', 'llama-server', 'grun', 'gvig', 'gimg', 'gvoice']
 const TOPE_PROCESOS = 12
 const TICKS = 100 // CLK_TCK en Linux
 
@@ -725,10 +827,24 @@ const scriptDe = (p: LecturaProc): string => {
   const t = partesArgs(p.args)
   return t.length > 1 ? base(t[1]) : t.length === 1 && t[0].includes('/') ? base(t[0]) : ''
 }
+// T88: `python -m gvig` (o `gimg`), o la orden instalada, `python -c BOOT gvig` (BOOT acaba en la llamada a `runpy`): el
+// módulo es el servicio. Con NUL, el argumento que toca; pegados (bash), tras el módulo va `serve`, `work`, una opción o nada.
+const FIN_BOOT = 'runpy.run_module(sys.argv.pop(1),run_name=__name__,alter_sys=True)'
+const moduloDe = (p: LecturaProc): string => {
+  const t = partesArgs(p.args)
+  if (t.length > 2 && /^python[0-9.]*$/.test(base(t[0]))) {
+    const m = t[1] === '-m' ? t[2] : t[1] === '-c' && t[2].endsWith(FIN_BOOT) ? t[3] : ''
+    if (m === 'gvig' || m === 'gimg') return m
+  }
+  const g = /^(?:[^\0 ]*\/)?python[0-9.]*-(m|c[^\0]*?runpy\.run_module\(sys\.argv\.pop\(1\),run_name=__name__,alter_sys=True\))(gvig|gimg)(?=serve|work|--|$)/.exec(p.args)
+  return g?.[2] ?? ''
+}
 // El nombre a la vista: el primer argumento que no es un intérprete, o su script. Con los argumentos pegados (sin NUL),
 // uno que empieza por el nombre del proceso (`python3-cimport…`, `podmanexec--…`) lleva detrás los demás: queda el nombre.
 // `comm` se corta a 15 caracteres: con 15 puede ser un nombre largo y no argumentos pegados.
 const nombreDe = (p: LecturaProc): string => {
+  const modulo = moduloDe(p)
+  if (modulo) return modulo
   const partes = partesArgs(p.args)
   const x = partes.find(y => !INTERPRETES.test(base(y)))
   if (x && x === partes[0] && !p.args.includes('\0') && p.nombre.length < 15) {
@@ -737,9 +853,10 @@ const nombreDe = (p: LecturaProc): string => {
   }
   return x || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre
 }
-// Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` hijo de Claude Code con su misma guarda.
-const esLectura = (p: LecturaProc) => /^(?:[^\0 ]*\/)?(?:ba)?sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \]/.test(p.args)
+// Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` con su misma guarda.
+const esLectura = (p: LecturaProc) => /^(?:[^\0 ]*\/)?(?:ba)?sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \] \|\| exit 0;/.test(p.args)
 const esServicio = (p: LecturaProc) => {
+  if (moduloDe(p)) return true
   const t = partesArgs(p.args)
   if (SERVICIOS_SIS.includes(p.nombre) || (t.length > 0 && SERVICIOS_SIS.includes(base(t[0])))) return true
   if (!INTERPRETES.test(p.nombre) && !(t.length > 0 && INTERPRETES.test(base(t[0])))) return false
@@ -762,7 +879,14 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
     ...(hijos.get(l.root) ?? []),
     ...(claude ? l.contenedor.filter(c => l.procs.some(p => p.pid === c && p.inicio > claude.inicio)) : []),
   ]
-  const lecturas = new Set(l.procs.filter(p => p.ppid === l.root && esLectura(p)).map(p => p.pid))
+  // T87: a cualquier profundidad, y con ella el intermediario que la lanzó (su línea de órdenes lleva la de la lectura).
+  const lecturas = new Set(l.procs.filter(esLectura).map(p => p.pid))
+  const orden = (p: LecturaProc) => partesArgs(p.args).join(' ')
+  const porPid = new Map(l.procs.map(p => [p.pid, p]))
+  for (const x of [...lecturas]) {
+    const hijo = porPid.get(x)!
+    for (let p = porPid.get(hijo.ppid); p && p.pid !== l.root && !lecturas.has(p.pid) && orden(p).includes(orden(hijo)); p = porPid.get(p.ppid)) lecturas.add(p.pid)
+  }
   const pila = salida.filter(x => x !== l.root)
   while (pila.length > 0) {
     const x = pila.pop()!
@@ -775,7 +899,7 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
     const a = antes?.ticks.get(p.pid)
     const mismo = a !== undefined && a.inicio === p.inicio
     return {
-      pid: p.pid, nombre: nombreDe(p), ram: p.rss,
+      pid: p.pid, nombre: nombreDe(p), corto: moduloDe(p) || p.nombre, ram: p.rss,
       cpu: mismo && dt >= 1 && p.ticks >= a.ticks ? (p.ticks - a.ticks) / TICKS / dt * 100 : null,
       tiempo: Math.max(0, l.up - p.inicio / TICKS) * 1000, servicio: !cuelgan.has(p.pid),
     }
@@ -1064,19 +1188,16 @@ function filasMaquina(): FilaMaquina[] {
       color: estado === 'fallo' ? C.magenta : estado === 'atencion' ? C.ambar : bien,
     })
   }
-  const nivel = (magenta: boolean, ambar: boolean): PeorEstado => magenta ? 'fallo' : ambar ? 'atencion' : null
   if (ram) {
     const pct = (ram.usada / ram.total) * 100
-    fila(T.mRam, `${Math.floor(pct)}% · ${gib(ram.usada)}/${gib(ram.total)} GiB`, nivel(pct >= RAM_PCT[1], pct >= RAM_PCT[0]), C.verde, `${Math.floor(pct)}%`, true)
+    fila(T.mRam, `${Math.floor(pct)}% · ${gib(ram.usada)}/${gib(ram.total)} GiB`, nivelRam(pct), C.verde, `${Math.floor(pct)}%`, true)
   }
   if (swap) fila(T.mSwap, `${gib(swap.usada)}/${gib(swap.total)} GiB`)
   for (const [etiqueta, d] of [[T.mHome, home], [T.mTmp, tmp]] as const) {
-    if (d) fila(etiqueta, `${d.pct}% · ${tamano(d.libre)} ${T.libres}`,
-      nivel(d.pct >= DISCO_PCT[1] || d.libre < DISCO_LIBRE[1], d.pct >= DISCO_PCT[0] || d.libre < DISCO_LIBRE[0]), C.verde)
+    if (d) fila(etiqueta, `${d.pct}% · ${tamano(d.libre)} ${T.libres}`, nivelDisco(d), C.verde)
   }
   if (bateria) {
-    const baja = (tope: number) => !bateria.carga && bateria.pct <= tope
-    fila(T.mBateria, `${bateria.pct}% ${bateria.carga ? T.cargando : T.sinCargar}`, nivel(baja(BATERIA_PCT[1]), baja(BATERIA_PCT[0])), C.verde, `${bateria.pct}%`)
+    fila(T.mBateria, `${bateria.pct}% ${bateria.carga ? T.cargando : T.sinCargar}`, nivelBateria(bateria), C.verde, `${bateria.pct}%`)
   }
   if (red) {
     if (red.sin) fila(T.mRed, T.sinRed, 'atencion')
@@ -1523,6 +1644,8 @@ type Fila = {
   tiempo: string; coste: string
   // T59: `cola` va al final de la descripción y no se corta antes que ella; `corta`, la celda de tokens con poco ancho.
   cola?: string; corta?: string
+  // T87: el Tiempo sin día de la semana, para la tabla estrecha.
+  tiempoCorto?: string
 }
 
 function estadoTrabajo(x: Trabajo): { icono: string; texto: string; color: string } {
@@ -1541,17 +1664,17 @@ function enTiempo(ms: number): string {
 }
 
 // T66 (Q-248): hasta 24 h, «en 12m»; desde 24 h, día corto y hora local («lun 09:03»); a más de 6 días, con el día del mes
-// («jue 7 09:00», T86).
-export function cuandoSalta(salta: number, ahora: number): string {
+// («jue 7 09:00», T86). `corto`, sin el día de la semana («7 09:00»), para cuando la tabla no cabe (T87).
+export function cuandoSalta(salta: number, ahora: number, corto = false): string {
   if (salta - ahora < 86_400_000) return enTiempo(salta - ahora)
   const d = new Date(salta)
   const dia = salta - ahora > 6 * 86_400_000 ? ` ${d.getDate()}` : ''
-  return `${t().diasCortos[d.getDay()]}${dia} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  return `${corto && dia ? dia.trim() : t().diasCortos[d.getDay()] + dia} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-function tiempoTrabajo(x: Trabajo): string {
+function tiempoTrabajo(x: Trabajo, corto = false): string {
   if (x.estado === 'scheduled') {
-    const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? cuandoSalta(x.salta, foto.ahora) : ''
+    const falta = x.salta === undefined ? '' : x.salta > foto.ahora ? cuandoSalta(x.salta, foto.ahora, corto) : ''
     return x.repite ? ('↻' + (falta ? ' ' + falta : '')) : falta
   }
   // Una fila desconocida nace con su aviso de fin: no se sabe cuándo empezó.
@@ -1794,9 +1917,11 @@ function refrescarBuzon($: EngineInterface, ahora: number) {
   })().catch(() => {}).finally(() => { sondeoGvsd = null })
 }
 
-// ── Servicios (T64): `gimg` si corre ────────────────────────────────────────────────────
-// `gimg --json serve --status`: `{"running": false}` con código 1, o `{"running": true, "port", "url", "startedAt", …}` con 0.
-export type ServicioGimg = { enMarcha: boolean; puerto: string; desde: number | null }
+// ── Servicios (T64): `gvig` si corre ────────────────────────────────────────────────────
+// `gvig --json serve --status`: `{"running": false}` con código 1, o `{"running": true, "port", "url", "startedAt", …}` con 0.
+// T88: `orden` es la que respondió; `gimg` es el nombre anterior del programa.
+const ORDENES_GIMG = ['gvig', 'gimg'] as const
+export type ServicioGimg = { enMarcha: boolean; puerto: string; desde: number | null; orden?: typeof ORDENES_GIMG[number] }
 
 export function leerServicioGimg(salida: string, _exitCode?: number): ServicioGimg | null {
   let j: any
@@ -1813,11 +1938,11 @@ export function leerServicioGimg(salida: string, _exitCode?: number): ServicioGi
   return { enMarcha: true, puerto, desde: Number.isFinite(ms) ? ms : null }
 }
 
-// La fila del servicio: en la Ecosistema, en marcha o parada; en la General, solo si corre. Sin `gimg`, ninguna.
+// La fila del servicio: en la Ecosistema, en marcha o parada; en la General, solo si corre. Sin `gvig` ni `gimg`, ninguna.
 export function filaServicio(s: ServicioGimg | null, ahora: number, v: Vista): Fila | null {
   if (!s || (!s.enMarcha && v !== 'ecosistema')) return null
   return {
-    id: 'sv0', desc: 'gimg', tipo: t().tServicio, modelo: s.puerto ? ':' + s.puerto : '', tokens: '', coste: '',
+    id: 'sv0', desc: s.orden ?? 'gvig', tipo: t().tServicio, modelo: s.puerto ? ':' + s.puerto : '', tokens: '', coste: '',
     estado: { icono: s.enMarcha ? '●' : '○', texto: s.enMarcha ? t().svMarcha : t().svParado, color: s.enMarcha ? C.verde : C.alga },
     tiempo: s.enMarcha && s.desde !== null && ahora >= s.desde ? duracion(ahora - s.desde) : '',
   }
@@ -1834,10 +1959,13 @@ function refrescarGimg($: EngineInterface, ahora: number) {
   proximoGimg = ahora + PERIODO_IA - MARGEN_IA
   sondeoGimg = (async () => {
     let leido: ServicioGimg | null = null
-    try {
-      const r = await $.process.run(['gimg', '--json', 'serve', '--status'], { timeoutMs: LIMITE_GIMG })
-      leido = leerServicioGimg(r.stdout, r.exitCode)
-    } catch { /* sin gimg */ }
+    for (const orden of ORDENES_GIMG) {
+      try {
+        const r = await $.process.run([orden, '--json', 'serve', '--status'], { timeoutMs: LIMITE_GIMG })
+        const s = leerServicioGimg(r.stdout, r.exitCode)
+        if (s) { leido = { ...s, orden }; break }
+      } catch { /* sin esa orden */ }
+    }
     if (!leido) {
       proximoGimg = ahora + REINTENTO_IA
       if (++fallosGimg < 2) return
@@ -1920,26 +2048,26 @@ export function leerVigilancia(lineas: string[], previo: EstadoVig | null = null
   return est
 }
 
-// Los bytes del archivo que dio ese texto. Un byte que no es UTF-8 (o el resto de un carácter cortado por el desplazamiento)
-// llega como U+FFFD, que ocupa 3 al codificarlo y era 1: se cuenta 1 (T86).
-const bytesVig = (s: string) => new TextEncoder().encode(s).length - 2 * (s.match(/\uFFFD/g)?.length ?? 0)
-
 // Lo nuevo de un archivo: `texto` son los bytes leídos desde `start`; `fin` dice si el último termina en salto de línea. Una
 // línea cortada al final se deja para la siguiente vuelta (el desplazamiento no la cuenta). Si no sigue a la lectura anterior
 // (otro archivo, otro desplazamiento: encogió o se saltó datos), se empieza de nuevo y, si se empezó a mitad, se salta la
 // primera línea (puede venir cortada).
 // `cabeza` son las líneas que no son `sample` de la parte saltada (la orden las antepone si empezó a mitad): no cuentan en el
 // desplazamiento y dejan llegar `start`, `cut`, `end` y `cooldown`.
-export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start: number, texto: string, fin: boolean, cabeza: string[] = []): ArchivoVig {
+// `tam` son los bytes del archivo hasta donde se leyó, según la orden: el desplazamiento no se cuenta sobre el texto decodificado
+// (T87). De él solo se resta la línea cortada; un U+FFFD ahí cuenta por 3, como mucho de más hacia atrás: se relee la cola de
+// la línea anterior, que no se entiende y se ignora.
+export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start: number, texto: string, fin: boolean, cabeza: string[] = [],
+  tam: number = start + new TextEncoder().encode(texto).length): ArchivoVig {
   const sigue = !!previo && previo.nombre === nombre && previo.offset === start
   const lineas = texto.split('\n')
   const resto = fin ? (lineas.pop(), '') : lineas.pop()!
   if (!sigue && start > 0) lineas.shift()
-  return { nombre, offset: start + bytesVig(texto) - bytesVig(resto), est: leerVigilancia(sigue ? lineas : [...cabeza, ...lineas], sigue ? previo!.est : null) }
+  return { nombre, offset: Math.max(start, tam - new TextEncoder().encode(resto).length), est: leerVigilancia(sigue ? lineas : [...cabeza, ...lineas], sigue ? previo!.est : null) }
 }
 
 // Una orden `sh -c nombre f:<archivo>:<desplazamiento>…`: `boot <id>`; y de los dos `watch/*.jsonl` más recientes `vivo <pid>`
-// (el pid del nombre `<fecha>-<pid>.jsonl`, si su `/proc/<pid>/cmdline` dice `gvc` o `gdev`: un pid reutilizado por otro proceso no vale), `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L `
+// (el pid del nombre `<fecha>-<pid>.jsonl`, si en su `/proc/<pid>/cmdline` `argv[0]` es `gvc` o `gdev`, o lleva `-m gdev`: un pid reutilizado por otro proceso no vale), `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L `
 // delante y `fin 1|0` (acaba en salto de línea o no). La primera vez, como mucho 4 MiB del más reciente y 64 KiB del anterior;
 // si empieza a mitad, antepone con `H ` las líneas que no son `sample` de lo saltado, con entera la que cruza el corte.
 const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG_STATE_HOME:-}" in /*) d=$XDG_STATE_HOME/galivelop-code;; ' +
@@ -1947,7 +2075,7 @@ const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG
   'b=; read -r b 2>/dev/null < /proc/sys/kernel/random/boot_id; [ -n "$b" ] && echo "boot $b"; ' +
   'a1=; a2=; for f in "$d"/watch/*.jsonl; do [ -f "$f" ] || continue; a1=$a2; a2=$f; done; ' +
   'for i in 1 2; do if [ $i = 1 ]; then f=$a1; m=65536; else f=$a2; m=4194304; fi; [ -n "$f" ] || continue; ' +
-  'n=${f##*/}; q=${n%.jsonl}; q=${q##*-}; case "$q" in ""|*[!0-9]*) ;; *) grep -qaE "gvc|gdev" "/proc/$q/cmdline" 2>/dev/null && echo "vivo $q";; esac; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
+  'n=${f##*/}; q=${n%.jsonl}; q=${q##*-}; case "$q" in ""|*[!0-9]*) ;; *) tr "\\000" "\\n" 2>/dev/null < "/proc/$q/cmdline" | { z=0; p=; while IFS= read -r x; do if [ $z = 0 ]; then z=1; case "${x##*/}" in gvc|gdev) exit 0;; esac; fi; case "$p $x" in "-m gdev"|*" -mgdev") exit 0;; esac; p=$x; done; exit 1; } && echo "vivo $q";; esac; s=$(wc -c < "$f" 2>/dev/null) || continue; s=$((s)); o=; ' +
   'for a in "$@"; do case "$a" in "f:$n:"*) o=${a#"f:$n:"};; esac; done; case "$o" in ""|*[!0-9]*) o=;; esac; ' +
   'if [ -z "$o" ] || [ "$o" -gt "$s" ]; then o=0; fi; c=0; if [ $((s-o)) -gt $m ]; then o=$((s-m)); c=1; fi; ' +
   'echo "file $n $s $o"; if [ $c = 1 ]; then { head -c $o "$f" 2>/dev/null; tail -c +$((o+1)) "$f" 2>/dev/null | head -n 1; } | grep -v "event.: *.sample" | sed "s/^/H /"; fi; tail -c +$((o+1)) "$f" 2>/dev/null | head -c $((s-o)) | sed "s/^/L /"; echo; ' +
@@ -1956,7 +2084,7 @@ const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG
 // La salida de esa orden, con lo leído antes para seguir donde se quedó. Archivos sin `fin` (cortados) no cuentan.
 export function leerSalidaVigilancia(salida: string, previos: ArchivoVig[] = []): Vigilancia {
   const v: Vigilancia = { boot: '', vivos: [], archivos: [] }
-  let cur: { nombre: string; start: number; lineas: string[]; cabeza: string[] } | null = null
+  let cur: { nombre: string; tam: number; start: number; lineas: string[]; cabeza: string[] } | null = null
   for (const linea of salida.split('\n')) {
     const m = /^(boot|vivo|file|fin) ?(.*)$/.exec(linea)
     if (linea === 'L' || linea.startsWith('L ')) cur?.lineas.push(linea.slice(2))
@@ -1964,12 +2092,12 @@ export function leerSalidaVigilancia(salida: string, previos: ArchivoVig[] = [])
     else if (m && m[1] === 'boot') v.boot = limpiarBuzon(m[2], 64)
     else if (m && m[1] === 'vivo' && /^\d+$/.test(m[2])) v.vivos.push(Number(m[2]))
     else if (m && m[1] === 'file') {
-      const [nombre, , desde] = m[2].split(' ')
-      cur = nombre && /^\d+$/.test(desde ?? '') ? { nombre, start: Number(desde), lineas: [], cabeza: [] } : null
+      const [nombre, tam, desde] = m[2].split(' ')
+      cur = nombre && /^\d+$/.test(tam ?? '') && /^\d+$/.test(desde ?? '') ? { nombre, tam: Number(tam), start: Number(desde), lineas: [], cabeza: [] } : null
     } else if (m && m[1] === 'fin' && cur) {
       const fin = m[2] === '1'
       const texto = cur.lineas.length === 0 ? '' : cur.lineas.join('\n') + (fin ? '\n' : '')
-      v.archivos.push(avanzarArchivo(previos.find(a => a.nombre === cur!.nombre) ?? null, cur.nombre, cur.start, texto, fin, cur.cabeza))
+      v.archivos.push(avanzarArchivo(previos.find(a => a.nombre === cur!.nombre) ?? null, cur.nombre, cur.start, texto, fin, cur.cabeza, cur.tam))
       cur = null
     }
   }
@@ -2024,6 +2152,7 @@ export function filasVigilancia(v: Vigilancia | null, ahora: number, vista: Vist
 
 const LIMITE_VIGILANCIA = 3_000
 const MAX_FALLOS_VIG = 5
+const REINTENTO_LARGO_VIG = 600_000
 let proximoVig = 0
 let fallosVig = 0
 let sondeoVig: Promise<void> | null = null
@@ -2042,7 +2171,8 @@ function refrescarVigilancia($: EngineInterface, ahora: number) {
       if (r.exitCode === 0) leido = leerSalidaVigilancia(r.stdout, antes?.archivos ?? [])
     } catch { /* sin sh */ }
     if (!leido) {
-      proximoVig = ++fallosVig >= MAX_FALLOS_VIG ? Infinity : ahora + REINTENTO_IA // sin `sh` o sin `/proc`: deja de probar (T86)
+      // Sin `sh` o sin `/proc` se espacia; no se apaga: un plazo vencido por carga o tras suspender se recupera (T87).
+      proximoVig = ahora + (++fallosVig >= MAX_FALLOS_VIG ? REINTENTO_LARGO_VIG : REINTENTO_IA)
       if (fallosVig < 2) return
     } else fallosVig = 0
     const antes = JSON.stringify(foto.vigilancia)
@@ -2566,7 +2696,7 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
   })
   const trabajos = foto.trabajos.map((x): Fila => ({
     id: 'tr' + x.id, desc: (x.agente ? '↳ ' : '') + x.desc, tipo: TIPO_TRABAJO(x), estado: estadoTrabajo(x),
-    modelo: '', ...memoriaShell(x), tiempo: tiempoTrabajo(x), coste: '',
+    modelo: '', ...memoriaShell(x), tiempo: tiempoTrabajo(x), tiempoCorto: tiempoTrabajo(x, true), coste: '',
   }))
   const ia = filasIA(foto.ia, {
     tipo: TIPO_IA, reposo: estado('idle'), acciones: foto.acciones, trabajando: estado('running'), ahora: foto.ahora,
@@ -2591,7 +2721,8 @@ function filasTabla(amplia: boolean, v: Vista = 'general', activas = false, prop
     id: 'bz' + i, desc: [b.titulo, b.de && '← ' + b.de].filter(Boolean).join(' '), tipo: esAvisoBuzon(b.canal) ? t().tAviso : t().tPeticion,
     modelo: b.corto, tokens: '', coste: '', estado: estado('idle'), tiempo: b.estado,
   }))
-  const gimg = filaServicio(foto.gimg, foto.ahora, v) ? [filaServicio(foto.gimg, foto.ahora, v)!] : []
+  const srv = filaServicio(foto.gimg, foto.ahora, deGeneral ? 'general' : v)
+  const gimg = srv ? [srv] : []
   const vigilancia = filasVigilancia(foto.vigilancia, foto.ahora, deGeneral ? 'general' : v)
   // T57: cada Vista tiene sus filas; la General arma las suyas con bloquesGeneral.
   if (v === 'procesos') return [...agentes, ...trabajos]
@@ -2610,6 +2741,566 @@ const CI = {
   marcha: { icono: '●', tono: 'celeste' },
   cola: { icono: '◌', tono: 'ambar' },
 } as const
+
+// ── T67: historial de muestras en disco ──────────────────────────────────────────────────
+
+// Una muestra de la máquina y los procesos cada 30 s, una línea JSON por muestra, en un archivo por sesión fuera del repo:
+// `${XDG_STATE_HOME:-$HOME/.local/state}/gvterm/muestras/<id>.jsonl`. Topes: 2 MiB por archivo y 50 MiB la carpeta.
+export const PERIODO_MUESTRA = 30_000
+export const TOPE_ARCHIVO_MUESTRAS = 2 * 1024 * 1024
+export const TOPE_CARPETA_MUESTRAS = 50 * 1024 * 1024
+export const TOPE_MUESTRAS_MEMORIA = 2000
+
+export type Muestra = {
+  v: 1
+  t: number
+  ram: { usada: number | null; total: number | null } | null
+  swap: { usada: number | null; total: number | null } | null
+  home: { pct: number | null; libre: number | null } | null
+  tmp: { pct: number | null; libre: number | null } | null
+  temp: { cpu: number | null; gpu: number | null }
+  bat: { pct: number | null; carga: boolean | null } | null
+  gpu: { vramUsada: number | null; vramTotal: number | null; uso: number | null } | null
+  red: { bajada: number | null; subida: number | null } | null
+  procs: { nombre: string | null; ram: number | null; cpu: number | null }[]
+  ctx: number | null
+}
+
+export type EntradaMuestra = {
+  t: number
+  maquina: Maquina
+  temp: { cpu: number | null; gpu: number | null }
+  procesos: ProcesoSis[]
+  ctx: number | null | undefined
+}
+
+const numM = (x: unknown): number | null => typeof x === 'number' && Number.isFinite(x) ? x : null
+const parM = <A extends string, B extends string>(o: Record<A | B, unknown> | null | undefined, a: A, b: B) =>
+  o ? { [a]: numM(o[a]), [b]: numM(o[b]) } as Record<A | B, number | null> : null
+
+// La muestra de lo que hay ahora; lo que no se sabe (o no es un número finito) va como `null`.
+export function muestraDe(e: EntradaMuestra): Muestra {
+  const m = e.maquina
+  const grandes = [...e.procesos].sort((a, b) => b.ram - a.ram).slice(0, 5)
+  return {
+    v: 1,
+    t: numM(e.t) ?? 0,
+    ram: parM(m.ram, 'usada', 'total'),
+    swap: parM(m.swap, 'usada', 'total'),
+    home: parM(m.home, 'pct', 'libre'),
+    tmp: parM(m.tmp, 'pct', 'libre'),
+    temp: { cpu: numM(e.temp.cpu), gpu: numM(e.temp.gpu) },
+    bat: m.bateria ? { pct: numM(m.bateria.pct), carga: typeof m.bateria.carga === 'boolean' ? m.bateria.carga : null } : null,
+    gpu: m.gpu ? { vramUsada: numM(m.gpu.vramUsada), vramTotal: numM(m.gpu.vramTotal), uso: numM(m.gpu.uso) } : null,
+    red: m.red && !m.red.sin ? { bajada: numM(m.red.bajada), subida: numM(m.red.subida) } : null,
+    procs: grandes.map(p => ({ nombre: typeof p.corto === 'string' ? p.corto : null, ram: numM(p.ram), cpu: numM(p.cpu) })),
+    ctx: numM(e.ctx),
+  }
+}
+
+// La línea JSON de una muestra, sin el salto de línea.
+export const lineaMuestra = (m: Muestra): string => JSON.stringify(m)
+
+const bytesM = (s: string) => new TextEncoder().encode(s).length
+
+// Las líneas enteras de un archivo leído. Una última línea sin salto de línea (cortada al escribir) se descarta, y también la
+// que no es un objeto JSON.
+export function lineasDeArchivo(texto: string): string[] {
+  const partes = texto.split('\n')
+  partes.pop() // lo que sigue al último salto: vacío, o una línea cortada
+  return partes.filter(l => {
+    if (!l.startsWith('{')) return false
+    try { return typeof JSON.parse(l) === 'object' } catch { return false }
+  })
+}
+
+// Si las líneas pasan de `tope` bytes, se queda la mitad más reciente (de líneas enteras).
+export function recortarLineas(lineas: string[], tope = TOPE_ARCHIVO_MUESTRAS): string[] {
+  const total = lineas.reduce((s, l) => s + bytesM(l) + 1, 0)
+  return total > tope ? lineas.slice(Math.floor(lineas.length / 2)) : lineas
+}
+
+// Las muestras entendidas de unas líneas: solo las de versión 1 (otra se deja en el archivo pero no se dibuja).
+export function muestrasDeLineas(lineas: string[]): Muestra[] {
+  const r: Muestra[] = []
+  for (const l of lineas) {
+    try {
+      const o = JSON.parse(l)
+      if (o && o.v === 1 && Number.isFinite(o.t)) r.push(o as Muestra)
+    } catch { /* línea rota */ }
+  }
+  return r
+}
+
+// El archivo de la sesión; null si no hay dónde (sin transcript, sin HOME ni XDG absoluta). `XDG_STATE_HOME` solo cuenta si es absoluta.
+export function rutaMuestras(home: string | null | undefined, xdg: string | null | undefined, transcriptPath: string | null | undefined): string | null {
+  return rutaEstado(home, xdg, transcriptPath, 'muestras', '.jsonl')
+}
+
+// `<estado>/gvterm/<carpeta>/<id><ext>`, con `<id>` el nombre del transcript sin `.jsonl`.
+function rutaEstado(home: string | null | undefined, xdg: string | null | undefined, transcriptPath: string | null | undefined, carpeta: string, ext: string): string | null {
+  if (!transcriptPath) return null
+  const nombre = transcriptPath.split(/[\\/]/).pop() ?? ''
+  const id = nombre.replace(/\.jsonl$/, '')
+  if (!id || id === '.' || id === '..') return null
+  // Absoluta en Linux o macOS (`/…`) o en Windows (`C:\…`, `C:/…`).
+  const abs = (x: string | null | undefined): x is string => !!x && /^(\/|[A-Za-z]:[\\/])/.test(x)
+  const quita = (x: string) => x.replace(/[\\/]+$/, '')
+  const base = abs(xdg) ? quita(xdg) : abs(home) ? `${quita(home)}/.local/state` : null
+  return base ? `${base}/gvterm/${carpeta}/${id}${ext}` : null
+}
+
+// Qué archivos de otras sesiones se borran para que la carpeta baje de `tope`: los más viejos (por fecha de cambio) primero, y
+// nunca el propio. Si el propio solo ya pasa del tope, no se borra nada (no serviría).
+export function archivosABorrar(entradas: { name: string; kind: string; size: number; mtimeMs: number }[], propio: string, tope = TOPE_CARPETA_MUESTRAS): string[] {
+  const archivos = entradas.filter(x => x.kind === 'file' && x.name.endsWith('.jsonl'))
+  let total = archivos.reduce((s, x) => s + x.size, 0)
+  if (total <= tope) return []
+  if ((archivos.find(x => x.name === propio)?.size ?? 0) >= tope) return []
+  const r: string[] = []
+  for (const x of archivos.filter(x => x.name !== propio).sort((a, b) => a.mtimeMs - b.mtimeMs)) {
+    if (total <= tope) break
+    r.push(x.name)
+    total -= x.size
+  }
+  return r
+}
+
+export type FsMuestras = {
+  exists: (p: string) => Promise<boolean>
+  stat: (p: string) => Promise<{ size: number }>
+  read: (p: string, o: { offset: number; length: number }) => Promise<string>
+  write: (p: string, d: string) => Promise<unknown>
+  rename: (de: string, a: string) => Promise<void>
+  list: (p: string) => Promise<{ name: string; kind: string; size: number; mtimeMs: number }[]>
+  remove: (p: string) => Promise<unknown>
+}
+export type DepsMuestras = {
+  ahora: () => Promise<number>
+  transcriptPath: () => Promise<string | null | undefined>
+  env: (n: string) => Promise<string | null | undefined>
+  fs: FsMuestras
+  lectura: () => Omit<EntradaMuestra, 't'>
+}
+export type EstadoMuestras = {
+  mem: Muestra[]
+  archivo: { ruta: string; lineas: string[]; escrituras: number } | null
+  ultima: number
+  guardando: boolean
+}
+export const nuevoEstadoMuestras = (): EstadoMuestras => ({ mem: [], archivo: null, ultima: -Infinity, guardando: false })
+
+// Las muestras en memoria: las leídas del archivo al arrancar más las de esta carga (el trozo de las gráficas dibuja con ellas).
+const estadoMuestras = nuevoEstadoMuestras()
+export const muestrasEnMemoria = (): readonly Muestra[] => estadoMuestras.mem
+
+// T67: gráficas pequeñas de la vista Máquina. Una línea de barras por serie, la muestra más reciente a la derecha.
+export const BARRAS = '▁▂▃▄▅▆▇█'
+export type SerieGrafica = 'ram' | 'temp' | 'red' | 'cpu' | 'ctx'
+
+// Qué series salen: en el Panel, RAM, temperatura de CPU y red; a pantalla completa, también CPU y contexto.
+export const seriesGrafica = (lleno: boolean): SerieGrafica[] => lleno ? ['ram', 'temp', 'red', 'cpu', 'ctx'] : ['ram', 'temp', 'red']
+
+const sumaM = (...v: (number | null)[]): number | null => v.every(x => x === null) ? null : v.reduce<number>((a, x) => a + (x ?? 0), 0)
+
+// El valor de una serie en una muestra; `null` si no se sabe (hueco).
+export function valorSerie(m: Muestra, s: SerieGrafica): number | null {
+  if (s === 'ram') return m.ram && m.ram.usada !== null && m.ram.total ? (m.ram.usada / m.ram.total) * 100 : null
+  if (s === 'temp') return m.temp.cpu
+  if (s === 'red') return m.red ? sumaM(m.red.bajada, m.red.subida) : null
+  if (s === 'cpu') return m.procs.length > 0 ? sumaM(...m.procs.map(p => p.cpu)) : null
+  return m.ctx
+}
+
+// Cuántas muestras caben: las celdas de `ancho` menos la etiqueta y el valor; al menos una.
+export const muestrasQueCaben = (ancho: number, reservado: number): number => Math.max(1, Math.floor(ancho) - Math.max(0, Math.floor(reservado)))
+
+// Valores a barras; `null` es un hueco (un espacio). Sin `tope`, a la escala del mínimo y el máximo de los propios valores
+// (todos iguales, o uno solo: barra media). Con `tope`, escala fija de 0 a `tope` (RAM y CPU: un 74,9 y un 75,1 % no son una subida).
+export function barrasDe(valores: readonly (number | null)[], tope?: number): string {
+  const hay = valores.filter((v): v is number => v !== null && Number.isFinite(v))
+  if (hay.length === 0) return valores.map(() => ' ').join('')
+  const min = tope === undefined ? Math.min(...hay) : 0
+  const max = tope === undefined ? Math.max(...hay) : tope
+  return valores.map(v => {
+    if (v === null || !Number.isFinite(v)) return ' '
+    if (max === min) return BARRAS[3]
+    return BARRAS[Math.max(0, Math.min(BARRAS.length - 1, Math.round(((v - min) / (max - min)) * (BARRAS.length - 1))))]
+  }).join('')
+}
+
+export type FilaGrafica = { serie: SerieGrafica; barras: string; ultimo: number | null }
+
+// Las filas de gráfica: solo las series con algún valor (sin filas vacías), con las últimas `n` muestras.
+export function filasGrafica(muestras: readonly Muestra[], lleno: boolean, n: number): FilaGrafica[] {
+  const filas: FilaGrafica[] = []
+  for (const serie of seriesGrafica(lleno)) {
+    const todos = muestras.map(m => valorSerie(m, serie))
+    if (todos.every(v => v === null)) continue
+    const v = todos.slice(-Math.max(1, n))
+    // RAM (%) y CPU (suma de procesos, puede pasar de 100) a escala fija; red, temperatura y contexto, de mínimo a máximo.
+    const tope = serie === 'ram' ? 100 : serie === 'cpu' ? Math.max(100, ...v.filter((x): x is number => x !== null)) : undefined
+    filas.push({ serie, barras: barrasDe(v, tope), ultimo: v[v.length - 1] })
+  }
+  return filas
+}
+
+const ETIQ_GRAFICA = 9
+// Cuántas filas añade la Máquina con las gráficas, contando la línea en blanco antes de cada una (también de la primera, que separa la VRAM de la gráfica de RAM): no dependen del ancho
+// (siempre una barra como mínimo).
+const altoGrafica = (lleno: boolean) => filasGrafica(muestrasEnMemoria(), lleno, 1).length * 2
+
+// Guarda una muestra si toca. La guarda `guardando` se fija antes de cualquier `await` y solo la limpia quien la fijó: varios
+// refrescos a la vez no duplican líneas ni escriben a la vez. Un fallo de disco nunca sube (el historial es de ayuda).
+export async function guardarMuestraCon(d: DepsMuestras, st: EstadoMuestras): Promise<Muestra | null> {
+  if (st.guardando) return null
+  st.guardando = true
+  let tomada: Muestra | null = null
+  try {
+    const ahora = await d.ahora()
+    if (ahora - st.ultima < PERIODO_MUESTRA - 1000) return null
+    const l = d.lectura()
+    if (l.maquina.ram === null && l.temp.cpu === null && l.procesos.length === 0) return null // aún sin una primera lectura
+    st.ultima = ahora
+    const ruta = rutaMuestras((await d.env('HOME')) || (await d.env('USERPROFILE')), await d.env('XDG_STATE_HOME'), await d.transcriptPath())
+    const m = muestraDe({ t: ahora, ...l })
+    tomada = m
+    // El archivo se lee al empezar y al cambiar de ruta. Si la lectura falla por algo que no es «no existe», no se escribe: el
+    // siguiente intento vuelve a leer y no se pisa el historial con un archivo casi vacío.
+    let a = st.archivo
+    if (ruta && (!a || a.ruta !== ruta)) {
+      try {
+        const lineas = !(await d.fs.exists(ruta)) ? [] : lineasDeArchivo(await d.fs.read(ruta, { offset: Math.max(0, (await d.fs.stat(ruta)).size - 4 * 1024 * 1024), length: 4 * 1024 * 1024 }))
+        if (a) st.mem = [] // otra sesión: no se mezclan las series
+        a = st.archivo = { ruta, lineas, escrituras: 0 }
+        st.mem = [...muestrasDeLineas(lineas), ...st.mem].slice(-TOPE_MUESTRAS_MEMORIA)
+      } catch { /* sin leer: no se escribe */ }
+    }
+    st.mem = [...st.mem, m].slice(-TOPE_MUESTRAS_MEMORIA)
+    if (!ruta || !a || a.ruta !== ruta) return m
+    const lineas = recortarLineas([...a.lineas, lineaMuestra(m)])
+    // Atómico: se escribe aparte y se renombra, para que un corte no deje el archivo cortado.
+    await d.fs.write(`${ruta}.tmp`, lineas.join('\n') + '\n')
+    await d.fs.rename(`${ruta}.tmp`, ruta)
+    a.lineas = lineas
+    // La carpeta se mira en la primera escritura y cada 20.
+    if (a.escrituras++ % 20 === 0) {
+      const i = Math.max(ruta.lastIndexOf('/'), ruta.lastIndexOf('\\'))
+      for (const n of archivosABorrar(await d.fs.list(ruta.slice(0, i)), ruta.slice(i + 1))) {
+        try { await d.fs.remove(`${ruta.slice(0, i)}/${n}`) } catch { /* ya no estaba */ }
+      }
+    }
+  } catch { /* sin disco o sin permiso */ } finally {
+    st.guardando = false
+  }
+  return tomada
+}
+
+const tomarMuestra = ($: EngineInterface) => guardarMuestraCon({
+  ahora: () => $.clock.now(),
+  transcriptPath: async () => (await $.session.info()).transcriptPath,
+  env: async n => n === 'HOME' ? $.env.get('HOME') : n === 'USERPROFILE' ? $.env.get('USERPROFILE') : $.env.get('XDG_STATE_HOME'),
+  fs: {
+    exists: p => $.fs.exists(p),
+    stat: p => $.fs.stat(p),
+    read: (p, o) => $.fs.read(p, o),
+    write: (p, t) => $.fs.write(p, t),
+    rename: (de, a) => $.fs.rename(de, a),
+    list: p => $.fs.list(p),
+    remove: p => $.fs.remove(p),
+  },
+  lectura: () => ({ maquina: foto.maquina, temp: foto.temp, procesos: foto.procesos, ctx: foto.usage?.context.tokens }),
+}, estadoMuestras)
+
+// La muestra de cada 30 s y, con ella, el Resumen de sesión.
+async function guardarMuestra($: EngineInterface) {
+  const m = await tomarMuestra($)
+  if (m) await guardarResumen($, m)
+}
+
+// ── T69: Resumen de sesión ──────────────────────────────────────────────────────────────
+
+// Un JSON por sesión en `gvterm/resumenes/<id>.json`, con los picos de la Máquina, el contexto y el gasto por día.
+// El formato lo fija `docs/resumen-de-sesion.md`.
+export const DIAS_RESUMEN = 365
+const RUTA_DMI = '/sys/class/dmi/id/product_name'
+
+export type Resumen = {
+  v: 1
+  id: string
+  maquina?: string
+  inicio: number
+  fin: number
+  muestras: number
+  ram?: { pico?: number; total?: number }
+  swap?: { pico?: number; total?: number }
+  vram?: { pico?: number; total?: number }
+  temp?: { cpu?: { max: number; min85?: number }; gpu?: { max: number; min85?: number } }
+  disco?: { home?: { minLibre: number }; tmp?: { minLibre: number } }
+  bateria?: { min: number }
+  contexto?: { pico: number }
+  compactaciones?: number
+  gasto?: Record<string, number>
+  costeVisto?: number
+}
+
+export const rutaResumen = (home: string | null | undefined, xdg: string | null | undefined, transcriptPath: string | null | undefined): string | null =>
+  rutaEstado(home, xdg, transcriptPath, 'resumenes', '.json')
+
+// El día local (`AAAA-MM-DD`) de un instante. `desfase`: minutos de `getTimezoneOffset` (negativo al este de Greenwich).
+export const diaLocal = (t: number, desfase = new Date(t).getTimezoneOffset()): string =>
+  new Date(t - desfase * 60_000).toISOString().slice(0, 10)
+
+// Lo leído de un resumen previo: `'ajeno'` si es de otra versión (no se pisa); null si está roto (se empieza de nuevo).
+export function leerResumen(texto: string): Resumen | 'ajeno' | null {
+  try {
+    const o = JSON.parse(texto)
+    if (!o || typeof o !== 'object' || o.v === undefined) return null
+    return o.v === 1 ? o as Resumen : 'ajeno'
+  } catch { return null }
+}
+
+export type EntradaResumen = {
+  id: string
+  ahora: number
+  muestra: Muestra | null // null al cerrar la sesión: no cuenta como muestra
+  coste: number | null | undefined
+  ctx: number | null | undefined
+  compactaciones: number
+  maquina: string | null
+  base?: number | null // coste desde el que contar un archivo sin `costeVisto` (rama abierta en este proceso)
+}
+
+const mayor = (a: unknown, b: unknown): number | null => { const x = numM(a), y = numM(b); return x === null ? y : y === null ? x : Math.max(x, y) }
+const menor = (a: unknown, b: unknown): number | null => { const x = numM(a), y = numM(b); return x === null ? y : y === null ? x : Math.min(x, y) }
+const redondo = (x: number) => Math.round(x * 1e6) / 1e6
+
+// El resumen previo más lo de ahora. Lo que no se sabe no se escribe; los campos que no se conocen se conservan.
+export function acumularResumen(previo: Resumen | null, e: EntradaResumen, dia: (t: number) => string = diaLocal): Resumen {
+  const m = e.muestra
+  const r: Resumen = {
+    ...previo, v: 1, id: e.id,
+    inicio: numM(previo?.inicio) ?? e.ahora,
+    fin: e.ahora,
+    muestras: (numM(previo?.muestras) ?? 0) + (m ? 1 : 0),
+    compactaciones: Math.max(numM(previo?.compactaciones) ?? 0, e.compactaciones),
+  }
+  if (e.maquina) r.maquina = e.maquina
+
+  // Uso y total de una memoria; sin ella (total 0: sin swap, sin VRAM) no hay campo.
+  for (const [k, x] of [['ram', m?.ram && { usada: m.ram.usada, total: m.ram.total }], ['swap', m?.swap && { usada: m.swap.usada, total: m.swap.total }],
+    ['vram', m?.gpu && { usada: m.gpu.vramUsada, total: m.gpu.vramTotal }]] as const) {
+    if (!x || x.total === 0) continue
+    const pico = mayor(r[k]?.pico, x.usada), total = x.total ?? numM(r[k]?.total)
+    if (pico === null && total === null) continue
+    r[k] = { ...(pico === null ? {} : { pico }), ...(total === null ? {} : { total }) }
+  }
+  for (const k of ['cpu', 'gpu'] as const) {
+    const c = m?.temp[k] ?? null
+    if (c === null) continue
+    const antes = r.temp?.[k]
+    const min85 = (numM(antes?.min85) ?? 0) + (c >= TEMP_AMBAR ? PERIODO_MUESTRA / 60_000 : 0)
+    r.temp = { ...r.temp, [k]: { max: mayor(antes?.max, c)!, ...(min85 > 0 ? { min85 } : {}) } }
+  }
+  for (const k of ['home', 'tmp'] as const) {
+    const libre = menor(r.disco?.[k]?.minLibre, m?.[k]?.libre)
+    if (libre !== null) r.disco = { ...r.disco, [k]: { minLibre: libre } }
+  }
+  const bat = menor(r.bateria?.min, m?.bat?.pct)
+  if (bat !== null) r.bateria = { min: bat }
+  const ctx = mayor(r.contexto?.pico, e.ctx)
+  if (ctx !== null) r.contexto = { pico: ctx }
+
+  // Gasto por incrementos: si el coste acumulado baja, es un reinicio y se suma entero. Sin coste, no se toca.
+  const coste = numM(e.coste)
+  if (coste !== null && coste >= 0) {
+    const visto = numM(r.costeVisto) ?? numM(e.base) ?? 0
+    const sube = redondo(coste >= visto ? coste - visto : coste)
+    if (sube > 0) {
+      const d = dia(e.ahora)
+      r.gasto = { ...r.gasto, [d]: redondo((numM(r.gasto?.[d]) ?? 0) + sube) }
+    }
+    r.costeVisto = coste
+  }
+  return r
+}
+
+// Los resúmenes sin cambios desde hace más de 365 días; nunca el propio.
+export function resumenesABorrar(entradas: { name: string; kind: string; mtimeMs: number }[], propio: string, ahora: number): string[] {
+  return entradas.filter(x => x.kind === 'file' && x.name.endsWith('.json') && x.name !== propio && ahora - x.mtimeMs > DIAS_RESUMEN * 86_400_000).map(x => x.name)
+}
+
+export type DepsResumen = {
+  ahora: () => Promise<number>
+  transcriptPath: () => Promise<string | null | undefined>
+  env: (n: string) => Promise<string | null | undefined>
+  uso: () => Promise<{ coste: number | null | undefined; ctx: number | null | undefined }>
+  compactaciones: () => number
+  fs: Pick<FsMuestras, 'exists' | 'write' | 'rename' | 'list' | 'remove'> & { read: (p: string) => Promise<string> }
+}
+export type EstadoResumen = {
+  cola: Promise<void>
+  actual: { ruta: string; resumen: Resumen } | null
+  maquina: string | null
+  podado: boolean
+  base: number | null
+}
+export const nuevoEstadoResumen = (): EstadoResumen => ({ cola: Promise.resolve(), actual: null, maquina: null, podado: false, base: null })
+
+const estadoResumen = nuevoEstadoResumen()
+
+// Escribe el resumen con una muestra (o sin ella, al cerrar). Las llamadas solapadas van en fila: ninguna se pierde ni
+// comparte el temporal con otra. Un fallo de disco nunca sube.
+export function guardarResumenCon(d: DepsResumen, st: EstadoResumen, muestra: Muestra | null): Promise<void> {
+  st.cola = st.cola.then(() => escribirResumen(d, st, muestra)).catch(() => {})
+  return st.cola
+}
+
+async function escribirResumen(d: DepsResumen, st: EstadoResumen, muestra: Muestra | null): Promise<void> {
+  const ahora = await d.ahora()
+  const transcript = await d.transcriptPath()
+  const ruta = rutaResumen((await d.env('HOME')) || (await d.env('USERPROFILE')), await d.env('XDG_STATE_HOME'), transcript)
+  if (!ruta) return
+  // Otra sesión (`/clear`, `/resume`) o recién cargado: se parte de su archivo, sin nada de la anterior. Si existe y no
+  // se puede leer, `read` lanza y no se escribe.
+  let previo = st.actual?.ruta === ruta ? st.actual.resumen : null
+  if (!previo && await d.fs.exists(ruta)) {
+    const leido = leerResumen(await d.fs.read(ruta))
+    if (leido === 'ajeno') return
+    previo = leido
+  }
+  let uso: Awaited<ReturnType<DepsResumen['uso']>> = { coste: null, ctx: null }
+  try { uso = await d.uso() } catch { /* sin cifras */ }
+  // Si la sesión cambió mientras se leía, las cifras pueden ser de la otra: no se apuntan.
+  if (await d.transcriptPath() !== transcript) return
+  if (!previo && !muestra && !(numM(uso.coste) ?? 0)) return
+  if (!st.maquina) {
+    try { st.maquina = (await d.fs.read(RUTA_DMI)).trimEnd() || null } catch { /* sin DMI */ }
+  }
+  const i = Math.max(ruta.lastIndexOf('/'), ruta.lastIndexOf('\\'))
+  const carpeta = ruta.slice(0, i), propio = ruta.slice(i + 1)
+  const resumen = acumularResumen(previo, { id: propio.slice(0, -'.json'.length), ahora, muestra, ...uso, compactaciones: d.compactaciones(), maquina: st.maquina, base: st.base })
+  st.actual = { ruta, resumen } // aunque falle la escritura: la siguiente lo lleva entero
+  await d.fs.write(`${ruta}.tmp`, JSON.stringify(resumen) + '\n')
+  await d.fs.rename(`${ruta}.tmp`, ruta)
+  if (st.podado) return
+  st.podado = true
+  for (const n of resumenesABorrar(await d.fs.list(carpeta), propio, ahora)) {
+    try { await d.fs.remove(`${carpeta}/${n}`) } catch { /* ya no estaba */ }
+  }
+}
+
+const guardarResumen = ($: EngineInterface, muestra: Muestra | null) => guardarResumenCon({
+  ahora: () => $.clock.now(),
+  transcriptPath: async () => (await $.session.info()).transcriptPath,
+  env: async n => n === 'HOME' ? $.env.get('HOME') : n === 'USERPROFILE' ? $.env.get('USERPROFILE') : $.env.get('XDG_STATE_HOME'),
+  uso: async () => {
+    const u = await $.session.usage()
+    return { coste: u.cost?.usd, ctx: u.context.tokens }
+  },
+  compactaciones: () => compactaciones,
+  fs: {
+    exists: p => $.fs.exists(p),
+    read: p => $.fs.read(p),
+    write: (p, t) => $.fs.write(p, t),
+    rename: (de, a) => $.fs.rename(de, a),
+    list: p => $.fs.list(p),
+    remove: p => $.fs.remove(p),
+  },
+}, estadoResumen, muestra)
+
+// ── T69: fila Hoy de la columna USO ─────────────────────────────────────────────────────
+
+// El gasto de hoy (día local) de todos los resúmenes y la media de los 7 últimos días anteriores con gasto (Q-288).
+export const DIAS_MEDIA = 7
+const MINIMO_MEDIA = 3
+const FACTOR_AMBAR_HOY = 1.5
+const PERIODO_RELECTURA = 60_000
+
+export type GastoHoy = { hoy: number; media: number | null; ambar: boolean }
+
+// Cada entrada es el `gasto` de un resumen, tal cual está en el archivo: solo cuentan los números mayores que 0.
+export function gastoHoy(gastos: unknown[], hoy: string): GastoHoy {
+  const dias = new Map<string, number>()
+  for (const g of gastos) {
+    if (!g || typeof g !== 'object') continue
+    for (const [d, x] of Object.entries(g)) {
+      const usd = numM(x)
+      if (usd !== null && usd > 0 && /^\d{4}-\d{2}-\d{2}$/.test(d)) dias.set(d, (dias.get(d) ?? 0) + usd)
+    }
+  }
+  const previos = [...dias.keys()].filter(d => d < hoy).sort().slice(-DIAS_MEDIA)
+  const media = previos.length < MINIMO_MEDIA ? null : previos.reduce((n, d) => n + dias.get(d)!, 0) / previos.length
+  const total = dias.get(hoy) ?? 0
+  return { hoy: total, media, ambar: media !== null && total > FACTOR_AMBAR_HOY * media }
+}
+
+export function textoHoy(g: GastoHoy, lang: Idioma): string {
+  const T = TXT[lang]
+  return `${T.gastoHoy} $${g.hoy.toFixed(2)}${g.media === null ? '' : ` · ${T.gastoMedia} $${g.media.toFixed(2)}`}`
+}
+
+// Lo leído de cada archivo de la carpeta; `valido` false: roto o de otra versión.
+export type EstadoHoy = { archivos: Map<string, { mtimeMs: number; valido: boolean; gasto: unknown }>; leyendo: boolean }
+export const nuevoEstadoHoy = (): EstadoHoy => ({ archivos: new Map(), leyendo: false })
+const estadoHoy = nuevoEstadoHoy()
+
+export type DepsHoy = {
+  env: (n: string) => Promise<string | null | undefined>
+  fs: Pick<FsMuestras, 'exists' | 'list'> & { read: (p: string) => Promise<string> }
+}
+
+// Relee los resúmenes con fecha de cambio nueva y olvida los que ya no están. Devuelve si algo cambió. Con otra lectura
+// en curso no hace nada, y un fallo de disco nunca sube: se queda lo último leído.
+export async function releerResumenesCon(d: DepsHoy, st: EstadoHoy): Promise<boolean> {
+  if (st.leyendo) return false
+  st.leyendo = true
+  try {
+    const ruta = rutaResumen((await d.env('HOME')) || (await d.env('USERPROFILE')), await d.env('XDG_STATE_HOME'), 'x.jsonl')
+    if (!ruta) return false
+    const carpeta = ruta.slice(0, ruta.lastIndexOf('/'))
+    const lista = await d.fs.exists(carpeta) ? await d.fs.list(carpeta) : []
+    const nuevos: EstadoHoy['archivos'] = new Map()
+    let cambio = false
+    for (const x of lista) {
+      if (x.kind !== 'file' || !x.name.endsWith('.json')) continue
+      const antes = st.archivos.get(x.name)
+      if (antes?.mtimeMs === x.mtimeMs) { nuevos.set(x.name, antes); continue }
+      try {
+        const r = leerResumen(await d.fs.read(`${carpeta}/${x.name}`))
+        const valido = r !== null && r !== 'ajeno'
+        nuevos.set(x.name, { mtimeMs: x.mtimeMs, valido, gasto: valido ? r.gasto : undefined })
+        cambio = true
+      } catch { if (antes) nuevos.set(x.name, antes) /* se reintenta en la siguiente */ }
+    }
+    if ([...st.archivos.keys()].some(n => !nuevos.has(n))) cambio = true
+    st.archivos = nuevos
+    return cambio
+  } catch {
+    return false
+  } finally {
+    st.leyendo = false
+  }
+}
+
+// La fila de ahora: lo leído de disco, con la sesión propia tomada de memoria (su archivo no cuenta). Sin ningún
+// resumen, null: no hay fila.
+export function filaHoy(st: EstadoHoy, actual: EstadoResumen['actual'], ahora: number, dia: (t: number) => string = diaLocal): GastoHoy | null {
+  const propio = actual?.ruta.split(/[\\/]/).pop()
+  const gastos = [...st.archivos].filter(([n, x]) => n !== propio && x.valido).map(([, x]) => x.gasto)
+  if (actual) gastos.push(actual.resumen.gasto)
+  return gastos.length === 0 ? null : gastoHoy(gastos, dia(ahora))
+}
+
+const hoyAhora = () => filaHoy(estadoHoy, estadoResumen.actual, foto.ahora)
+
+async function releerResumenes($: EngineInterface) {
+  const cambio = await releerResumenesCon({
+    env: async n => n === 'HOME' ? $.env.get('HOME') : n === 'USERPROFILE' ? $.env.get('USERPROFILE') : $.env.get('XDG_STATE_HOME'),
+    fs: { exists: p => $.fs.exists(p), list: p => $.fs.list(p), read: p => $.fs.read(p) },
+  }, estadoHoy)
+  if (cambio) $.ui.invalidate('ui.render')
+}
 
 // Lee modelo, uso, agentes y temperatura; redibuja solo si algo cambió.
 async function refrescar($: EngineInterface) {
@@ -2634,7 +3325,8 @@ async function refrescar($: EngineInterface) {
     foto.agentes = v.tabla
     recien = v.recien
   } catch { /* sin agentes */ }
-  await Promise.all([refrescarTemp($), refrescarMaquina($), refrescarProcesos($), refrescarCheck($)])
+  const [temp] = await Promise.all([refrescarTemp($), refrescarMaquina($), refrescarProcesos($), refrescarCheck($)])
+  void guardarMuestra($)
   foto.ahora = await $.clock.now()
   const reg = await limpiarRegistro($, foto.ahora)
   foto.trabajos = reg.tabla
@@ -2668,9 +3360,10 @@ async function refrescar($: EngineInterface) {
   const nueva = JSON.stringify([
     idioma,
     foto.proyecto, foto.rama, foto.modelo, foto.tarea, foto.sinCommit, foto.sinSubir, foto.atrasado, foto.sinRemota, foto.tope,
-    Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0), filasMaquina().map(f => f.texto),
+    Math.round(foto.temp.cpu ?? 0), Math.round(foto.temp.gpu ?? 0), filasMaquina().map(f => f.texto), estadoMuestras.mem.at(-1)?.t,
     vista === 'procesos' ? [foto.procesos.slice(0, TOPE_PROCESOS).map(p => [p.pid, Math.round(p.ram / 1048576), Math.round(p.cpu ?? -1), Math.floor(p.tiempo / 60_000)]), foto.procesos.length] : null,
     u?.context.percent, u?.context.tokens, u?.cost?.usd.toFixed(2),
+    vista === 'sesion' ? hoyAhora() : null,
     u?.rateLimits.map(r => [r.kind, r.percentUsed, r.resetsAt]),
     u?.promptCache?.expiresAt ? Math.round((u.promptCache.expiresAt - foto.ahora) / 60000) : null,
     foto.agentes.map(a => [a.id, estadoAgente(a), a.model, a.effort, Math.round(a.tokenCount / 1000), a.cost?.usd.toFixed(2),
@@ -2681,17 +3374,19 @@ async function refrescar($: EngineInterface) {
     foto.ia,
     foto.acciones.map(a => [a.servidor, a.modelo, a.desc, a.agente, a.inicio, a.fin, a.tarea]),
     foto.grun, foto.cola, foto.buzon?.items.map(b => [b.corto, b.canal, b.de, b.titulo, b.estado]) ?? null,
-    foto.gimg && [foto.gimg.enMarcha, foto.gimg.puerto, foto.gimg.desde && Math.floor(foto.ahora / 60000)],
+    foto.gimg && [foto.gimg.orden, foto.gimg.enMarcha, foto.gimg.puerto, foto.gimg.desde && Math.floor(foto.ahora / 60000)],
     filasVigilancia(foto.vigilancia, foto.ahora, 'ecosistema').map(f => [f.desc, f.cola, f.estado.texto]),
     foto.ia.length > 0 || foto.grun.filas.length > 0 || foto.cola.length > 0 ? Math.floor(foto.ahora / 10_000) : 0,
     foto.ci,
     Math.floor(foto.ahora / 60000),
   ])
-  avisar($)
+  // Se espera después de redibujar: el aviso de RAM lee los procesos y no frena la pantalla.
+  const avisando = avisar($, temp)
   if (nueva !== firma) {
     firma = nueva
     $.ui.invalidate('ui.render')
   }
+  await avisando
   await ajustarPanel($)
 }
 
@@ -3121,8 +3816,13 @@ async function refrescarFlujo($: EngineInterface, raiz: string) {
   }
 }
 
-// Compactaciones de esta sesión: las del transcript al cargar (una vez) y +1 por cada `session.compact` hecho.
+// Compactaciones de esta sesión: las del transcript al cargar (y tras `session.load`) y +1 por cada `session.compact` hecho.
 let compactaciones = 0
+
+// El coste acumulado ahora; null si no se sabe.
+async function costeAhora($: EngineInterface): Promise<number | null> {
+  try { return (await $.session.usage()).cost?.usd ?? null } catch { return null }
+}
 
 async function contarTranscript($: EngineInterface) {
   try {
@@ -3137,6 +3837,32 @@ async function contarTranscript($: EngineInterface) {
     }
     compactaciones = contarCompactaciones(texto)
   } catch { /* sin transcript: se cuenta desde ahora */ }
+}
+
+// La conversación se cambia dentro del proceso (`/resume`, `/clear`, `/branch`, rewind): se recuenta su transcript.
+// Una rama (mensajes sin `id`) no está entre los casos en que el coste acumulado vuelve a empezar, así que su resumen
+// cuenta desde el coste que hay al abrirla: lo ya apuntado en el original no se suma dos veces, y si vuelve a 0, entero.
+export type DepsCambio = {
+  guardar: () => Promise<void>
+  coste: () => Promise<number | null>
+  recontar: () => Promise<void>
+  st: Pick<EstadoResumen, 'base'>
+}
+export async function alCambiarConversacion<R extends { skip?: string }>(d: DepsCambio, e: { id?: string; messages?: readonly unknown[] }, next: () => Promise<R>): Promise<R> {
+  const rama = e.id === undefined && !!e.messages?.length
+  d.st.base = null
+  if (rama) {
+    try { await d.guardar() } catch { /* sin resumen */ }
+    d.st.base = await d.coste()
+  }
+  const r = await next()
+  if (r.skip !== undefined) {
+    d.st.base = null
+    return r
+  }
+  if (rama) d.st.base = await d.coste() ?? d.st.base
+  try { await d.recontar() } catch { /* sin recuento */ }
+  return r
 }
 
 // ── Panel y comandos ────────────────────────────────────────────────────────────────────
@@ -3173,10 +3899,11 @@ let vista: Vista = 'general'
 // Altos de las columnas de arriba (con su título): sesión, uso, límites (una fila por ventana) y máquina.
 const altoSesion = () => 6
 const hayFaltan = () => faltanParaCompactar(foto.usage?.context.tokens, foto.tope) !== null
-const altoUso = () => 5 + (hayFaltan() ? 1 : 0)
+// `conHoy`: la fila Hoy solo sale en la Vista Sesión, no en la General.
+const altoUso = (conHoy = false) => 5 + (hayFaltan() ? 1 : 0) + (conHoy && hoyAhora() ? 1 : 0)
 const altoLimites = () => 1 + Math.max(1, cifras().limites.reduce((n, l) => n + 1 + (l.ritmo ? 1 : 0), 0))
 // título, CPU, GPU, los datos leídos, Agentes y, con modelos, IA local
-const altoMaquina = () => 4 + filasMaquina().length + (foto.ia.length > 0 ? 1 : 0)
+const altoMaquina = (lleno = false) => 4 + filasMaquina().length + altoGrafica(lleno) + (foto.ia.length > 0 ? 1 : 0)
 function altoColumnas(altos: number[], porLinea: number): number {
   let filas = 0
   for (let i = 0; i < altos.length; i += porLinea) filas += Math.max(...altos.slice(i, i + porLinea))
@@ -3203,7 +3930,7 @@ export function filasPanel(v: Vista = vista): number {
   if (v === 'general') {
     filas += bloquesGeneral(ancho).reduce((t, b) => t + b.compacto, 0)
   } else if (v === 'sesion') {
-    filas += altoColumnas([altoSesion(), altoUso(), altoLimites()], porLinea)
+    filas += altoColumnas([altoSesion(), altoUso(true), altoLimites()], porLinea)
     if (flujoSale()) filas += 3
   } else if (v === 'maquina') {
     filas += hayMaquina() ? altoMaquina() + (n('maquina') > 0 ? altoTabla(n('maquina')) : 0) : altoVacio(t().vacioMaquina, ancho)
@@ -3230,7 +3957,7 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
   if (hayMaquina()) {
     const ia = filasTabla(true, 'maquina').length
     // Sin nada que enseñar en una fila (solo swap, GPU, o disco, batería y red sin Estado), en el Panel no ocupa.
-    bloques.push({ vista: 'maquina', compacto: piezasMaquina().length > 0 ? 1 : 0, detalle: altoMaquina() + (ia > 0 ? altoTabla(ia) : 0) })
+    bloques.push({ vista: 'maquina', compacto: piezasMaquina().length > 0 ? 1 : 0, detalle: altoMaquina(true) + (ia > 0 ? altoTabla(ia) : 0) })
   }
   const grun = filasTabla(true, 'ecosistema', false, false, true).length
   if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: 1, detalle: altoTabla(grun) })
@@ -3283,8 +4010,8 @@ export function peorEstado(v: Vista): PeorEstado {
   }
   if (v === 'maquina') {
     const c = [foto.temp.cpu, foto.temp.gpu].filter((x): x is number => x !== null)
-    const temp: PeorEstado = c.some(x => x >= UMBRAL_MAGENTA) ? 'fallo' : c.some(x => x >= TEMP_AMBAR) || foto.grun.sinGpu.length > 0 ? 'atencion' : null
-    return peor(temp, ...filasMaquina().map(f => f.estado))
+    const temp: PeorEstado = foto.grun.sinGpu.length > 0 ? 'atencion' : null
+    return peor(temp, ...c.map(nivelTemp), ...filasMaquina().map(f => f.estado))
   }
   if (v === 'procesos') {
     const malo = ['failed', 'killed'], espera = ['waiting', 'pending']
@@ -3472,6 +4199,8 @@ export const register: Register = on => {
     try { anotarEstado((await $.session.info()).state) } catch { /* sin estado todavía */ }
     await refrescar($)
     $.clock.every(10_000, () => { void refrescar($) })
+    void releerResumenes($)
+    $.clock.every(PERIODO_RELECTURA, () => { void releerResumenes($) })
     $.clock.every(30_000, () => { void refrescarGit($).then(() => refrescar($)) })
     void refrescarCI($).then(() => refrescar($)).catch(() => {})
     $.clock.every(300_000, () => { void refrescarCI($).then(() => refrescar($)) })
@@ -3608,11 +4337,24 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Un `/clear` acaba la sesión sin `session.start` nuevo: las compactaciones vuelven a 0.
+  // Un `/clear` o un `/resume` acaban la sesión sin `session.start` nuevo: las compactaciones vuelven a 0.
   on('session.end', async ($, e, next) => {
-    if (e.reason === 'clear') { compactaciones = 0; $.ui.invalidate('ui.render') }
+    // T69: el resumen se cierra antes, con la sesión que acaba y sus compactaciones.
+    try { await guardarResumen($, null) } catch { /* sin resumen */ }
+    if (e.reason === 'clear' || e.reason === 'resume') { compactaciones = 0; $.ui.invalidate('ui.render') }
     return next(e)
   })
+
+  on('session.load', ($, e, next) => alCambiarConversacion({
+    guardar: () => guardarResumen($, null),
+    coste: () => costeAhora($),
+    recontar: async () => {
+      compactaciones = 0
+      await contarTranscript($)
+      $.ui.invalidate('ui.render')
+    },
+    st: estadoResumen,
+  }, e, () => next(e)))
 
   // Una compactación hecha (no la que se vetó, ni la que solo se precalcula, ni la de un subagente) suma una.
   on('session.compact', async ($, e, next) => {
@@ -3745,6 +4487,7 @@ export const register: Register = on => {
     ])
 
     const faltan = faltanParaCompactar(ctx?.tokens, foto.tope)
+    const hoy = vista === 'sesion' ? hoyAhora() : null
     const uso = columna(T.uso, [
       fila(T.contexto, ctxPct !== undefined
         ? <Text color={colorPorciento(ctxPct)}>{barra(ctxPct, 6)} {Math.round(ctxPct)}%</Text>
@@ -3761,6 +4504,8 @@ export const register: Register = on => {
         : cache > foto.ahora
           ? <Text color={C.verde}>✓ {falta(cache - foto.ahora)}</Text>
           : <Text color={C.ambar}>{T.fria}</Text>),
+      // T69: sin etiqueta aparte, el texto ya dice «hoy» y así cabe en la columna.
+      ...(hoy ? [<Text key="hoy" color={hoy.ambar ? C.ambar : C.tinta} wrap="truncate-end">{textoHoy(hoy, idioma)}</Text>] : []),
     ])
 
     const lim = columna(T.limites, limites.length === 0
@@ -3774,10 +4519,27 @@ export const register: Register = on => {
 
     const n = activos().length
     const m = modelosTrabajando()
+    // T67: las gráficas salen de las muestras en memoria; en el Panel, RAM, CPU °C y red; a pantalla completa, también CPU y contexto.
+    const graficas = filasGrafica(muestrasEnMemoria(), e.props.placement === 'full', 0).length === 0 ? [] : (() => {
+      const lleno = e.props.placement === 'full'
+      const textoUlt = (s: SerieGrafica, v: number | null) => v === null ? '' : s === 'temp' ? `${Math.round(v)} °C` : s === 'red' ? `${tamano(v)}/s`
+        : s === 'ctx' ? `${Math.round(v / 1000)}k` : `${Math.round(v)}%`
+      const etiq = (s: SerieGrafica) => s === 'ram' ? T.mRam : s === 'temp' ? T.mCpuC : s === 'red' ? T.mRed : s === 'cpu' ? T.mCpuPct : T.contexto
+      // Cada fila, con las muestras que caben a su lado (la etiqueta y su último valor van fijos).
+      // Las barras llenan la celda entera: sin una línea en blanco, las de una fila se montan con las de la siguiente.
+      return filasGrafica(muestrasEnMemoria(), lleno, 1).flatMap((f1, i) => {
+        const ult = textoUlt(f1.serie, f1.ultimo)
+        const cabe = muestrasQueCaben(ancho - 3, ETIQ_GRAFICA + 1 + anchoTexto(ult))
+        const f = filasGrafica(muestrasEnMemoria(), lleno, cabe).find(x => x.serie === f1.serie)!
+        const dibujo = fila(etiq(f.serie), <Text color={C.celeste} wrap="truncate-end">{f.barras} {ult}</Text>, 'g-' + f.serie)
+        return [<Text key={'gs-' + f.serie}> </Text>, dibujo]
+      })
+    })()
     const maquina = columna(T.maquina, [
       fila('CPU', foto.temp.cpu !== null ? <Text color={colorTemp(foto.temp.cpu)}>{Math.round(foto.temp.cpu)} °C</Text> : nada),
       fila('GPU', foto.temp.gpu !== null ? <Text color={colorTemp(foto.temp.gpu)}>{Math.round(foto.temp.gpu)} °C</Text> : nada),
       ...filasMaquina().map(f => fila(f.etiqueta, <Text color={f.color} wrap="truncate-end">{f.texto}</Text>)),
+      ...graficas,
       fila(T.agentes, n > 0
         ? <Text color={C.celeste}>{T.enMarcha(n)}</Text>
         : <Text color={C.alga}>{T.ninguno}</Text>),
@@ -3831,6 +4593,11 @@ export const register: Register = on => {
         estado: amplia ? `${f.estado.icono} ${f.estado.texto}` : f.estado.icono, tiempo: f.tiempo, coste: f.coste,
       })
       let w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
+      // T87: con poco ancho y descripciones que no caben, el Tiempo de una programada lejana va sin el día de la semana.
+      if (!amplia && tabla.some(f => (f.tiempoCorto ?? f.tiempo) !== f.tiempo) && w.desc < Math.max(...tabla.map(f => anchoTexto(f.desc)))) {
+        tabla = tabla.map(f => ({ ...f, tiempo: f.tiempoCorto ?? f.tiempo }))
+        w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
+      }
       // T59: si a la descripción no le quedan ni 6 columnas, o no le cabe el tiempo, la Memoria (o el pico de un shell) va corta.
       if (w.desc < Math.max(6, ...tabla.map(f => anchoTexto(f.cola ?? '')))) {
         tabla = tabla.map(f => ({ ...f, tokens: f.corta ?? f.tokens }))
@@ -3924,11 +4691,16 @@ export const register: Register = on => {
       if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema', false, false, true), 'e')
       const esperan = foto.grun.filas.filter(g => g.espera).length + foto.cola.filter(c => c.espera).length
       const vivoVig = bloquesVigilancia(foto.vigilancia, foto.ahora).vivo
+      // T87: el Buzón y el servicio `gvig` también cuentan en el resumen, no solo en el detalle.
+      const pendientes = foto.buzon?.items.length ?? 0
+      const servicio = filaServicio(foto.gimg, foto.ahora, 'general')
       return [(
         <Box key="eco-1" flexDirection="row" height={1} overflow="hidden">
           <Text bold color={C.acento}>{T.ecosistemaT}</Text>
-          <Text color={esperan > 0 ? C.ambar : C.tinta}>  {T.grunResumen(foto.grun.filas.length + foto.cola.length, esperan)}</Text>
-          {vivoVig ? <Text color={C.tinta}>  {['gvc', vivoVig.model].join(' · ')}</Text> : null}
+          <Text color={esperan > 0 ? C.ambar : C.tinta} wrap="truncate-end">  {T.grunResumen(foto.grun.filas.length + foto.cola.length, esperan)}</Text>
+          {pendientes > 0 ? <Text color={C.tinta} wrap="truncate-end">  {T.buzonResumen(pendientes)}</Text> : null}
+          {servicio ? <Text color={C.tinta} wrap="truncate-end">  {[servicio.desc, servicio.modelo].filter(Boolean).join(' ')}</Text> : null}
+          {vivoVig ? <Text color={C.tinta} wrap="truncate-end">  {['gvc', vivoVig.model].join(' · ')}</Text> : null}
         </Box>
       )]
     }

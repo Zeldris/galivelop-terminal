@@ -32,11 +32,12 @@ test('`startedAt` raro: sin tiempo, sin fallar; y el puerto con basura se limpia
   expect(leerServicioGimg(JSON.stringify({ running: true, port: 'a\nb\u001b[31m', startedAt: {} }), 0)).toEqual({ enMarcha: true, puerto: '', desde: null })
 })
 
-test('fila: en la Ecosistema, en marcha y parado; en la General, solo si corre; sin gimg, ninguna', () => {
+test('fila: en la Ecosistema, en marcha y parado; en la General, solo si corre; sin gvig, ninguna', () => {
   const ahora = Date.parse('2026-12-19T12:00:00Z')
   const m = leerServicioGimg(MARCHA, 0)!
   const f = filaServicio(m, ahora, 'ecosistema')!
-  expect([f.desc, f.modelo, f.tiempo]).toEqual(['gimg', ':8737', '2h00'])
+  expect([f.desc, f.modelo, f.tiempo]).toEqual(['gvig', ':8737', '2h00'])
+  expect(filaServicio({ ...m, orden: 'gimg' }, ahora, 'ecosistema')!.desc).toBe('gimg')
   expect(filaServicio(m, ahora, 'general')).not.toBeNull()
   const p = leerServicioGimg('{"running": false}', 1)!
   expect(filaServicio(p, ahora, 'ecosistema')?.tiempo).toBe('')

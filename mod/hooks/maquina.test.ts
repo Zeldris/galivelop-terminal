@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { anchoTexto, repartoGeneral, type BloqueGeneral } from './register'
+import { anchoTexto, repartoGeneral, barrasDe, filasGrafica, muestrasQueCaben, seriesGrafica, type BloqueGeneral, type Muestra } from './register'
 
 // T58: la Máquina (RAM, swap, disco, batería, red y GPU). El doble responde lo que diría el script de lectura en Linux;
 // las líneas son las de una Deck (/proc/meminfo, df -Pk, /sys/class/power_supply, /sys/class/drm, /proc/net/dev).
@@ -394,4 +394,119 @@ test('T81: a pantalla completa el bloque de 0 filas sin sitio para su detalle va
     { vista: 'sesion', detalle: true }, { vista: 'procesos', detalle: true }, { vista: 'maquina', detalle: true }], fuera: [] })
   // Sin sitio para el bloque anterior, el de 0 filas tampoco se enseña: también lleva «…».
   expect(repartoGeneral(bloques(5), 8, true).fuera).toEqual(['procesos', 'maquina'])
+})
+
+// ── T67: gráficas pequeñas de la vista Máquina ──────────────────────────────────────
+
+const mu = (t: number, o: Partial<Muestra> = {}): Muestra => ({ v: 1, t, ram: { usada: 4e9, total: 16e9 }, swap: null, home: null, tmp: null,
+  temp: { cpu: 60, gpu: null }, bat: null, gpu: null, red: { bajada: 100, subida: 20 }, procs: [{ nombre: 'a', ram: 1, cpu: 10 }, { nombre: 'b', ram: 1, cpu: 5 }], ctx: 50_000, ...o })
+
+test('T67: las barras escalan del mínimo al máximo, y null es un hueco', () => {
+  expect(barrasDe([0, 7, 3.5])).toBe('▁█▅')
+  expect(barrasDe([0, null, 7])).toBe('▁ █')
+  expect(barrasDe([null, null])).toBe('  ')
+  expect(barrasDe([])).toBe('')
+})
+
+test('T67: con todos los valores iguales, o con uno solo, sale la barra media', () => {
+  expect(barrasDe([5, 5, 5])).toBe('▄▄▄')
+  expect(barrasDe([9])).toBe('▄')
+})
+
+test('T67: con tope la escala es fija de 0 al tope: un 74,9 y un 75,1 no son una subida a fondo', () => {
+  expect(barrasDe([74.9, 75.1], 100)).toBe('▆▆')
+  expect(barrasDe([0, 100, 50, null], 100)).toBe('▁█▅ ')
+  expect(barrasDe([74.9, 75.1])).toBe('▁█')
+  expect(barrasDe([150], 150)).toBe('█')
+})
+
+test('T67: la RAM va a escala fija y la CPU a 0..max(100, máximo)', () => {
+  const ram = (p: number) => mu(p, { ram: { usada: p, total: 100 } })
+  expect(filasGrafica([ram(25), ram(75)], false, 5).find(f => f.serie === 'ram')!.barras).toBe('▃▆')
+  const cpu = (c: number) => mu(c, { procs: [{ nombre: 'a', ram: 1, cpu: c }] })
+  expect(filasGrafica([cpu(50), cpu(200)], true, 5).find(f => f.serie === 'cpu')!.barras).toBe('▃█')
+})
+
+test('T67: caben tantas muestras como celdas quedan, y al menos una', () => {
+  expect(muestrasQueCaben(40, 15)).toBe(25)
+  expect(muestrasQueCaben(10, 15)).toBe(1)
+  expect(muestrasQueCaben(0, 0)).toBe(1)
+})
+
+test('T67: el Panel dibuja RAM, temperatura y red; la pantalla completa suma CPU y contexto', () => {
+  expect(seriesGrafica(false)).toEqual(['ram', 'temp', 'red'])
+  expect(seriesGrafica(true)).toEqual(['ram', 'temp', 'red', 'cpu', 'ctx'])
+  const ms = [mu(1), mu(2, { temp: { cpu: 70, gpu: null } })]
+  expect(filasGrafica(ms, false, 10).map(f => f.serie)).toEqual(['ram', 'temp', 'red'])
+  expect(filasGrafica(ms, true, 10).map(f => f.serie)).toEqual(['ram', 'temp', 'red', 'cpu', 'ctx'])
+})
+
+test('T67: la CPU es la suma de la de los procesos, y solo salen las últimas muestras que caben, la más reciente a la derecha', () => {
+  const ms = [1, 2, 3, 4].map(i => mu(i, { procs: [{ nombre: 'a', ram: 1, cpu: i * 10 }, { nombre: 'b', ram: 1, cpu: 5 }] }))
+  const f = filasGrafica(ms, true, 2).find(x => x.serie === 'cpu')!
+  expect(f.ultimo).toBe(45)
+  expect(f.barras).toBe('▃▄')
+})
+
+test('T67: sin muestras no sale ninguna fila, y una serie sin ningún valor tampoco', () => {
+  expect(filasGrafica([], true, 10)).toEqual([])
+  const ms = [mu(1, { ctx: null, red: null, temp: { cpu: null, gpu: null } })]
+  expect(filasGrafica(ms, true, 10).map(f => f.serie)).toEqual(['ram', 'cpu'])
+})
+
+test('T67: la vista Máquina pinta las gráficas a 20 columnas y a pantalla completa, y la altura del Panel las cuenta', async ($, on) => {
+  const m = montar($, on)
+  on('session.info', () => ({ value: {} }) as any) // sin transcript: las muestras quedan en memoria y no tocan el disco
+  on('env.get', () => ({ value: undefined }) as any)
+  // El mod corre en su propia carga del módulo: las muestras salen de sus propias vueltas (una cada 30 s), con la RAM en 25, 50 y 75 %.
+  const ram = (libreGiB: number): Lectura => ({ ...TODO, ram: [16 * GIB_KIB, libreGiB * GIB_KIB] })
+  await m.ver(ram(12))
+  for (const libre of [8, 4]) {
+    await m.reloj.advance(30_000)
+    await m.ver(ram(libre))
+  }
+  await m.reloj.advance(10_000)
+  const lleno = await m.ver(ram(4))
+  expect(dice(lleno).filter(t => /^[▁▂▃▄▅▆▇█ ]+ \d+%$/.test(t))).toContain('▃▅▆ 75%')
+  expect(dice(lleno)).toContain('Contexto')
+  expect(m.abiertos.at(-1).rows).toBe(1 + 4 + 8 + 4) // botones, título, CPU, GPU, 8 datos y Agentes, más línea en blanco y RAM, línea en blanco y Red (Contexto y CPU %, solo a pantalla completa)
+  // Una línea en blanco antes de cada gráfica (la primera separa la VRAM de la RAM); ninguna después de la última.
+  const separadas = (textos: string[], graficas: number) => {
+    const barras = textos.flatMap((x, i) => /^ *[▁▂▃▄▅▆▇█][▁▂▃▄▅▆▇█ ]* /.test(x) ? [i] : []) // la red empieza por un hueco: su primera muestra no tiene cifra
+    expect(barras.length).toBe(graficas)
+    const [primera, ultima] = [barras[0]!, barras.at(-1)!]
+    // Entre una fila de barras y la siguiente van la línea en blanco y la etiqueta.
+    expect(barras.map(i => i - primera)).toEqual(barras.map((_, n) => n * 3))
+    expect(barras.map(i => textos[i - 2])).toEqual(barras.map(() => ' '))
+    expect(textos[ultima + 1]).not.toBe(' ')
+  }
+  separadas(dice(lleno), 3) // sin temperatura ni procesos en las muestras: RAM, red y contexto
+  await m.orden('maquina')
+  const v = await $.ui.mount(pane(20, 'inline'))
+  const t = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
+  await v.unmount()
+  expect(t).not.toContain('Contexto')
+  separadas(t, 2)
+  expect(t.some(x => /^[▁▂▃▄▅▆▇█ ]+ 75%$/.test(x))).toBe(true)
+  // Las filas de barras caben junto a su etiqueta (9 columnas) en las 17 de la columna (su relleno derecho se lleva una).
+  expect(t.filter(x => /^[▁▂▃▄▅▆▇█ ]+ \d+%$/.test(x)).every(x => anchoTexto(x) <= 20 - 3 - 9)).toBe(true)
+})
+
+test('T67: sin muestras la vista Máquina no trae filas de gráfica', async ($, on) => {
+  const m = montar($, on)
+  const l = await m.ver(TODO)
+  expect(dice(l)).not.toContain('CPU %')
+  expect(l.some(x => /^[▁▂▃▄▅▆▇█]+ /.test(x.texto))).toBe(false)
+  expect(dice(l)).not.toContain(' ')
+  expect(m.abiertos.at(-1).rows).toBe(1 + 4 + 7) // sin gráficas no se resta ni se suma ninguna fila (la red aún no tiene cifra)
+})
+
+test('T68: la temperatura es ◌ desde 85 °C y ✗ desde 95 °C', async ($, on) => {
+  const m = montar($, on)
+  for (const [grados, color] of [[84, null], [85, AMBAR], [94, AMBAR], [95, MAGENTA]] as const) {
+    m.estado.temp = `k10temp ${grados}000\n`
+    const fila = (await m.ver({})).find(x => x.texto === `${grados} °C`)!
+    if (color) expect(fila.color).toBe(color)
+    else expect([AMBAR, MAGENTA]).not.toContain(fila.color)
+  }
 })

@@ -17,6 +17,8 @@ Casos límite:
 - tareas hechas de docs/roadmap.md (sección `X.Y`): cada id tiene que estar en la sección `## X.Y.Z` del CHANGELOG,
   el mensaje nombra los que faltan; una fila pendiente no se exige; `T1` no lo satisface `T15`; un id en otra
   sección no cuenta; sin roadmap o sin sección de la versión pasa;
+- la entrada de una tarea hecha no puede llevar la marca «in progress»/«en curso» (`T1: …` o entre paréntesis, también
+  en una línea de continuación); la de una pendiente sí, y las palabras en el texto («la Tarea en curso») no cuentan;
 - si git no puede decir la rama, falla (no pasa en silencio);
 - versión de los archivos: installer/Cargo.toml (`[workspace.package]`, no la de otra sección) y
   mod/.claude-plugin/plugin.json tienen que llevar la versión de la rama; el mensaje nombra el archivo y la versión
@@ -347,6 +349,21 @@ class DoneTasks(Base):
         self.roadmap()
         self.changelog("## 0.1.0\n\n- uno (T1)\n\n## 0.0.0\n\n- (T15)\n")
         self.assert_lacks("T15")
+
+    def test_done_task_in_progress_fails(self):
+        self.roadmap()
+        for entry in ("- T1: in progress. The mod saves a sample", "- T1: en curso.", "- T1: small fixes\n  (in progress)."):
+            with self.subTest(entry=entry):
+                self.changelog(f"## 0.1.0\n\n{entry}\n- T15: quince\n")
+                r = self.run_check(**self.ENV)
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertIn("en `## 0.1.0` siguen en curso las tareas hechas T1 de docs/roadmap.md", r.stderr)
+
+    def test_in_progress_elsewhere_passes(self):
+        self.roadmap()
+        self.changelog("## 0.1.0\n\n- T1: la Tarea en curso solo muestra ids\n- T15: quince\n- T9: in progress.\n\n"
+                       "## 0.0.0\n\n- T1: in progress\n")
+        self.assert_passes(**self.ENV)
 
     def test_without_roadmap_passes(self):
         self.changelog("## 0.1.0\n")

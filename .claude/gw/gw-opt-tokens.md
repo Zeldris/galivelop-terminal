@@ -76,12 +76,12 @@ las crea una vez; desde entonces son del proyecto.
 ## Referencias medidas
 
 <!-- Solo las 3 últimas (las anteriores, en git): fecha, sesión, contexto medio, llamadas, total. -->
-- 2026-12-16, T60 y T61 de la 1.4.0: principal 187 llamadas en cinco sesiones, contexto medio 70-119k, 17,0 M;
-  subagentes 9 (172 llamadas, Sonnet), 9,9 M; total 25,9 M.
 - 2026-12-16, flujo v0.11.0 y T82 de la 1.4.1: principal 58 llamadas en Opus, contexto medio 112k, 6,5 M; subagentes 4 (85
   llamadas, Sonnet), 4,6 M; total 11,1 M.
 - 2026-12-20, cierre de la 1.5.1 (T86, revisión de fase 1): principal 34 llamadas (32 en Opus), contexto medio 73k,
   2,47 M; subagentes 3 (47 llamadas), 1,79 M; total 4,26 M.
+- 2026-12-22, rama entera de la 1.6.0 (del ledger, sin la revisión de cierre): principal 63,3 M (39,8 en Sonnet, 23,5 en
+  Opus); `gw-worker` 19,9 M y `gw-reviewer` 2,7 M; total 85,9 M. Contexto medio de la única sesión medida, 96k.
 
 - Diff que va a un revisor: la sesión no lo lee. Decide con `review-scope.py --trivial` y `git diff --stat`; el diff lo lee
   el `gw-reviewer` (1.4.2: el volcado de 4,8k tokens arrastró 105k; retro de la 1.4.2, P1).
@@ -94,3 +94,6 @@ las crea una vez; desde entonces son del proyecto.
   6 lecturas a trozos, 77k arrastrados; retro de la 1.5.0, P3).
 - `ci-status.py --wait` siempre en segundo plano (`run_in_background`), nunca en primer plano con `timeout` (1.5.0: dos
   esperas idénticas en primer plano; retro de la 1.5.0, P4).
+- Capturas de pantalla: lo que se comprueba con texto (existe el archivo, qué icono apunta el `.desktop`) no se mira en una
+  imagen; si hace falta, una vez y recortada a la zona, o entera si hay duda (12 imágenes, 538k arrastrados; retro de la
+  1.6.0, P5).

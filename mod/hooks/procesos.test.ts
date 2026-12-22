@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { parsearProcesos, elegirProcesos, medirTareas } from './register'
+import { parsearProcesos, elegirProcesos, medirTareas, muestraDe, lineaMuestra } from './register'
 
 // T60: los procesos del sistema en la Vista Procesos. El doble responde lo que diría el script de lectura en Linux.
 
@@ -200,6 +200,25 @@ test('T60: esServicio no confunde un editor o un grep con un servicio', () => {
   for (const [c, a] of [['python3', 'python3 /x/grun'], ['node', 'node /x/gvoice.js'], ['ollama', 'ollama serve'], ['python3', 'python3\0/x/grun\0'], ['python3', 'python3/x/grun']]) expect(sal(c, a)).toHaveLength(1)
 })
 
+test('T88: `python3 -m gvig` cuelga de la máquina y sale como servicio `gvig`, con NUL y pegado', () => {
+  const sal = (args: string) => elegirProcesos(parsearProcesos(`up 1000\nroot 1 self 2\n${proc(5, 'python3', 3, 0, 0, 1, args)}\n`), 0, null)
+  for (const a of ['python3\0-m\0gvig\0', '/usr/bin/python3\0-m\0gvig\0serve\0--port\0' + '8737\0', 'python3 -m gvig', '/usr/bin/python3-mgvigserve--port8737--langes', 'python3-mgvig']) {
+    expect(sal(a).map(x => [x.nombre, x.servicio])).toEqual([['gvig', true]])
+  }
+  for (const a of ['python3\0-m\0gvigx\0', 'python3-mgvigilante', 'python3\0-m\0pytest\0gvig\0']) expect(sal(a)).toHaveLength(0)
+})
+
+test('T88: la `gvig` instalada (`python3 -c BOOT gvig`) sale como servicio `gvig`; otro `python -c` no cambia', () => {
+  const sal = (args: string) => elegirProcesos(parsearProcesos(`up 1000\nroot 1 self 2\n${proc(5, 'python3', 3, 0, 0, 1, args)}\n`), 0, null)
+  const boot = 'import sys,os;r=os.path.realpath;sys.path[:]=[r(p) for p in sys.path if p and p!=os.curdir];import runpy;runpy.run_module(sys.argv.pop(1),run_name=__name__,alter_sys=True)'
+  for (const [a, n] of [[['python3', '-c', boot, 'gvig', 'serve', '--port', '8737'], 'gvig'], [['/usr/bin/python3', '-c', boot, 'gimg', 'serve'], 'gimg']] as const) {
+    for (const args of [a.join('\0') + '\0', a.join('')]) expect(sal(args).map(x => [x.nombre, x.servicio])).toEqual([[n, true]])
+  }
+  for (const a of [['python3', '-c', boot, 'pytest', 'gvig'], ['python3', '-c', 'print(1)', 'gvig']]) {
+    for (const args of [a.join('\0') + '\0', a.join('')]) expect(sal(args)).toHaveLength(0)
+  }
+})
+
 // ── T61: los 7 leves de T60 y los procesos de contenedor ────────────────────────────────────────────────────────
 
 test('T61: `up`, `root` y `page` solo valen una vez y en su línea; un argumento no los falsifica', () => {
@@ -254,6 +273,22 @@ test('T61: otra lectura del Mod en marcha no sale, ni sus hijos; un sh de la Ses
   for (const args of [`sh-c${guarda}`, `sh\0-c\0${guarda}\0`, `/bin/sh -c ${guarda}`, `bash\0-c\0${guarda}\0`, `/usr/bin/bash\0-c\0${guarda}`, `/usr/bin/bash-c${guarda}`]) {
     expect(sesion(proc(11, 'sh', 10, 0, 0, 1, args), proc(12, 'sed', 11, 0, 0, 1, 'sed x'), proc(13, 'sh', 10, 0, 0, 1, 'sh-cecho hola')).map(p => p.pid)).toEqual([13])
   }
+})
+
+test('T87: la lectura lanzada por un intermediario tampoco sale, ni el intermediario ni sus hijos; el sh de la Sesión que la contiene por otra cosa, sí', () => {
+  const guarda = '[ "$(uname -s)" = Linux ] || exit 0; x'
+  // Intermediario que lleva la orden en la suya (`timeout`, `nice`…), con y sin NUL, y en cadena.
+  expect(sesion(proc(11, 'timeout', 10, 0, 0, 1, `timeout\x003\0sh\0-c\0${guarda}\0`), proc(12, 'sh', 11, 0, 0, 1, `sh\0-c\0${guarda}\0`),
+    proc(13, 'sed', 12, 0, 0, 1, 'sed x')).map(p => p.pid)).toEqual([])
+  expect(sesion(proc(11, 'nice', 10, 0, 0, 1, `nice timeout 3 sh -c ${guarda}`), proc(12, 'timeout', 11, 0, 0, 1, `timeout 3 sh -c ${guarda}`),
+    proc(13, 'sh', 12, 0, 0, 1, `sh -c ${guarda}`)).map(p => p.pid)).toEqual([])
+  // Uno que no la lleva se ve; la lectura que cuelga de él, no.
+  expect(sesion(proc(11, 'sh', 10, 0, 0, 1, 'sh-crun.sh'), proc(12, 'sh', 11, 0, 0, 1, `sh\0-c\0${guarda}`), proc(13, 'sed', 12, 0, 0, 1, 'sed x')).map(p => p.pid)).toEqual([11])
+})
+
+test('T87: un `sh -c` de la Sesión que solo comparte el principio de la guarda se ve, con sus hijos', () => {
+  const orden = 'sh\0-c\0[ "$(uname -s)" = Linux ] && cargo build\0'
+  expect(sesion(proc(11, 'sh', 10, 0, 0, 1, 'sh-crun.sh'), proc(12, 'sh', 11, 0, 0, 1, orden), proc(13, 'cargo', 12, 0, 0, 1, 'cargo build')).map(p => p.pid).sort()).toEqual([11, 12, 13])
 })
 
 const contenedor = (extra: string[], ctr: number[]) => parsearProcesos(['up 1000', 'root 10 self 99', 'page 4096', ...ctr.map(c => `ctr ${c}`),
@@ -386,4 +421,19 @@ test('T82: con los argumentos pegados, un exec sin opciones (dockerexecmictrsh) 
   expect(mem('dockerps-a')).toBe(2 * MIB) // no es un exec: el proceso del contenedor no se asigna
   for (const args of ['dockerexecmictrsh', '/usr/bin/podmanexecmictrsh', 'podmanexec--interactive', 'dockerexec-i'])
     expect(mem(args)).toBe(9 * MIB)
+})
+
+test('T67: la muestra en disco guarda el nombre corto, nunca la línea de órdenes pegada con sus rutas, URLs o claves', () => {
+  const url = 'https://ejemplo.com/x.git?token=clave'
+  const l = parsearProcesos([
+    'up 1000.50', 'root 10 self 99',
+    proc(10, 'claude', 1, 5000, 100, 300, 'claude'),
+    proc(11, 'git-remote-http', 10, 1, 50000, 80, `/usr/lib/git-core/git-remote-httpsorigin${url}`),
+    proc(12, 'bash', 10, 1, 50000, 40, `bash/usr/u/repo/pre-pushorigin${url}`),
+    proc(13, 'python3', 10, 1, 50000, 20, 'python3-mgvigserve'),
+  ].join('\n') + '\n')
+  const m = muestraDe({ t: 1, maquina: { ram: null, swap: null, home: null, tmp: null, bateria: null, red: null, gpu: null } as any,
+    temp: { cpu: null, gpu: null }, ctx: null, procesos: elegirProcesos(l, 0, null) })
+  expect(m.procs.map(p => p.nombre)).toEqual(['git-remote-http', 'bash', 'gvig'])
+  expect(lineaMuestra(m)).not.toMatch(/clave|https:|\/usr/)
 })

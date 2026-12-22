@@ -101,9 +101,27 @@ test('T86: un byte que no es UTF-8 (U+FFFD al decodificar) cuenta 1 byte, no 3, 
   const bytes = (b: number[]) => new TextDecoder().decode(new Uint8Array(b))
   const dentro = ascii.slice(0, -2) + bytes([0xff]) + '\n'
   expect(dentro).toContain('\uFFFD')
-  expect(avanzarArchivo(null, 'a.jsonl', 0, dentro, true).offset).toBe(dentro.length) // todo ASCII salvo 1 byte = 1 carácter U+FFFD
+  expect(avanzarArchivo(null, 'a.jsonl', 0, dentro, true, [], dentro.length).offset).toBe(dentro.length) // todo ASCII salvo 1 byte = 1 carácter U+FFFD
   const cortado = bytes([0x80, 0x80]) + 'x"}\n' + ascii
-  expect(avanzarArchivo(null, 'a.jsonl', 7000, cortado, true).offset).toBe(7000 + cortado.length)
+  expect(avanzarArchivo(null, 'a.jsonl', 7000, cortado, true, [], 7000 + cortado.length).offset).toBe(7000 + cortado.length)
+})
+
+test('T87: el desplazamiento sale de los bytes que dice la orden, con un U+FFFD legítimo o una secuencia truncada', () => {
+  const linea = (modelo: string) => start(T(10), { model: modelo })
+  const n = (s: string) => new TextEncoder().encode(s).length
+  const salida = (texto: string, tam: number, fin: boolean) => ['file a.jsonl ' + tam + ' 0', ...texto.split('\n').filter(Boolean).map(x => 'L ' + x), '', 'fin ' + (fin ? 1 : 0)].join('\n')
+  // U+FFFD de verdad en el archivo (EF BF BD): 3 bytes.
+  const real = linea('a\uFFFDb') + '\n'
+  expect(leerSalidaVigilancia(salida(real, n(real), true)).archivos[0].offset).toBe(n(real))
+  // Secuencia truncada (E2 82, 2 bytes) dentro de una línea: llega como un solo U+FFFD.
+  const roto = linea('a\uFFFDb') + '\n'
+  expect(leerSalidaVigilancia(salida(roto, n(roto) - 1, true)).archivos[0].offset).toBe(n(roto) - 1)
+  // Cortada al final (2 de los 3 bytes): el desplazamiento no pasa del principio de la línea cortada.
+  const entera = linea('m') + '\n'
+  const cola = entera + '{"x":"\uFFFD'
+  const off = leerSalidaVigilancia(salida(cola, n(entera) + 8, false)).archivos[0].offset
+  expect(off).toBeLessThanOrEqual(n(entera))
+  expect(off).toBeGreaterThanOrEqual(n(entera) - 2)
 })
 
 test('empezar a mitad (primera vez con archivo grande) salta la primera línea; otro desplazamiento o nombre empieza de nuevo', () => {
@@ -200,8 +218,8 @@ test('General: solo el bloque vivo; sin él, ninguna fila; en la Ecosistema, viv
 test('la salida de la orden: arranque, vivos y dos archivos, con lo que ya se leyó', () => {
   const a = start(T(9)) + '\n' + end(T(9, 8)) + '\n'
   const b = start(T(11), { pid: 7 }) + '\n' + sample(T(11, 0, 5), 66, 55, 0)
-  const salida = ['boot B1', 'vivo 7', 'vivo xx', 'file a.jsonl 100 0', ...a.trimEnd().split('\n').map(x => 'L ' + x), '', 'fin 1',
-    'file b.jsonl 300 0', ...b.split('\n').map(x => 'L ' + x), '', 'fin 0', ''].join('\n')
+  const salida = ['boot B1', 'vivo 7', 'vivo xx', `file a.jsonl ${new TextEncoder().encode(a).length} 0`, ...a.trimEnd().split('\n').map(x => 'L ' + x), '', 'fin 1',
+    `file b.jsonl ${new TextEncoder().encode(b).length} 0`, ...b.split('\n').map(x => 'L ' + x), '', 'fin 0', ''].join('\n')
   const v = leerSalidaVigilancia(salida)
   expect([v.boot, v.vivos, v.archivos.map(x => x.nombre)]).toEqual(['B1', [7], ['a.jsonl', 'b.jsonl']])
   expect(v.archivos[0].offset).toBe(new TextEncoder().encode(a).length)
@@ -343,15 +361,21 @@ test('una lectura parcial (archivo grande) deja pasar el `start` y el `end` de l
     expect(eco.some(x => x.startsWith('último: qwen3.5:9b'))).toBe(true)
 })
 
-// T86: sin `sh` o sin `/proc` la orden falla siempre: tras unos fallos se deja de probar. Va la última: el estado del sondeo es del
-// módulo y esta prueba lo deja parado.
-test('T86: una orden que falla siempre se prueba como mucho 5 veces', async ($, on) => {
+// T86: sin `sh` o sin `/proc` la orden falla siempre: tras unos fallos se espacia. Va la última: el estado del sondeo es del
+// módulo y esta prueba lo deja en el plazo largo.
+test('T86, T87: una orden que falla siempre se prueba 5 veces seguidas y luego cada 10 min, sin apagarse', { timeoutMs: 30_000 }, async ($, on) => {
   const p = await panel($, on, { [FVIVO]: vivo() }, true)
   await p.abrir('ecosistema')
   for (let i = 0; i < 30; i++) {
     await p.reloj.advance(61_000)
     await $.turn.complete({ answer: '' } as any)
   }
-  expect(p.llamadas.length).toBeGreaterThan(1)
-  expect(p.llamadas.length).toBeLessThanOrEqual(5)
-})
+  const n = p.llamadas.length // 30 min: 5 seguidas y una cada 10 min
+  expect(n).toBeGreaterThan(1)
+  expect(n).toBeLessThanOrEqual(8)
+  for (let i = 0; i < 12; i++) {
+    await p.reloj.advance(61_000)
+    await $.turn.complete({ answer: '' } as any)
+  }
+  expect(p.llamadas.length).toBeGreaterThan(n)
+}) // 42 vueltas del motor: con la máquina muy cargada pasan de los 5 s de siempre, por eso los 30 s (`timeoutMs`; otro nombre se ignora sin avisar)
