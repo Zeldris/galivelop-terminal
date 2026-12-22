@@ -31,8 +31,9 @@ It is in `app/` (package `gvterm`, binary `galivelop-terminal`; [ADR 0006](../do
 No Node or npm is needed: interface and core are Rust. The packages (AppImage, deb and NSIS) are built by
 `.github/workflows/paquetes.yml` with cargo-packager (`[package.metadata.packager]` in `app/Cargo.toml`).
 
-The AppImage lives in `~/Desktop/galivelop-apps/` (create the folder if it is missing), like every Galivelop app: the menu
-entry points there and an update replaces that file, with no copies elsewhere. It carries the app's icon (the GVT monogram,
+The AppImage lives in `~/Desktop/galivelop-apps/` (create the folder if it is missing), like every Galivelop app. It is a
+convention followed by hand, the Installer does not enforce it: point the menu entry there and replace that file on each
+update, with no copies elsewhere. It carries the app's icon (the GVT monogram,
 `app/iconos/`) on the file, the menu entry and the window.
 
 ### Free up disk space
@@ -80,8 +81,9 @@ Está en `app/` (paquete `gvterm`, binario `galivelop-terminal`; [ADR 0006](../d
 No hace falta Node ni npm: la interfaz y el núcleo son Rust. Los paquetes (AppImage, deb y NSIS) los genera
 `.github/workflows/paquetes.yml` con cargo-packager (`[package.metadata.packager]` en `app/Cargo.toml`).
 
-El AppImage vive en `~/Desktop/galivelop-apps/` (se crea la carpeta si no existe), como todas las apps Galivelop: la entrada
-de menú apunta ahí y una actualización reemplaza ese archivo, sin copias en otros sitios. Lleva el icono de la app (el
+El AppImage vive en `~/Desktop/galivelop-apps/` (se crea la carpeta si no existe), como todas las apps Galivelop. Es una
+convención que se sigue a mano, el Instalador no la aplica: la entrada de menú se apunta ahí y en cada actualización se
+reemplaza ese archivo, sin copias en otros sitios. Lleva el icono de la app (el
 monograma GVT, `app/iconos/`) en el archivo, en el menú y en la ventana.
 
 ### Limpiar el disco

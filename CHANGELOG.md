@@ -11,8 +11,8 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
   above 1.5 times the average.
 - T68: the mod shows a toast when RAM, the home or `/tmp` disk, the battery, or the CPU or GPU temperature reaches the danger
   (magenta) state in two readings in a row, once per crossing. Temperature colours move to amber from 85 °C and magenta from 95 °C.
-- T67: in progress. The mod saves a sample of the machine and the top processes every 30 s to a per-session file outside the
-  repo (`$XDG_STATE_HOME/gvterm/muestras/<id>.jsonl`, 2 MiB per file, 50 MiB for the folder). The Machine view draws small bar
+- T67: the mod saves a sample of the machine and the top processes (short name only, never the command line) every 30 s to a
+  per-session file outside the repo (`$XDG_STATE_HOME/gvterm/muestras/<id>.jsonl`, 2 MiB per file, 50 MiB for the folder). The Machine view draws small bar
   graphs (`▁▂▃▄▅▆▇█`) of RAM, CPU temperature and network, plus CPU and context at full screen, from the samples in memory.
 - T87: sweep of minor notes: a read of the mod launched through a wrapper no longer shows as a process; the Ecosystem summary of
   the Overview also counts the Inbox and `gimg`; the Watch retries every 10 minutes after 5 failures instead of stopping; a far

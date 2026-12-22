@@ -2693,3 +2693,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) dímelo con tu dibujo o captura: separar RAM y VRAM puede ser una línea en blanco entre ellas en la Vista Máquina, ponerlas juntas en un bloque aparte, o ensanchar las columnas de los modelos (VRAM x · RAM y) en el mini
 - Answer: a
 - Answered: 2026-12-22
+
+## Q-300
+- Refs:
+- Status: open
+- Asked: 2026-12-22
+- Question: Retro de la 1.6.0, P1: que check_changelog.py rechace una tarea hecha cuya entrada diga «in progress». a) sí; b) no
+- Recommendation: a
+
+## Q-301
+- Refs:
+- Status: open
+- Asked: 2026-12-22
+- Question: Retro de la 1.6.0, P2: regla en REVIEW.md, lo que se guarda en disco fuera del repo lleva un test con entrada sucia. a) sí; b) no
+- Recommendation: a
+
+## Q-302
+- Refs:
+- Status: open
+- Asked: 2026-12-22
+- Question: Retro de la 1.6.0, P3 y P4: barrido T91 en la 1.7 con los 9 leves de register.tsx y el margen de tiempo de dos tests. a) sí, entero; b) sin alguno (di cuál); c) no
+- Recommendation: a
+
+## Q-303
+- Refs:
+- Status: open
+- Asked: 2026-12-22
+- Question: Retro de la 1.6.0, P5: nota de ahorro sobre capturas de pantalla y referencia medida de la 1.6. a) sí; b) no
+- Recommendation: a
