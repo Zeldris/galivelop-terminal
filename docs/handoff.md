@@ -11,7 +11,7 @@
 | **Rama** | `version/1.7.0` (desde `main` tras el PR #61) |
 | **Fase / tarea** | 1.7 sin empezar: T70, T71, T72, T90 (espera a `gvrun` en `main` de galivelop-runtime), T91 y T92 (Petición `P-f1rq4g`, aceptada). De la 1.6 queda T88: implementada y publicada; G19 y la parte de `gvig` de G17 esperan a tener `gvig` instalado (`pending.md`). Petición `P-80sr2p` sin Entrega (no bloquea). `P-pead95` entregada (`e301b68`); la cierra su Origen. T85 espera la Entrega de `P-k4f7q6` (`P-vmtr1n` cerrada). `P-5ry4bt` abierta hasta su Entrega. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.6.0 en `main` (PR #61, `43a648b`), CI en verde en el PR, Windows incluido; tag `v1.6.0` publicado (2026-12-22) |
-| **Siguiente paso** | T91 sin código aún: la persona responde la Q-306 (margen de los tests del Mod, punto 10) y el modelo de la sesión (recomendado Sonnet `medium`); luego se reparten los diez puntos a un `gw-worker` (`sonnet medium`), el 7 con el nombre `grun` (el paso a `gvrun` es T90). Después, T92 |
+| **Siguiente paso** | T91 en marcha: trozo A (puntos 4, 7, 8, 9 y 10 en sus dos tests) en un `gw-worker`, rama `agent/T91-procesos`; después revisarlo, fusionarlo y copiar el Mod; luego trozo B (puntos 1, 2, 3, 5 y 6) y trozo C (Q-306 a: margen común de 30 s a todos los tests del Mod). Después, T92 |
 | **Check** | 1.6.0: CI en verde en el PR #61 (`e6da2b9`), Windows incluido. `branchCheck` es `full` en la configuración del flujo |
 
 ## Para la próxima publicación
