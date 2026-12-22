@@ -11,8 +11,8 @@
 | **Rama** | `version/1.7.0` (desde `main` tras el PR #61) |
 | **Fase / tarea** | 1.7 sin empezar: T70, T71, T72, T90 (espera a `gvrun` en `main` de galivelop-runtime), T91 y T92 (Petición `P-f1rq4g`, aceptada). De la 1.6 queda T88: implementada y publicada; G19 y la parte de `gvig` de G17 esperan a tener `gvig` instalado (`pending.md`). Petición `P-80sr2p` sin Entrega (no bloquea). `P-pead95` entregada (`e301b68`); la cierra su Origen. T85 espera la Entrega de `P-k4f7q6` (`P-vmtr1n` cerrada). `P-5ry4bt` abierta hasta su Entrega. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.6.0 en `main` (PR #61, `43a648b`), CI en verde en el PR, Windows incluido; tag `v1.6.0` publicado (2026-12-22) |
-| **Siguiente paso** | T91: puntos 1 a 9 fusionados y revisados (`db5db3b`, `a2628dd`) y copiados al Mod instalado. Queda el trozo C (Q-306 a: mirar por qué tardan los tests del Mod y margen común de 30 s), en un `gw-worker`; luego check completo (`merge-branch.sh` sin `--defer-check`), `roadmap.py done T91` y push normal. Pruebas en pantalla de los puntos 1, 3, 5 y 6, pendientes de la persona. Después, T92 |
-| **Check** | 1.7: `version/1.7.0` subida como `WIP:` sin check completo (2026-12-22): con carga de 60 a 75 por otras sesiones, `claude plugin test mod` agota los 5 s (último intento sobre `08bbf2d`: 503 en verde, 6 por tiempo). Pasarlo con la máquina libre. 1.6.0: CI en verde en el PR #61 |
+| **Siguiente paso** | T92 (`docs/tasks/T92.md`; Petición `P-f1rq4g`), tras un `/clear`. T91 hecha: la persona prueba en pantalla los puntos 1, 3, 5 y 6 (Red a 20 columnas, fila Hoy, General a 56 columnas, mini desde 96) |
+| **Check** | 1.7: check completo en verde en local al fusionar T91 (2026-12-22); el CI de la subida, por mirar. 1.6.0: CI en verde en el PR #61 |
 
 ## Para la próxima publicación
 
