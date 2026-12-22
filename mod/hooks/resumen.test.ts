@@ -1,4 +1,5 @@
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 import { acumularResumen, alCambiarConversacion, diaLocal, guardarResumenCon, leerResumen, muestraDe, nuevoEstadoResumen, resumenesABorrar, rutaResumen,
   type DepsCambio, type DepsResumen, type EntradaResumen, type Muestra, type Resumen } from './register'
 

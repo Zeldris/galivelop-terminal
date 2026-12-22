@@ -1,4 +1,5 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
+import { test } from './plazo'
 import { archivosABorrar, lineaMuestra, lineasDeArchivo, muestraDe, muestrasDeLineas, recortarLineas, rutaMuestras } from './register'
 
 // T67: el historial de muestras en disco. Todo lo decidible es puro; aquí se prueba sin disco.

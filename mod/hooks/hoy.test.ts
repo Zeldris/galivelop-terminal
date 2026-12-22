@@ -1,4 +1,5 @@
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 import { diaLocal, filaHoy, gastoHoy, nuevoEstadoHoy, releerResumenesCon, textoHoy, type DepsHoy, type Resumen } from './register'
 
 // T69, trozo B: la fila Hoy. El día se inyecta o se calcula con `diaLocal` (la misma zona que el mod) y el disco es falso.

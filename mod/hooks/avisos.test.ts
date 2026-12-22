@@ -1,4 +1,5 @@
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 import { alertasMaquina, type Alertas } from './register'
 
 // T68: los Avisos de la Máquina (RAM, disco, batería y temperaturas en magenta).
