@@ -26,6 +26,7 @@
 
 - A-b7j4xv: Aviso de galivelop-runtime (2026-12-21), `grun` pasa a `gvrun` sin alias; fila T90 en la 1.7 (Q-298 b), se hace cuando `gvrun` esté en `main`.
 - T67 (2026-12-22, Q-299 a): la Vista Máquina lleva una línea en blanco antes de cada gráfica, también la primera, para que la VRAM no se pegue a la gráfica de RAM; sin ver en pantalla, lo mira la persona en G14.
+- T67 (2026-12-22): las muestras en disco guardaban la línea de órdenes de algunos procesos (rutas y URLs); ahora solo el nombre corto. Los archivos `muestras/*.jsonl` ya escritos en la Deck conservan los nombres antiguos: borrarlos lo decide la persona.
 
 ## Hecho (5 últimas)
 

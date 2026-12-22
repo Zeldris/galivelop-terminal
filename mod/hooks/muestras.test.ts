@@ -5,7 +5,7 @@ import { archivosABorrar, lineaMuestra, lineasDeArchivo, muestraDe, muestrasDeLi
 
 const MAQ = { ram: { usada: 4e9, total: 16e9 }, swap: null, home: { libre: 5e10, pct: 80 }, tmp: null, bateria: { pct: 55, carga: true },
   red: { sin: false as const, bajada: 1000, subida: 20 }, gpu: { uso: 30, vramUsada: 1e9, vramTotal: 4e9 } }
-const proc = (nombre: string, ram: number, cpu: number | null = 1) => ({ pid: 1, nombre, ram, cpu, tiempo: 0, servicio: false })
+const proc = (nombre: string, ram: number, cpu: number | null = 1) => ({ pid: 1, nombre: `/ruta/${nombre}--clave=x`, corto: nombre, ram, cpu, tiempo: 0, servicio: false })
 
 test('la muestra lleva v: 1, null para lo que no se sabe y los 5 procesos de más RAM', () => {
   const m = muestraDe({ t: 5, maquina: MAQ, temp: { cpu: 61, gpu: null }, ctx: 86_000,

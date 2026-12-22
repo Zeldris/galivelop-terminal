@@ -737,7 +737,9 @@ async function refrescarMaquina($: EngineInterface) {
 
 // T60: un Proceso del sistema: de la Sesión (cuelga de Claude Code) o un servicio conocido que no cuelga de ella.
 // `ram` en bytes, `cpu` en % de un núcleo (null sin dos lecturas), `tiempo` en ms desde que arrancó.
-type ProcesoSis = { pid: number; nombre: string; ram: number; cpu: number | null; tiempo: number; servicio: boolean }
+// `corto` es el nombre sin argumentos (`comm`, o el módulo de `python -m`): el único que se guarda en disco, porque `nombre` puede
+// llevar pegada la línea de órdenes, con rutas, URLs y credenciales.
+type ProcesoSis = { pid: number; nombre: string; corto?: string; ram: number; cpu: number | null; tiempo: number; servicio: boolean }
 
 // Los servicios conocidos aunque no cuelguen de la Sesión: se reconocen por el nombre del programa o de su primer argumento.
 const SERVICIOS_SIS = ['ollama', 'llama-server', 'grun', 'gvig', 'gimg', 'gvoice']
@@ -897,7 +899,7 @@ export function elegirProcesos(l: ReturnType<typeof parsearProcesos>, ahora: num
     const a = antes?.ticks.get(p.pid)
     const mismo = a !== undefined && a.inicio === p.inicio
     return {
-      pid: p.pid, nombre: nombreDe(p), ram: p.rss,
+      pid: p.pid, nombre: nombreDe(p), corto: moduloDe(p) || p.nombre, ram: p.rss,
       cpu: mismo && dt >= 1 && p.ticks >= a.ticks ? (p.ticks - a.ticks) / TICKS / dt * 100 : null,
       tiempo: Math.max(0, l.up - p.inicio / TICKS) * 1000, servicio: !cuelgan.has(p.pid),
     }
@@ -2791,7 +2793,7 @@ export function muestraDe(e: EntradaMuestra): Muestra {
     bat: m.bateria ? { pct: numM(m.bateria.pct), carga: typeof m.bateria.carga === 'boolean' ? m.bateria.carga : null } : null,
     gpu: m.gpu ? { vramUsada: numM(m.gpu.vramUsada), vramTotal: numM(m.gpu.vramTotal), uso: numM(m.gpu.uso) } : null,
     red: m.red && !m.red.sin ? { bajada: numM(m.red.bajada), subida: numM(m.red.subida) } : null,
-    procs: grandes.map(p => ({ nombre: typeof p.nombre === 'string' ? p.nombre : null, ram: numM(p.ram), cpu: numM(p.cpu) })),
+    procs: grandes.map(p => ({ nombre: typeof p.corto === 'string' ? p.corto : null, ram: numM(p.ram), cpu: numM(p.cpu) })),
     ctx: numM(e.ctx),
   }
 }

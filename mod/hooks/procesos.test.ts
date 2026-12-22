@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { parsearProcesos, elegirProcesos, medirTareas } from './register'
+import { parsearProcesos, elegirProcesos, medirTareas, muestraDe, lineaMuestra } from './register'
 
 // T60: los procesos del sistema en la Vista Procesos. El doble responde lo que diría el script de lectura en Linux.
 
@@ -421,4 +421,19 @@ test('T82: con los argumentos pegados, un exec sin opciones (dockerexecmictrsh) 
   expect(mem('dockerps-a')).toBe(2 * MIB) // no es un exec: el proceso del contenedor no se asigna
   for (const args of ['dockerexecmictrsh', '/usr/bin/podmanexecmictrsh', 'podmanexec--interactive', 'dockerexec-i'])
     expect(mem(args)).toBe(9 * MIB)
+})
+
+test('T67: la muestra en disco guarda el nombre corto, nunca la línea de órdenes pegada con sus rutas, URLs o claves', () => {
+  const url = 'https://ejemplo.com/x.git?token=clave'
+  const l = parsearProcesos([
+    'up 1000.50', 'root 10 self 99',
+    proc(10, 'claude', 1, 5000, 100, 300, 'claude'),
+    proc(11, 'git-remote-http', 10, 1, 50000, 80, `/usr/lib/git-core/git-remote-httpsorigin${url}`),
+    proc(12, 'bash', 10, 1, 50000, 40, `bash/usr/u/repo/pre-pushorigin${url}`),
+    proc(13, 'python3', 10, 1, 50000, 20, 'python3-mgvigserve'),
+  ].join('\n') + '\n')
+  const m = muestraDe({ t: 1, maquina: { ram: null, swap: null, home: null, tmp: null, bateria: null, red: null, gpu: null } as any,
+    temp: { cpu: null, gpu: null }, ctx: null, procesos: elegirProcesos(l, 0, null) })
+  expect(m.procs.map(p => p.nombre)).toEqual(['git-remote-http', 'bash', 'gvig'])
+  expect(lineaMuestra(m)).not.toMatch(/clave|https:|\/usr/)
 })
