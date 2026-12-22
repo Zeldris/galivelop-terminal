@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/1.6.0` (desde `main` tras el PR #60) |
-| **Fase / tarea** | 1.6: T67, T68, T69, T87 y T89 hechas (G14 a G18 vistas en la Deck). T88 implementada; G19 y la parte de `gvig` de G17 esperan a tener `gvig` instalado y no frenan la 1.6 (la persona, 2026-12-22; `pending.md`). Petición `P-80sr2p` sin Entrega (no bloquea). `P-pead95` entregada (`e301b68`); la cierra su Origen. T85 espera la Entrega de `P-k4f7q6` (`P-vmtr1n` cerrada). `P-5ry4bt` abierta hasta su Entrega. `P-f1rq4g` aceptada: T92 en la 1.7. Presupuesto de compactaciones: 1 |
-| **Último punto estable** | 1.5.1 en `main` (PR #60, `adf1bed`), CI en verde en el PR, Windows incluido; tag `v1.5.1` publicado (2026-12-20) |
-| **Siguiente paso** | Fases 1 y 2 de la 1.6.0 cerradas: revisión de `d2ed9a4..76ba890` en `SHIP` y retro decidida (Q-300 a Q-303) y aplicada; T91 en la 1.7. Revisión de `46714c8..7820a43`: solo leves, uno corregido y tres en `pending.md` (2026-12-22). Marca de revisión en `5dd3606` y PR #61 a `main` abierto. Falta: CI en verde, fusión y tag `v1.6.0`, ya confirmados por la persona (Q-304) |
-| **Check** | 1.5.1: CI en verde en el PR #60 (`0a7e597`), Windows incluido. `branchCheck` es `full` en la configuración del flujo |
+| **Rama** | `version/1.7.0` (desde `main` tras el PR #61) |
+| **Fase / tarea** | 1.7 sin empezar: T70, T71, T72, T90 (espera a `gvrun` en `main` de galivelop-runtime), T91 y T92 (Petición `P-f1rq4g`, aceptada). De la 1.6 queda T88: implementada y publicada; G19 y la parte de `gvig` de G17 esperan a tener `gvig` instalado (`pending.md`). Petición `P-80sr2p` sin Entrega (no bloquea). `P-pead95` entregada (`e301b68`); la cierra su Origen. T85 espera la Entrega de `P-k4f7q6` (`P-vmtr1n` cerrada). `P-5ry4bt` abierta hasta su Entrega. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | 1.6.0 en `main` (PR #61, `43a648b`), CI en verde en el PR, Windows incluido; tag `v1.6.0` publicado (2026-12-22) |
+| **Siguiente paso** | Empezar la 1.7: versión 1.7.0 en el Instalador y el Mod, entrada en `CHANGELOG.md` y T91 (los tests del Mod que agotan su tiempo hacen fallar el `pre-push`) o T92. Paquetes de `v1.6.0` por comprobar (`gh run list --workflow paquetes.yml`) |
+| **Check** | 1.6.0: CI en verde en el PR #61 (`e6da2b9`), Windows incluido. `branchCheck` es `full` en la configuración del flujo |
 
 ## Para la próxima publicación
 
@@ -30,7 +30,7 @@
 
 ## Hecho (5 últimas)
 
-1. 2026-12-21 — 1.6: T67 A y B (muestras y gráficas), T68 y T69 (resumen al disco, fila Hoy y Petición `P-80sr2p`) hechos; hallazgos leves en pending.md
+1. 2026-12-22 — 1.6.0 en main (PR #61, 43a648b), tag v1.6.0: T67, T68, T69, T87, T88 y T89 (historial, avisos y resumen por sesión) y retro aplicada (P1, P2 y P5; P3 y P4 como T91 en la 1.7)
 2. 2026-12-20 — 1.5.1 en main (PR #60, adf1bed), tag v1.5.1: T86 (leves de T65 y T66, mini a 80 columnas) y retro aplicada (P1-P3; T87 en la 1.6)
 3. 2026-12-20 — 1.5.0 en main (PR #59, 2fb5912), tag v1.5.0: T62-T66 y T84 (Ecosistema Galivelop) y retro aplicada (P1-P5; T86 en la 1.5.1)
 4. 2026-12-17 — 1.4.2 en main (PR #58, 666117b), tag v1.4.2: T83 (barrido de apuntes del Mod) y retro aplicada (P1-P3; P4 aplazada)
