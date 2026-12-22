@@ -1,4 +1,5 @@
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 import { espera, type DatosEspera } from './register'
 
 // T11: la Espera de la Línea de estado y del mini. Función pura `espera(datos, ahora)` y su paso por la Línea de estado.

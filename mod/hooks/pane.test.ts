@@ -1,4 +1,5 @@
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 
 const pane = (cols: number) => ({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
   props: { title: 'x', isFocused: false, bodyColumns: cols, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as any

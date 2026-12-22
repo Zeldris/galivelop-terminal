@@ -1,4 +1,5 @@
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 import { encajeCron, cuandoSalta, desfaseCron, type ZonaCron } from './register'
 
 // T10: la Tabla de trabajo en segundo plano (shell, monitor, workflow, tarea programada y

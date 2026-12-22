@@ -1,4 +1,5 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
+import { test } from './plazo'
 import {
   elegirTrozos, faltanParaCompactar, preguntaMasAntigua, preguntasAbiertas, ritmoLimite, sufijoRepo,
   textoRitmo, trozosFlujo, trozosMiniDatos, SEP_MINI, anchoTexto,

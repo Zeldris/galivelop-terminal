@@ -1,4 +1,5 @@
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 
 const pane = { plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
   props: { title: 'x', isFocused: false, bodyColumns: 160, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } } as any
@@ -65,7 +66,7 @@ test('palette light: a theme row starting with light', async ($, on) => {
   await expectPalette($, LIGHT)
 })
 
-test('palette change: config.set of the theme is re-read, a denied one is not', { timeoutMs: 30_000 }, async ($, on) => {
+test('palette change: config.set of the theme is re-read, a denied one is not', async ($, on) => {
   session(on, 'dark')
   await start($)
   await expectPalette($, DARK)

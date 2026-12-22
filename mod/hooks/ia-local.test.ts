@@ -1,4 +1,5 @@
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 import { anchoTexto, cerrarHuerfanas, cortar, descargaIA, filasIA, hostOllama, modelosDe, palabrasDe, usoIA } from './register'
 
 // T23 parte 1: los Modelos de IA locales (Ollama, llama.cpp, LM Studio) en la Tabla de trabajo en segundo plano.

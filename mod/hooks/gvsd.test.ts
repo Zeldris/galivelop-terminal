@@ -1,4 +1,5 @@
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 import { leerBuzon, esAvisoBuzon } from './register'
 
 // T62: `gvsd inbox --json --no-refresh` (`gvsd.inbox/1`): las Peticiones y Avisos pendientes del repo de la sesión.

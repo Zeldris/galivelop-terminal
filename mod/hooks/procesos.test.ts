@@ -1,4 +1,5 @@
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 import { parsearProcesos, elegirProcesos, medirTareas, muestraDe, lineaMuestra, LEER_VIGILANCIA } from './register'
 
 // T60: los procesos del sistema en la Vista Procesos. El doble responde lo que diría el script de lectura en Linux.

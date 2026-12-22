@@ -1,5 +1,6 @@
 import { anchoTexto } from './register'
-import { expect, test, mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
+import { test } from './plazo'
 import { leerGrun, grunMiraOtroOllama, PORCIENTO_AMBAR, TEMP_AMBAR, TEMP_MAGENTA, UMBRAL_MAGENTA } from './register'
 
 // T41: `grun status --json` en la Tabla de trabajo en segundo plano: quién tiene la GPU y la CPU y quién espera.

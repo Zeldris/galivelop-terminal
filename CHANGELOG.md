@@ -4,7 +4,7 @@ One entry per version; what each one brings is in [`docs/roadmap.md`](docs/roadm
 
 ## 1.7.0 — Installer
 
-- T91: on narrow panels the network graph, the Ecosystem summary (now on as many lines as it needs) and far-off scheduled times are no longer cut; "Today" keeps the previous session's spend after `/clear`, `/resume` or `/branch` and gets its line as soon as it appears; system processes no longer list the Mod's own watch reader, recognise the installed `grun` and drop arguments glued to a process name; more time for two slow tests.
+- T91: on narrow panels the network graph, the Ecosystem summary (now on as many lines as it needs) and far-off scheduled times are no longer cut; "Today" keeps the previous session's spend after `/clear`, `/resume` or `/branch` and gets its line as soon as it appears; system processes no longer list the Mod's own watch reader, recognise the installed `grun` and drop arguments glued to a process name; every mod test now has a common 30 s timeout.
 
 ## 1.6.0 — History, alerts and measurements
 

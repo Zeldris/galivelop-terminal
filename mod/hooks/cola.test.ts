@@ -1,4 +1,5 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
+import { test } from './plazo'
 import { leerCola, rutasData } from './register'
 
 // T63: la cola de `grun` (`<data>/queue.json`, `grun.queue.0`) en la Tabla de trabajo en segundo plano.

@@ -1,4 +1,5 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
+import { test } from './plazo'
 import { leerServicioGimg, filaServicio } from './register'
 
 // T64: `gimg --json serve --status`: si el servicio corre, en qué puerto y desde cuándo.
