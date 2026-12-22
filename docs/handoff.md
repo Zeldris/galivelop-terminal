@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.6.0` (desde `main` tras el PR #60) |
-| **Fase / tarea** | 1.6: T67, T68, T69, T87 y T89 hechas (G14 a G18 vistas en la Deck). T88 implementada; G19 y la parte de `gvig` de G17 esperan a tener `gvig` instalado y no frenan la 1.6 (la persona, 2026-12-22; `pending.md`). Petición `P-80sr2p` sin Entrega (no bloquea). `P-pead95` entregada (`e301b68`); la cierra su Origen. T85 espera la Entrega de `P-k4f7q6` (`P-vmtr1n` cerrada). `P-5ry4bt` abierta hasta su Entrega. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | 1.6: T67, T68, T69, T87 y T89 hechas (G14 a G18 vistas en la Deck). T88 implementada; G19 y la parte de `gvig` de G17 esperan a tener `gvig` instalado y no frenan la 1.6 (la persona, 2026-12-22; `pending.md`). Petición `P-80sr2p` sin Entrega (no bloquea). `P-pead95` entregada (`e301b68`); la cierra su Origen. T85 espera la Entrega de `P-k4f7q6` (`P-vmtr1n` cerrada). `P-5ry4bt` abierta hasta su Entrega. `P-f1rq4g` aceptada: T92 en la 1.7. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.5.1 en `main` (PR #60, `adf1bed`), CI en verde en el PR, Windows incluido; tag `v1.5.1` publicado (2026-12-20) |
-| **Siguiente paso** | Fases 1 y 2 de la 1.6.0 cerradas: revisión de `d2ed9a4..76ba890` en `SHIP` y retro decidida (Q-300 a Q-303) y aplicada; T91 en la 1.7. Revisión de `46714c8..7820a43`: solo leves, uno corregido y tres en `pending.md` (2026-12-22). Falta: `reviewed.sh` y el PR a `main`, con la confirmación de la persona |
+| **Siguiente paso** | Fases 1 y 2 de la 1.6.0 cerradas: revisión de `d2ed9a4..76ba890` en `SHIP` y retro decidida (Q-300 a Q-303) y aplicada; T91 en la 1.7. Revisión de `46714c8..7820a43`: solo leves, uno corregido y tres en `pending.md` (2026-12-22). La persona confirmó el cierre (2026-12-22): marca, PR a `main`, fusión con el CI en verde y tag `v1.6.0` |
 | **Check** | 1.5.1: CI en verde en el PR #60 (`0a7e597`), Windows incluido. `branchCheck` es `full` en la configuración del flujo |
 
 ## Para la próxima publicación

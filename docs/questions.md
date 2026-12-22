@@ -2729,3 +2729,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a
 - Answered: 2026-12-22
+
+## Q-304
+- Refs: T88
+- Status: answered
+- Asked: 2026-12-22
+- Question: Cerrar la 1.6.0: marca de revisión, PR a main, fusión con el CI en verde y tag v1.6.0. a) sí; b) no
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-22
+
+## Q-305
+- Refs: T92
+- Status: answered
+- Asked: 2026-12-22
+- Question: Petición P-f1rq4g (galivelop-social-manage): montar la skill gw-media-video 0.3.1 y el apartado Motivo de docs/marca.md. a) aceptarla, en la 1.7; b) en la 1.6; c) rechazarla
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-22

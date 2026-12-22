@@ -294,6 +294,7 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 | T72 | Que el Instalador se actualice a sí mismo | pendiente |
 | T90 | `grun` pasa a `gvrun` (Aviso A-b7j4xv de galivelop-runtime, sin alias): orden, `GVRUN_OLLAMA_URL`, ids `gvrun.status/0` y `gvrun.queue/…`, en el Mod, sus tests y los README; se hace cuando `gvrun` esté en `main` de galivelop-runtime (Q-298) | pendiente |
 | T91 | Barrido de los 9 apuntes leves de `mod/hooks/register.tsx` en `pending.md` y margen de 30 s en dos tests del Mod ([ficha](tasks/T91.md); retro de la 1.6.0, P3 y P4) | pendiente |
+| T92 | Skill `gw-media-video` 0.3.1 y apartado «Motivo» en `docs/marca.md` ([ficha](tasks/T92.md); Petición `P-f1rq4g` de galivelop-social-manage) | pendiente |
 
 ## `2.0` — GVTerm como fuente de datos
 
