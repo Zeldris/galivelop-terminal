@@ -188,3 +188,68 @@ test('la fila Hoy sale en la Vista Sesión, en ámbar, se relee cada 60 s y no s
   expect(despues?.props.color).not.toBe('#e0a526')
   expect(despues).toBeTruthy()
 })
+
+// T91: el Panel entero con disco falso; `transcript` y `coste` cambian entre sesiones.
+function panel($: any, on: any) {
+  const reloj = mock.clock(on, { now: T })
+  mock.env(on, { XDG_STATE_HOME: '/estado' })
+  const x = { transcript: '/p/a.jsonl', coste: 0, colgado: false, filas: [] as number[], disco: new Map<string, { texto: string; mtimeMs: number }>() }
+  let mtime = 1
+  on('command.register', () => ({ value: { command: 'gvterm' } }))
+  on('store.get', () => ({ value: 'es' }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('ui.panes', () => ({ value: [{ id: 'gvterm' }] }) as any)
+  on('ui.open', (_: any, e: any) => { x.filas.push(e.rows); return { value: { isPlaced: true } } })
+  on('agent.list', () => x.colgado ? new Promise(() => {}) as any : { value: [] })
+  on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }))
+  on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  on('session.end', () => ({ sessionId: 'x' }) as any)
+  on('session.info', () => ({ value: { transcriptPath: x.transcript } }) as any)
+  on('session.usage', () => ({ value: { cost: { usd: x.coste }, context: { tokens: 1, percent: 1, window: 2 }, rateLimits: [] } }) as any)
+  on('fs.exists', (_: any, e: any) => ({ value: e.path === DIR || x.disco.has(e.path) }))
+  on('fs.list', () => ({ value: [...x.disco].map(([p, a]) => ({ name: p.slice(DIR.length + 1), kind: 'file', size: 1, mtimeMs: a.mtimeMs })) }))
+  on('fs.read', (_: any, e: any) => {
+    const a = x.disco.get(e.path)
+    if (!a) throw new Error('ENOENT')
+    return { value: a.texto }
+  })
+  on('fs.write', (_: any, e: any) => { x.disco.set(e.path, { texto: e.data ?? e.content ?? e.text, mtimeMs: ++mtime }); return { value: undefined } })
+  on('fs.rename', (_: any, e: any) => {
+    const de = e.path ?? e.from
+    x.disco.set(e.to ?? e.newPath, x.disco.get(de)!)
+    x.disco.delete(de)
+    return { value: undefined }
+  })
+  const hoy = async () => {
+    const v = await $.ui.mount({ plugin: 'gvterm', component: 'Pane', requestId: 'gvterm', surface: 'terminal',
+      props: { title: 'x', isFocused: false, bodyColumns: 40, placement: 'full', scroll: { offset: 0, bodyRows: 60 }, view: {} } } as any)
+    const r = await v.find({ type: 'Text', text: /^hoy \$/ }) as any
+    await v.unmount()
+    return r?.text as string | undefined
+  }
+  return { x, reloj, hoy }
+}
+
+test('T91: tras un `/clear`, el gasto de la sesión saliente sigue en «Hoy» sin esperar a la relectura', async ($: any, on: any) => {
+  const m = panel($, on)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'gvterm', args: 'sesion' } as any)
+  m.x.coste = 5
+  await $.session.end({ reason: 'clear' } as any)
+  m.x.transcript = '/p/b.jsonl'
+  m.x.coste = 1
+  await $.session.end({ reason: 'clear' } as any)
+  expect(await m.hoy()).toBe('hoy $6.00')
+})
+
+test('T91: la fila Hoy que aparece por una relectura pide su línea en el Panel', async ($: any, on: any) => {
+  const m = panel($, on)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await m.hoy() // dibujado a 40 columnas: una columna bajo otra, cada línea cuenta
+  await $.command.run({ command: 'gvterm', args: 'sesion' } as any)
+  const antes = m.x.filas.at(-1)!
+  m.x.colgado = true // sin más vueltas de `refrescar`: solo la relectura puede pedir filas
+  m.x.disco.set(`${DIR}/otra.json`, { texto: res({ [diaLocal(T)]: 2 }), mtimeMs: 99 })
+  await m.reloj.advance(60_000)
+  expect(m.x.filas.at(-1)).toBe(antes + 1)
+})

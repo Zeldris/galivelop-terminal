@@ -1511,3 +1511,13 @@ test('T87: una programada lejana y recurrente no ensancha Tiempo a poco ancho; c
   expect(sobra.l).toContain('↻ vie 9 09:03')
   expect(sobra.ancho).toBe('↻ vie 9 09:03'.length)
 })
+
+test('T91: desde 96 columnas, con la descripción cortada, la programada lejana tampoco lleva el día de la semana', async ($, on) => {
+  const m = montar($, on, { CronCreate: { id: 'c1', recurring: true, nextFireAt: L(1970, 1, 9, 9, 3) } })
+  await $.tool.call({ tool: 'CronCreate', cron: '3 9 9 1 *', prompt: 'Revisa el CI de la rama y avisa por el Buzón si algo falla' } as any)
+  await m.turno()
+  const v = await $.ui.mount(pane(96))
+  const l = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string)
+  await v.unmount()
+  expect(l).toContain('↻ 9 09:03')
+})

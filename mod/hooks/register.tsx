@@ -3217,7 +3217,16 @@ async function escribirResumen(d: DepsResumen, st: EstadoResumen, muestra: Muest
   }
 }
 
-const guardarResumen = ($: EngineInterface, muestra: Muestra | null) => guardarResumenCon({
+async function guardarResumen($: EngineInterface, muestra: Muestra | null) {
+  const antes = estadoResumen.actual
+  await escribirResumenDe($, muestra)
+  // T91: al cambiar de sesión, el gasto de la saliente pasa a lo leído para «Hoy»; la siguiente relectura lee su archivo.
+  if (antes && estadoResumen.actual?.ruta !== antes.ruta) {
+    estadoHoy.archivos.set(antes.ruta.split(/[\\/]/).pop()!, { mtimeMs: -1, valido: true, gasto: antes.resumen.gasto })
+  }
+}
+
+const escribirResumenDe = ($: EngineInterface, muestra: Muestra | null) => guardarResumenCon({
   ahora: () => $.clock.now(),
   transcriptPath: async () => (await $.session.info()).transcriptPath,
   env: async n => n === 'HOME' ? $.env.get('HOME') : n === 'USERPROFILE' ? $.env.get('USERPROFILE') : $.env.get('XDG_STATE_HOME'),
@@ -3326,7 +3335,9 @@ async function releerResumenes($: EngineInterface) {
     env: async n => n === 'HOME' ? $.env.get('HOME') : n === 'USERPROFILE' ? $.env.get('USERPROFILE') : $.env.get('XDG_STATE_HOME'),
     fs: { exists: p => $.fs.exists(p), list: p => $.fs.list(p), read: p => $.fs.read(p) },
   }, estadoHoy)
-  if (cambio) $.ui.invalidate('ui.render')
+  if (!cambio) return
+  $.ui.invalidate('ui.render')
+  await ajustarPanel($) // T91: la fila Hoy que aparece cuenta en las filas pedidas
 }
 
 // Lee modelo, uso, agentes y temperatura; redibuja solo si algo cambió.
@@ -3968,6 +3979,32 @@ export function filasPanel(v: Vista = vista): number {
   return Math.min(255, Math.max(6, filas))
 }
 
+// T91: los textos del resumen de Ecosistema de la General, repartidos en las líneas que piden a `ancho` columnas (la
+// primera, tras el título): así ninguno se corta por sus vecinos.
+function lineasEco(ancho: number): Parte[][] {
+  const T = t()
+  const esperan = foto.grun.filas.filter(g => g.espera).length + foto.cola.filter(c => c.espera).length
+  const vivoVig = bloquesVigilancia(foto.vigilancia, foto.ahora).vivo
+  // T87: el Buzón y el servicio `gvig` también cuentan en el resumen, no solo en el detalle.
+  const pendientes = foto.buzon?.items.length ?? 0
+  const servicio = filaServicio(foto.gimg, foto.ahora, 'general')
+  const piezas: Parte[] = [
+    { texto: T.grunResumen(foto.grun.filas.length + foto.cola.length, esperan), color: esperan > 0 ? C.ambar : C.tinta },
+    ...(pendientes > 0 ? [{ texto: T.buzonResumen(pendientes), color: C.tinta }] : []),
+    ...(servicio ? [{ texto: [servicio.desc, servicio.modelo].filter(Boolean).join(' '), color: C.tinta }] : []),
+    ...(vivoVig ? [{ texto: ['gvc', vivoVig.model].join(' · '), color: C.tinta }] : []),
+  ]
+  const lineas: Parte[][] = [[]]
+  let usado = anchoTexto(T.ecosistemaT)
+  for (const p of piezas) {
+    const w = 2 + anchoTexto(p.texto)
+    if (usado + w > ancho - 2 && (lineas.length === 1 || usado > 0)) { lineas.push([]); usado = 0 }
+    lineas[lineas.length - 1]!.push(p)
+    usado += w
+  }
+  return lineas
+}
+
 // T57: los bloques de la General, en su orden (Sesión, Procesos, Máquina, Ecosistema), con lo que ocupan en el Panel
 // (`compacto`) y a pantalla completa (`detalle`). El bloque sin nada que decir no sale: Procesos sin filas activas, Máquina
 // sin datos ni modelos y Ecosistema sin filas de grun.
@@ -3987,7 +4024,7 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
     bloques.push({ vista: 'maquina', compacto: piezasMaquina().length > 0 ? 1 : 0, detalle: altoMaquina(true) + (ia > 0 ? altoTabla(ia) : 0) })
   }
   const grun = filasTabla(true, 'ecosistema', false, false, true).length
-  if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: 1, detalle: altoTabla(grun) })
+  if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: lineasEco(ancho).length, detalle: altoTabla(grun) })
   return bloques
 }
 
@@ -4555,10 +4592,14 @@ export const register: Register = on => {
       // Cada fila, con las muestras que caben a su lado (la etiqueta y su último valor van fijos).
       // Las barras llenan la celda entera: sin una línea en blanco, las de una fila se montan con las de la siguiente.
       return filasGrafica(muestrasEnMemoria(), lleno, 1).flatMap(f1 => {
-        const ult = textoUlt(f1.serie, f1.ultimo)
+        // T91: a poco ancho, la red va en unidades cortas («0K/s») y, si ni así cabe con una barra, sin barras.
+        const hueco = ancho - 3 - ETIQ_GRAFICA
+        let ult = textoUlt(f1.serie, f1.ultimo)
+        if (f1.serie === 'red' && anchoTexto(ult) + 2 > hueco) ult = ult.replace(/ ([KMG])iB/, '$1')
+        const sinBarras = f1.serie === 'red' && anchoTexto(ult) + 2 > hueco
         const cabe = muestrasQueCaben(ancho - 3, ETIQ_GRAFICA + 1 + anchoTexto(ult))
         const f = filasGrafica(muestrasEnMemoria(), lleno, cabe).find(x => x.serie === f1.serie)!
-        const dibujo = fila(etiq(f.serie), <Text color={C.celeste} wrap="truncate-end">{f.barras} {ult}</Text>, 'g-' + f.serie)
+        const dibujo = fila(etiq(f.serie), <Text color={C.celeste} wrap="truncate-end">{sinBarras ? '' : f.barras + ' '}{ult}</Text>, 'g-' + f.serie)
         return [<Text key={'gs-' + f.serie}> </Text>, dibujo]
       })
     })()
@@ -4620,8 +4661,8 @@ export const register: Register = on => {
         estado: amplia ? `${f.estado.icono} ${f.estado.texto}` : f.estado.icono, tiempo: f.tiempo, coste: f.coste,
       })
       let w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
-      // T87: con poco ancho y descripciones que no caben, el Tiempo de una programada lejana va sin el día de la semana.
-      if (!amplia && tabla.some(f => (f.tiempoCorto ?? f.tiempo) !== f.tiempo) && w.desc < Math.max(...tabla.map(f => anchoTexto(f.desc)))) {
+      // T87 y T91: con descripciones que no caben (a cualquier ancho), el Tiempo de una programada lejana va sin el día de la semana.
+      if (tabla.some(f => (f.tiempoCorto ?? f.tiempo) !== f.tiempo) && w.desc < Math.max(...tabla.map(f => anchoTexto(f.desc)))) {
         tabla = tabla.map(f => ({ ...f, tiempo: f.tiempoCorto ?? f.tiempo }))
         w = anchosTabla(cab, tabla.map(celdas), ancho, deModelos)
       }
@@ -4716,18 +4757,14 @@ export const register: Register = on => {
         )]
       }
       if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema', false, false, true), 'e')
-      const esperan = foto.grun.filas.filter(g => g.espera).length + foto.cola.filter(c => c.espera).length
-      const vivoVig = bloquesVigilancia(foto.vigilancia, foto.ahora).vivo
-      // T87: el Buzón y el servicio `gvig` también cuentan en el resumen, no solo en el detalle.
-      const pendientes = foto.buzon?.items.length ?? 0
-      const servicio = filaServicio(foto.gimg, foto.ahora, 'general')
       return [(
-        <Box key="eco-1" flexDirection="row" height={1} overflow="hidden">
-          <Text bold color={C.acento}>{T.ecosistemaT}</Text>
-          <Text color={esperan > 0 ? C.ambar : C.tinta} wrap="truncate-end">  {T.grunResumen(foto.grun.filas.length + foto.cola.length, esperan)}</Text>
-          {pendientes > 0 ? <Text color={C.tinta} wrap="truncate-end">  {T.buzonResumen(pendientes)}</Text> : null}
-          {servicio ? <Text color={C.tinta} wrap="truncate-end">  {[servicio.desc, servicio.modelo].filter(Boolean).join(' ')}</Text> : null}
-          {vivoVig ? <Text color={C.tinta} wrap="truncate-end">  {['gvc', vivoVig.model].join(' · ')}</Text> : null}
+        <Box key="eco-1" flexDirection="column">
+          {lineasEco(ancho).map((linea, i) => (
+            <Box key={'eco-l' + i} flexDirection="row" height={1} overflow="hidden">
+              {i === 0 ? <Box flexShrink={0}><Text bold color={C.acento}>{T.ecosistemaT}</Text></Box> : null}
+              {linea.map((p, j) => <Text key={'eco' + j} color={p.color} wrap="truncate-end">  {p.texto}</Text>)}
+            </Box>
+          ))}
         </Box>
       )]
     }
