@@ -859,6 +859,12 @@ const nombreDe = (p: LecturaProc): string => {
   const partes = partesArgs(p.args)
   const x = partes.find(y => !INTERPRETES.test(base(y)))
   if (x && x === partes[0] && !p.args.includes('\0')) {
+    // Un hilo con otro nombre (`node` como `MainThread`): `comm` no está en la línea; queda el script pegado al intérprete.
+    const pegado = /^(?:node|bun|deno|python[0-9.]*|(?:ba)?sh)(?=\/)/.exec(x)
+    if (pegado && !x.includes(p.nombre)) {
+      const s = /^[^]*?\.(?:sh|py|js|mjs|cjs)(?=-|$)/.exec(x.slice(pegado[0].length))
+      return s ? base(s[0]) : p.nombre
+    }
     const i = x.indexOf(p.nombre), resto = x.slice(i + p.nombre.length)
     if ((i === 0 || x[i - 1] === '/') && resto !== '') {
       if (resto.includes('/')) {

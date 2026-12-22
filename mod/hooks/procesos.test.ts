@@ -257,6 +257,9 @@ test('T91: con los argumentos pegados, una ruta o una URL detrás no se vuelve e
   expect(n('galivelop-termi', '/opt/galivelop-terminal/bin/galivelop-terminal')).toEqual(['/opt/galivelop-terminal/bin/galivelop-terminal'])
   expect(n('bash', 'bash/home/u/arranca.sh')).toEqual(['bash/home/u/arranca.sh'])
   expect(n('python3', 'python3/usr/bin/meson')).toEqual(['python3/usr/bin/meson'])
+  // Un hilo con otro nombre: `comm` no está en la línea.
+  expect(n('MainThread', 'node/home/u/s/server.js--token/abc')).toEqual(['server.js'])
+  expect(n('MainThread', 'node/home/u/app/server--token/abc')).toEqual(['MainThread'])
 })
 
 // ── T61: los 7 leves de T60 y los procesos de contenedor ────────────────────────────────────────────────────────
