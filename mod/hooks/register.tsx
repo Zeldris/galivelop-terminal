@@ -837,24 +837,51 @@ const moduloDe = (p: LecturaProc): string => {
     if (m === 'gvig' || m === 'gimg') return m
   }
   const g = /^(?:[^\0 ]*\/)?python[0-9.]*-(m|c[^\0]*?runpy\.run_module\(sys\.argv\.pop\(1\),run_name=__name__,alter_sys=True\))(gvig|gimg)(?=serve|work|--|$)/.exec(p.args)
-  return g?.[2] ?? ''
+  if (g) return g[2]!
+  return esGrun(t, p.args) ? 'grun' : ''
 }
+// T91: la `grun` instalada (`python3 -c BOOT <raíz>`) lleva el módulo dentro de BOOT, y detrás la raíz (absoluta) y la orden.
+// `python3 -m grun` también vale; pegados, tras el módulo va una orden suya, una opción o nada.
+const BOOT_GRUN = "runpy.run_module('grun', run_name='__main__', alter_sys=True)"
+const GRUN_PEGADA = /^(?:[^\0 ]*\/)?python[0-9.]*-(?:m *grun(?=serve|work|hold|status|quota|vendor|install|--|$)|c[^\0]*?runpy\.run_module\('grun', run_name='__main__', alter_sys=True\)(?=\/|$))/
+const esGrun = (t: string[], args: string) =>
+  (t.length > 2 && /^python[0-9.]*$/.test(base(t[0]!)) && ((t[1] === '-m' && t[2] === 'grun') || (t[1] === '-c' && t[2]!.endsWith(BOOT_GRUN)))) ||
+  GRUN_PEGADA.test(args)
 // El nombre a la vista: el primer argumento que no es un intérprete, o su script. Con los argumentos pegados (sin NUL),
 // uno que empieza por el nombre del proceso (`python3-cimport…`, `podmanexec--…`) lleva detrás los demás: queda el nombre.
 // `comm` se corta a 15 caracteres: con 15 puede ser un nombre largo y no argumentos pegados.
+// T91: si tras el nombre hay una ruta o una URL, el último "/" es de un argumento: queda el nombre. Salvo que el último trozo
+// empiece por él (es la ruta del programa) o que un intérprete lleve pegado su script.
+const esScript = (x: string) => /\.(sh|py|js|mjs|cjs)$|\/bin\/[^/]+$/.test(x) || SERVICIOS_SIS.includes(base(x))
 const nombreDe = (p: LecturaProc): string => {
   const modulo = moduloDe(p)
   if (modulo) return modulo
   const partes = partesArgs(p.args)
   const x = partes.find(y => !INTERPRETES.test(base(y)))
-  if (x && x === partes[0] && !p.args.includes('\0') && p.nombre.length < 15) {
-    const i = x.indexOf(p.nombre), sigue = x[i + p.nombre.length]
-    if ((i === 0 || x[i - 1] === '/') && sigue !== undefined && sigue !== '/') return p.nombre
+  if (x && x === partes[0] && !p.args.includes('\0')) {
+    // Un hilo con otro nombre (`node` como `MainThread`): `comm` no está en la línea; queda el script pegado al intérprete.
+    const pegado = /^(?:node|bun|deno|python[0-9.]*|(?:ba)?sh)(?=\/)/.exec(x)
+    if (pegado && !x.includes(p.nombre)) {
+      const s = /^[^]*?\.(?:sh|py|js|mjs|cjs)(?=-|$)/.exec(x.slice(pegado[0].length))
+      return s ? base(s[0]) : p.nombre
+    }
+    const i = x.indexOf(p.nombre), resto = x.slice(i + p.nombre.length)
+    if ((i === 0 || x[i - 1] === '/') && resto !== '') {
+      if (resto.includes('/')) {
+        if (!base(x).startsWith(p.nombre) && !(INTERPRETES.test(p.nombre) && esScript(x))) return p.nombre
+      } else if (p.nombre.length < 15) return p.nombre
+    }
   }
   return x || (INTERPRETES.test(p.nombre) ? scriptDe(p) : '') || p.nombre
 }
-// Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` con su misma guarda.
-const esLectura = (p: LecturaProc) => /^(?:[^\0 ]*\/)?(?:ba)?sh[\0 ]?-c[\0 ]?\[ "\$\(uname -s\)" = Linux \] \|\| exit 0;/.test(p.args)
+// Otra lectura de este Mod en marcha a la vez (LEER_CHECK, LEER_MAQUINA…): un `sh -c` con su misma guarda, o
+// LEER_VIGILANCIA, que no la lleva (T91) y se reconoce por su principio.
+const esLectura = (p: LecturaProc) => {
+  const m = /^(?:[^\0 ]*\/)?(?:ba)?sh[\0 ]?-c[\0 ]?/.exec(p.args)
+  if (!m) return false
+  const guion = p.args.slice(m[0].length)
+  return guion.startsWith('[ "$(uname -s)" = Linux ] || exit 0;') || guion.startsWith(LEER_VIGILANCIA.slice(0, 60))
+}
 const esServicio = (p: LecturaProc) => {
   if (moduloDe(p)) return true
   const t = partesArgs(p.args)
@@ -2070,7 +2097,7 @@ export function avanzarArchivo(previo: ArchivoVig | null, nombre: string, start:
 // (el pid del nombre `<fecha>-<pid>.jsonl`, si en su `/proc/<pid>/cmdline` `argv[0]` es `gvc` o `gdev`, o lleva `-m gdev`: un pid reutilizado por otro proceso no vale), `file <nombre> <tamaño> <desde>`, sus líneas nuevas con `L `
 // delante y `fin 1|0` (acaba en salto de línea o no). La primera vez, como mucho 4 MiB del más reciente y 64 KiB del anterior;
 // si empieza a mitad, antepone con `H ` las líneas que no son `sample` de lo saltado, con entera la que cruza el corte.
-const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG_STATE_HOME:-}" in /*) d=$XDG_STATE_HOME/galivelop-code;; ' +
+export const LEER_VIGILANCIA = 'd=${GVC_STATE_HOME:-}; if [ -z "$d" ]; then case "${XDG_STATE_HOME:-}" in /*) d=$XDG_STATE_HOME/galivelop-code;; ' +
   '*) d=${HOME:-}/.local/state/galivelop-code;; esac; fi; ' +
   'b=; read -r b 2>/dev/null < /proc/sys/kernel/random/boot_id; [ -n "$b" ] && echo "boot $b"; ' +
   'a1=; a2=; for f in "$d"/watch/*.jsonl; do [ -f "$f" ] || continue; a1=$a2; a2=$f; done; ' +
@@ -4527,7 +4554,7 @@ export const register: Register = on => {
       const etiq = (s: SerieGrafica) => s === 'ram' ? T.mRam : s === 'temp' ? T.mCpuC : s === 'red' ? T.mRed : s === 'cpu' ? T.mCpuPct : T.contexto
       // Cada fila, con las muestras que caben a su lado (la etiqueta y su último valor van fijos).
       // Las barras llenan la celda entera: sin una línea en blanco, las de una fila se montan con las de la siguiente.
-      return filasGrafica(muestrasEnMemoria(), lleno, 1).flatMap((f1, i) => {
+      return filasGrafica(muestrasEnMemoria(), lleno, 1).flatMap(f1 => {
         const ult = textoUlt(f1.serie, f1.ultimo)
         const cabe = muestrasQueCaben(ancho - 3, ETIQ_GRAFICA + 1 + anchoTexto(ult))
         const f = filasGrafica(muestrasEnMemoria(), lleno, cabe).find(x => x.serie === f1.serie)!

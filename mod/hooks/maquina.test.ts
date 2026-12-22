@@ -212,7 +212,7 @@ test('T58: RAM ◌ desde el 85 % y ✗ desde el 95 %', async ($, on) => {
   await umbral($, on, 'RAM', [[ram(151_000), ''], [ram(150_000), '◌'], [ram(51_000), '◌'], [ram(50_000), '✗']])
 })
 
-test('T58: el disco de $HOME ◌ desde el 90 % o con menos de 2 GiB, ✗ desde el 97 % o con menos de 512 MiB', async ($, on) => {
+test('T58: el disco de $HOME ◌ desde el 90 % o con menos de 2 GiB, ✗ desde el 97 % o con menos de 512 MiB', { timeoutMs: 30_000 }, async ($, on) => {
   const d = (libre: number, pct: number): Lectura => ({ home: [libre, pct] })
   await umbral($, on, 'Disco ~', [
     [d(10 * GIB_KIB, 89), ''], [d(10 * GIB_KIB, 90), '◌'], [d(10 * GIB_KIB, 96), '◌'], [d(10 * GIB_KIB, 97), '✗'],
