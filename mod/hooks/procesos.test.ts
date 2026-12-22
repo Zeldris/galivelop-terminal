@@ -1,5 +1,5 @@
 import { expect, test, mock } from 'claude-code/testing'
-import { parsearProcesos, elegirProcesos, medirTareas, muestraDe, lineaMuestra } from './register'
+import { parsearProcesos, elegirProcesos, medirTareas, muestraDe, lineaMuestra, LEER_VIGILANCIA } from './register'
 
 // T60: los procesos del sistema en la Vista Procesos. El doble responde lo que diría el script de lectura en Linux.
 
@@ -217,6 +217,46 @@ test('T88: la `gvig` instalada (`python3 -c BOOT gvig`) sale como servicio `gvig
   for (const a of [['python3', '-c', boot, 'pytest', 'gvig'], ['python3', '-c', 'print(1)', 'gvig']]) {
     for (const args of [a.join('\0') + '\0', a.join('')]) expect(sal(args)).toHaveLength(0)
   }
+})
+
+test('T91: LEER_VIGILANCIA pillada en marcha no sale, ni sus hijos, con NUL y pegada', () => {
+  for (const args of [`sh\0-c\0${LEER_VIGILANCIA}\0sh\0`, `sh-c${LEER_VIGILANCIA}sh`, `/bin/sh -c ${LEER_VIGILANCIA} sh`]) {
+    expect(sesion(proc(11, 'sh', 10, 0, 0, 1, args), proc(12, 'tail', 11, 0, 0, 1, 'tail x'), proc(13, 'sh', 10, 0, 0, 1, 'sh-cecho d=1')).map(p => p.pid)).toEqual([13])
+  }
+})
+
+// Las dos formas de la línea: con NUL y con los argumentos pegados (bash los descarta).
+const servicios = (args: string) => elegirProcesos(parsearProcesos(`up 1000\nroot 1 self 2\n${proc(5, 'python3', 3, 0, 0, 1, args)}\n`), 0, null).map(x => [x.nombre, x.servicio])
+
+test('T91: la `grun` instalada (`python3 -c BOOT <raíz>`) sale como servicio `grun`', () => {
+  const boot = "import sys; root = sys.argv.pop(1); sys.path[:] = [root] + [p for p in sys.path if p]; import runpy; runpy.run_module('grun', run_name='__main__', alter_sys=True)"
+  for (const a of [['python3', '-c', boot, '/home/x/galivelop-runtime', 'hold', '--', 'sleep', '9'], ['/usr/bin/python3.13', '-c', boot, '/opt/rt', 'status', '--json'], ['python3', '-c', boot, '/opt/rt']]) {
+    for (const args of [a.join('\0') + '\0', a.join('')]) expect(servicios(args)).toEqual([['grun', true]])
+  }
+  const otro = boot.replace("'grun'", "'grunt'")
+  for (const a of [['python3', '-c', otro, '/opt/rt'], ['python3', '-c', `print("${boot}")#`, '/opt/rt']]) {
+    for (const args of [a.join('\0') + '\0', a.join('')]) expect(servicios(args)).toHaveLength(0)
+  }
+})
+
+test('T91: `python3 -m grun` sale como servicio `grun`; otro módulo que empieza igual, no', () => {
+  for (const a of ['python3\0-m\0grun\0', 'python3\0-m\0grun\0hold\0--\0x\0', 'python3 -m grun status', 'python3-mgrun', 'python3-mgrunstatus--json', '/usr/bin/python3-mgrunhold--x']) {
+    expect(servicios(a)).toEqual([['grun', true]])
+  }
+  for (const a of ['python3\0-m\0grunt\0', 'python3-mgrunner', 'python3\0-m\0pytest\0grun\0']) expect(servicios(a)).toHaveLength(0)
+})
+
+test('T91: con los argumentos pegados, una ruta o una URL detrás no se vuelve el nombre', () => {
+  const n = (comm: string, args: string) => sesion(proc(11, comm, 10, 0, 0, 1, args)).map(p => p.nombre)
+  expect(n('git-remote-http', '/usr/lib/git-core/git-remote-httpsoriginhttps://example.com/o/r.git')).toEqual(['git-remote-http'])
+  expect(n('bash', 'bash/home/u/proyecto')).toEqual(['bash'])
+  expect(n('bash', '/bin/bash/home/u/proyecto')).toEqual(['bash'])
+  expect(n('tail', 'tail/var/log/syslog')).toEqual(['tail'])
+  // La ruta del programa y el script de un intérprete siguen.
+  expect(n('code', '/usr/share/code/code')).toEqual(['/usr/share/code/code'])
+  expect(n('galivelop-termi', '/opt/galivelop-terminal/bin/galivelop-terminal')).toEqual(['/opt/galivelop-terminal/bin/galivelop-terminal'])
+  expect(n('bash', 'bash/home/u/arranca.sh')).toEqual(['bash/home/u/arranca.sh'])
+  expect(n('python3', 'python3/usr/bin/meson')).toEqual(['python3/usr/bin/meson'])
 })
 
 // ── T61: los 7 leves de T60 y los procesos de contenedor ────────────────────────────────────────────────────────

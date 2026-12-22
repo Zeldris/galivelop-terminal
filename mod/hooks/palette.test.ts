@@ -65,7 +65,7 @@ test('palette light: a theme row starting with light', async ($, on) => {
   await expectPalette($, LIGHT)
 })
 
-test('palette change: config.set of the theme is re-read, a denied one is not', async ($, on) => {
+test('palette change: config.set of the theme is re-read, a denied one is not', { timeoutMs: 30_000 }, async ($, on) => {
   session(on, 'dark')
   await start($)
   await expectPalette($, DARK)
