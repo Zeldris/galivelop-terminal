@@ -1,6 +1,6 @@
 # Retro de la 1.6.0 (T67, T68, T69, T87, T88 y T89)
 
-**Estado:** pendiente
+**Estado:** decidida el 2026-12-22 (Q-300 a Q-303): P1-P5 aprobadas. P1, P2 y P5 aplicadas; P3 y P4 como T91 en la 1.7.
 
 ## Qué pasó
 

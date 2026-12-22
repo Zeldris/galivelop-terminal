@@ -129,3 +129,5 @@ creada.
   lo encuentre (retro de la 1.0.2, R3).
 - **Un test reescrito para aceptar menos contenido en pantalla** es un hallazgo medio, salvo que la ficha lo decida
   (retro de la 1.5.0, P1).
+- **Un dato nuevo que se escribe fuera del repo** lleva la lista de sus campos y un test con una entrada sucia (ruta, URL con
+  clave, línea de órdenes) que comprueba que no llega al archivo; sin él, es un hallazgo medio (retro de la 1.6.0, P2).
