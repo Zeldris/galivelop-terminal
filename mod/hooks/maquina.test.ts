@@ -510,3 +510,26 @@ test('T68: la temperatura es ◌ desde 85 °C y ✗ desde 95 °C', async ($, on)
     else expect([AMBAR, MAGENTA]).not.toContain(fila.color)
   }
 })
+
+test('T91: a 20 columnas la fila de Red cabe: unidades cortas y, si ni así, sin barras', async ($, on) => {
+  const m = montar($, on)
+  on('session.info', () => ({ value: {} }) as any)
+  on('env.get', () => ({ value: undefined }) as any)
+  const red = async (porVuelta: number) => {
+    for (const n of [1, 2, 3]) {
+      await m.reloj.advance(30_000)
+      await m.ver({ ...TODO, dev: [['wlan0', n * porVuelta, 0]] })
+    }
+    await m.orden('maquina')
+    const v = await $.ui.mount(pane(20, 'inline'))
+    const t = ((await v.findAll({ type: 'Text' })) as any[]).map(x => x.text as string).filter(x => x.includes('/s') && !x.includes('↓'))
+    await v.unmount()
+    return t
+  }
+  const cero = await red(0)
+  expect(cero.length).toBe(1)
+  expect(cero[0]).toMatch(/^[▁▂▃▄▅▆▇█ ]+ 0K\/s$/)
+  expect(anchoTexto(cero[0]!)).toBeLessThanOrEqual(20 - 3 - 9)
+  const mucho = await red(30 * 1000 * 1024) // 1000 KiB/s
+  expect(mucho).toEqual(['1000K/s'])
+})

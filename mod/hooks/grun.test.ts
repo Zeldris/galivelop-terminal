@@ -1,3 +1,4 @@
+import { anchoTexto } from './register'
 import { expect, test, mock } from 'claude-code/testing'
 import { leerGrun, grunMiraOtroOllama, PORCIENTO_AMBAR, TEMP_AMBAR, TEMP_MAGENTA, UMBRAL_MAGENTA } from './register'
 
@@ -421,4 +422,25 @@ test('T88: en el resumen de la General, con 56 columnas, sale `gvig` y su puerto
 test('T87: sin filas de ningún tipo, no hay bloque Ecosistema en la General', async ($, on) => {
   const l = await resumenEco({ grun: { stdout: LIBRE }, gvsd: JSON.stringify({ kind: 'gvsd.inbox/1', items: [] }) }, 56)($, on)
   expect(l.some(x => /ECOSISTEMA|Buzón|grun:/.test(x))).toBe(false)
+})
+
+test('T91: a 56 columnas el resumen de Ecosistema pasa de línea en vez de cortar sus textos', async ($, on) => {
+  const m = montar($, on, { grun: { stdout: LIBRE }, gvsd: INBOX, gimg: '{"running": true, "port": 87370000000000}' })
+  await $.command.run({ command: 'gvterm', args: 'general' } as any)
+  await m.turno()
+  await m.reloj.advance(100)
+  await m.turno()
+  const base = pane()
+  const v = await $.ui.mount({ ...base, props: { ...base.props, bodyColumns: 40, placement: 'panel' } })
+  const lineas: string[] = []
+  for (let i = 0; i < 4; i++) {
+    const caja = await v.find({ key: 'eco-l' + i } as any) as any
+    if (!caja) break
+    lineas.push(caja.text as string)
+  }
+  const textos = ((await v.findAll({ type: 'Text' })) as any[]).map(x => (x.text as string).trim())
+  await v.unmount()
+  expect(lineas.length).toBeGreaterThan(1)
+  expect(lineas.filter(x => anchoTexto(x) > 40 - 2)).toEqual([]) // ninguna línea pide más de lo que hay
+  expect(textos).toContain('Buzón: 2')
 })
