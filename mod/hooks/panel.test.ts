@@ -693,6 +693,13 @@ const generalEn = async ($: any, filas: number, placement: 'inline' | 'full' = '
   return l
 }
 
+test('T91: un bloque con `minimo` que no cabe entero entra recortado, y sin ninguna fila libre no', () => {
+  const b = [{ vista: 'sesion' as const, compacto: 4, detalle: 4 }, { vista: 'ecosistema' as const, compacto: 2, detalle: 6, minimo: 1 }]
+  expect(repartoGeneral(b, 5, false)).toEqual({ caben: [{ vista: 'sesion', detalle: false }, { vista: 'ecosistema', detalle: false, filas: 1 }], fuera: [] })
+  expect(repartoGeneral(b, 4, false).fuera).toEqual(['ecosistema'])
+  expect(repartoGeneral(b, 5, true).caben.map(c => c.detalle)).toEqual([true, false])
+})
+
 test('T57: repartoGeneral quita bloques enteros desde el final y a pantalla completa sube al detalle lo que cabe', () => {
   const b = [
     { vista: 'sesion' as const, compacto: 6, detalle: 6 }, { vista: 'procesos' as const, compacto: 4, detalle: 9 },

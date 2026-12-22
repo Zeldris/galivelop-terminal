@@ -424,7 +424,7 @@ test('T87: sin filas de ningún tipo, no hay bloque Ecosistema en la General', a
   expect(l.some(x => /ECOSISTEMA|Buzón|grun:/.test(x))).toBe(false)
 })
 
-test('T91: a 56 columnas el resumen de Ecosistema pasa de línea en vez de cortar sus textos', async ($, on) => {
+test('T91: a 40 columnas el resumen de Ecosistema pasa de línea en vez de cortar sus textos', async ($, on) => {
   const m = montar($, on, { grun: { stdout: LIBRE }, gvsd: INBOX, gimg: '{"running": true, "port": 87370000000000}' })
   await $.command.run({ command: 'gvterm', args: 'general' } as any)
   await m.turno()

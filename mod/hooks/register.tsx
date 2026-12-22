@@ -4008,7 +4008,8 @@ function lineasEco(ancho: number): Parte[][] {
 // T57: los bloques de la General, en su orden (Sesión, Procesos, Máquina, Ecosistema), con lo que ocupan en el Panel
 // (`compacto`) y a pantalla completa (`detalle`). El bloque sin nada que decir no sale: Procesos sin filas activas, Máquina
 // sin datos ni modelos y Ecosistema sin filas de grun.
-export type BloqueGeneral = { vista: Vista; compacto: number; detalle: number }
+// `minimo` (T91): filas con las que aún entra recortado si no cabe entero.
+export type BloqueGeneral = { vista: Vista; compacto: number; detalle: number; minimo?: number }
 export function bloquesGeneral(ancho: number): BloqueGeneral[] {
   const bloques: BloqueGeneral[] = []
   const sesion = altoColumnas([altoSesion(), altoUso(), altoLimites()], porLineaDe(ancho)) + (flujoSale() ? 3 : 0)
@@ -4024,7 +4025,7 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
     bloques.push({ vista: 'maquina', compacto: piezasMaquina().length > 0 ? 1 : 0, detalle: altoMaquina(true) + (ia > 0 ? altoTabla(ia) : 0) })
   }
   const grun = filasTabla(true, 'ecosistema', false, false, true).length
-  if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: lineasEco(ancho).length, detalle: altoTabla(grun) })
+  if (grun > 0) bloques.push({ vista: 'ecosistema', compacto: lineasEco(ancho).length, detalle: altoTabla(grun), minimo: 1 })
   return bloques
 }
 
@@ -4032,14 +4033,17 @@ export function bloquesGeneral(ancho: number): BloqueGeneral[] {
 // queda). A pantalla completa (`lleno`), los que caben suben a su detalle, por orden, mientras quede sitio.
 // El bloque de 0 filas (`compacto === 0`) no tiene nada que enseñar en el Panel: allí nunca entra en `fuera`; a pantalla
 // completa sí, si su detalle no cabe.
-export function repartoGeneral(bloques: BloqueGeneral[], disponibles: number, lleno: boolean): { caben: { vista: Vista; detalle: boolean }[]; fuera: Vista[] } {
-  const caben: { vista: Vista; detalle: boolean }[] = []
+export function repartoGeneral(bloques: BloqueGeneral[], disponibles: number, lleno: boolean): { caben: { vista: Vista; detalle: boolean; filas?: number }[]; fuera: Vista[] } {
+  const caben: { vista: Vista; detalle: boolean; filas?: number }[] = []
   const fuera: Vista[] = []
   let usado = 0
   bloques.forEach((b, i) => {
     if (fuera.length === 0 && (i === 0 || usado + b.compacto <= disponibles)) {
       usado += b.compacto
       caben.push({ vista: b.vista, detalle: false })
+    } else if (fuera.length === 0 && b.minimo !== undefined && usado + b.minimo <= disponibles) {
+      caben.push({ vista: b.vista, detalle: false, filas: disponibles - usado })
+      usado = disponibles
     } else if (lleno || b.compacto > 0) {
       fuera.push(b.vista)
     }
@@ -4047,8 +4051,9 @@ export function repartoGeneral(bloques: BloqueGeneral[], disponibles: number, ll
   if (lleno) {
     for (const c of caben) {
       const b = bloques.find(x => x.vista === c.vista)!
-      if (usado + b.detalle - b.compacto <= disponibles) {
-        usado += b.detalle - b.compacto
+      const puesto = c.filas ?? b.compacto
+      if (usado + b.detalle - puesto <= disponibles) {
+        usado += b.detalle - puesto
         c.detalle = true
       } else if (b.compacto === 0) {
         fuera.push(c.vista)
@@ -4737,7 +4742,7 @@ export const register: Register = on => {
     const sinMaquina = !hayMaquina()
     const amplia = ancho >= 96
     // Un bloque de la General: la fila compacta (Panel) o su detalle (pantalla completa, mientras quepa).
-    const bloqueNodos = (v: Vista, detalle: boolean): RenderChildren[] => {
+    const bloqueNodos = (v: Vista, detalle: boolean, filas?: number): RenderChildren[] => {
       if (v === 'sesion') return sesionNodos()
       if (v === 'procesos') {
         const filas = filasTabla(amplia, 'procesos', !detalle)
@@ -4759,7 +4764,7 @@ export const register: Register = on => {
       if (detalle) return tablaNodos(filasTabla(amplia, 'ecosistema', false, false, true), 'e')
       return [(
         <Box key="eco-1" flexDirection="column">
-          {lineasEco(ancho).map((linea, i) => (
+          {lineasEco(ancho).slice(0, filas).map((linea, i) => (
             <Box key={'eco-l' + i} flexDirection="row" height={1} overflow="hidden">
               {i === 0 ? <Box flexShrink={0}><Text bold color={C.acento}>{T.ecosistemaT}</Text></Box> : null}
               {linea.map((p, j) => <Text key={'eco' + j} color={p.color} wrap="truncate-end">  {p.texto}</Text>)}
@@ -4777,7 +4782,7 @@ export const register: Register = on => {
       const disp = (filasPane && filasPane > 0 ? filasPane : 255) - 1 // menos la fila de botones
       const r = repartoGeneral(bloquesGeneral(ancho), disp, e.props.placement === 'full')
       fuera = r.fuera
-      for (const c of r.caben) cuerpo.push(...bloqueNodos(c.vista, c.detalle))
+      for (const c of r.caben) cuerpo.push(...bloqueNodos(c.vista, c.detalle, c.filas))
     } else if (vista === 'sesion') {
       cuerpo.push(...sesionNodos())
     } else if (vista === 'maquina') {
