@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `version/1.6.0` (desde `main` tras el PR #60) |
-| **Fase / tarea** | 1.6: T67, T68, T69, T87, T88 y T89 implementadas; faltan las pruebas G14 a G17 y G19 en la Deck (G18 pasada 2026-12-21, T89 hecha) (`docs/pruebas-manuales.md`; la parte de `gimg`/`gvig` de G17 y G19 pide `gvig` instalado, la orden `gimg` de la Deck falla); Petición `P-80sr2p` sin Entrega (no bloquea). Q-294 a Q-297 respondidas. `P-pead95` entregada (`e301b68`); la cierra su Origen. T85 espera la Entrega de `P-k4f7q6` (`P-vmtr1n` cerrada). Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | 1.6: T67, T68, T69, T87 y T89 hechas (G14 a G18 vistas en la Deck). T88 implementada; G19 y la parte de `gvig` de G17 esperan a tener `gvig` instalado y no frenan la 1.6 (la persona, 2026-12-22; `pending.md`). Petición `P-80sr2p` sin Entrega (no bloquea). `P-pead95` entregada (`e301b68`); la cierra su Origen. T85 espera la Entrega de `P-k4f7q6` (`P-vmtr1n` cerrada). `P-5ry4bt` abierta hasta su Entrega. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | 1.5.1 en `main` (PR #60, `adf1bed`), CI en verde en el PR, Windows incluido; tag `v1.5.1` publicado (2026-12-20) |
-| **Siguiente paso** | La persona hace las pruebas G14 a G17 y G19 en la Deck (`docs/pruebas-manuales.md`); con cada una vista, `roadmap.py done`: G14 T67, G15 T68, G16 T69, G17 T87, G19 T88. `P-5ry4bt` abierta hasta su Entrega |
+| **Siguiente paso** | Fase 1 antes de `main`: revisión del código de la 1.6 posterior a la última revisión (`d2ed9a4`), arreglos, y luego la fase 2 (`gw-opt-tokens` y `retro`, que se presenta a la persona) |
 | **Check** | 1.5.1: CI en verde en el PR #60 (`0a7e597`), Windows incluido. `branchCheck` es `full` en la configuración del flujo |
 
 ## Para la próxima publicación

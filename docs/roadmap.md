@@ -278,10 +278,10 @@ Hallazgos de [`docs/pruebas-manuales.md`](pruebas-manuales.md) que entran en el 
 
 | Id | Tarea | Estado |
 |---|---|---|
-| T67 | Muestras de máquina y procesos en un JSONL por sesión, con tope de tamaño y nunca subido (Q-184); gráficas pequeñas en el Panel | pendiente |
-| T68 | Avisos: RAM o disco bajos, temperatura alta, batería baja, contexto cerca del tope | pendiente |
-| T69 | Resumen por sesión (pico de RAM, temperatura máxima, duración del check) que `metrics.py` y `/gw-opt-ai` lean junto al gasto de tokens (Petición a Galivelop-workflow); gasto del día frente a la media en el Panel | pendiente |
-| T87 | Barrido de los 6 apuntes leves de `mod/hooks/register.tsx` en `pending.md`: `esLectura` con intermediario, `grunResumen` sin Peticiones ni `gimg`, `proximoVig = Infinity` sin reinicio, día del mes en la columna Tiempo del mini, `bytesVig` con U+FFFD, `gvc\|gdev` contra todo el `cmdline` (retro de la 1.5.1, P2) | pendiente |
+| T67 | Muestras de máquina y procesos en un JSONL por sesión, con tope de tamaño y nunca subido (Q-184); gráficas pequeñas en el Panel | hecho (2026-12-22) |
+| T68 | Avisos: RAM o disco bajos, temperatura alta, batería baja, contexto cerca del tope | hecho (2026-12-22) |
+| T69 | Resumen por sesión (pico de RAM, temperatura máxima, duración del check) que `metrics.py` y `/gw-opt-ai` lean junto al gasto de tokens (Petición a Galivelop-workflow); gasto del día frente a la media en el Panel | hecho (2026-12-22) |
+| T87 | Barrido de los 6 apuntes leves de `mod/hooks/register.tsx` en `pending.md`: `esLectura` con intermediario, `grunResumen` sin Peticiones ni `gimg`, `proximoVig = Infinity` sin reinicio, día del mes en la columna Tiempo del mini, `bytesVig` con U+FFFD, `gvc\|gdev` contra todo el `cmdline` (retro de la 1.5.1, P2) | hecho (2026-12-22) |
 | T88 | El Mod pregunta el estado del servicio de imágenes a `gvig` y, si no está, a `gimg` (Q-297; el programa cambia de nombre en su 0.15.0) | pendiente |
 | T89 | Regla de los AppImage: viven en `~/Desktop/galivelop-apps/` con el icono de su app (Petición `P-pead95`, Q-294) | hecho (2026-12-21) |
 
